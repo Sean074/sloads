@@ -145,6 +145,7 @@ line is the single owner of that question; a row here never repeats it (#187).
 | [`79_unsymmetrical_gust_note.md`](25_notes/79_unsymmetrical_gust_note.md) | The 25.349(b) unsymmetrical gust, 100/80, and the per-side wing air load on the full airplane (design note 79; #439, #440) |
 | [`80_certification_basis_note.md`](25_notes/80_certification_basis_note.md) | The certification basis is one project field, with one owner (design note 80; #441) |
 | [`81_standard_nastran_deck_note.md`](25_notes/81_standard_nastran_deck_note.md) | The exported decks are standard NASTRAN bulk data (design note 81; #436) |
+| [`82_project_schema_note.md`](25_notes/82_project_schema_note.md) | The project file has a generated JSON Schema, and every field a class (design note 82; #348) |
 
 ## 30_future — Future development
 
