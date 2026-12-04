@@ -120,7 +120,7 @@ from ..modules.wing_geometry import require_integrable_planform
 from ..picks import extreme
 from ..tail_geometry import HTAIL, VTAIL, h_tail_waterline, resolve_tail_planform
 from ..units import Quantity, UnitSystem, UnitText, unit_text
-from .balanced_deck import case_sids
+from .balanced_deck import in_subcase_order
 from .bands import band
 from .coordinates import (
     SBEAM_CID,
@@ -133,6 +133,7 @@ from .coordinates import (
     transfer_couple,
 )
 from .deck_format import (
+    EXECUTIVE_CONTROL,
     MAT1_E,
     MAT1_NU,
     PBAR_A,
@@ -140,6 +141,7 @@ from .deck_format import (
     PBAR_J,
     SPC_SID,
     basis_sentence,
+    case_text,
     comment,
     fmt,
     fmt3,
@@ -1346,9 +1348,9 @@ def lra_model_bdf(project: Project, *,
             "no balanced case could be assembled -- the LRA model carries the "
             "assembled cases' load sets and has nothing to express")
     u = solver_units(system)
-    sids = case_sids(cases)
+    sids, cases = in_subcase_order(cases)
 
-    head: List[str] = ["SOL 101", "$"]
+    head: List[str] = [*EXECUTIVE_CONTROL, "$"]
     head += comment(
         "LRA BEAM MODEL (step 12) -- a structural idealization: node lines "
         "on the load reference axes, CBAR chains, one rigid wing post, rigid "
@@ -1385,8 +1387,9 @@ def lra_model_bdf(project: Project, *,
     for sid, case in zip(sids, cases):
         head += [
             f"SUBCASE {sid}",
-            f"  LABEL = {case.case_ref.case_id if case.case_ref else case.label}",
-            f"  TITLE = {case.label} on the LRA model (Nz={case.nz:g}, {case.cg})",  # note 65 exempt: solver channel
+            case_text("LABEL", case.case_ref.case_id if case.case_ref else case.label),
+            case_text("TITLE",
+                      f"{case.label} on the LRA model (Nz={case.nz:g}, {case.cg})"),  # note 65 exempt: solver channel
             "  SPC = 1",
             f"  LOAD = {sid}",
             "  DISPLACEMENT = ALL",

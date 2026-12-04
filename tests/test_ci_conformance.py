@@ -786,8 +786,9 @@ def test_ci_runs_the_slow_lane_on_every_pull_request_and_on_main():
     ``-m "not slow"`` added to a CI step would drop them from every check in
     silence (#322). Since #417 the ``dev/**`` advisory run deselects them too,
     through one ref-keyed expression whose other arm is empty; any other
-    spelling, or the expression on the roundtrip job, is refused. The one
-    marker CI selects is ``roundtrip``, the solver job's own subset."""
+    spelling, or the expression on the roundtrip job, is refused. The markers CI
+    selects are ``roundtrip`` and ``nastran``: each is the subset of a job that
+    installs what the main run does not (the solver; pyNastran, note 81)."""
     commands = _ci_pytest_commands()
     assert commands, "no pytest step found in ci.yml -- the guard would pass vacuously"
     fast_lanes = [cmd for cmd in commands if _DEV_FAST_LANE.search(cmd)]
@@ -799,9 +800,9 @@ def test_ci_runs_the_slow_lane_on_every_pull_request_and_on_main():
         assert "slow" not in stripped, (
             f"ci.yml deselects the slow lane outside the dev/** push arm: {cmd!r}")
         for selected in re.findall(r"-m\s+(\S+)", stripped):
-            assert selected.strip("'\"") == "roundtrip", (
-                f"ci.yml selects marker {selected} -- only the roundtrip job "
-                f"selects a subset; a PR and the push to main run everything: {cmd!r}")
+            assert selected.strip("'\"") in {"roundtrip", "nastran"}, (
+                f"ci.yml selects marker {selected} -- only the roundtrip and nastran "
+                f"jobs select a subset; a PR and the push to main run everything: {cmd!r}")
     assert "roundtrip" not in fast_lanes[0], "the fast-lane expression sits on the solver job"
 
 

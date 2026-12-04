@@ -106,7 +106,7 @@ dev = [
 # The weekly sbeam-drift workflow tracks `main` non-blockingly so drift is
 # visible without gating.
 solver = [
-    "sbeam @ git+https://github.com/Sean074/sbeam.git@ed23b2681feccd9fadfd2e4b829d414094c4b63c",
+    "sbeam @ git+https://github.com/Sean074/sbeam.git@1a308587bb762d1d4aa8e7fd34d3cab09e8f0850",
 ]
 # The user's book (#427): the site generator `.github/workflows/docs.yml` runs
 # over the tree `scripts/build_book.py` stages. Not in `dev` -- staging and its
@@ -226,6 +226,9 @@ markers = [
     # buried in a 900-test run; in the normal matrix these tests skip, because
     # `dev` does not install the solver.
     "roundtrip: needs the real sbeam solver installed (`pip install -e '.[solver]'`)",
+    # The pyNastran cross-read (design note 81 D-81.9): its own CI job, because
+    # pyNastran needs numpy below 2 (`requirements-nastran.txt`).
+    "nastran: needs pyNastran installed (`pip install -r requirements-nastran.txt`)",
     # The fast lane (#308): tests that are irreducibly slow -- a PDF compile, a
     # full GUI journey, a whole-analysis sweep over a perturbed project -- and
     # add no coverage a per-item change needs beyond the rest of the suite.

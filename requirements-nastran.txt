@@ -1,0 +1,7 @@
+# The pyNastran cross-read gate (design note 81 D-81.9), run in its own CI job:
+# pyNastran 1.4.1 needs numpy and scipy below 2, which the main environment does
+# not hold. Test-only: nothing under sloads/ imports it. Update deliberately and
+# re-run `pytest -m nastran`.
+pyNastran==1.4.1
+numpy==1.26.4
+scipy==1.13.1

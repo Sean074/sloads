@@ -20,7 +20,8 @@ them.
   56 D-56.1 moved them to :mod:`sloads.report.applied`, which is where their
   consumers already were. Import them from there, not from this package.
 - **Mass model** — :mod:`sloads.export.mass_cards`: :func:`conm2_fragment` and
-  :func:`mass_check_deck`, the ``CONM2``/``MASSSET`` export that gives sbeam an
+  :func:`mass_check_deck`, the ``CONM2``/``MASSSET`` export (MSC mass
+  combinations, note 81) that gives sbeam an
   *independently parsed* mass model. Self-contained since note 56 D-56.6: one
   ``GRID`` per item at its own CG, zero offset, **unconnected by design** — read
   by a grid-point weight recovery, not by a stiffness solve. Deliberately not

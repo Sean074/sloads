@@ -461,30 +461,6 @@ def _loadings(project):
     return [ld for ld in derive_case_loadings(project) if ld.derivable]
 
 
-def _nodal_inertia(sol, grids, support_gid):
-    """``{gid: Fz}`` -- the inertia load sbeam put on each node, recovered.
-
-    The mass-check deck is a clamped chain, so the load at a node is the jump in
-    element shear across it: element ``i`` joins node ``i-1`` to node ``i``, and
-    what enters at node ``i`` is ``shear(i) - shear(i+1)``. At the clamped node
-    the reaction also passes through, and is subtracted.
-
-    Element shear rather than the reaction *is* the point: the reaction is one
-    number and would be satisfied by any distribution summing to it, while this
-    is the card-for-card comparison plan 12 C6 asks for -- and it is recovered
-    from sbeam's own assembly of the ``CONM2`` cards, never from sloads' idea of
-    where the mass is.
-    """
-    order = sorted(grids)
-    shear = {eid: bar.shear1 for eid, bar in sol.bar_forces.items()}
-    out = {}
-    for i, gid in enumerate(order):
-        out[gid] = shear.get(i, 0.0) - shear.get(i + 1, 0.0)
-        if gid == support_gid:
-            out[gid] -= sol.reactions[gid][2]
-    return out
-
-
 #: Fixtures with at least one derivable payload case *and* a place in the
 #: matrix. ``atr42_100`` joins for the same reason it joins the wing leg: it is
 #: the fixture whose wing carries concentrated mass, so its CONM2 set is the one
@@ -628,6 +604,25 @@ def _mutate(text, predicate, transform):
     return "\n".join(out) + "\n"
 
 
+
+
+@pytest.mark.roundtrip
+def test_a_dropped_mass_increment_is_seen(sbeam):
+    """G-81.8: a ``MASSSET`` that loses one term no longer weighs its case.
+
+    sbeam's recovery is the only gate on those fields -- pyNastran stores the
+    bulk ``MASSSET`` unread -- so this is the mutation that shows it looks.
+    """
+    from sbeam.gpwg import compute_gpwg
+
+    project, _, _, _ = _components("ga6_normal.project.json")
+    deck = mc.mass_check_deck(project)
+    want = mc.mass_properties(project, _loadings(project)[0])["mass"]
+    sid = mc.MASSSET_SID_BASE
+    assert compute_gpwg(_bulk_of(deck), sid).total_mass == pytest.approx(want, rel=1e-6)
+    broken = _mutate(deck, lambda ln: ln.startswith(f"MASSSET, {sid},"),
+                     lambda ln: ln.rsplit(", ", 2)[0])
+    assert compute_gpwg(_bulk_of(broken), sid).total_mass != pytest.approx(want, rel=1e-3)
 
 
 @pytest.mark.roundtrip
@@ -913,8 +908,8 @@ def test_the_lra_named_node_internal_loads_are_the_cut_side_sums(sbeam, example)
             m_e = rot @ m_g
             bar = sols[sid].bar_forces[eid]
             assert closes(bar.axial, f_e[0], scale=f_scale), f"{where} axial"
-            assert closes(bar.shear1, f_e[1], scale=f_scale), f"{where} shear1"
-            assert closes(bar.shear2, f_e[2], scale=f_scale), f"{where} shear2"
+            assert closes(bar.v1, f_e[1], scale=f_scale), f"{where} shear1"
+            assert closes(bar.v2, f_e[2], scale=f_scale), f"{where} shear2"
             assert closes(bar.torque, m_e[0], scale=m_scale), f"{where} torque"
-            assert closes(bar.bm1_a, -m_e[1], scale=m_scale), f"{where} bm1_a"
-            assert closes(bar.bm2_a, -m_e[2], scale=m_scale), f"{where} bm2_a"
+            assert closes(bar.m2_a, -m_e[1], scale=m_scale), f"{where} m2_a"
+            assert closes(bar.m1_a, m_e[2], scale=m_scale), f"{where} m1_a"

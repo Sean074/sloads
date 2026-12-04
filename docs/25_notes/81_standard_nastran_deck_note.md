@@ -2,7 +2,7 @@
 
 **Owner:** @Sean074 · **Reviewers:** — *(design note 28 MD-6)*
 
-**Status: AGREED 2026-12-04 — no code.** The owner ruled in session, under the solo profile
+**Status: SHIPPED 2026-12-04 (#436).** AGREED the same day: the owner ruled in session, under the solo profile
 (rule 1's working-alone branch): every recommendation in §4 is agreed as written. PROPOSED
 the same day, drafted from #436 and a measurement of every deck the suite exports. Amends note 56 (the export contract). Closes the #400 class.
 
@@ -85,5 +85,10 @@ A scratch rewrite of the same decks with M-1 to M-4 corrected gave:
 ## 5. Closure (tier L)
 
 `PROGRAM_SPEC.md` and `PROJECT_GUIDE.md` export sections, `SUMMARY_REPORT.md`,
-`CAPABILITIES.md` and the CLI help restated; the QRG cited in `00_theory_sources.md`; note 56
-gains a pointer here; this note flipped to shipped.
+`CAPABILITIES.md` and `CONVENTIONS.md` §4 restated; the QRG cited in `00_theory_sources.md`;
+note 56 gains a pointer here; this note flipped to shipped.
+
+As built: the loads file for an imported model (`lra_import`) follows the same case order.
+The gates are `tests/test_nastran_conformance.py` (G-81.1 to G-81.3, G-81.8) and
+`tests/test_sbeam_roundtrip.py` (G-81.4, G-81.6 to G-81.8). G-81.5 was measured at the build:
+the load, grid and element cards of all 46 files are identical to the parent commit's.

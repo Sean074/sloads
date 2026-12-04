@@ -137,7 +137,8 @@ use a consistent N/mm/MPa channel.
 - **The sbeam bulk-data deck** (the Beam Model page, or the CLI) — the LRA beam
   model of the full-span free-free airplane (`GRID`/`FORCE`/`MOMENT` cards, aero
   and inertia applied together, left and right cases), plus **`CONM2`/`MASSSET`
-  distributed-mass decks** per payload case and the OEW mass set, with a
+  distributed-mass decks** (one MSC mass combination per payload case) and the
+  OEW mass set, with a
   gravity-based independent inertia check. Case identity is joinable
   end-to-end: report case ID ↔ deck `LABEL` ↔ `LOAD`/`SUBCASE` integer. Every
   deck carries a **global-equilibrium invariant**, and a pinned **sbeam
