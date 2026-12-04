@@ -50,3 +50,22 @@ def sbeam():
         pytest.skip("sbeam not installed -- `pip install -e '.[solver]'` to run "
                     "the round-trip gate")
     return _sbeam
+
+
+@pytest.fixture
+def pynastran():
+    """pyNastran's ``BDF`` reader, or a skip -- the :func:`sbeam` rule, again.
+
+    The second independent reader of every exported deck (design note 81
+    D-81.9). It needs numpy below 2, so it has a CI job of its own, which sets
+    ``SLOADS_REQUIRE_PYNASTRAN=1`` and turns a missing install into a failure.
+    """
+    try:
+        from pyNastran.bdf.bdf import BDF
+    except ImportError:
+        if os.environ.get("SLOADS_REQUIRE_PYNASTRAN") == "1":
+            pytest.fail("pyNastran is required in this environment "
+                        "(SLOADS_REQUIRE_PYNASTRAN=1) but is not installed")
+        pytest.skip("pyNastran not installed -- `pip install -r "
+                    "requirements-nastran.txt` in an environment of its own")
+    return BDF

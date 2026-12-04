@@ -14,6 +14,10 @@ Raised as
 note 55 (#172) vacated at close, which is fitting: this note is its direct
 successor and closes the question note 55 could only mitigate.
 
+**Amended 2026-12-04 by [design note 81](81_standard_nastran_deck_note.md):** the mass
+cases are MSC mass combinations and every deck follows the MSC manual. Where this note
+describes `MASSSET` or the `CONM2` card, note 81 is current.
+
 **Tier L.** A contract change to a published artifact set: four shipped solver
 artifacts become two, and every exported id moves. No delivered load changes.
 

@@ -95,7 +95,16 @@ from ..rigid_body import radians_per_s2
 from ..units import DeliverableUnits, UnitSystem
 from .bands import band
 from .coordinates import SBEAM_CID, to_force, to_grid, to_moment
-from .deck_format import SPC_SID, basis_sentence, fmt3, snap_zero, solver_units, stamped
+from .deck_format import (
+    EXECUTIVE_CONTROL,
+    SPC_SID,
+    basis_sentence,
+    case_text,
+    fmt3,
+    snap_zero,
+    solver_units,
+    stamped,
+)
 
 #: Node runs, from the band registry (:mod:`sloads.export.bands`) -- the single
 #: owner of every GID/EID/SID band in the suite. These three were 4001/4201/4401
@@ -239,6 +248,18 @@ def case_sids(cases: Sequence[BalancedCaseResult]) -> List[int]:
                 "and hand")
         seen[sid] = case
     return out
+
+
+def in_subcase_order(cases: Sequence[BalancedCaseResult],
+                     ) -> Tuple[List[int], List[BalancedCaseResult]]:
+    """``(sids, cases)`` with the ``SUBCASE`` ids ascending.
+
+    Each id must be greater than every one before it (MSC Nastran QRG 2024.1 PDF
+    p.651), and the assembly order is by family, not by id. The ids themselves do
+    not move: they are minted from the case (note 81 D-81.5).
+    """
+    pairs = sorted(zip(case_sids(cases), cases), key=lambda pair: pair[0])
+    return [sid for sid, _ in pairs], [case for _, case in pairs]
 
 
 #: Below this, in deg/s^2, a reported angular acceleration is float-cancellation
@@ -456,9 +477,10 @@ def balanced_deck(project: Project, *,
     nodes = deck_nodes(cases, project)
     support = min(nodes.values())
 
-    sids = case_sids(cases)
+    # After the nodes: their GIDs are numbered in assembly order.
+    sids, cases = in_subcase_order(cases)
 
-    head: List[str] = ["SOL 101", "$",
+    head: List[str] = [*EXECUTIVE_CONTROL, "$",
                        "$ ------------------------------------------- BALANCED CASE MAP"]
     for line in textwrap.wrap(
             "SUBCASE ids are minted from the case id, not from its position: "
@@ -492,8 +514,9 @@ def balanced_deck(project: Project, *,
     for sid, case in zip(sids, cases):
         head += [
             f"SUBCASE {sid}",
-            f"  LABEL = {case.case_ref.case_id if case.case_ref else case.label}",
-            f"  TITLE = {case.label} balanced free-free (Nz={case.nz:g}, {case.cg})",  # note 65 exempt: solver channel
+            case_text("LABEL", case.case_ref.case_id if case.case_ref else case.label),
+            case_text("TITLE",
+                      f"{case.label} balanced free-free (Nz={case.nz:g}, {case.cg})"),  # note 65 exempt: solver channel
             "  SPC = 1",
             f"  LOAD = {sid}",
             "  DISPLACEMENT = ALL",
@@ -593,4 +616,5 @@ __all__ = [
     "balanced_deck",
     "case_sids",
     "deck_nodes",
+    "in_subcase_order",
 ]

@@ -378,8 +378,8 @@ results summary, containing:
 - **The mass-case identity** — which payload case is which `MASSSET` in the
   exported CONM2 model, with the loading's own weight and CG and its ballast
   fraction, and every case the weight database **cannot** produce marked NOT
-  EXPORTED with its reason. SIDs and labels SHALL come from the same mint the
-  cards use (`export.mass_cards.massset_identity`).
+  EXPORTED with its reason. Ids SHALL come from the band the
+  cards use (`export.bands`, `massset`).
 - **Absence is content (§3.4)** — a project that assembles no balanced case
   keeps the section and states that the assembled deck is not part of the
   deliverable. The complementary record — which SELECT conditions did not

@@ -667,7 +667,8 @@ conventions"** section (`SUMMARY_REPORT.md` §4.2.1), single-sourced in
   Handedness is a block, not a suffix, because a `SUBCASE` id is an integer; the
   unhanded id still names the physical condition. Minted ids can collide where
   positional ones could not, so `balanced_deck.case_sids` refuses two cases sharing
-  one id and hand.
+  one id and hand. Subcases are written in ascending id order, which NASTRAN
+  requires (`balanced_deck.in_subcase_order`, design note 81).
 - **The slot id is the deliverable's number; the run key is the condition's
   name (design note 63 D-63.11, #289, 2026-09-17).** `CaseRef` carries `run` (the
   V-n point's manoeuvre label, `"GUST +C"`) and `config` beside `cg` and

@@ -41,7 +41,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from ..models import BalancedCaseResult, Project
 from ..modules.balance import build_balanced_cases
 from ..units import UnitSystem
-from .balanced_deck import case_sids
+from .balanced_deck import in_subcase_order
 from .coordinates import SBEAM_CID, to_force, to_moment, transfer_couple
 from .deck_format import basis_sentence, comment, fmt3, solver_units, stamped
 from .equilibrium import parse_cards
@@ -218,7 +218,7 @@ def lra_loads_on_imported_model(project: Project, imported: ImportedModel, *,
         raise ValueError("no balanced case could be assembled -- there is no "
                          "load set to transfer onto the imported model")
     u = solver_units(system)
-    sids = case_sids(cases)
+    sids, cases = in_subcase_order(cases)
     members = _routing_members(imported)
 
     lines: List[str] = []

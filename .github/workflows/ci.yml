@@ -155,3 +155,34 @@ jobs:
         # No coverage flags: the --cov-fail-under=80 gate belongs to the full
         # suite, and a marker-selected subset would trip it spuriously.
         run: pytest -m roundtrip -v --tb=short
+
+  # The second reader (design note 81 D-81.9): pyNastran parses every exported
+  # deck and what it read is compared with the model sloads wrote from. Its own
+  # job because pyNastran needs numpy below 2, pinned in requirements-nastran.txt.
+  nastran-read:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # The one interpreter, as `test` (#327).
+        python-version: ["3.12"]
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+
+      - name: Install dependencies (with the pinned reader)
+        run: |
+          pip install --upgrade pip
+          pip install -e '.[dev]' -r requirements-nastran.txt
+
+      - name: pyNastran cross-read
+        env:
+          # A missing reader is a failure here, not a skip (as SLOADS_REQUIRE_SBEAM).
+          SLOADS_REQUIRE_PYNASTRAN: "1"
+        run: pytest -m nastran -v --tb=short

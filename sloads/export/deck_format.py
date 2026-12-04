@@ -136,6 +136,25 @@ def sf_str(sf: float) -> str:
 # --------------------------------------------------------------------------- #
 
 
+#: The executive control of every deck the suite writes. MSC inserts a missing
+#: ``CEND`` itself (QRG 2024.1 PDF p.150); pyNastran does not, and without one it
+#: finds no subcases (note 81 D-81.6).
+EXECUTIVE_CONTROL = ("SOL 101", "CEND")
+
+#: The width of a case-control line (QRG 2024.1 PDF p.209).
+CASE_CONTROL_WIDTH = 72
+
+
+def case_text(command: str, text: str) -> str:
+    """A ``TITLE``/``LABEL`` line under a ``SUBCASE``, held to 72 columns.
+
+    Cut, never wrapped: a case-control line is continued by a trailing comma, so
+    one that the cut leaves at the end is dropped with the spaces around it. The
+    full text is in the deck's ``$`` case map (note 81 D-81.6).
+    """
+    return f"  {command} = {text}"[:CASE_CONTROL_WIDTH].rstrip(" ,")
+
+
 def comment(text: str) -> List[str]:
     """``text`` as ``$`` comment lines, wrapped inside the 72-column card width.
 

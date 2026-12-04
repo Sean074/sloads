@@ -109,7 +109,6 @@ tier-S commit and states its reasoning in the milestone description.
 | Pri | Item (detail below / in its plan) | What ships | Tag | Tier / effort | Depends on |
 |---|---|---|---|---|---|
 | **B13 — 0.12.0: the two contracts and the validation record (re-cut 2026-11-21, #435; no physics)** ||||||
-| 1 | **The exported deck is standard NASTRAN bulk data: MASSSET retired for a standard mass-case construction, pyNastran cross-parse in CI, sbeam pin bumped to v0.4.0** (#436) | Design note amending note 56 at AGREED first; the writers changed; pyNastran reads every exported deck with field agreement; `pytest -m roundtrip` green on the new pin; #400 closes on the first green weekly run | E | L / M | note 81 (AGREED 2026-12-04) |
 | 2 | **Document the project-file schema** (#348) | The design note, then the document and the generator; #355's schema is its generated half | V | L / M | design note first |
 | 3 | **Publish the project JSON Schema with each release** (#351) | `RELEASE_PROCESS.md` §4 gains the step; the published file equals the generated schema | V | S / S | #348, #355 |
 | 4 | **No readable validation matrix; the last verification baseline is 0.7.0 (review D-2)** (#413) | A generated VALIDATION.md and the baseline step restored at release cut; the scope page (D-3) shipped as #431 | V | M / M | #304 |

@@ -38,14 +38,12 @@ a crash). So:
   unconnected by design, so ``SOL 101`` over them is singular and the header
   says so.
 
-Card syntax is sbeam's own (``sbeam/model/mass.py``,
-``sbeam/parser/bdf_reader.py``): ``CONM2, EID, GID, CID, M, X1, X2, X3, I11,
-I21, I22, I31, I32, I33`` and ``MASSSET, SID, LABEL, SCALE`` followed by
-``+, ADD|REPLACE|DELETE, eid...`` continuation rows. A ``MASSSET`` modifies a
-**baseline** (the model's own mass plus baseline ``CONM2``s); EIDs named by
-``ADD`` are overlay-only and are excluded from that baseline. This module uses
-that split directly: the always-aboard items are the baseline, and each payload
-case ``ADD``s the discretionary items and ballast it carries.
+Card syntax is MSC Nastran's (QRG 2024.1; design note 81). A payload case is a
+**mass combination**, ``M = S0 * sum(Si * M_IDi)``: the main bulk data is the base
+(``ID 0``), each ``BEGIN MASSID`` section is an increment, and a ``MASSSET`` lists
+what one case adds. The always-aboard items are the base; every discretionary
+item, part-full row and ballast is an increment of its own, numbered by its
+``CONM2`` EID.
 
 Units
 -----
@@ -61,6 +59,7 @@ satisfy ``force / (mass x length) == g``.
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, replace
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -73,7 +72,15 @@ from ..models import MassItem, MassItemKind, Project
 from ..units import DeliverableUnits, Quantity, UnitSystem, unit_text
 from .bands import band
 from .coordinates import SBEAM_CID, to_grid
-from .deck_format import fmt, fmt3, sf_str, solver_units, stamped
+from .deck_format import (
+    EXECUTIVE_CONTROL,
+    case_text,
+    fmt,
+    fmt3,
+    sf_str,
+    solver_units,
+    stamped,
+)
 
 # --------------------------------------------------------------------------- #
 # EID / SID bands -- declared in :mod:`sloads.export.bands`, the single owner of
@@ -100,9 +107,9 @@ def mass_cg_gid(index: int) -> int:
     """
     return _MASS_CG_BAND.allocate(index)
 
-#: Always-aboard items (empty + minimum weight) -- the MASSSET **baseline**.
+#: Always-aboard items (empty + minimum weight) -- the **base** mass.
 MASS_EID_BASELINE = _BASELINE_BAND.start
-#: Discretionary items -- overlay-only, named by a case's ``ADD`` row.
+#: Discretionary items -- mass increments, named by a case's ``MASSSET``.
 MASS_EID_DISCRETIONARY = _DISCRETIONARY_BAND.start
 #: Per-case ballast -- one overlay card per derived loading.
 MASS_EID_BALLAST = _BALLAST_BAND.start
@@ -182,14 +189,9 @@ def mass_cards(project: Project) -> Tuple[List[MassCard], List[CaseLoading]]:
     # The overlay set is built from what the loadings actually carry, not from
     # "every discretionary item" -- and that is structural, not tidiness.
     #
-    # sbeam's baseline is *every CONM2 no MASSSET names* (overlay-only status
-    # comes from being referenced by an ADD/REPLACE row). So an overlay card that
-    # no case adds does not sit out: it silently joins the baseline and is
-    # counted in EVERY case. Caught 2026-08-08 by running sbeam's own GPWG over
-    # the exported ga6 deck -- it recovered 9.0083 slinch against sloads'
-    # 8.8063, exactly 78 lb too much, which is the database's own "Ballast" row.
-    # That row is superseded by the per-case ballast this export derives, so
-    # emitting it at all was double-counting the same physical thing.
+    # The database's own "Ballast" row is superseded by the per-case ballast this
+    # export derives, so no loading carries it and it must not be written: an
+    # increment no MASSSET names is mass in the file that is in no payload case.
     #
     # Deriving the overlay list from the loadings makes an unreferenced overlay
     # card impossible to write; :func:`unreferenced_overlay_eids` is the guard
@@ -210,7 +212,7 @@ def mass_cards(project: Project) -> Tuple[List[MassCard], List[CaseLoading]]:
     # fraction, or the G-5 burn-down a GROUND target runs -- and that item is a
     # scaled copy, not the database row. It therefore cannot share the row's
     # overlay card: one card is one mass, and the same tank at two fuel states is
-    # two masses. Each gets its own card, named only by its own case's ADD row.
+    # two masses. Each gets its own card, named only by its own case's MASSSET.
     #
     # Found 2026-08-15, when the Pri 5 loadings made part-full fuel the norm: the
     # scaled copy matched no card, so the row left the deck entirely and the
@@ -225,8 +227,8 @@ def mass_cards(project: Project) -> Tuple[List[MassCard], List[CaseLoading]]:
                 raise ValueError(
                     f"weight/CG case '{loading.name}' carries '{it.name}' "
                     f"part-full, but that row is {it.kind.value} and so sits in "
-                    "the MASSSET baseline, which every case shares. Expressing it "
-                    "would need a REPLACE row; today only a discretionary row may "
+                    "the base mass, which every case shares, and a mass "
+                    "combination can only add to it; only a discretionary row may "
                     "be part-full. Make the row discretionary, or carry it whole.")
             cards.append(MassCard(eid=_PART_FULL_BAND.allocate(part_full), gid=0,
                                   item=it, overlay=True, case_index=i))
@@ -248,12 +250,10 @@ def mass_cards(project: Project) -> Tuple[List[MassCard], List[CaseLoading]]:
 def unreferenced_overlay_eids(project: Project) -> List[int]:
     """Overlay ``CONM2`` EIDs that no ``MASSSET`` names -- must always be empty.
 
-    sbeam decides overlay-only status by *reference*: a card no ADD/REPLACE row
-    names belongs to the baseline and is therefore in every payload case. An
-    overlay card that slipped through would not fail to load, it would quietly
-    make every case heavier -- the exact plausible-wrong-answer failure mode
-    decision C-6 exists to rule out. Structural by construction (the overlay list
-    is built from the loadings); this is the drift guard.
+    An increment no combination names is in the file and in no payload case: a
+    reader who sums the cards gets a heavier airplane than any case flies.
+    Structural by construction (the overlay list is built from the loadings); this
+    is the drift guard.
     """
     cards, loadings = mass_cards(project)
     named = {e for i, ld in enumerate(loadings) for e in _overlay_eids(cards, ld, i)}
@@ -262,7 +262,7 @@ def unreferenced_overlay_eids(project: Project) -> List[int]:
 
 def _overlay_eids(cards: Sequence[MassCard], loading: CaseLoading,
                   index: int) -> List[int]:
-    """The overlay EIDs one case's ``ADD`` row names.
+    """The increments (overlay EIDs) one case's ``MASSSET`` names.
 
     Two kinds of card, and the distinction is the whole correctness argument:
     a **shared** card (``case_index is None``) is a database row at its own
@@ -272,8 +272,8 @@ def _overlay_eids(cards: Sequence[MassCard], loading: CaseLoading,
 
     Shared cards are matched on object identity, not on name: two items may
     legitimately share a name (``"3rd person"`` / ``"4th person"`` differ only by
-    station in some databases), and a MASSSET that named an EID twice is a parse
-    error in sbeam by design.
+    station in some databases), and a MASSSET that named an increment twice would
+    add its mass twice.
     """
     aboard = {id(it) for it in loading.items}
     return [c.eid for c in cards if c.overlay
@@ -284,7 +284,13 @@ def _overlay_eids(cards: Sequence[MassCard], loading: CaseLoading,
 # --------------------------------------------------------------------------- #
 # Card text
 # --------------------------------------------------------------------------- #
-def _conm2_line(card: MassCard, u: DeliverableUnits) -> str:
+def _conm2_lines(card: MassCard, u: DeliverableUnits) -> List[str]:
+    """One ``CONM2``: the mass on the first line, the inertias on the second.
+
+    Field 9 of the first line is blank and ``I11`` starts the continuation (QRG
+    2024.1 PDF p.1449). One free-field line would put ``I11`` in field 9 and read
+    every inertia one place off (note 81 M-2).
+    """
     m = card.item.weight_lb * u.mass.factor
     k = u.mass_inertia.factor
     # i21/i31/i32 are the products of inertia. ``MassItem`` carries none, and a
@@ -292,107 +298,15 @@ def _conm2_line(card: MassCard, u: DeliverableUnits) -> str:
     # non-zero but the database has no field for it. Emitted as 0 with the
     # header's note rather than silently -- see plan 12 risk R2.
     # Zero offset, always: the grid IS the item's CG (note 56 D-56.6).
-    return (f"CONM2, {card.eid}, {card.gid}, {SBEAM_CID}, {fmt(m)}, "
-            f"{fmt3(0.0, 0.0, 0.0)}, "
-            f"{fmt(card.item.ixx * k)}, 0.0, {fmt(card.item.iyy * k)}, "
-            f"0.0, 0.0, {fmt(card.item.izz * k)}")
+    return [f"CONM2, {card.eid}, {card.gid}, {SBEAM_CID}, {fmt(m)}, "
+            f"{fmt3(0.0, 0.0, 0.0)}",
+            f"+, {fmt(card.item.ixx * k)}, 0.0, {fmt(card.item.iyy * k)}, "
+            f"0.0, 0.0, {fmt(card.item.izz * k)}"]
 
 
-#: An 8-character alphanumeric field, which is sbeam's, not ours to widen.
-_MASSSET_LABEL_LEN = 8
-
-
-def massset_labels(loadings: Sequence[CaseLoading]) -> List[str]:
-    """The ``MASSSET`` label of every loading in the derivable list, made unique.
-
-    The label is the case name upper-cased, stripped to alphanumerics and cut to
-    eight characters, which is a **lossy** map: "Max take-off forward CG" and
-    "Max take-off aft CG" both reach ``MAXTAKEO`` (review CR-C-4). The SIDs stay
-    distinct, so a solver is unaffected -- but the deck's comment block, the
-    report's mass-case table and any label-reading consumer then show two payload
-    cases, at two weights and two CGs, under one name.
-
-    A collision is disambiguated rather than refused: the truncation is ours and
-    the eight characters are sbeam's, so a project is not blocked over a display
-    label it did not choose. The second and later claimants take a numeric suffix
-    in list order (``MAXTAKEO``, ``MAXTAKE2``, ``MAXTAKE3``), so the labels are a
-    function of the derivable list alone and two runs of the same project agree.
-    """
-    out: List[str] = []
-    taken: set = set()
-    for index, loading in enumerate(loadings):
-        base = "".join(ch for ch in loading.name.upper()
-                       if ch.isalnum())[:_MASSSET_LABEL_LEN] or f"CASE{index}"
-        label = base
-        n = 2
-        while label in taken:
-            suffix = str(n)
-            label = base[:_MASSSET_LABEL_LEN - len(suffix)] + suffix
-            n += 1
-        taken.add(label)
-        out.append(label)
-    return out
-
-
-def massset_identity(loadings: Sequence[CaseLoading], index: int) -> Tuple[int, str]:
-    """``(SID, LABEL)`` -- the identity the exported mass model gives one loading.
-
-    Minted here and nowhere else, so the ``MASSSET`` card, the report's mass-case
-    table and the bundle manifest name one payload case the same way. ``index``
-    is the loading's position in ``loadings``, the **derivable** list (the order
-    :func:`mass_cards` returns and :func:`conm2_fragment` writes), which is what
-    the SID band is allocated against.
-
-    The whole list is taken rather than the one loading because uniqueness is a
-    property of the set: a label cannot be checked against the others it has to
-    differ from without them (:func:`massset_labels`).
-    """
-    return _MASSSET_BAND.allocate(index), massset_labels(loadings)[index]
-
-
-def mass_case_rows(project: Project) -> List[Dict[str, object]]:
-    """One row per payload case: what the exported mass model calls it, or why not.
-
-    Every case in ``flight_loads.cg_cases`` appears -- a case the weight database
-    cannot produce as a loading is reported with ``exported=False`` and its
-    reason, never dropped, because "absent from the mass model" is exactly the
-    fact a consumer needs (plan 12 C-1's credibility gate). ``entered`` says
-    whether the loading was **stated on the case** (D-25) or searched for.
-
-    Values are raw Imperial (lb, in) as everywhere else in the calc; the report
-    converts at its own boundary.
-    """
-    loadings = derive_case_loadings(project)
-    derivable = [ld for ld in loadings if ld.derivable]
-    order = {id(ld): i for i, ld in enumerate(derivable)}
-    rows: List[Dict[str, object]] = []
-    for loading in loadings:
-        index = order.get(id(loading))
-        sid, label = (massset_identity(derivable, index) if index is not None
-                      else (None, ""))
-        rows.append({
-            "case": loading.name,
-            "exported": loading.derivable,
-            # D-25: which route produced this loading. A consumer reading a mass
-            # model needs to know whether the loading was stated by the engineer
-            # or reconstructed by the search -- the two carry different authority.
-            "entered": loading.entered,
-            "massset_sid": sid,
-            "massset_label": label,
-            "weight_lb": loading.weight_lb,
-            "cg_x": loading.cg_x,
-            "cg_z": loading.cg_z,
-            "ballast_lb": loading.ballast.weight_lb if loading.ballast else 0.0,
-            "ballast_fraction": loading.ballast_fraction,
-            "note": loading.note,
-        })
-    return rows
-
-
-def _massset_block(cards: Sequence[MassCard], loadings: Sequence[CaseLoading],
-                   index: int, system: UnitSystem) -> List[str]:
+def _combination_block(cards: Sequence[MassCard], loadings: Sequence[CaseLoading],
+                       index: int, system: UnitSystem) -> List[str]:
     loading = loadings[index]
-    sid, label = massset_identity(loadings, index)
     eids = _overlay_eids(cards, loading, index)
     # The caption is prose, so its numbers are stated in the deck's own system
     # (#338) -- the case name before the colon is an identifier and is not.
@@ -406,15 +320,25 @@ def _massset_block(cards: Sequence[MassCard], loadings: Sequence[CaseLoading],
             Quantity(loading.ballast.x, "in"))
     else:
         caption += "; no ballast"
-    lines = [
-        "$ " + caption.render(system),
-        f"MASSSET, {sid}, {label}, 1.0",
-    ]
-    # ADD rows carry up to 7 EIDs each (sbeam's reader).
-    for start in range(0, len(eids), 7):
-        chunk = ", ".join(str(e) for e in eids[start:start + 7])
-        lines.append(f"+, ADD, {chunk}")
-    return lines
+    # MASSSET, ID, S0, S1, ID1, S2, ID2 ...: S0 * sum(Si * M_IDi), ID 0 the base
+    # (QRG 2024.1 PDF p.2018). S0 and Si default to 0.0, so every one is written.
+    data = [str(_MASSSET_BAND.allocate(index)), "1.0", "1.0", "0"]
+    for eid in eids:
+        data += ["1.0", str(eid)]
+    rows = [", ".join(data[k:k + 8]) for k in range(0, len(data), 8)]
+    return ["$ " + caption.render(system), f"MASSSET, {rows[0]}",
+            *(f"+, {row}" for row in rows[1:])]
+
+
+def _section_lines(card: MassCard, u: DeliverableUnits) -> List[str]:
+    """One overlay card in its own ``BEGIN MASSID`` section (note 81 D-81.1).
+
+    The section's id is the card's EID. Its label is the item's name with every
+    character a bulk-data delimiter line could misread replaced by ``_``.
+    """
+    name = re.sub(r"[^A-Z0-9]+", "_", card.item.name.upper()).strip("_")[:32]
+    return [f"BEGIN MASSID={card.eid} LABEL='{name or card.eid}'",
+            *_conm2_lines(card, u)]
 
 
 def _header(project: Project, u: DeliverableUnits, cards: Sequence[MassCard]) -> List[str]:
@@ -426,9 +350,12 @@ def _header(project: Project, u: DeliverableUnits, cards: Sequence[MassCard]) ->
     skipped = [ld for ld in derive_case_loadings(project) if not ld.derivable]
     lines = [
         "$ ==================================================== SLOADS MASS MODEL",
-        "$ CONM2 distributed mass from the itemized weight database, with one",
-        "$ MASSSET per derivable payload case (baseline = always-aboard items;",
-        "$ each case ADDs the discretionary items and ballast it carries).",
+        "$ CONM2 distributed mass from the itemized weight database. The base is",
+        "$ the always-aboard items; each other item is a mass increment in its own",
+        "$ BEGIN MASSID section, and one MASSSET per derivable payload case adds",
+        "$ the increments that case carries (MSC Nastran mass combinations).",
+        "$ INCLUDE THIS FILE LAST: anything after a BEGIN MASSID line belongs to",
+        "$ that section, not to the main bulk data.",
         f"$ Mass in {u.mass.label}; inertia in {u.mass_inertia.label}; "
         f"grid coordinates in {u.length.label}.",
         "$ Baseline (empty + minimum flight weight): "
@@ -496,11 +423,13 @@ def conm2_fragment(project: Project, *,
             f"{fmt3(*to_grid(c.item.x, c.item.y, c.item.z, units=u))}"
             for c in cards]
     out += ["$ ------------------------------------------------ BASELINE (always aboard)"]
-    out += [_conm2_line(c, u) for c in cards if not c.overlay]
-    out += ["$ ------------------------------------------------------- OVERLAY (per case)"]
-    out += [_conm2_line(c, u) for c in cards if c.overlay]
+    out += [line for c in cards if not c.overlay for line in _conm2_lines(c, u)]
+    out += ["$ ------------------------------------------ PAYLOAD CASES (combinations)"]
     for i in range(len(loadings)):
-        out += ["$"] + _massset_block(cards, loadings, i, u.system)
+        out += ["$"] + _combination_block(cards, loadings, i, u.system)
+    # Last, always: everything after a BEGIN MASSID belongs to that section.
+    out += ["$ ------------------------------------- MASS INCREMENTS (nothing may follow)"]
+    out += [line for c in cards if c.overlay for line in _section_lines(c, u)]
     return stamped(header_comment, "\n".join(out) + "\n")
 
 
@@ -514,7 +443,7 @@ def oew_fragment(project: Project, *,
     anything is loaded into it. One mass state, so there is no ``MASSSET`` and
     no case control. Every other rule is :func:`conm2_fragment`'s and is reached
     through the same pieces -- the ``mass-cg`` grid per card at the item's own
-    CG, :func:`_conm2_line`, the ``mass-baseline`` EID band, D-56.6's
+    CG, :func:`_conm2_lines`, the ``mass-baseline`` EID band, D-56.6's
     unconnected grids -- so this is a second *selection*, not a second writer.
 
     The rows are :func:`sloads.mass_distribution.oew_items`'. The header names
@@ -562,7 +491,7 @@ def oew_fragment(project: Project, *,
             f"{fmt3(*to_grid(c.item.x, c.item.y, c.item.z, units=u))}"
             for c in cards]
     out += ["$ ---------------------------------------------------- OPERATING EMPTY"]
-    out += [_conm2_line(c, u) for c in cards]
+    out += [line for c in cards for line in _conm2_lines(c, u)]
     return stamped(header_comment, "\n".join(out) + "\n")
 
 
@@ -636,12 +565,13 @@ def mass_check_deck(project: Project, *,
             "derive_case_loadings for why each case was rejected)")
     g = u.gravity                       # g in deck units -- single owner, units.py
 
-    head: List[str] = ["SOL 101", "$"]
+    head: List[str] = [*EXECUTIVE_CONTROL, "$"]
     for i, loading in enumerate(loadings):
         head += [
             f"SUBCASE {_MASSSET_BAND.allocate(i)}",
-            f"  LABEL = {loading.name}",
-            f"  TITLE = mass check, Nz={nz:g} (SF={sf_str(1.0)}, no load cards)",  # note 65 exempt: solver channel
+            case_text("LABEL", loading.name),
+            case_text("TITLE",
+                      f"mass check, Nz={nz:g} (SF={sf_str(1.0)}, no load cards)"),  # note 65 exempt: solver channel
             f"  MASSSET = {_MASSSET_BAND.allocate(i)}",
             f"  LOAD = {_GRAV_BAND.allocate(i)}",
             "$",
@@ -655,6 +585,8 @@ def mass_check_deck(project: Project, *,
     # in a mass model is the sort of scaffold a reader mistakes for structure.
     # The SPC1 went with it -- there is nothing to constrain.
     bulk: List[str] = [
+        "$ The weight table this deck exists for; MSC prints none by default.",
+        "PARAM, GRDPNT, 0",
         "$ ------------------------------------------------------ ACCELERATION",
         f"$ GRAV carries Nz x g = {nz:g} x {g:.4f} = {nz * g:.4f} "  # note 65 exempt: solver channel
         f"{u.length.label}/s^2, down (-z).",
@@ -695,11 +627,8 @@ __all__ = [
     "MassCard",
     "conm2_fragment",
     "mass_cards",
-    "mass_case_rows",
     "mass_check_deck",
     "mass_properties",
-    "massset_identity",
-    "massset_labels",
     "oew_fragment",
     "unreferenced_overlay_eids",
 ]

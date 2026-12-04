@@ -253,7 +253,7 @@ FAR23LOADS/
 │   │   ├── bands.py              # THE GID/EID/SID band registry: one owner per id run, disjointness proved by test
 │   │   ├── coordinates.py        # SLOADS axes -> sbeam CID 0 map + the reflection operator (single edit-point)
 │   │   ├── deck_format.py        # THE deck-writing primitives: card number format, dust snapping, `$` comment wrapping, the `$`-block stamp, placeholder section properties (CH-4)
-│   │   ├── mass_cards.py         # CONM2/MASSSET mass model for sbeam (C1–C5): a GRID at each item's own CG, unconnected by design, read by GPWG not by a solve (note 56 D-56.6); and the OEW set alone, no payload and no fuel (note 67 D-67.9)
+│   │   ├── mass_cards.py         # CONM2/MASSSET mass model, as MSC mass combinations (C1–C5, note 81): a GRID at each item's own CG, unconnected by design, read by GPWG not by a solve (note 56 D-56.6); and the OEW set alone, no payload and no fuel (note 67 D-67.9)
 │   │   ├── balanced_deck.py      # the assembled full-span free-free set — an internal producer since note 56 D-56.8: the un-aggregated reference resultant the beam deck's transfer is gated against (B5)
 │   │   ├── lra_model.py          # the LRA beam model — the third deliverable (step 12): skeleton + transferred balanced cases
 │   │   ├── lra_import.py         # loads onto an imported GRID/CBAR beam model, mapped by the $ SLOADS-NODE contract
@@ -692,6 +692,12 @@ pytest -m roundtrip              # just that gate (skips if sbeam is absent)
 Without sbeam those tests **skip**; with `SLOADS_REQUIRE_SBEAM=1` set (as the
 `sbeam-roundtrip` CI job does) a missing sbeam is a **failure** instead, so a
 broken install cannot report green.
+
+**pyNastran is the second reader** (design note 81): `pytest -m nastran` parses
+every exported deck and compares it with the model it was written from. It needs
+numpy below 2, so it runs in an environment of its own, built from
+`requirements-nastran.txt` (CI job `nastran-read`, where
+`SLOADS_REQUIRE_PYNASTRAN=1` makes a missing install a failure).
 
 **The pin is a claim, not a convenience.** `pyproject.toml` pins sbeam by commit
 SHA. Bumping it asserts that the new sbeam still honours the deck contract — the

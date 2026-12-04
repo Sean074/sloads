@@ -1691,8 +1691,12 @@ the applied load set (`applied_loads("htail"|"vtail", ...)`), GID bands `4001+`
   T-tail fixtures (`atr42_100`, `concept_regional_jet`) declare `t_tail` since
   that date.
 - **CONM2 mass export (step C1–C5, 2026-08-08).** `sloads/export/mass_cards.py`
-  writes the itemized mass model as `CONM2` cards with one `MASSSET` per
-  *derivable* payload case, in **two** artifacts: the model entire
+  writes the itemized mass model as `CONM2` cards with one MSC **mass
+  combination** per *derivable* payload case (design note 81): the always-aboard
+  items are the base, every other item is a mass increment in its own
+  `BEGIN MASSID` section numbered by its `CONM2` EID, and the case's `MASSSET`
+  lists what it adds. The sections close the file, so it is included last. It
+  ships in **two** artifacts: the model entire
   (`conm2_fragment` — a `GRID` at each item's own CG, its `CONM2` with a **zero
   offset**, and one `MASSSET` per case) and the same with case control and
   `GRAV` around it (`mass_check_deck`, **no load cards**). GID band `13001+`
@@ -1708,8 +1712,8 @@ the applied load set (`applied_loads("htail"|"vtail", ...)`), GID bands `4001+`
   cannot share that row's overlay card. Before it had one (2026-08-15, Pri 5) the
   scaled copy matched no card and left the deck entirely, and the exported mass
   model weighed less than the loading it declared — in a file that parsed and
-  solved. A part-full **non**-discretionary row would need a `MASSSET` `REPLACE`
-  row and is refused loudly rather than mis-emitted.
+  solved. A part-full **non**-discretionary row sits in the base mass, which a
+  combination can only add to, and is refused loudly rather than mis-emitted.
   A payload case is exported only when the weight database can produce it as a
   loading within the ballast-credibility gate — or when the case **states** its
   loading (decision **D-25**), which is authoritative and not gated; the rest are
@@ -1718,19 +1722,6 @@ the applied load set (`applied_loads("htail"|"vtail", ...)`), GID bands `4001+`
   `--export-target mass`, the Weights page's **Mass Export** tab, and — since
   0.5.0 row 1 (**D-R2**) — the Export page's bundle `.zip` and its own download
   row, all three files stamped like every other deck.
-  **Mass-case identity has one mint (0.5.0 row 1).** `massset_identity(loadings,
-  index) -> (SID, LABEL)` is the sole source of a payload case's identity in the
-  exported model; the `MASSSET` card, the report's mass-case table and the
-  bundle manifest all read it, and `mass_case_rows(project)` is the row form
-  (every case, exported or not, with the loading's own weight/CG and its ballast
-  fraction). The **label is unique across the list** (review CR-C-4, #43): it is
-  the case name upper-cased, stripped to alphanumerics and cut to sbeam's eight
-  characters, which is lossy — "Max take-off forward CG" and "Max take-off aft
-  CG" both reach `MAXTAKEO` — so `massset_labels` gives the second and later
-  claimants a numeric suffix in list order. Disambiguated rather than refused:
-  the truncation is ours, not the user's. The whole list is passed rather than
-  one loading because uniqueness is a property of the set. No shipped fixture
-  collides, so no deck bytes moved.
   **`GRAV` magnitude (2026-08-10, review finding C1).** The acceleration a deck
   carries is one standard gravity **in that deck's own length unit** —
   386.0886 in/s² Imperial, 9806.65 mm/s² SI — owned by
@@ -1759,9 +1750,8 @@ the applied load set (`applied_loads("htail"|"vtail", ...)`), GID bands `4001+`
   **both** unit systems, at `rel_tol=1e-6`. The tolerance is the deck's own
   print precision: GPWG reads the printed cards and `deck_format.fmt` writes
   seven significant figures, so agreement is bounded at ~1e-7 (worst measured
-  1.3e-7). **GPWG honours `MASSSET` where SOL 101 does not**, so the gate reads
-  the deck *as shipped* and the `flatten_mass_case` workaround retires with the
-  solve it served. What the retired solve legs added and no longer do: sbeam's
+  1.3e-7). The gate reads the deck *as shipped*, and it is the one check on the bulk
+  `MASSSET` fields, which pyNastran stores unread. What the retired solve legs added and no longer do: sbeam's
   own mass-matrix assembly and the `GRAV` acceleration path. The C1 defect class
   above is unaffected — it is caught by card text against an independently
   written constant, in both systems, at `rel=1e-12`.
@@ -1868,6 +1858,13 @@ the applied load set (`applied_loads("htail"|"vtail", ...)`), GID bands `4001+`
   a load set on a node cloud could be solved at all, and the LRA model writes
   its own, so it is handed to the solver exactly as it ships. The solver enters
   as a pinned optional extra, `pip install -e ".[solver]"`.
+- **Standard NASTRAN bulk data (design note 81).** Every deck follows the MSC
+  Nastran Quick Reference Guide: `SUBCASE` ids ascend
+  (`balanced_deck.in_subcase_order`), `CEND` is written, case control fits 72
+  columns (`deck_format.case_text`) and no free-field line overruns its entry.
+  `tests/test_nastran_conformance.py` holds the rules on every fixture in both
+  unit systems, and pyNastran reads every deck back against the model it was
+  written from (job `nastran-read`).
 - **CLI — the whole deliverable menu is headless (0.5.0 row 1, review F-D1).**
   `python cli.py --export-sbeam <prefix> <project.json> --export-target <t>`,
   where `<t>` is one of `lra` (the LRA beam model, the mission's primary

@@ -300,10 +300,12 @@ BANDS: Tuple[Band, ...] = (
     # (note 56 D-56.2). Left unregistered for the reason the GID holes above
     # are: the published map said what lived there.
     _band("mass-baseline", IdKind.EID, 9001, 100, "mass_cards.mass_cards",
-          "Always-aboard items -- the MASSSET baseline (plan 12 C-1).",
+          "Always-aboard items -- the base mass of every combination.",
           clear_of_gids=True),
     _band("mass-discretionary", IdKind.EID, 9101, 100, "mass_cards.mass_cards",
-          "Overlay-only items, named by a case's ADD row.", clear_of_gids=True),
+          "Overlay items. Each is its own BEGIN MASSID section, numbered by "
+          "this EID (note 81 D-81.2); so are the next two bands.",
+          clear_of_gids=True),
     _band("mass-ballast", IdKind.EID, 9201, 100, "mass_cards.mass_cards",
           "One per derived loading.", clear_of_gids=True),
     _band("mass-part-full", IdKind.EID, 9501, 200, "mass_cards.mass_cards",
@@ -350,7 +352,9 @@ BANDS: Tuple[Band, ...] = (
           "ids in one file is a readability trap for no gain."),
     _band("balanced-subcase-port", IdKind.SID, 8101, 599,
           "case_ids.balanced_subcase_id", "Minted, port twin."),
-    _band("massset", IdKind.SID, 9301, 100, "mass_cards.mass_check_deck"),
+    _band("massset", IdKind.SID, 9301, 100, "mass_cards.mass_check_deck",
+          "MSC mass combinations. Their ids must differ from the MASSID section "
+          "ids (QRG 2024.1 PDF p.2018), which are the overlay CONM2 EIDs."),
     _band("grav", IdKind.SID, 9401, 100, "mass_cards.mass_check_deck",
           "One GRAV per payload case. Owned by inertia_only_cards until note 56 "
           "D-56.7 retired that function; the deck that writes GRAV is the owner."),
