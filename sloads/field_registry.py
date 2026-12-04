@@ -46,7 +46,8 @@ import copy
 import dataclasses
 import typing
 from enum import Enum
-from typing import Dict, List, Mapping, Optional, Set, Tuple
+from functools import lru_cache
+from typing import Dict, FrozenSet, List, Mapping, Optional, Set, Tuple
 
 from sloads import models as _models
 from sloads.derived import refresh_derived
@@ -2174,7 +2175,8 @@ def tier_of(path: str) -> Optional[Tier]:
     return Tier.JSON_ONLY if record_of(path) in JSON_ONLY_RECORDS else Tier.EXTENSION
 
 
-def structurally_required() -> Set[str]:
+@lru_cache(maxsize=None)
+def structurally_required() -> FrozenSet[str]:
     """Field paths whose dataclass declares no default, so the record needs them.
 
     Not a judgement — read off ``dataclasses.fields``. Every one of these must be
@@ -2192,7 +2194,42 @@ def structurally_required() -> Set[str]:
         if (field.default is dataclasses.MISSING
                 and field.default_factory is dataclasses.MISSING):
             required.add(path)
-    return required
+    return frozenset(required)
+
+
+class FieldClass(Enum):
+    """What a value supplied in a project file does (design note 82 D-82.3).
+
+    The published schema's ``x-class``. Derived, never declared: every answer is
+    read off the dataclass or this registry.
+    """
+
+    #: The dataclass declares no default: the record cannot be built without it.
+    REQUIRED = "required"
+    #: Entered by the user. Its default is a default, not "safe to omit": 0 or
+    #: blank often means *not entered*.
+    INPUT = "input"
+    #: Blank takes the owner's value; an entered value governs.
+    OVERRIDE = "override"
+    #: The owner's value always governs, whatever is stored here.
+    IGNORED = "ignored"
+    #: A result slice, written by sloads.
+    READ_ONLY = "read-only"
+
+
+def field_class(path: str) -> Optional[FieldClass]:
+    """``path``'s class, or ``None`` if neither the registry nor
+    :data:`RESULT_SLICES` carries it."""
+    if path in RESULT_SLICES:
+        return FieldClass.READ_ONLY
+    row = BY_PATH.get(path)
+    if row is None:
+        return None
+    if path in structurally_required():
+        return FieldClass.REQUIRED
+    if row.display_only:
+        return FieldClass.IGNORED
+    return FieldClass.OVERRIDE if row.derived_from else FieldClass.INPUT
 
 
 def record_of(path: str) -> str:

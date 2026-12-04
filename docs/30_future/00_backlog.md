@@ -109,7 +109,6 @@ tier-S commit and states its reasoning in the milestone description.
 | Pri | Item (detail below / in its plan) | What ships | Tag | Tier / effort | Depends on |
 |---|---|---|---|---|---|
 | **B13 — 0.12.0: the two contracts and the validation record (re-cut 2026-11-21, #435; no physics)** ||||||
-| 2 | **Document the project-file schema** (#348) | A JSON Schema generated from the dataclasses, unit and class columns in the data dictionary, stored mass results rebuilt on load, dropped keys named; the contract section and release line from #351 | V | L / M | note 82 (AGREED 2026-12-04) |
 | 4 | **No readable validation matrix; the last verification baseline is 0.7.0 (review D-2)** (#413) | A generated VALIDATION.md and the baseline step restored at release cut; the scope page (D-3) shipped as #431 | V | M / M | #304 |
 | 5 | **Every oracle-locked module needs an independent physics closure beside its printed figure; the oracle cannot see a source error (review §1.2, the #401 class)** (#406) | A closure gate per oracle-locked module, recorded in module_gates.py, and a guard refusing a module with an oracle alone | E | M / M | #401 (G-72.1 is the first) |
 | 6 | **R-4's tolerance class is suite-wide, not `test_structural_speeds`'s alone** (#304) | Each site read and tightened or justified on its line; then the structural half — a guard refusing a tolerance looser than the file's stated band without a reason on the line | V | M / M | — |

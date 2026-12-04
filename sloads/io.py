@@ -34,6 +34,7 @@ from typing import (
 
 from . import csv_text
 from .constants import ULTIMATE_FACTOR
+from .derived import DERIVED_SLICES, refresh_derived
 from .migrations import SchemaVersionError, migrate
 from .models import (
     SCHEMA_VERSION,
@@ -125,6 +126,7 @@ from .models.report import (
     SignatureRow,
     default_spec,
 )
+from .project_schema import dropped_keys
 from .report import summary_rows
 from .units import UnitSystem, convert_results, unit_system_from
 from .validation import safety_factor_valid
@@ -1439,6 +1441,13 @@ def project_from_dict(d: Dict[str, Any]) -> Project:
     the reader no longer has to make.
     """
     d = migrate(d)
+    dropped = dropped_keys(d)
+    if dropped:
+        # Tolerant, not silent (design note 82 D-82.8): the key is still dropped.
+        warnings.warn(
+            f"this project file has {len(dropped)} field(s) sloads does not know, and "
+            f"they were not read: {', '.join(dropped)}. Check the spelling, or that the "
+            "field has not moved", stacklevel=2)
     if True:
         weight = d.get("weight")
         geometry = d.get("geometry")
@@ -1505,6 +1514,14 @@ def project_from_dict(d: Dict[str, Any]) -> Project:
             loads=loads_from_dict(loads) if loads else None,
             include_far25=bool(d.get("include_far25", False)),
         )
+        # A result slice in a file is a copy of what the inputs derive, and the
+        # inputs may have been written by something else (design note 82 D-82.7).
+        try:
+            refresh_derived(project)
+        # refusal: text where a weight belongs derives nothing; the file still opens
+        except TypeError:
+            for name in DERIVED_SLICES:
+                setattr(project, name, None)
         # A layout/count disagreement is flagged, not refused: the file still
         # loads so the page it came from can fix it (#66, PB-7). The GUI's load
         # path shows the warning as a toast.

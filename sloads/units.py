@@ -613,17 +613,19 @@ AVIATION_STANDARD: Dict[str, str] = {
     "target_vno": KEAS,
 }
 
-#: Name patterns that make a numeric field dimensionless, each with its reason.
+#: Name patterns that make a numeric field dimensionless, each with its reason
+#: and the unit a reader outside sloads needs to be told (design note 82): an
+#: angle never converts, and is still in degrees.
 #: A rule earns its place by covering a *family* the schema names consistently;
 #: one-off names go in :data:`_NOT_DIMENSIONAL` instead, where they are read.
-_DIMENSIONLESS_RULES: Tuple[Tuple[str, str], ...] = (
-    (r"_deg$", "an angle in degrees -- the same number in both systems"),
-    (r"_pct$|_pct_mac$", "a percentage"),
-    (r"ratio$", "a ratio of two like quantities"),
-    (r"_s$", "a time in seconds"),
-    (r"rpm$", "a rotational speed, rev/min in both systems"),
-    (r"mach", "a Mach number"),
-    (r"_rad_s$", "an angular rate, rad/s in both systems"),
+_DIMENSIONLESS_RULES: Tuple[Tuple[str, str, str], ...] = (
+    (r"_deg$", "an angle in degrees -- the same number in both systems", "deg"),
+    (r"_pct$|_pct_mac$", "a percentage", "%"),
+    (r"ratio$", "a ratio of two like quantities", "ratio"),
+    (r"_rad_s$", "an angular rate, rad/s in both systems", "rad/s"),
+    (r"_s$", "a time in seconds", "s"),
+    (r"rpm$", "a rotational speed, rev/min in both systems", "rev/min"),
+    (r"mach", "a Mach number", "Mach"),
 )
 
 #: Numeric field names that no rule covers and that carry no unit, each with the
@@ -680,6 +682,7 @@ _NOT_DIMENSIONAL: Dict[str, str] = {
     "drag": "the D0..D4 polynomial coefficients of CD vs CL",
     "moment": "the M0..M4 polynomial coefficients of CM vs alpha",
     "wing_fraction": "a fraction of the ballast carried by the wing",
+    "fractions": "the fraction of each named item aboard",
     # Counts, indices and one duration.
     "case": "a case index",
     "crew": "a head count",
@@ -720,7 +723,7 @@ def field_classification(name: str) -> Optional[str]:
         return "aviation"
     if name in _NOT_DIMENSIONAL:
         return "dimensionless"
-    if any(re.search(pattern, name) for pattern, _reason in _DIMENSIONLESS_RULES):
+    if any(re.search(pattern, name) for pattern, _reason, _unit in _DIMENSIONLESS_RULES):
         return "dimensionless"
     return None
 
@@ -770,6 +773,27 @@ def field_unit(name: str) -> FieldUnit:
     if name in AVIATION_STANDARD:
         return FieldUnit(fixed_label=AVIATION_STANDARD[name])
     return FieldUnit()
+
+
+def stored_unit(name: str) -> str:
+    """The unit a schema leaf ``name`` is **stored** in, as text, or ``""``.
+
+    What an outside tool reads (the project schema and the data dictionary,
+    design note 82), where :func:`field_unit` is what a widget reads: the stored
+    value is always Imperial, and a field that never converts still has a unit.
+    The members of an ``[[a, b], ...]`` curve are joined, ``-`` standing for a
+    member that does not convert.
+    """
+    unit = field_unit(name)
+    if unit.members:
+        return ", ".join(unit_label(m, UnitSystem.IMPERIAL) or "-" for m in unit.members)
+    label = unit_label(unit, UnitSystem.IMPERIAL)
+    if label or field_classification(name) is None:
+        return label
+    if name in _NOT_DIMENSIONAL:
+        return _NOT_DIMENSIONAL[name]
+    return next(text for pattern, _reason, text in _DIMENSIONLESS_RULES
+                if re.search(pattern, name))
 
 
 def unit_label(unit: FieldUnit, system: UnitSystem) -> str:

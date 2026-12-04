@@ -15,6 +15,7 @@ from fixtures import io520bb
 
 from sloads import Project, io, registry
 from sloads.cg_cases import flight_cases, ground_cases
+from sloads.derived import refresh_derived
 from sloads.models import (
     SCHEMA_VERSION,
     EngineType,
@@ -347,7 +348,10 @@ def test_c6_slices_round_trip():
     project = Project(name="c6", mass=mass, fuselage_mass=fuselage_mass,
                       envelope=envelope, loads=loads)
     again = io.project_from_dict(io.project_to_dict(project))
-    assert again.mass == mass
+    # ``mass`` is rebuilt from the weight rows on load (note 82 D-82.7), so its own
+    # reader and writer are what round-trips it here: this project has no rows.
+    assert again.mass is None
+    assert io.mass_from_dict(io.mass_to_dict(mass)) == mass
     assert again.fuselage_mass == fuselage_mass
     assert again.envelope.critical == critical
     assert again.loads.body_net == loads.body_net
@@ -734,7 +738,9 @@ def _augmented_project():
 def test_unknown_field_in_every_result_slice_is_ignored():
     """Same guarantee for the result slices (envelope/mass/loads/one_engine_out) and
     their nested readers, which ga6 alone does not carry."""
-    clean = io.project_to_dict(_augmented_project())
+    project = _augmented_project()
+    refresh_derived(project)  # a load rebuilds ``mass``, so start from the rebuilt one
+    clean = io.project_to_dict(project)
     # Sanity: the augmented dict actually carries the extra slices.
     assert {"envelope", "mass", "loads", "one_engine_out"} <= set(clean)
     loaded = io.project_from_dict(_inject_unknown(clean))  # must not raise
@@ -754,6 +760,7 @@ def test_an_entered_loading_round_trips():
         ballast=MassItem(name="Test ballast", weight_lb=120.0, x=200.0, z=60.0,
                          kind=MassItemKind.DISCRETIONARY),
     )
+    refresh_derived(project)  # the edit above moved what ``mass`` derives from
     once = io.project_to_dict(project)
     twice = io.project_to_dict(io.project_from_dict(once))
     assert once == twice

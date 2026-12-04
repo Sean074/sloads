@@ -12,22 +12,22 @@ Generated from `sloads/field_registry.py` — the registry of record for where e
 | `geometry.empennage.htail.wing_zero_lift_cruise_deg` | `float` | IW, cruise config | `0.0` | original | SELECT IW (cruise); wing aero, #95 C210-6 display group |
 | `geometry.empennage.htail.wing_zero_lift_enroute_deg` | `float` | IW, enroute config | `0.0` | original | SELECT IW (enroute); wing aero, #95 C210-6 display group |
 | `geometry.empennage.htail.wing_zero_lift_landing_deg` | `float` | IW, landing config | `0.0` | original | SELECT IW (landing); wing aero, #95 C210-6 display group |
-| `aero_coeffs.clmax_clean` | `float` |  | `0.0` | original | STRSPEED/FLTLOADS CLmax, UG p7-5; quantity: *clean positive stall CL* |
-| `aero_coeffs.clmax_clean_neg` | `float` |  | `0.0` | original | FLTLOADS negative stall line; quantity: *clean negative stall CL* |
-| `aero_coeffs.clmax_flap` | `float` |  | `0.0` | original | STRSPEED/FLTLOADS flapped CLmax, UG p7-5; quantity: *flapped positive stall CL* |
+| `aero_coeffs.clmax_clean` | `float` | a lift coefficient | `0.0` | original | STRSPEED/FLTLOADS CLmax, UG p7-5; quantity: *clean positive stall CL* |
+| `aero_coeffs.clmax_clean_neg` | `float` | a lift coefficient | `0.0` | original | FLTLOADS negative stall line; quantity: *clean negative stall CL* |
+| `aero_coeffs.clmax_flap` | `float` | a lift coefficient | `0.0` | original | STRSPEED/FLTLOADS flapped CLmax, UG p7-5; quantity: *flapped positive stall CL* |
 | `aero_coeffs.cruise.name` | `str` | "CRUISE" \| "LANDING" \| "ENROUTE" | `**required**` | sloads (supplied) | set selector (standing ruling); structurally required |
 | `aero_coeffs.cruise.lift` | `Tuple[float, float, float, float, float]` | C0..C4 (CL vs alpha deg) | `**required**` | original | FLTLOADS C0..C4 |
 | `aero_coeffs.cruise.drag` | `Tuple[float, float, float, float, float]` | D0..D4 (CD vs CL) | `**required**` | original | FLTLOADS D0..D4 |
 | `aero_coeffs.cruise.moment` | `Tuple[float, float, float, float, float]` | M0..M4 (CM vs alpha deg) | `**required**` | original | FLTLOADS M0..M4 |
-| `aero_coeffs.cruise.stall_cl` | `float` |  | `0.0` | original | FLTLOADS set stall CL; quantity: *clean positive stall CL*; override of `aero_coeffs.clmax_clean (blank inherits via normalize(); note 36 OV-3, C210-15)` |
-| `aero_coeffs.cruise.neg_stall_cl` | `float` |  | `0.0` | original | FLTLOADS set negative stall CL; quantity: *clean negative stall CL*; override of `aero_coeffs.clmax_clean_neg (blank inherits via normalize(); note 36 OV-3, C210-15)` |
+| `aero_coeffs.cruise.stall_cl` | `float` | a lift coefficient | `0.0` | original | FLTLOADS set stall CL; quantity: *clean positive stall CL*; override of `aero_coeffs.clmax_clean (blank inherits via normalize(); note 36 OV-3, C210-15)` |
+| `aero_coeffs.cruise.neg_stall_cl` | `float` | a lift coefficient | `0.0` | original | FLTLOADS set negative stall CL; quantity: *clean negative stall CL*; override of `aero_coeffs.clmax_clean_neg (blank inherits via normalize(); note 36 OV-3, C210-15)` |
 | `aero_coeffs.cruise.flaps_down` | `bool` |  | `False` | original | FLTLOADS configuration flag |
 | `aero_coeffs.flaps_down.name` | `str` | "CRUISE" \| "LANDING" \| "ENROUTE" | `**required**` | sloads (supplied) | set selector (standing ruling); structurally required |
 | `aero_coeffs.flaps_down.lift` | `Tuple[float, float, float, float, float]` | C0..C4 (CL vs alpha deg) | `**required**` | original | FLTLOADS C0..C4 |
 | `aero_coeffs.flaps_down.drag` | `Tuple[float, float, float, float, float]` | D0..D4 (CD vs CL) | `**required**` | original | FLTLOADS D0..D4 |
 | `aero_coeffs.flaps_down.moment` | `Tuple[float, float, float, float, float]` | M0..M4 (CM vs alpha deg) | `**required**` | original | FLTLOADS M0..M4 |
-| `aero_coeffs.flaps_down.stall_cl` | `float` |  | `0.0` | original | FLTLOADS set stall CL; quantity: *flapped positive stall CL*; override of `aero_coeffs.clmax_flap (blank inherits via normalize(); note 36 OV-3, C210-15)` |
-| `aero_coeffs.flaps_down.neg_stall_cl` | `float` |  | `0.0` | original | FLTLOADS set negative stall CL |
+| `aero_coeffs.flaps_down.stall_cl` | `float` | a lift coefficient | `0.0` | original | FLTLOADS set stall CL; quantity: *flapped positive stall CL*; override of `aero_coeffs.clmax_flap (blank inherits via normalize(); note 36 OV-3, C210-15)` |
+| `aero_coeffs.flaps_down.neg_stall_cl` | `float` | a lift coefficient | `0.0` | original | FLTLOADS set negative stall CL |
 | `aero_coeffs.flaps_down.flaps_down` | `bool` |  | `False` | original | FLTLOADS configuration flag |
 | `aero_coeffs.fuselage_moment.enabled` | `bool` |  | `False` | sloads | the Munk slender-body pitching-moment increment sloads adds when it balances the whole airplane; the suite's tail balance carried no body moment (Step G4) |
 | `aero_coeffs.fuselage_moment.d_cm_dalpha` | `float` | per degree; added to the airplane-less-tail M1 | `0.0` | sloads | the Munk slender-body pitching-moment increment sloads adds when it balances the whole airplane; the suite's tail balance carried no body moment (Step G4) |
@@ -35,5 +35,5 @@ Generated from `sloads/field_registry.py` — the registry of record for where e
 | `aero_coeffs.lateral_body_aero.enabled` | `bool` |  | `False` | sloads | lumped lateral body aerodynamics -- side force and yawing moment per sideslip -- for sloads' own lateral balance, which the original suite did not form (L-7) |
 | `aero_coeffs.lateral_body_aero.cy_beta` | `Optional[float]` | per degree; None -> DATCOM 5.2.1.1 | `None` | sloads | lumped lateral body aerodynamics -- side force and yawing moment per sideslip -- for sloads' own lateral balance, which the original suite did not form (L-7) |
 | `aero_coeffs.lateral_body_aero.cn_beta` | `Optional[float]` | per degree about xw; None -> DATCOM 5.2.3.1 | `None` | sloads | lumped lateral body aerodynamics -- side force and yawing moment per sideslip -- for sloads' own lateral balance, which the original suite did not form (L-7) |
-| `select_input.basic_airfoil_cm` | `float` |  | `0.0` | original | SELECT basic airfoil CM, Ch 9 (the bare section cm at zero aileron for the 23.349(b) roll torsion -- not the airplane-less-tail M0 beside it; #95, C210-22) |
+| `select_input.basic_airfoil_cm` | `float` | a moment coefficient | `0.0` | original | SELECT basic airfoil CM, Ch 9 (the bare section cm at zero aileron for the 23.349(b) roll torsion -- not the airplane-less-tail M0 beside it; #95, C210-22) |
 

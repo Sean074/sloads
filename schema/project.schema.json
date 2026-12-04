@@ -1,0 +1,3542 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "sloads project file, schema version 84",
+ "description": "A sloads project file. Generated from the sloads data model; do not edit. Stored values are always Imperial, whatever unit_system says. Stations, butt lines and waterlines are in the airplane frame of docs/10_standard/CONVENTIONS.md section 1. x-unit is the stored unit ('-' in a pair: that member does not convert). x-class says what a supplied value does: required (the record cannot be read without it), input, override (blank takes the value of x-owner), ignored (x-owner always governs) or read-only (written by sloads). A default is what a missing key is read as, not a statement that the key is safe to omit: 0 or blank often means 'not entered'.",
+ "type": "object",
+ "properties": {
+  "schema_version": {
+   "const": 84
+  },
+  "name": {
+   "type": "string",
+   "default": ""
+  },
+  "engineer": {
+   "type": "string",
+   "default": ""
+  },
+  "date": {
+   "type": "string",
+   "default": ""
+  },
+  "revision": {
+   "type": "string",
+   "default": ""
+  },
+  "checked_by": {
+   "type": "string",
+   "default": ""
+  },
+  "approved_by": {
+   "type": "string",
+   "default": ""
+  },
+  "description": {
+   "type": "string",
+   "default": ""
+  },
+  "unit_system": {
+   "type": "string",
+   "default": "imperial"
+  },
+  "engines": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "engine_designation": {
+      "type": "string",
+      "x-class": "input",
+      "default": ""
+     },
+     "prop_designation": {
+      "type": "string",
+      "x-class": "input",
+      "default": ""
+     },
+     "engine_type": {
+      "enum": [
+       "R",
+       "T"
+      ],
+      "x-class": "input",
+      "default": "R"
+     },
+     "limit_load_factor": {
+      "type": "number",
+      "x-class": "override",
+      "x-owner": "external: the FAR 23.337 limit computed from speeds (review N1 instance 4)",
+      "x-unit": "a load factor, in g",
+      "default": 0.0
+     },
+     "engine_weight_lb": {
+      "type": "number",
+      "x-class": "override",
+      "x-owner": "external: the weight database (decision D-25 mass SSOT; review N1 instance 5: regional jet 300 lb apart)",
+      "x-unit": "lb",
+      "default": 0.0
+     },
+     "engine_cg": {
+      "type": "array",
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "x-class": "override",
+      "x-owner": "external: the weight database (decision D-25 mass SSOT; review N1 instance 5: regional jet 130 in apart)",
+      "x-unit": "in",
+      "default": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "prop_weight_lb": {
+      "type": "number",
+      "x-class": "override",
+      "x-owner": "external: the weight database (the prop_mass_item row; note 36 OV-7, C210-41)",
+      "x-unit": "lb",
+      "default": 0.0
+     },
+     "prop_diameter_in": {
+      "type": "number",
+      "x-class": "input",
+      "x-unit": "in",
+      "default": 0.0
+     },
+     "prop_inertia": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "x-class": "input",
+      "x-unit": "slug-ft²",
+      "default": null
+     },
+     "prop_blades": {
+      "type": "integer",
+      "x-class": "input",
+      "x-unit": "a blade count",
+      "default": 0
+     },
+     "takeoff_rpm": {
+      "type": "number",
+      "x-class": "input",
+      "x-unit": "rev/min",
+      "default": 0.0
+     },
+     "max_cont_rpm": {
+      "type": "number",
+      "x-class": "input",
+      "x-unit": "rev/min",
+      "default": 0.0
+     },
+     "prop_cg": {
+      "type": "array",
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "x-class": "override",
+      "x-owner": "external: the weight database (the prop_mass_item row; note 36 OV-7, C210-41)",
+      "x-unit": "in",
+      "default": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "takeoff_hp": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "x-class": "input",
+      "x-unit": "hp",
+      "default": null
+     },
+     "max_cont_hp": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "x-class": "input",
+      "x-unit": "hp",
+      "default": null
+     },
+     "cylinders": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "x-class": "input",
+      "x-unit": "a cylinder count",
+      "default": null
+     },
+     "max_engine_torque": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "x-class": "input",
+      "x-unit": "ft-lb",
+      "default": null
+     },
+     "cruise_torque": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "x-class": "input",
+      "x-unit": "ft-lb",
+      "default": null
+     },
+     "hub_weight_lb": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "x-class": "input",
+      "x-unit": "lb",
+      "default": null
+     },
+     "stop_time_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "x-class": "input",
+      "x-unit": "s",
+      "default": null
+     },
+     "rotors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "diameter_in": {
+         "type": "number",
+         "x-class": "required",
+         "x-unit": "in"
+        },
+        "weight_lb": {
+         "type": "number",
+         "x-class": "required",
+         "x-unit": "lb"
+        },
+        "max_rpm": {
+         "type": "number",
+         "x-class": "required",
+         "x-unit": "rev/min"
+        },
+        "rotor_type": {
+         "enum": [
+          "C",
+          "T"
+         ],
+         "x-class": "input",
+         "default": "T"
+        },
+        "inertia": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "x-class": "input",
+         "x-unit": "slug-ft²",
+         "default": null
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "diameter_in",
+        "weight_lb",
+        "max_rpm"
+       ]
+      },
+      "default": []
+     },
+     "max_accel_torque": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "x-class": "input",
+      "x-unit": "ft-lb",
+      "default": null
+     },
+     "thrust_lb": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "x-class": "input",
+      "x-unit": "lbf",
+      "default": null
+     },
+     "design_yaw_rate_rad_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "x-class": "input",
+      "x-unit": "rad/s",
+      "default": null
+     },
+     "design_pitch_rate_rad_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "x-class": "input",
+      "x-unit": "rad/s",
+      "default": null
+     },
+     "engine_mass_item": {
+      "type": "string",
+      "x-class": "input",
+      "default": ""
+     },
+     "prop_mass_item": {
+      "type": "string",
+      "x-class": "input",
+      "default": ""
+     },
+     "thrust_line_aft": {
+      "type": "array",
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "x-class": "input",
+      "x-unit": "in",
+      "default": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "thrust_line_fwd": {
+      "type": "array",
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "x-class": "input",
+      "x-unit": "in",
+      "default": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "prop_direction": {
+      "enum": [
+       "CW",
+       "CC"
+      ],
+      "x-class": "input",
+      "default": "CW"
+     },
+     "mounted_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "x-class": "input",
+      "default": null
+     },
+     "windmill_drag_cd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "x-class": "input",
+      "x-unit": "a disc drag coefficient (note 66 D-66.12a)",
+      "default": null
+     },
+     "feather_travel_time_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "x-class": "input",
+      "x-unit": "s",
+      "default": null
+     }
+    },
+    "additionalProperties": false
+   },
+   "default": []
+  },
+  "engine_layout": {
+   "anyOf": [
+    {
+     "enum": [
+      "1N",
+      "2W",
+      "4W"
+     ]
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "x-class": "input",
+   "default": null
+  },
+  "weight": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "estimation": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "airplane": {
+           "type": "string",
+           "x-class": "input",
+           "default": ""
+          },
+          "max_continuous_hp": {
+           "type": "number",
+           "x-class": "override",
+           "x-owner": "external: sum of engines[].max_cont_hp (unless overridden -- see resolves)",
+           "x-unit": "hp",
+           "default": 0.0
+          },
+          "override_max_continuous_hp": {
+           "type": "boolean",
+           "x-class": "input",
+           "default": false
+          },
+          "engine_count": {
+           "type": "integer",
+           "x-class": "override",
+           "x-owner": "external: len(Project.engines) (review N1 instance 3: concept_heavy 2 vs 0, which keeps its typed 2 as the override of an empty list)",
+           "x-unit": "an engine count",
+           "default": 0
+          },
+          "seats": {
+           "type": "integer",
+           "x-class": "input",
+           "x-unit": "a seat count",
+           "default": 1
+          },
+          "crew": {
+           "type": "integer",
+           "x-class": "input",
+           "x-unit": "a head count",
+           "default": 1
+          },
+          "cruise_hours": {
+           "type": "number",
+           "x-class": "input",
+           "x-unit": "an endurance in hours",
+           "default": 0.0
+          },
+          "baggage_lb": {
+           "type": "number",
+           "x-class": "input",
+           "x-unit": "lb",
+           "default": 0.0
+          },
+          "pressurized": {
+           "type": "boolean",
+           "x-class": "input",
+           "default": false
+          },
+          "engine_weight_type": {
+           "enum": [
+            "RF",
+            "RT",
+            "TC",
+            "TP",
+            "LC"
+           ],
+           "x-class": "input",
+           "default": "RF"
+          }
+         },
+         "additionalProperties": false
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "x-class": "required"
+         },
+         "weight_lb": {
+          "type": "number",
+          "x-class": "required",
+          "x-unit": "lb"
+         },
+         "x": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "in",
+          "default": 0.0
+         },
+         "y": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "in",
+          "default": 0.0
+         },
+         "z": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "in",
+          "default": 0.0
+         },
+         "ixx": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "lb-in²",
+          "default": 0.0
+         },
+         "iyy": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "lb-in²",
+          "default": 0.0
+         },
+         "izz": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "lb-in²",
+          "default": 0.0
+         },
+         "kind": {
+          "enum": [
+           "empty",
+           "minimum",
+           "discretionary"
+          ],
+          "x-class": "input",
+          "default": "empty"
+         },
+         "component": {
+          "anyOf": [
+           {
+            "enum": [
+             "wing",
+             "fuselage",
+             "htail",
+             "vtail"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "x-class": "input",
+          "default": null
+         },
+         "consumable": {
+          "type": "boolean",
+          "x-class": "input",
+          "default": false
+         },
+         "usable_fuel": {
+          "type": "boolean",
+          "x-class": "input",
+          "default": false
+         },
+         "wing_fraction": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "a fraction of the ballast carried by the wing",
+          "default": 0.0
+         },
+         "carriage": {
+          "enum": [
+           "panel",
+           "point"
+          ],
+          "x-class": "input",
+          "default": "panel"
+         },
+         "gear": {
+          "anyOf": [
+           {
+            "enum": [
+             "main",
+             "nose"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "x-class": "input",
+          "default": null
+         },
+         "required_crew": {
+          "type": "boolean",
+          "x-class": "input",
+          "default": false
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "name",
+         "weight_lb"
+        ]
+       },
+       "default": []
+      },
+      "envelope": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "gross_weight": {
+           "type": "number",
+           "x-class": "override",
+           "x-owner": "weight.max_takeoff_weight_lb (blank derives from the MTOW SSOT, note 36 OV-2; C210-13)",
+           "x-unit": "lb",
+           "default": 0.0
+          },
+          "aft_gross_pct_mac": {
+           "type": "number",
+           "x-class": "input",
+           "x-unit": "%",
+           "default": 0.0
+          },
+          "fwd_gross_pct_mac": {
+           "type": "number",
+           "x-class": "input",
+           "x-unit": "%",
+           "default": 0.0
+          },
+          "fwd_regardless_pct_mac": {
+           "type": "number",
+           "x-class": "input",
+           "x-unit": "%",
+           "default": 0.0
+          },
+          "fwd_regardless_weight": {
+           "type": "number",
+           "x-class": "input",
+           "x-unit": "lb",
+           "default": 0.0
+          },
+          "wing_surface": {
+           "type": "string",
+           "x-class": "input",
+           "default": "wing"
+          },
+          "xlemac": {
+           "anyOf": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "null"
+            }
+           ],
+           "x-class": "override",
+           "x-owner": "external: derived_geometry from the planform (Optional override here; the mac_reference pair, note 36 / C210-13)",
+           "x-unit": "in",
+           "default": null
+          },
+          "mac": {
+           "anyOf": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "null"
+            }
+           ],
+           "x-class": "override",
+           "x-owner": "external: derived_geometry from the planform (Optional override here)",
+           "x-unit": "in",
+           "default": null
+          },
+          "fuselage_nose_x": {
+           "anyOf": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "null"
+            }
+           ],
+           "x-class": "override",
+           "x-owner": "external: the fuselage outline (all-or-nothing pair with tail_x, weight_envelope._fuselage_extent; note 36 / C210-13)",
+           "x-unit": "in",
+           "default": null
+          },
+          "fuselage_tail_x": {
+           "anyOf": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "null"
+            }
+           ],
+           "x-class": "override",
+           "x-owner": "external: the fuselage outline (all-or-nothing pair with nose_x, weight_envelope._fuselage_extent; note 36 / C210-13)",
+           "x-unit": "in",
+           "default": null
+          }
+         },
+         "additionalProperties": false
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
+      "cg_cases": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "x-class": "required"
+         },
+         "weight_lb": {
+          "type": "number",
+          "x-class": "required",
+          "x-unit": "lb"
+         },
+         "xcg": {
+          "type": "number",
+          "x-class": "required",
+          "x-unit": "in"
+         },
+         "zcg": {
+          "type": "number",
+          "x-class": "required",
+          "x-unit": "in"
+         },
+         "analyses": {
+          "type": "array",
+          "items": {
+           "enum": [
+            "flight",
+            "ground"
+           ]
+          },
+          "x-class": "input",
+          "default": [
+           "flight"
+          ]
+         },
+         "role": {
+          "anyOf": [
+           {
+            "enum": [
+             "aft_max_landing",
+             "fwd_max_landing",
+             "fwd_light"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "x-class": "input",
+          "default": null
+         },
+         "loading": {
+          "anyOf": [
+           {
+            "type": "object",
+            "properties": {
+             "aboard": {
+              "type": "array",
+              "items": {
+               "type": "string"
+              },
+              "x-class": "input",
+              "default": []
+             },
+             "fractions": {
+              "type": "object",
+              "additionalProperties": {
+               "type": "number"
+              },
+              "x-class": "input",
+              "x-unit": "the fraction of each named item aboard",
+              "default": {}
+             },
+             "ballast": {
+              "anyOf": [
+               {
+                "type": "object",
+                "properties": {
+                 "name": {
+                  "type": "string",
+                  "x-class": "required"
+                 },
+                 "weight_lb": {
+                  "type": "number",
+                  "x-class": "required",
+                  "x-unit": "lb"
+                 },
+                 "x": {
+                  "type": "number",
+                  "x-class": "input",
+                  "x-unit": "in",
+                  "default": 0.0
+                 },
+                 "y": {
+                  "type": "number",
+                  "x-class": "input",
+                  "x-unit": "in",
+                  "default": 0.0
+                 },
+                 "z": {
+                  "type": "number",
+                  "x-class": "input",
+                  "x-unit": "in",
+                  "default": 0.0
+                 },
+                 "ixx": {
+                  "type": "number",
+                  "x-class": "input",
+                  "x-unit": "lb-in²",
+                  "default": 0.0
+                 },
+                 "iyy": {
+                  "type": "number",
+                  "x-class": "input",
+                  "x-unit": "lb-in²",
+                  "default": 0.0
+                 },
+                 "izz": {
+                  "type": "number",
+                  "x-class": "input",
+                  "x-unit": "lb-in²",
+                  "default": 0.0
+                 },
+                 "kind": {
+                  "enum": [
+                   "empty",
+                   "minimum",
+                   "discretionary"
+                  ],
+                  "x-class": "input",
+                  "default": "empty"
+                 },
+                 "component": {
+                  "anyOf": [
+                   {
+                    "enum": [
+                     "wing",
+                     "fuselage",
+                     "htail",
+                     "vtail"
+                    ]
+                   },
+                   {
+                    "type": "null"
+                   }
+                  ],
+                  "x-class": "input",
+                  "default": null
+                 },
+                 "consumable": {
+                  "type": "boolean",
+                  "x-class": "input",
+                  "default": false
+                 },
+                 "usable_fuel": {
+                  "type": "boolean",
+                  "x-class": "input",
+                  "default": false
+                 },
+                 "wing_fraction": {
+                  "type": "number",
+                  "x-class": "input",
+                  "x-unit": "a fraction of the ballast carried by the wing",
+                  "default": 0.0
+                 },
+                 "carriage": {
+                  "enum": [
+                   "panel",
+                   "point"
+                  ],
+                  "x-class": "input",
+                  "default": "panel"
+                 },
+                 "gear": {
+                  "anyOf": [
+                   {
+                    "enum": [
+                     "main",
+                     "nose"
+                    ]
+                   },
+                   {
+                    "type": "null"
+                   }
+                  ],
+                  "x-class": "input",
+                  "default": null
+                 },
+                 "required_crew": {
+                  "type": "boolean",
+                  "x-class": "input",
+                  "default": false
+                 }
+                },
+                "additionalProperties": false,
+                "required": [
+                 "name",
+                 "weight_lb"
+                ]
+               },
+               {
+                "type": "null"
+               }
+              ],
+              "default": null
+             }
+            },
+            "additionalProperties": false
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "default": null
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "name",
+         "weight_lb",
+         "xcg",
+         "zcg"
+        ]
+       },
+       "default": []
+      },
+      "max_landing_weight_lb": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "lb",
+       "default": 0.0
+      },
+      "max_takeoff_weight_lb": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "lb",
+       "default": 0.0
+      },
+      "max_zero_fuel_weight_lb": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "lb",
+       "default": 0.0
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "geometry": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "surfaces": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "x-class": "required"
+         },
+         "leading_edge": {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "minItems": 2,
+           "maxItems": 2
+          },
+          "x-class": "required",
+          "x-unit": "in, in"
+         },
+         "trailing_edge": {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "minItems": 2,
+           "maxItems": 2
+          },
+          "x-class": "required",
+          "x-unit": "in, in"
+         },
+         "symmetric": {
+          "type": "boolean",
+          "x-class": "input",
+          "default": true
+         },
+         "elements": {
+          "type": "integer",
+          "x-class": "input",
+          "x-unit": "a strip count (WINGGEOM's H)",
+          "default": 20
+         },
+         "tip_cap_width_in": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "in",
+          "default": 0.0
+         },
+         "ref_axis_pct": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "x-class": "input",
+          "x-unit": "%",
+          "default": null
+         },
+         "front_spar_x_in": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "x-class": "override",
+          "x-owner": "external: 20 % of the centreline root chord (constants.DEFAULT_FRONT_SPAR_PCT, note 50 OR-122)",
+          "x-unit": "in",
+          "default": null
+         },
+         "rear_spar_x_in": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "x-class": "override",
+          "x-owner": "external: 60 % of the centreline root chord (constants.DEFAULT_REAR_SPAR_PCT, note 50 OR-122)",
+          "x-unit": "in",
+          "default": null
+         },
+         "sob_y_in": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "x-class": "input",
+          "x-unit": "in",
+          "default": null
+         },
+         "hinge_line": {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "minItems": 2,
+           "maxItems": 2
+          },
+          "x-class": "input",
+          "x-unit": "in, in",
+          "default": []
+         },
+         "control_load_mode": {
+          "type": "string",
+          "x-class": "input",
+          "default": "smeared"
+         },
+         "hinges_span_in": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          },
+          "x-class": "input",
+          "x-unit": "in",
+          "default": []
+         },
+         "actuator_span_in": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "in",
+          "default": 0.0
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "name",
+         "leading_edge",
+         "trailing_edge"
+        ]
+       },
+       "default": []
+      },
+      "parametric": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "datum_x": {
+           "type": "number",
+           "x-class": "input",
+           "x-unit": "in",
+           "default": 0.0
+          },
+          "dihedral_deg": {
+           "type": "number",
+           "x-class": "input",
+           "x-unit": "deg",
+           "default": 0.0
+          },
+          "root_waterline_z": {
+           "type": "number",
+           "x-class": "input",
+           "x-unit": "in",
+           "default": 0.0
+          },
+          "tail_type": {
+           "enum": [
+            "conventional",
+            "t_tail",
+            "v_tail",
+            "cruciform"
+           ],
+           "x-class": "input",
+           "default": "conventional"
+          },
+          "h_tail_z": {
+           "type": "number",
+           "x-class": "input",
+           "x-unit": "in",
+           "default": 0.0
+          },
+          "htail_dihedral_deg": {
+           "type": "number",
+           "x-class": "input",
+           "x-unit": "deg",
+           "default": 0.0
+          }
+         },
+         "additionalProperties": false
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
+      "fuselage": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "sections": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "x": {
+              "type": "number",
+              "x-class": "required",
+              "x-unit": "in"
+             },
+             "width": {
+              "type": "number",
+              "x-class": "required",
+              "x-unit": "in"
+             },
+             "height": {
+              "type": "number",
+              "x-class": "required",
+              "x-unit": "in"
+             },
+             "z_centre": {
+              "anyOf": [
+               {
+                "type": "number"
+               },
+               {
+                "type": "null"
+               }
+              ],
+              "x-class": "input",
+              "x-unit": "in",
+              "default": null
+             }
+            },
+            "additionalProperties": false,
+            "required": [
+             "x",
+             "width",
+             "height"
+            ]
+           },
+           "default": []
+          },
+          "body_drag_waterline_z": {
+           "type": "number",
+           "x-class": "input",
+           "x-unit": "in",
+           "default": 0.0
+          },
+          "airplane_length_in": {
+           "type": "number",
+           "x-class": "override",
+           "x-owner": "external: the fuselage outline's length, last section station minus first (derived_geometry.airplane_length_in over fuselage_summary; a typed LF governs)",
+           "x-unit": "in",
+           "default": 0.0
+          },
+          "beam_waterline_z": {
+           "type": "number",
+           "x-class": "input",
+           "x-unit": "in",
+           "default": 0.0
+          }
+         },
+         "additionalProperties": false
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
+      "empennage": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "htail": {
+           "anyOf": [
+            {
+             "type": "object",
+             "properties": {
+              "aspect_ratio_wing": {
+               "type": "number",
+               "x-class": "override",
+               "x-owner": "external: the wing planform AR (derived_geometry.wing_aspect_ratio, the OV-5 consolidated owner; note 36 OV-2, C210-36)",
+               "x-unit": "an aspect ratio",
+               "default": 0.0
+              },
+              "aspect_ratio_htail": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "an aspect ratio",
+               "default": 0.0
+              },
+              "htail_area_sqft": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "ft²",
+               "default": 0.0
+              },
+              "htail_semispan_in": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "in",
+               "default": 0.0
+              },
+              "xt25": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "in",
+               "default": 0.0
+              },
+              "xt50": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "in",
+               "default": 0.0
+              },
+              "elevator_area_sqft": {
+               "type": "number",
+               "x-class": "override",
+               "x-owner": "external: its own hinge halves, SEFWDHL + SEAFTHL (select.derived_elevator_area; a typed SE that disagrees warns, validation.elevator_area_mismatch)",
+               "x-unit": "ft²",
+               "default": 0.0
+              },
+              "elevator_fwd_hinge_sqft": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "ft²",
+               "default": 0.0
+              },
+              "elevator_aft_hinge_sqft": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "ft²",
+               "default": 0.0
+              },
+              "tail_incidence_deg": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "deg",
+               "default": 0.0
+              },
+              "wing_zero_lift_cruise_deg": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "deg",
+               "default": 0.0
+              },
+              "wing_zero_lift_enroute_deg": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "deg",
+               "default": 0.0
+              },
+              "wing_zero_lift_landing_deg": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "deg",
+               "default": 0.0
+              },
+              "elevator_effectiveness": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "a fraction of the tail lift slope",
+               "default": 0.0
+              },
+              "elevator_te_up_deg": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "deg",
+               "default": 0.0
+              },
+              "elevator_te_down_deg": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "deg",
+               "default": 0.0
+              },
+              "wing_lift_slope_per_rad": {
+               "type": "number",
+               "x-class": "override",
+               "x-owner": "external: the cruise aero set's C1 x 57.3 (select.wing_lift_slope_per_rad; note 36 OV-2, C210-36)",
+               "x-unit": "a lift-curve slope, per radian",
+               "default": 0.0
+              },
+              "stabiliser": {
+               "type": "string",
+               "x-class": "input",
+               "default": "F"
+              },
+              "stabiliser_incidence_nu_deg": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ],
+               "x-class": "input",
+               "x-unit": "deg",
+               "default": null
+              },
+              "stabiliser_incidence_nd_deg": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ],
+               "x-class": "input",
+               "x-unit": "deg",
+               "default": null
+              },
+              "tail_stall_alpha_deg": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "deg",
+               "default": 14.32
+              },
+              "clh_max": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ],
+               "x-class": "input",
+               "x-unit": "a lift coefficient (the h-tail's, design note 73)",
+               "default": null
+              }
+             },
+             "additionalProperties": false
+            },
+            {
+             "type": "null"
+            }
+           ],
+           "default": null
+          },
+          "vtail": {
+           "anyOf": [
+            {
+             "type": "object",
+             "properties": {
+              "vtail_area_sqft": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "ft²",
+               "default": 0.0
+              },
+              "vtail_span_in": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "in",
+               "default": 0.0
+              },
+              "vtail_mac_in": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "in",
+               "default": 0.0
+              },
+              "aspect_ratio_vtail": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "an aspect ratio",
+               "default": 0.0
+              },
+              "xv25": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "in",
+               "default": 0.0
+              },
+              "xv50": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "in",
+               "default": 0.0
+              },
+              "rudder_area_sqft": {
+               "type": "number",
+               "x-class": "override",
+               "x-owner": "external: its own hinge halves, SRFWDHL + SRAFTHL (select.derived_rudder_area; a typed SR that disagrees warns, validation.rudder_area_mismatch)",
+               "x-unit": "ft²",
+               "default": 0.0
+              },
+              "rudder_fwd_hinge_sqft": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "ft²",
+               "default": 0.0
+              },
+              "rudder_aft_hinge_sqft": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "ft²",
+               "default": 0.0
+              },
+              "wing_span_in": {
+               "type": "number",
+               "x-class": "override",
+               "x-owner": "external: the wing planform span (derived_geometry.wing_span_in, the WINGGEOM strip integral's span; select.effective_vtail_inputs)",
+               "x-unit": "in",
+               "default": 0.0
+              },
+              "rudder_deflection_deg": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "deg",
+               "default": 0.0
+              },
+              "rudder_large_deflection_factor": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "a chart factor (EFV)",
+               "default": 1.0
+              },
+              "izz_slugft2": {
+               "type": "number",
+               "x-class": "override",
+               "x-owner": "external: the rod-estimate default IZZ, two slender rods over the span and airplane length (select.default_side_gust_izz, SELECT.BAS 8884; WTONECG's per-case database IZZ -- the mass-basis FLIGHT loading's row, design note 70 D-70.7 -- is disclosed beside the results, not consumed: switching the default is M4-4's oracle deviation)",
+               "x-unit": "slug-ft²",
+               "default": 0.0
+              },
+              "vtail_root_waterline_z": {
+               "type": "number",
+               "x-class": "input",
+               "x-unit": "in",
+               "default": 0.0
+              },
+              "vtail_stall_alpha_deg": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ],
+               "x-class": "input",
+               "x-unit": "deg",
+               "default": null
+              }
+             },
+             "additionalProperties": false
+            },
+            {
+             "type": "null"
+            }
+           ],
+           "default": null
+          }
+         },
+         "additionalProperties": false
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
+      "landing_gear": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "main_gear": {
+           "type": "object",
+           "properties": {
+            "axle_compressed": {
+             "type": "array",
+             "prefixItems": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              }
+             ],
+             "minItems": 2,
+             "maxItems": 2,
+             "x-class": "input",
+             "x-unit": "in",
+             "default": [
+              0.0,
+              0.0
+             ]
+            },
+            "axle_static": {
+             "type": "array",
+             "prefixItems": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              }
+             ],
+             "minItems": 2,
+             "maxItems": 2,
+             "x-class": "input",
+             "x-unit": "in",
+             "default": [
+              0.0,
+              0.0
+             ]
+            },
+            "axle_extended": {
+             "type": "array",
+             "prefixItems": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              }
+             ],
+             "minItems": 2,
+             "maxItems": 2,
+             "x-class": "input",
+             "x-unit": "in",
+             "default": [
+              0.0,
+              0.0
+             ]
+            },
+            "rolling_radius_in": {
+             "type": "number",
+             "x-class": "input",
+             "x-unit": "in",
+             "default": 0.0
+            },
+            "strut": {
+             "type": "string",
+             "x-class": "input",
+             "default": "O"
+            },
+            "carrier": {
+             "anyOf": [
+              {
+               "enum": [
+                "body",
+                "wing"
+               ]
+              },
+              {
+               "type": "null"
+              }
+             ],
+             "x-class": "input",
+             "default": null
+            },
+            "attach": {
+             "type": "array",
+             "prefixItems": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              }
+             ],
+             "minItems": 3,
+             "maxItems": 3,
+             "x-class": "input",
+             "x-unit": "in",
+             "default": [
+              0.0,
+              0.0,
+              0.0
+             ]
+            },
+            "weight_lb": {
+             "type": "number",
+             "x-class": "override",
+             "x-owner": "external: the weight database (the rows tagged gear = main; half their total is one leg; #384)",
+             "x-unit": "lb",
+             "default": 0.0
+            }
+           },
+           "additionalProperties": false
+          },
+          "nose_gear": {
+           "type": "object",
+           "properties": {
+            "axle_compressed": {
+             "type": "array",
+             "prefixItems": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              }
+             ],
+             "minItems": 2,
+             "maxItems": 2,
+             "x-class": "input",
+             "x-unit": "in",
+             "default": [
+              0.0,
+              0.0
+             ]
+            },
+            "axle_static": {
+             "type": "array",
+             "prefixItems": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              }
+             ],
+             "minItems": 2,
+             "maxItems": 2,
+             "x-class": "input",
+             "x-unit": "in",
+             "default": [
+              0.0,
+              0.0
+             ]
+            },
+            "axle_extended": {
+             "type": "array",
+             "prefixItems": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              }
+             ],
+             "minItems": 2,
+             "maxItems": 2,
+             "x-class": "input",
+             "x-unit": "in",
+             "default": [
+              0.0,
+              0.0
+             ]
+            },
+            "rolling_radius_in": {
+             "type": "number",
+             "x-class": "input",
+             "x-unit": "in",
+             "default": 0.0
+            },
+            "strut": {
+             "type": "string",
+             "x-class": "input",
+             "default": "O"
+            },
+            "carrier": {
+             "anyOf": [
+              {
+               "enum": [
+                "body",
+                "wing"
+               ]
+              },
+              {
+               "type": "null"
+              }
+             ],
+             "x-class": "input",
+             "default": null
+            },
+            "attach": {
+             "type": "array",
+             "prefixItems": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              },
+              {
+               "type": "number"
+              }
+             ],
+             "minItems": 3,
+             "maxItems": 3,
+             "x-class": "input",
+             "x-unit": "in",
+             "default": [
+              0.0,
+              0.0,
+              0.0
+             ]
+            },
+            "weight_lb": {
+             "type": "number",
+             "x-class": "override",
+             "x-owner": "external: the weight database (the rows tagged gear = nose; #384)",
+             "x-unit": "lb",
+             "default": 0.0
+            }
+           },
+           "additionalProperties": false
+          },
+          "tread_in": {
+           "type": "number",
+           "x-class": "input",
+           "x-unit": "in",
+           "default": 0.0
+          }
+         },
+         "additionalProperties": false
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "speeds": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "category": {
+       "type": "string",
+       "x-class": "input",
+       "default": "N"
+      },
+      "weight_lb": {
+       "type": "number",
+       "x-class": "override",
+       "x-owner": "weight.max_takeoff_weight_lb (MTOW SSOT G-14; the collapsed override of it since v80 -- until then STRSPEED read this copy verbatim, note 33 DS-6/2.3)",
+       "x-unit": "lb",
+       "default": 0.0
+      },
+      "occupants": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "a head count",
+       "default": null
+      },
+      "wing_area_sqft": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "ignored",
+       "x-owner": "external: wing planform (the WINGGEOM integral over speeds.wing_surface -- #70)",
+       "x-unit": "ft²",
+       "default": null
+      },
+      "vh_kt": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "KEAS",
+       "default": 0.0
+      },
+      "shoulder_altitude_ft": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "ft",
+       "default": 0.0
+      },
+      "wing_surface": {
+       "type": "string",
+       "x-class": "input",
+       "default": "wing"
+      },
+      "chosen_vc": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "KEAS",
+       "default": null
+      },
+      "chosen_vd": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "KEAS",
+       "default": null
+      },
+      "chosen_va": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "KEAS",
+       "default": null
+      },
+      "chosen_vf": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "KEAS",
+       "default": null
+      },
+      "chosen_n": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "a load factor, in g",
+       "default": null
+      },
+      "chosen_nneg": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "a load factor, in g",
+       "default": null
+      },
+      "mach_limit": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "max_operating_altitude_ft": {
+           "type": "number",
+           "x-class": "input",
+           "x-unit": "ft",
+           "default": 0.0
+          },
+          "increment_ft": {
+           "type": "number",
+           "x-class": "input",
+           "x-unit": "ft",
+           "default": 1000.0
+          }
+         },
+         "additionalProperties": false
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
+      "vd_basis": {
+       "enum": [
+        "speed_ratio",
+        "mach_margin"
+       ],
+       "x-class": "input",
+       "default": "speed_ratio"
+      },
+      "mach_margin_min": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "Mach",
+       "default": null
+      },
+      "mach_margin_basis": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "default": null
+      },
+      "vb_kt": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "KEAS",
+       "default": null
+      },
+      "no_yellow_arc": {
+       "type": "boolean",
+       "x-class": "input",
+       "default": false
+      },
+      "target_vne": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "KEAS",
+       "default": null
+      },
+      "target_vno": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "KEAS",
+       "default": null
+      },
+      "target_vmo": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "KEAS",
+       "default": null
+      },
+      "target_mmo": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "a Mach number (the concept MMO target)",
+       "default": null
+      },
+      "target_vfe": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "KEAS",
+       "default": null
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "aero": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "surfaces": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "x-class": "input",
+          "default": "wing"
+         },
+         "section_slope": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "a section lift-curve slope, per degree",
+          "default": 0.1075
+         },
+         "taper_ratio": {
+          "type": "number",
+          "x-class": "override",
+          "x-owner": "external: the paired planform's tip/centreline chord (derived_geometry.taper_ratio_from_planform; note 36 OV-2, C210-31 owner directive)",
+          "x-unit": "ratio",
+          "default": 0.0
+         },
+         "tip_ratio": {
+          "type": "number",
+          "x-class": "override",
+          "x-owner": "external: the paired surface's tip_cap_width_in / semi-span (derived_geometry.tip_ratio_from_planform; note 36 OV-4)",
+          "x-unit": "ratio",
+          "default": 0.0
+         },
+         "tau": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "x-class": "input",
+          "x-unit": "the Schrenk tip-shape factor",
+          "default": null
+         },
+         "twist": {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "minItems": 2,
+           "maxItems": 2
+          },
+          "x-class": "input",
+          "x-unit": "in, -",
+          "default": []
+         },
+         "target_cl": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "a lift coefficient",
+          "default": 1.0
+         },
+         "profile_drag": {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "minItems": 2,
+           "maxItems": 2
+          },
+          "x-class": "input",
+          "x-unit": "in, -",
+          "default": []
+         },
+         "section_cm": {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "minItems": 2,
+           "maxItems": 2
+          },
+          "x-class": "input",
+          "x-unit": "in, -",
+          "default": []
+         },
+         "sweep_deg": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "deg",
+          "default": 0.0
+         },
+         "design_mach": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "Mach",
+          "default": 0.0
+         }
+        },
+        "additionalProperties": false
+       },
+       "default": []
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "aero_coeffs": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "cruise": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string",
+           "x-class": "required"
+          },
+          "lift": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "minItems": 5,
+           "maxItems": 5,
+           "x-class": "required",
+           "x-unit": "the C0..C4 polynomial coefficients of CL vs alpha"
+          },
+          "drag": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "minItems": 5,
+           "maxItems": 5,
+           "x-class": "required",
+           "x-unit": "the D0..D4 polynomial coefficients of CD vs CL"
+          },
+          "moment": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "minItems": 5,
+           "maxItems": 5,
+           "x-class": "required",
+           "x-unit": "the M0..M4 polynomial coefficients of CM vs alpha"
+          },
+          "stall_cl": {
+           "type": "number",
+           "x-class": "override",
+           "x-owner": "aero_coeffs.clmax_clean (blank inherits via normalize(); note 36 OV-3, C210-15)",
+           "x-unit": "a lift coefficient",
+           "default": 0.0
+          },
+          "neg_stall_cl": {
+           "type": "number",
+           "x-class": "override",
+           "x-owner": "aero_coeffs.clmax_clean_neg (blank inherits via normalize(); note 36 OV-3, C210-15)",
+           "x-unit": "a lift coefficient",
+           "default": 0.0
+          },
+          "flaps_down": {
+           "type": "boolean",
+           "x-class": "input",
+           "default": false
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "name",
+          "lift",
+          "drag",
+          "moment"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
+      "flaps_down": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string",
+           "x-class": "required"
+          },
+          "lift": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "minItems": 5,
+           "maxItems": 5,
+           "x-class": "required",
+           "x-unit": "the C0..C4 polynomial coefficients of CL vs alpha"
+          },
+          "drag": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "minItems": 5,
+           "maxItems": 5,
+           "x-class": "required",
+           "x-unit": "the D0..D4 polynomial coefficients of CD vs CL"
+          },
+          "moment": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "minItems": 5,
+           "maxItems": 5,
+           "x-class": "required",
+           "x-unit": "the M0..M4 polynomial coefficients of CM vs alpha"
+          },
+          "stall_cl": {
+           "type": "number",
+           "x-class": "override",
+           "x-owner": "aero_coeffs.clmax_flap (blank inherits via normalize(); note 36 OV-3, C210-15)",
+           "x-unit": "a lift coefficient",
+           "default": 0.0
+          },
+          "neg_stall_cl": {
+           "type": "number",
+           "x-class": "input",
+           "x-unit": "a lift coefficient",
+           "default": 0.0
+          },
+          "flaps_down": {
+           "type": "boolean",
+           "x-class": "input",
+           "default": false
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "name",
+          "lift",
+          "drag",
+          "moment"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
+      "fuselage_moment": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "enabled": {
+           "type": "boolean",
+           "x-class": "input",
+           "default": false
+          },
+          "d_cm_dalpha": {
+           "type": "number",
+           "x-class": "input",
+           "x-unit": "a moment-coefficient slope, per degree",
+           "default": 0.0
+          }
+         },
+         "additionalProperties": false
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
+      "lateral_body_aero": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "enabled": {
+           "type": "boolean",
+           "x-class": "input",
+           "default": false
+          },
+          "cy_beta": {
+           "anyOf": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "null"
+            }
+           ],
+           "x-class": "input",
+           "x-unit": "a side-force derivative, per degree",
+           "default": null
+          },
+          "cn_beta": {
+           "anyOf": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "null"
+            }
+           ],
+           "x-class": "input",
+           "x-unit": "a yawing-moment derivative, per degree",
+           "default": null
+          }
+         },
+         "additionalProperties": false
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
+      "clmax_clean": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "a lift coefficient",
+       "default": 0.0
+      },
+      "clmax_clean_neg": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "a lift coefficient",
+       "default": 0.0
+      },
+      "clmax_flap": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "a lift coefficient",
+       "default": 0.0
+      },
+      "power_cases": {
+       "type": "string",
+       "x-class": "input",
+       "default": "off"
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "flight_loads": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "xtc": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "in",
+       "default": 0.0
+      },
+      "xtf": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "in",
+       "default": 0.0
+      },
+      "mn": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "a Mach number",
+       "default": 0.1
+      },
+      "altitudes_ft": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "x-class": "input",
+       "x-unit": "ft",
+       "default": [
+        0.0
+       ]
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "envelope": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "x-class": "read-only",
+   "default": null
+  },
+  "mass": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "x-class": "read-only",
+   "default": null
+  },
+  "wing_mass": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "tip_root_density_ratio": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "ratio",
+       "default": 1.0
+      },
+      "inboard_rib_y": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "in",
+       "default": 0.0
+      },
+      "surface": {
+       "type": "string",
+       "x-class": "input",
+       "default": "wing"
+      },
+      "panel_weight_override_lb": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "override",
+       "x-owner": "external: half the WING-tagged PANEL items of weight.items (mass_distribution.derived_panel_weight; design note 63 D-63.2 -- the original entered the panel weight, sloads derives it from the one mass model)",
+       "x-unit": "lb",
+       "default": null
+      },
+      "cases": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "x-class": "required"
+         },
+         "case": {
+          "anyOf": [
+           {
+            "type": "integer"
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "x-class": "input",
+          "x-unit": "a case index",
+          "default": null
+         },
+         "nz": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "x-class": "input",
+          "x-unit": "a load factor, in g",
+          "default": null
+         },
+         "nx": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "x-class": "input",
+          "x-unit": "a load factor, in g",
+          "default": null
+         },
+         "unbal_moment": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "x-class": "input",
+          "x-unit": "lb-in",
+          "default": null
+         },
+         "cl": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "x-class": "input",
+          "x-unit": "a lift coefficient",
+          "default": null
+         },
+         "v_eas_kt": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "x-class": "input",
+          "x-unit": "KEAS",
+          "default": null
+         },
+         "cg": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ],
+          "x-class": "input",
+          "default": null
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "name"
+        ]
+       },
+       "default": []
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "tail_mass": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "surface": {
+      "type": "string",
+      "x-class": "input",
+      "default": "htail"
+     },
+     "panel_weight_lb": {
+      "type": "number",
+      "x-class": "input",
+      "x-unit": "lb",
+      "default": 0.0
+     },
+     "weight_is_override": {
+      "type": "boolean",
+      "x-class": "input",
+      "default": false
+     }
+    },
+    "additionalProperties": false
+   },
+   "default": []
+  },
+  "fuselage_mass": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "stations": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "x": {
+          "type": "number",
+          "x-class": "required",
+          "x-unit": "in"
+         },
+         "weight_lb": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "lb",
+          "default": 0.0
+         },
+         "y": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "in",
+          "default": 0.0
+         },
+         "z": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "in",
+          "default": 0.0
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "x"
+        ]
+       },
+       "default": []
+      },
+      "stations_are_override": {
+       "type": "boolean",
+       "x-class": "input",
+       "default": false
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "select_input": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "full_down_aileron_deg": {
+       "type": "number",
+       "x-class": "override",
+       "x-owner": "aileron_loads.down_deflection_deg (blank derives from the AILERON travel; note 36 OV-2, C210-38 -- a typed disagreement warns, aileron_deflection_mismatch)",
+       "x-unit": "deg",
+       "default": 0.0
+      },
+      "basic_airfoil_cm": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "a moment coefficient",
+       "default": 0.0
+      },
+      "wing_weight_lb": {
+       "type": "number",
+       "x-class": "override",
+       "x-owner": "external: the weight data base's wing group empty weight -- the EMPTY-kind rows the wing reacts, both sides (select.derived_wing_weight, #385) -- else the Ch 9 statistical stand-in 0.09 x MTOW when no row is wing-carried; ga6_normal types the stand-in (306 lb) because Appendix A's fuselage conditions are computed with it",
+       "x-unit": "lb",
+       "default": 0.0
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "aileron_loads": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "down_deflection_deg": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "deg",
+       "default": 0.0
+      },
+      "up_deflection_deg": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "deg",
+       "default": 0.0
+      },
+      "area_fwd_hinge_sqft": {
+       "type": "number",
+       "x-class": "override",
+       "x-owner": "external: the drawn aileron forward of its hinge_line (tail_geometry.control_surface_areas; aileron.aileron_hinge_areas)",
+       "x-unit": "ft²",
+       "default": 0.0
+      },
+      "area_aft_hinge_sqft": {
+       "type": "number",
+       "x-class": "override",
+       "x-owner": "external: the drawn aileron aft of its hinge_line (tail_geometry.control_surface_areas; aileron.aileron_hinge_areas)",
+       "x-unit": "ft²",
+       "default": 0.0
+      },
+      "surface": {
+       "type": "string",
+       "x-class": "input",
+       "default": "aileron"
+      },
+      "inboard_y_in": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "in",
+       "default": null
+      },
+      "outboard_y_in": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "in",
+       "default": null
+      },
+      "hinges_span_in": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "x-class": "input",
+       "x-unit": "in",
+       "default": []
+      },
+      "actuator_span_in": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "in",
+       "default": 0.0
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "flap_loads": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "gust_load_factor": {
+       "type": "number",
+       "x-class": "override",
+       "x-owner": "external: the flight envelope's GUST VF corner factor (flight_envelope.gust_at_vf, bit-for-bit the envelope's own number; note 36 OV-6, C210-39 owner directive)",
+       "x-unit": "a load factor, in g",
+       "default": 0.0
+      },
+      "flap_area_one_side_sqft": {
+       "type": "number",
+       "x-class": "override",
+       "x-owner": "external: the drawn flap's one-side planform area (tail_geometry.control_surface_areas; flap.flap_area_one_side_sqft)",
+       "x-unit": "ft²",
+       "default": 0.0
+      },
+      "flap_deflection_deg": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "deg",
+       "default": 0.0
+      },
+      "flap_chord_ratio": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "ratio",
+       "default": 0.0
+      },
+      "nacelle_frontal_area_sqft": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "ft²",
+       "default": 0.0
+      },
+      "engine_butt_line_in": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "in",
+       "default": 0.0
+      },
+      "surface": {
+       "type": "string",
+       "x-class": "input",
+       "default": "flap"
+      },
+      "inboard_y_in": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "in",
+       "default": null
+      },
+      "outboard_y_in": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "in",
+       "default": null
+      },
+      "hinges_span_in": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "x-class": "input",
+       "x-unit": "in",
+       "default": []
+      },
+      "actuator_span_in": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "in",
+       "default": 0.0
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "tab_loads": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "tabs": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "surface": {
+          "type": "string",
+          "x-class": "input",
+          "default": "htail"
+         },
+         "mac_in": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "in",
+          "default": 0.0
+         },
+         "area_sqft": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "ft²",
+          "default": 0.0
+         },
+         "station_in": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "in",
+          "default": 0.0
+         },
+         "airfoil_chord_in": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "in",
+          "default": 0.0
+         },
+         "deflection_deg": {
+          "type": "number",
+          "x-class": "input",
+          "x-unit": "deg",
+          "default": 0.0
+         }
+        },
+        "additionalProperties": false
+       },
+       "default": []
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "one_engine_out": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "thrust_decay_time_s": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "s",
+       "default": 0.0
+      },
+      "windmill_drag_time_s": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "s",
+       "default": 0.0
+      },
+      "rudder_travel_time_s": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "s",
+       "default": 0.0
+      },
+      "time_step_s": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "s",
+       "default": 0.05
+      },
+      "failed_engine_index": {
+       "type": "integer",
+       "x-class": "input",
+       "x-unit": "an index into Project.engines",
+       "default": 0
+      },
+      "use_takeoff_power": {
+       "type": "boolean",
+       "x-class": "input",
+       "default": false
+      },
+      "altitude_ft": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "ft",
+       "default": null
+      },
+      "speeds_kt": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "x-class": "input",
+       "x-unit": "KEAS",
+       "default": []
+      },
+      "izz_slugft2": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "slug-ft²",
+       "default": 0.0
+      },
+      "xcg_in": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "in",
+       "default": 0.0
+      },
+      "vmc_kt": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "KEAS",
+       "default": null
+      },
+      "takeoff_altitude_ft": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "ft",
+       "default": 0.0
+      },
+      "mech_failure_decay_time_s": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "s",
+       "default": 0.02
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "landing": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "strut_stroke_in": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "in",
+       "default": 0.0
+      },
+      "tire_od_in": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "in",
+       "default": 0.0
+      },
+      "hub_diameter_in": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "in",
+       "default": 0.0
+      },
+      "lift_factor": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "a fraction of the airplane weight carried by the wing",
+       "default": 0.667
+      },
+      "tail_down_angle_deg": {
+       "type": "number",
+       "x-class": "input",
+       "x-unit": "deg",
+       "default": 0.0
+      },
+      "airplane_load_factor": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "a load factor, in g",
+       "default": null
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "safety_factors": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "overrides": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "family": {
+          "type": "string",
+          "default": ""
+         },
+         "factor": {
+          "type": "number",
+          "default": 1.5
+         },
+         "basis": {
+          "type": "string",
+          "default": ""
+         }
+        },
+        "additionalProperties": false
+       },
+       "default": []
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "lra_mesh": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "wing_grids": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "a node count, not a length",
+       "default": null
+      },
+      "fuselage_grids": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "a node count, not a length",
+       "default": null
+      },
+      "htail_grids": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "a node count, not a length",
+       "default": null
+      },
+      "vtail_grids": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "x-class": "input",
+       "x-unit": "a node count, not a length",
+       "default": null
+      }
+     },
+     "additionalProperties": false
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "loads": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "x-class": "read-only",
+   "default": null
+  },
+  "include_far25": {
+   "type": "boolean",
+   "x-class": "input",
+   "default": false
+  }
+ },
+ "additionalProperties": false,
+ "required": [
+  "schema_version"
+ ]
+}

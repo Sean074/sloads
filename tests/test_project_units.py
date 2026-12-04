@@ -269,7 +269,7 @@ def test_no_field_is_classified_twice():
     for name in AVIATION_STANDARD:
         assert name not in _NOT_DIMENSIONAL, f"{name}: aviation-standard and exempt"
     for name in list(_NOT_DIMENSIONAL) + list(AVIATION_STANDARD):
-        matched = [p for p, _r in _DIMENSIONLESS_RULES if re.search(p, name)]
+        matched = [p for p, _r, _u in _DIMENSIONLESS_RULES if re.search(p, name)]
         assert not matched or name in _NOT_DIMENSIONAL, (
             f"{name} is aviation-standard but rule {matched} calls it dimensionless")
 
@@ -279,15 +279,16 @@ def test_every_exemption_states_a_reason():
     name alone records that somebody decided, not what they decided."""
     for name, reason in _NOT_DIMENSIONAL.items():
         assert reason and len(reason) > 5, f"{name}: {reason!r} is not a reason"
-    for pattern, reason in _DIMENSIONLESS_RULES:
+    for pattern, reason, unit in _DIMENSIONLESS_RULES:
         assert reason and len(reason) > 5, f"{pattern}: {reason!r} is not a reason"
+        assert unit, f"{pattern}: no unit text"
 
 
 def test_every_dimensionless_rule_still_covers_something():
     """A rule that matches no field is dead weight standing in for coverage --
     and worse, it would keep matching a *future* field by accident."""
     names = [n for n, (_owner, numeric) in _reachable_fields()[0].items() if numeric]
-    for pattern, _reason in _DIMENSIONLESS_RULES:
+    for pattern, _reason, _unit in _DIMENSIONLESS_RULES:
         assert any(re.search(pattern, n) for n in names), (
             f"no numeric project field matches {pattern!r} -- remove the rule")
 

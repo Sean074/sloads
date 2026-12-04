@@ -2,7 +2,7 @@
 
 **Owner:** @Sean074 · **Reviewers:** — *(design note 28 MD-6)*
 
-**Status: AGREED 2026-12-04 — no code.** The owner ruled in session, under the solo profile
+**Status: SHIPPED 2026-12-05 (#348).** AGREED 2026-12-04: the owner ruled in session, under the solo profile
 (rule 1's working-alone branch): every recommendation in §4 is agreed as written. PROPOSED the
 same day, drafted from #348 (which absorbed #355), a prototype generator, and sconfig's current
 seed files.
@@ -67,6 +67,11 @@ always Imperial), §7 (one owner and a drift guard).
 Closure (tier L): `PROGRAM_SPEC.md` (project file), `PROJECT_GUIDE.md` (where the schema lives, and
 the contract section of Q6), `RELEASE_PROCESS.md` §4, the data dictionary regenerated, `jsonschema`
 named in the `dev` extra (it is installed today only through Streamlit), and this note flipped.
+
+As built: every gate is in `tests/test_project_schema.py`; `docs/generate_data_dict.py` writes the
+schema with the dictionary. `units.stored_unit` gives the unit of a field that never converts
+(`deg`, `s`, `rev/min`), which `field_unit` does not. A weight row holding text derives no `mass`:
+the file still opens, with the stored copy dropped.
 
 ## 4. Questions
 
