@@ -140,7 +140,10 @@ already closed, each in its own commit, so the PR body carries **no**
    `gh run list --workflow release.yml --limit 1`, then
    `gh release view vX.Y.Z` lists the two assets. A tag that is already out
    gets its files the same way: `gh workflow run release.yml -f tag=vX.Y.Z`.
-   Distribution is the release page; sloads is not on PyPI.
+   Distribution is the release page; sloads is not on PyPI. The project-file
+   schema is published by the tagged tree itself, at
+   `schema/project.schema.json`; nothing is uploaded, and
+   `tests/test_project_schema.py` holds the file equal to a fresh render.
 5. **Archive verification** — record the numerical output (module figure vs. Appendix figure) for the modules in this release under `docs/90_record/` as a permanent regression baseline.
 
 ---

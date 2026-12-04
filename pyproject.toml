@@ -73,6 +73,9 @@ dev = [
     # the [[tool.mypy.overrides]] list below. `app/` and `tests/` are not checked.
     # The type gate runs on 3.12 only (its own CI job).
     "mypy==2.3.1",
+    # Validates project files against the published schema in the tests (design
+    # note 82). Never imported by sloads at runtime.
+    "jsonschema>=4.18",
     # Git hooks (item 8): `pre-commit install --hook-type pre-commit --hook-type
     # pre-push` once per clone; ruff + mypy on commit, the suite on push. Opt-in
     # convenience -- CI is the gate.

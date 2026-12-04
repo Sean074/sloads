@@ -10,11 +10,10 @@ granularity -- the page that owns it and the calc modules that consume it.
 Design (see backlog M2-11, decided 2026-07-20):
 
 * **Source of truth is the code.** Type and default come from
-  :func:`dataclasses.fields` / :func:`typing.get_type_hints`; the *units* hint is
-  parsed from each field's trailing ``# comment`` in the source (falling back to a
-  guess from the field-name suffix, e.g. ``_lb`` -> ``lb``). Comments are prose,
-  not a structured units field, so the "Units / notes" column reproduces the
-  inline comment verbatim -- treat it as a hint, not a contract.
+  :func:`dataclasses.fields` / :func:`typing.get_type_hints`, the unit from
+  :func:`sloads.units.stored_unit` and the class from
+  :func:`sloads.field_registry.field_class`. The *Notes* column is each field's
+  trailing ``# comment`` verbatim.
 * **Owning page / consumers are slice-level, not field-level.** ``workflow.py``
   records ``produces``/``requires`` per *slice*, not per field, so a field
   inherits its root slice's page and consumer list. The owning page is the step
@@ -24,7 +23,8 @@ Design (see backlog M2-11, decided 2026-07-20):
 * **Input slices only.** The result slices (``envelope``/``mass``/``loads``) are
   outputs, not ``project.json`` inputs, and are excluded.
 
-Run it (writes the doc in place; no third-party deps):
+Run it (writes the doc, the guide tables and ``schema/project.schema.json``, the
+same facts for a tool rather than a reader, design note 82; no third-party deps):
 
     .venv/bin/python docs/generate_data_dict.py
 
@@ -44,10 +44,14 @@ from pathlib import Path
 import sloads.field_registry as fr
 import sloads.models as m
 import sloads.workflow as w
+from sloads.project_schema import _holds_numbers
+from sloads.project_schema import render as render_schema
+from sloads.units import stored_unit
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MODULES_DIR = REPO_ROOT / "sloads" / "modules"
 OUT_PATH = REPO_ROOT / "docs" / "10_standard" / "DATA_DICTIONARY.md"
+SCHEMA_PATH = REPO_ROOT / "schema" / "project.schema.json"
 
 # --------------------------------------------------------------------------- #
 # The Project *input* slices, in workflow order. (attr, human-readable role)
@@ -84,21 +88,6 @@ INPUT_SLICES = [
 # the overrides were a guess at what workflow.py's `produces` could not
 # attribute, while the registry states it and is drift-guarded.
 
-# Field-name suffix -> units, used when the inline comment carries no units hint.
-SUFFIX_UNITS = [
-    ("_rad_s", "rad/s"),
-    ("_sqft", "ft^2"),
-    ("_deg", "deg"),
-    ("_lb", "lb"),
-    ("_in", "in"),
-    ("_ft", "ft"),
-    ("_kt", "KEAS"),
-    ("_hp", "hp"),
-    ("_s", "s"),
-    ("_pct_mac", "% MAC"),
-    ("_mac", "% MAC"),
-]
-
 
 def _resolve_hints(cls):
     """The resolved annotations, from the registry's one resolver (#409).
@@ -129,14 +118,20 @@ def _inline_comments(cls):
     return out
 
 
-def _units_hint(name, comment):
-    """A best-effort units string: the inline comment, else a suffix guess."""
-    if comment:
-        return comment
-    for suffix, units in SUFFIX_UNITS:
-        if name.endswith(suffix):
-            return units
-    return ""
+def _field_classes():
+    """``{(dataclass name, field name): class text}`` over the registry's paths.
+
+    A record type used in two places can hold one field in two classes
+    (``AeroCoeffSet.neg_stall_cl``); both are named.
+    """
+    found = {}
+    for e in fr.REGISTRY:
+        cls, field = fr._locate(e.path)
+        kinds = found.setdefault((cls.__name__, field.name), [])
+        kind = fr.field_class(e.path).value
+        if kind not in kinds:
+            kinds.append(kind)
+    return {key: " / ".join(sorted(kinds)) for key, kinds in found.items()}
 
 
 def _type_str(s):
@@ -276,18 +271,19 @@ def render_dataclass_table(cls, lines, seen):
     if summary:
         lines.append(f"{_md_escape(summary)}")
         lines.append("")
-    lines.append("| Field | Type | Units / notes | Default |")
-    lines.append("| --- | --- | --- | --- |")
+    lines.append("| Field | Type | Unit | Class | Default | Notes |")
+    lines.append("| --- | --- | --- | --- | --- | --- |")
+    classes = _field_classes()
 
     queue = []
     for f in dataclasses.fields(cls):
         ann = hints[f.name]
         type_s = _render_type(ann)
-        comment = comments.get(f.name, "")
-        units = _units_hint(f.name, comment)
+        kind = classes.get((cls.__name__, f.name), "")
+        units = stored_unit(f.name) if kind and _holds_numbers(ann) else ""
         lines.append(
-            f"| `{f.name}` | `{_md_escape(type_s)}` | "
-            f"{_md_escape(units)} | `{_md_escape(_default_str(f))}` |"
+            f"| `{f.name}` | `{_md_escape(type_s)}` | {_md_escape(units)} | {kind} | "
+            f"`{_md_escape(_default_str(f))}` | {_md_escape(comments.get(f.name, ''))} |"
         )
         _nested_dataclasses(ann, queue)
     lines.append("")
@@ -324,9 +320,21 @@ def build():
         "(`typing.get_type_hints` / `dataclasses.fields`) — authoritative."
     )
     lines.append(
-        "- *Units / notes* reproduces the field's inline `# comment` verbatim "
-        "(falling back to a guess from the name suffix, e.g. `_lb`→lb). Comments "
-        "are prose, not a structured units field — treat it as a hint."
+        "- *Unit* is the unit the value is **stored** in, always Imperial; in a "
+        "pair, `-` marks a member that does not convert."
+    )
+    lines.append(
+        "- *Class* is what a value supplied in a file does: **required** (the "
+        "record cannot be read without it), **input**, **override** (blank takes "
+        "the owner's value, an entry governs) or **ignored** (the owner's value "
+        "always governs). A default is what a missing key is read as, not a "
+        "statement that the key is safe to omit: 0 or blank often means *not entered*."
+    )
+    lines.append("- *Notes* reproduces the field's inline `# comment`.")
+    lines.append(
+        "- The same facts for a tool are in "
+        "[`schema/project.schema.json`](../../schema/project.schema.json), which "
+        "also names the owner of each override."
     )
     lines.append(
         "- *Owning page* and *Consumed by* are **slice-level**, not per-field: "
@@ -471,7 +479,7 @@ def _entry_units(path):
         return ""
     cls, field = located
     comment = _inline_comments(cls).get(field.name, "")
-    return _units_hint(field.name, comment)
+    return comment or stored_unit(field.name)
 
 
 def _entry_type(path):
@@ -846,6 +854,9 @@ def write_guide():
 def main():
     OUT_PATH.write_text(build(), encoding="utf-8")
     print(f"Wrote {OUT_PATH.relative_to(REPO_ROOT)}")
+    SCHEMA_PATH.parent.mkdir(exist_ok=True)
+    SCHEMA_PATH.write_text(render_schema(), encoding="utf-8")
+    print(f"Wrote {SCHEMA_PATH.relative_to(REPO_ROOT)}")
     write_guide()
 
 

@@ -195,6 +195,7 @@ FAR23LOADS/
 │   │   └── results.py            # result dataclasses (ConditionResult/LoadValue, per-module results)
 │   ├── io.py                     # the only dataclass<->JSON mapping; project.json + load-case CSV
 │   ├── migrations.py             # the schema gate: a file a release wrote is read through the hop chain, any other refused
+│   ├── project_schema.py         # the project file's JSON Schema, generated from the model for outside tools (note 82)
 │   ├── registry.py               # module registry: name -> run(project) -> ModuleResult; run_all_modules
 │   ├── _version.py               # THE version literal: pyproject reads it via attr:, the report stamps it (guard: tests/test_version_owner.py)
 │   ├── _urls.py                  # THE repository and book URLs: the GUI's User guide link and the book's site_url read them (guard: tests/test_book.py)
@@ -337,6 +338,8 @@ FAR23LOADS/
 │   # (a dedicated Appendix B twin_turboprop.project.json is still a backlog item;
 │   #  the engine module's Appendix-B turboprop case is currently inline in
 │   #  tests/test_engine.py)
+├── schema/
+│   └── project.schema.json       # generated from sloads/project_schema.py — never hand-edited
 ├── docs/                         # organised by type — see docs/00_INDEX.md
 │   ├── 00_INDEX.md
 │   ├── 10_standard/              # PROJECT_GUIDE.md (this file), PROGRAM_SPEC.md, process guides
@@ -394,6 +397,21 @@ So that every module is copy-of-the-pattern, these are fixed once:
   **Apply**; the oracle GUI's generic renderer persists live but writes only
   what changed, and attaches a record it created only if the pass put something
   in it.
+- **What an outside tool may rely on** (design note 82). Four surfaces are
+  contract; everything else, the Python package included, is internal and moves
+  without notice:
+  - the **project file**, as `schema/project.schema.json` in the tagged tree
+    states it: every field's type, stored unit, default and class. It is
+    generated from the model (`sloads/project_schema.py`), refuses unknown keys
+    and is fixed to one schema version. A writer targets one version; migrating
+    older files is sloads' job;
+  - the **command line**: `sloads --list`, and `sloads <module> <project.json>`;
+  - the **sbeam deck**, as sstandards §6 states it;
+  - **tagged releases**, the only supported points to consume any of them.
+
+  The loader stays tolerant: it reads a file with a key it does not know, drops
+  the key and warns by name (`project_schema.dropped_keys`). A stored `mass`
+  slice is rebuilt from the weight rows on load, whatever the file says.
 - **A project file is readable if a release wrote it, and refused otherwise**
   (`sloads/migrations.py`, #310). A file written by any release from 0.8.7 on
   stays readable by every later release; a schema version that existed only on

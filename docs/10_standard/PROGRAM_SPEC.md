@@ -590,6 +590,8 @@ regression oracle**; Appendix A/B geometry is used only as a *sanity* fixture.
   aileron, flap, gear** (D-69.5/D-69.18; registry order is page order, guarded).
   The schema ledger is the comment above `SCHEMA_VERSION` (`PROJECT_GUIDE.md`);
   a file written by a released schema migrates on load (`sloads/migrations.py`).
+  A key the reader does not know is dropped with a warning naming it, and the
+  stored `mass` slice is rebuilt from the weight rows (design note 82).
 - **The planform the page reports is the analysis's (D-69.2):** `_wing_geometry`
   integrates the stored `wing` surface through `wing_geometry.surface_properties`
   — the condition is titled **"Wing planform (WINGGEOM)"** and carries S, span,

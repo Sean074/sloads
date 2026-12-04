@@ -8,7 +8,7 @@ Generated from `sloads/field_registry.py` — the registry of record for where e
 | Field | Type | Units / notes | Default | Origin | Provenance |
 | --- | --- | --- | --- | --- | --- |
 | `flight_loads.altitudes_ft` | `List[float]` | ft | `[0.0] (factory)` | original | FLTLOADS envelope altitudes -- the cruise set balances at every entry; the flaps-down envelope runs at sea level only (FLTLOADS.BAS line 3000) |
-| `flight_loads.mn` | `float` |  | `0.1` | original | FLTLOADS coefficient Mach number — the Mach the aero-coefficient sets were obtained at (typically ~0.1), not a design Mach |
-| `flight_loads.xtc` | `float` |  | `0.0` | original | FLTLOADS tail CP, cruise -- h-tail centre-of-pressure fuselage station, flaps up (cruise/clean): CP well forward on the tail, ~5% of tail MAC |
-| `flight_loads.xtf` | `float` |  | `0.0` | original | FLTLOADS tail CP, flapped -- h-tail centre-of-pressure fuselage station, flaps down (VF/landing): CP moves aft, ~25% of tail MAC |
+| `flight_loads.mn` | `float` | a Mach number | `0.1` | original | FLTLOADS coefficient Mach number — the Mach the aero-coefficient sets were obtained at (typically ~0.1), not a design Mach |
+| `flight_loads.xtc` | `float` | in | `0.0` | original | FLTLOADS tail CP, cruise -- h-tail centre-of-pressure fuselage station, flaps up (cruise/clean): CP well forward on the tail, ~5% of tail MAC |
+| `flight_loads.xtf` | `float` | in | `0.0` | original | FLTLOADS tail CP, flapped -- h-tail centre-of-pressure fuselage station, flaps down (VF/landing): CP moves aft, ~25% of tail MAC |
 
