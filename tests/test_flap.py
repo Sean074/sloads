@@ -44,8 +44,8 @@ def test_flap_clf_oracle():
 def test_flap_critical_load_oracle():
     """Critical flap load 629 lb and leading-edge pressure 0.545 psi (p201)."""
     r = _oracle()
-    assert math.isclose(r.critical_lf_lb, 629.0, rel_tol=2e-3), r.critical_lf_lb
-    assert math.isclose(r.le_pressure_psi, 0.545, rel_tol=2e-3), r.le_pressure_psi
+    assert math.isclose(r.critical_lf_lb, 629.0, rel_tol=1e-3), r.critical_lf_lb
+    assert math.isclose(r.le_pressure_psi, 0.545, rel_tol=2e-3), r.le_pressure_psi  # band: open, -0.15 % (#447)
     # The four flap loads match the printed (INT-truncated) figures within 1 lb.
     for got, exp in zip(r.lf, [212, 424, 629, 624]):
         assert abs(got - exp) <= 1.5, (got, exp)
@@ -54,12 +54,12 @@ def test_flap_critical_load_oracle():
 def test_flap_slipstream_and_gust_oracle():
     """Slipstream band/factor and the head-on-gust combined load (p201)."""
     r = _oracle()
-    assert math.isclose(r.slipstream_factor, 1.407, rel_tol=2e-3), r.slipstream_factor
-    assert math.isclose(r.slipstream_velocity_kt, 125.1, rel_tol=2e-3), r.slipstream_velocity_kt
-    assert math.isclose(r.slipstream_bl_inboard, 22.828, rel_tol=2e-3), r.slipstream_bl_inboard
-    assert math.isclose(r.slipstream_bl_outboard, 113.172, rel_tol=2e-3), r.slipstream_bl_outboard
-    assert math.isclose(r.gust_factor, 1.301, rel_tol=2e-3), r.gust_factor
-    assert math.isclose(r.combined_gust_lb, 819.0, rel_tol=2e-3), r.combined_gust_lb
+    assert math.isclose(r.slipstream_factor, 1.407, rel_tol=2e-3), r.slipstream_factor  # band: open, -0.17 % (#447)
+    assert math.isclose(r.slipstream_velocity_kt, 125.1, rel_tol=1e-3), r.slipstream_velocity_kt
+    assert math.isclose(r.slipstream_bl_inboard, 22.828, rel_tol=1e-3), r.slipstream_bl_inboard
+    assert math.isclose(r.slipstream_bl_outboard, 113.172, rel_tol=1e-3), r.slipstream_bl_outboard
+    assert math.isclose(r.gust_factor, 1.301, rel_tol=1e-3), r.gust_factor
+    assert math.isclose(r.combined_gust_lb, 819.0, rel_tol=2e-3), r.combined_gust_lb  # band: open, -0.14 % (#447)
 
 
 def test_flap_slipstream_load_is_the_vf_condition_raised():
@@ -75,7 +75,7 @@ def test_flap_slipstream_load_is_the_vf_condition_raised():
     r = _oracle()
     assert math.isclose(r.slipstream_load_lb, r.slipstream_factor * max(r.lf[2], r.lf[3]),
                         rel_tol=1e-12), r.slipstream_load_lb
-    assert math.isclose(r.slipstream_load_lb, 885.0, rel_tol=2e-3), r.slipstream_load_lb
+    assert math.isclose(r.slipstream_load_lb, 885.0, rel_tol=2e-3), r.slipstream_load_lb  # band: open, -0.19 % (#447)
     # ...and it is not the two factors multiplied together: the head-on gust and
     # full takeoff power at VF are independent worst cases, enveloped rather than
     # stacked (#85, owner ruling 2026-08-24).

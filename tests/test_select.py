@@ -377,8 +377,8 @@ def test_critical_wing_conditions_match_appendix_a():
         # SELECT carries the CL/V the FLTLOADS balance produced; the AoA iteration
         # converges NZ only to +-0.005 (flight_envelope.py), so the selected CL
         # inherits ~0.5% noise -- the FLTLOADS oracle tolerance, not 0.1%.
-        assert math.isclose(vals["CL"], cl, rel_tol=5e-3, abs_tol=3e-3), (label, vals["CL"], cl)
-        assert math.isclose(vals["V (EAS)"], v, rel_tol=2e-3), (label, vals["V (EAS)"], v)
+        assert math.isclose(vals["CL"], cl, rel_tol=5e-3, abs_tol=3e-3), (label, vals["CL"], cl)  # band: NZ noise, above
+        assert math.isclose(vals["V (EAS)"], v, rel_tol=1e-3), (label, vals["V (EAS)"], v)
 
 
 def test_phaa_is_positive_high_aoa_at_limit_n():
@@ -459,8 +459,8 @@ def test_rational_balancing_tail_load_hand_calc():
     pt = next(v for v in build_envelope(p).vn
               if v.condition == "STALL +N" and v.cg == "CG1" and v.altitude_ft == 18000)
     b = select.htail_balance(pt, cg1, wr.xw, wr.zw, _TAIL)
-    assert math.isclose(b.lt25, 907.62, rel_tol=3e-3), b.lt25
-    assert math.isclose(b.lt50, -387.78, rel_tol=5e-3), b.lt50
+    assert math.isclose(b.lt25, 907.62, rel_tol=1e-3), b.lt25
+    assert math.isclose(b.lt50, -387.78, rel_tol=5e-3), b.lt50  # band: -0.46 %; wing MAC -0.33 (approved), -0.13 open (#447)
     assert math.isclose(b.at, 7.747, abs_tol=0.05), b.at   # alpha carries FLTLOADS noise
     assert math.isclose(b.delta, -5.39, abs_tol=0.03), b.delta
     # DEVIATION, registered: 02_approved_corrections.md, closed-form planform
@@ -468,7 +468,7 @@ def test_rational_balancing_tail_load_hand_calc():
     # sum; integrating the piecewise-linear planform exactly moves the wing MAC
     # by 0.042 %, which this balance amplifies. The printed value stays the
     # citation and the tolerance carries the registered deviation.
-    assert math.isclose(b.lt, 519.845, rel_tol=4e-3), b.lt   # was 3e-3; now +0.34 %
+    assert math.isclose(b.lt, 519.845, rel_tol=4e-3), b.lt  # band: +0.34 %; wing MAC +0.22 (approved), +0.13 open (#447)
     # Same registered deviation as the total above: the centre of pressure of
     # case 202 moves 6.35 -> 6.50 % of tail MAC, 0.15 points.
     assert math.isclose(b.cp, 6.35, abs_tol=0.16), b.cp
@@ -487,11 +487,11 @@ def test_critical_htail_balancing_match_appendix_a():
 
     up = htail["BAL UP RETRACTED"]
     assert vn[up.case].condition == "STALL +N" and vn[up.case].cg == "CG1"
-    assert math.isclose(_vals(up)["Total tail load"], 519.85, rel_tol=5e-3)
+    assert math.isclose(_vals(up)["Total tail load"], 519.85, rel_tol=4e-3)  # band: as case 202 LT above (#447)
 
     dn = htail["BAL DN RETRACTED"]
     assert vn[dn.case].condition == "MAN D" and vn[dn.case].cg == "CG3"
-    assert math.isclose(_vals(dn)["Total tail load"], -613.92, rel_tol=5e-3)
+    assert math.isclose(_vals(dn)["Total tail load"], -613.92, rel_tol=2e-3)  # band: -0.19 %, wing MAC (approved)
     assert up.far_reference == "23.421" and dn.far_reference == "23.421"
 
 
@@ -503,19 +503,19 @@ def test_htail_maneuver_loads_match_appendix_a():
     p = _ga6_three_altitudes()
     p.tail_loads = _TAIL
     h = {c.label: c for c in select.build_critical(p).conditions if c.component == "htail"}
-    assert math.isclose(_vals(h["UNCHECKED MAN DN"])["Total tail load"], -1397.8, rel_tol=5e-3)
+    assert math.isclose(_vals(h["UNCHECKED MAN DN"])["Total tail load"], -1397.8, rel_tol=3e-3)  # band: open, +0.20 % (#447)
     assert math.isclose(_vals(h["UNCHECKED MAN DN"])["Elevator-deflection increment (cp 50%)"],
-                        -1346.5, rel_tol=3e-3)
-    assert math.isclose(_vals(h["UNCHECKED MAN UP"])["Total tail load"], 1227.2, rel_tol=5e-3)
-    assert math.isclose(_vals(h["CHECKED MAN DN"])["Total tail load"], -671.5, rel_tol=5e-3)
-    assert math.isclose(_vals(h["CHECKED MAN DN"])["Pitch inertia Iyy"], 2242.8, rel_tol=2e-3)
+                        -1346.5, rel_tol=1e-3)
+    assert math.isclose(_vals(h["UNCHECKED MAN UP"])["Total tail load"], 1227.2, rel_tol=1e-3)
+    assert math.isclose(_vals(h["CHECKED MAN DN"])["Total tail load"], -671.5, rel_tol=1e-3)
+    assert math.isclose(_vals(h["CHECKED MAN DN"])["Pitch inertia Iyy"], 2242.8, rel_tol=1e-3)
     # DEVIATION, registered: 02_approved_corrections.md, closed-form planform
     # integration (2026-08-30). WINGGEOM's printed figures are its own 20-strip
     # sum; integrating the piecewise-linear planform exactly moves the wing MAC
     # by 0.042 %, which this balance amplifies. The printed value stays the
     # citation and the tolerance carries the registered deviation.
     assert math.isclose(_vals(h["CHECKED MAN UP"])["Total tail load"], 787.8,
-                        rel_tol=6e-3)   # was 5e-3; now +0.51 %
+                        rel_tol=6e-3)  # band: +0.51 %; wing MAC +0.14 (approved), +0.37 open (#447)
 
 
 def test_htail_gust_and_unsymmetrical_match_appendix_a():
@@ -537,14 +537,14 @@ def test_htail_gust_and_unsymmetrical_match_appendix_a():
     p = _ga6_three_altitudes()
     p.tail_loads = _TAIL
     h = {c.label: c for c in select.build_critical(p).conditions if c.component == "htail"}
-    assert math.isclose(_vals(h["GUST UP RETRACTED"])["Total tail load"], 908.6, rel_tol=5e-3)
-    assert math.isclose(_vals(h["GUST UP RETRACTED"])["Gust increment (cp 25%)"], 1017.0, rel_tol=3e-3)
-    assert math.isclose(_vals(h["GUST DN RETRACTED"])["Total tail load"], -1292.8, rel_tol=5e-3)
+    assert math.isclose(_vals(h["GUST UP RETRACTED"])["Total tail load"], 908.6, rel_tol=2e-3)  # band: open, +0.13 % (#447)
+    assert math.isclose(_vals(h["GUST UP RETRACTED"])["Gust increment (cp 25%)"], 1017.0, rel_tol=1e-3)
+    assert math.isclose(_vals(h["GUST DN RETRACTED"])["Total tail load"], -1292.8, rel_tol=1e-3)
 
     u = _vals(h["UNSYMMETRICAL"])
-    assert math.isclose(u["Total tail load"], -1204.7, rel_tol=5e-3)   # was -1111.8 (stale sample output)
-    assert math.isclose(u["RH side load"], -700.4, rel_tol=5e-3)       # was -646.4
-    assert math.isclose(u["LH side load"], -504.3, rel_tol=5e-3)       # was -465.4
+    assert math.isclose(u["Total tail load"], -1204.7, rel_tol=1e-3)   # was -1111.8 (stale sample output)
+    assert math.isclose(u["RH side load"], -700.4, rel_tol=1e-3)       # was -646.4
+    assert math.isclose(u["LH side load"], -504.3, rel_tol=1e-3)       # was -465.4
     assert math.isclose(u["Other-side percent"], 72.0, abs_tol=0.1)
 
 
@@ -605,10 +605,10 @@ def test_critical_fuselage_conditions_match_appendix_a():
     f = {c.label: c for c in select.build_critical(p).conditions if c.component == "fuselage"}
     assert set(f) == {"MAX DOWN LOAD ON WING", "AFT DOWN BENDING", "AFT UP BENDING", "GREATEST NZ"}
     assert math.isclose(_vals(f["MAX DOWN LOAD ON WING"])["Fuselage load on wing"],
-                        13347.6, rel_tol=3e-3)
-    assert math.isclose(_vals(f["AFT DOWN BENDING"])["Fuselage load on wing"], 12569.6, rel_tol=3e-3)
-    assert math.isclose(_vals(f["AFT UP BENDING"])["Fuselage load on wing"], -6390.3, rel_tol=3e-3)
-    assert math.isclose(_vals(f["GREATEST NZ"])["Load factor NZ"], 5.81, rel_tol=3e-3)
+                        13347.6, rel_tol=1e-3)
+    assert math.isclose(_vals(f["AFT DOWN BENDING"])["Fuselage load on wing"], 12569.6, rel_tol=1e-3)
+    assert math.isclose(_vals(f["AFT UP BENDING"])["Fuselage load on wing"], -6390.3, rel_tol=3e-3)  # band: open, +0.20 % (#447)
+    assert math.isclose(_vals(f["GREATEST NZ"])["Load factor NZ"], 5.81, rel_tol=1e-3)
 
 
 _FUSELAGE_KEYS = {"fuselage_load_on_wing", "load_factor_nz", "tail_load"}
@@ -658,8 +658,9 @@ def test_critical_vtail_loads_match_appendix_a():
     # Appendix A "Critical Vertical Tail Loads": sudden full rudder +591 (rudder
     # load 167), yaw-to-sideslip 19.5 deg total -92 (yaw -684, rudder 591), yaw 15
     # neutral -526, side gust at VC +604 (IZZ 4169.2 slug-ft^2). The
-    # rudder-deflection loads carry the EFV~1.009 large-deflection chart factor
-    # (default 1.0, not legible in the source); the AoA/gust loads are exact.
+    # rudder-deflection loads sit -0.91 % low (#447): an EFV of ~1.009 recovers them,
+    # but SELECT.BAS's own chart (subr 10000, called with DEFL unset) gives 1.0018,
+    # so the cause is still open. The AoA/gust loads are exact.
     p = _ga6_three_altitudes()
     p.vtail_loads = _VTAIL
     cls = select.build_critical(p)
@@ -667,18 +668,18 @@ def test_critical_vtail_loads_match_appendix_a():
     assert set(vt) == {"SUDDEN RUDDER", "YAW TO SIDESLIP", "YAW 15 NEUTRAL", "SIDE GUST"}
 
     v1 = _vals(vt["SUDDEN RUDDER"])
-    assert math.isclose(v1["Total tail load"], 591, rel_tol=1.5e-2)         # +EFV ~1%
-    assert math.isclose(v1["Load on rudder"], 167, rel_tol=1.5e-2)
+    assert math.isclose(v1["Total tail load"], 591, rel_tol=1.5e-2)  # band: open, -0.91 % (#447)
+    assert math.isclose(v1["Load on rudder"], 167, rel_tol=1.5e-2)  # band: open, -0.91 % (#447)
 
     v2 = _vals(vt["YAW TO SIDESLIP"])
-    assert math.isclose(v2["Load due to yaw 19.5deg (cp 25%)"], -684, rel_tol=3e-3)  # exact
-    assert math.isclose(v2["Load due to rudder (cp 50%)"], 591, rel_tol=1.5e-2)
+    assert math.isclose(v2["Load due to yaw 19.5deg (cp 25%)"], -684, rel_tol=1e-3)  # exact
+    assert math.isclose(v2["Load due to rudder (cp 50%)"], 591, rel_tol=1.5e-2)  # band: open, -0.91 % (#447)
 
     v3 = _vals(vt["YAW 15 NEUTRAL"])
-    assert math.isclose(v3["Total tail load (cp 25%)"], -526, rel_tol=3e-3)  # exact
+    assert math.isclose(v3["Total tail load (cp 25%)"], -526, rel_tol=1e-3)  # exact
 
     v4 = _vals(vt["SIDE GUST"])
-    assert math.isclose(v4["Total tail load (cp 25%)"], 604, rel_tol=3e-3)   # exact
+    assert math.isclose(v4["Total tail load (cp 25%)"], 604, rel_tol=1e-3)   # exact
     assert math.isclose(v4["Yaw inertia IZZ"], 4169.164, rel_tol=1e-3)
 
 
@@ -695,7 +696,7 @@ def test_vtail_large_deflection_factor_recovers_oracle():
     p = _ga6_three_altitudes()
     p.vtail_loads = VTailLoadsInput(**{**_VTAIL.__dict__, "rudder_large_deflection_factor": 1.009})
     vt = {c.label: c for c in select.build_critical(p).conditions if c.component == "vtail"}
-    assert math.isclose(_vals(vt["SUDDEN RUDDER"])["Total tail load"], 591, rel_tol=4e-3)
+    assert math.isclose(_vals(vt["SUDDEN RUDDER"])["Total tail load"], 591, rel_tol=1e-3)
 
 
 def test_concept_flag_in_report():

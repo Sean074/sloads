@@ -72,7 +72,7 @@ def test_principal_axes_match_manual():
     assert math.isclose(value_of(r, "ix_p_principal"), 1191.662, rel_tol=TOL)
     assert math.isclose(value_of(r, "iy_p_principal"), 2058.209, rel_tol=TOL)
     assert math.isclose(value_of(r, "iz_p_principal"), 3032.632, rel_tol=TOL)
-    assert math.isclose(value_of(r, "principal_axis_angle_theta"), 4.198392, rel_tol=2e-3)
+    assert math.isclose(value_of(r, "principal_axis_angle_theta"), 4.198392, rel_tol=1e-3)
 
 
 def test_wtonecg_states_the_share_each_inertia_takes_from_the_rows_own():

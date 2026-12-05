@@ -186,7 +186,7 @@ def test_airload4_sweep_shifts_load_outboard():
     assert abs(swept.ccl_total[-1] - base.ccl_total[-1]) < abs(
         swept.ccl_total[0] - base.ccl_total[0])                   # tip ~unchanged
     # COL20 renormalization: the swept span load recovers the operating CL (no lift lost).
-    assert math.isclose(swept.recovered_cl, _AERO.target_cl, rel_tol=2e-3)
+    assert math.isclose(swept.recovered_cl, _AERO.target_cl, rel_tol=1e-3)
 
 
 def test_io_roundtrip_chordwise_fields():

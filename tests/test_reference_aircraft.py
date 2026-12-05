@@ -64,7 +64,7 @@ def test_aspect_ratio_consistent_with_geometry():
         span = float(row["wingspan_ft"])
         area = float(row["wing_area_ft2"])
         assert ar > 0, f"{row['aircraft']}: aspect_ratio must be positive"
-        assert math.isclose(ar, span * span / area, rel_tol=0.05), (
+        assert math.isclose(ar, span * span / area, rel_tol=0.05), (  # band: published AR, own area basis
             f"{row['aircraft']}: aspect_ratio {ar} disagrees with span^2/area "
             f"{span * span / area:.2f}"
         )

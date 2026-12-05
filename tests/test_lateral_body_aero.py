@@ -230,7 +230,7 @@ def test_tlinex_matches_hand_interpolation_on_chart_a():
 # --------------------------------------------------------------------------- #
 def test_sea_level_viscosity_and_reynolds():
     mu = atmosphere.dynamic_viscosity(518.67)
-    assert math.isclose(mu, 3.737e-7, rel_tol=2e-3)          # textbook sea-level value
+    assert math.isclose(mu, 3.737e-7, rel_tol=1e-3)          # textbook sea-level value
     assert math.isclose(atmosphere.standard_temperature_r(0.0), 59.0 + 459.67)
     # Re/ft at 100 kt EAS, sea level: rho V / mu
     v = 100.0 * 1.6878098571011957

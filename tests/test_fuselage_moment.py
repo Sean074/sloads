@@ -89,7 +89,7 @@ def test_lamb_closed_form_follows_datcom_figure_20a(fineness, diff):
     # digitisation sits 0.6-1.2 % *below* Lamb at l/d 4-8 (0.770 against
     # TR-184's .778 at 4; 0.825 against .836 at 5) and 0.5 % above at 20, so
     # the gate is 1.5 %: a chart-reading band, not the closed form's.
-    assert math.isclose(fm.munk_k2_minus_k1(fineness), diff, rel_tol=1.5e-2)
+    assert math.isclose(fm.munk_k2_minus_k1(fineness), diff, rel_tol=1.5e-2)  # band: chart reading, above
 
 
 def test_datcom_oracle_rows_are_the_lateral_modules_own_copy():

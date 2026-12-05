@@ -475,7 +475,7 @@ def test_bal_1p4vsf_balances_at_one_g_flaps_down_stall():
     # The fix, stated exactly: the BAL speed is 1.4x the 1-g flaps-down stall speed,
     assert math.isclose(bal.v_eas_kt, 1.4 * stall_1gl.v_eas_kt, rel_tol=1e-9)
     # and NOT 1.4x the 2-g stall (the T2 defect, which produced ~116 kt / -957 lb).
-    assert not math.isclose(bal.v_eas_kt, 1.4 * stall_2g.v_eas_kt, rel_tol=1e-2)
+    assert not math.isclose(bal.v_eas_kt, 1.4 * stall_2g.v_eas_kt, rel_tol=1e-2)  # band: a not-close check; wider is stricter
 
     # Appendix A p181 case 89. These four are the one place in this file where a
     # measured allowance stands in for a derived one, and the reason is the

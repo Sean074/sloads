@@ -1156,7 +1156,7 @@ def test_the_atr_fin_is_the_measured_airplane():
 
     project = _project("atr42_100.project.json")
     fin = effective_vtail_inputs(project)
-    assert fin.vtail_area_sqft == pytest.approx(125.5, rel=2e-2)
+    assert fin.vtail_area_sqft == pytest.approx(125.5, rel=1e-3)
     surf = project.geometry.by_name(VTAIL)
     (le_r, z_r), (le_t, z_t) = surf.leading_edge[0], surf.leading_edge[-1]
     assert z_t == pytest.approx(316.2)                    # the published overall height

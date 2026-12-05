@@ -358,7 +358,7 @@ def test_collapsed_resolvers_answer_on_the_shipped_fixture():
     for path, typed in checks.items():
         governing = fr.external_value(path, p, p.engines[0])
         assert governing is not None, path
-        assert math.isclose(governing, typed, rel_tol=1e-2), (path, governing, typed)
+        assert math.isclose(governing, typed, rel_tol=1e-3), (path, governing, typed)
 
 
 def test_row_resolvers_read_the_record():

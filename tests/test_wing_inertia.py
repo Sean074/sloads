@@ -45,7 +45,7 @@ def _ga6_plane():
     return wing_plane(io.load_project(_GA), "wing")
 
 
-def _close(a, e, rel=2e-3, abs_=2.0):
+def _close(a, e, rel=1e-3, abs_=2.0):
     return math.isclose(a, e, rel_tol=rel, abs_tol=abs_)
 
 

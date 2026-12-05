@@ -100,7 +100,11 @@ equations, **not** the original program's `3.1416` literal. Consequently the
 manual's printed figures are **tolerance-based regression oracles (±0.1%)**, not
 exact oracles. Tests use `math.isclose(..., rel_tol=1e-3)` against the printed
 numbers (keep the printed number + a page citation in the test so drift is
-traceable); use exact equality only for integer/dimensionless quantities. Keeping
+traceable); use exact equality only for integer/dimensionless quantities. A
+tolerance looser than the band carries `# band: <reason>` on its statement (or on
+its named constant's line): an approved correction names it, an open disagreement
+names its issue, and a print resolution is not a reason but an `abs_tol` of half
+the printed last digit (guard `tests/test_tolerance_band.py`, #304). Keeping
 constants in `constants.py` keeps reverting this decision a one-file change.
 
 ### Preserved engineering conventions

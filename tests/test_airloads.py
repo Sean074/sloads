@@ -105,7 +105,7 @@ def test_concept_closure_recovers_target_cl():
     geom = project.geometry.by_name("wing")
     t = schrenk_distribution(geom, aero)
     # Physics closure: the integrated span load recovers the target CL (no GA cap).
-    assert math.isclose(t.recovered_cl, aero.target_cl, rel_tol=2e-3)
+    assert math.isclose(t.recovered_cl, aero.target_cl, rel_tol=1e-3)
     # Untwisted concept wing -> basic distribution carries zero net wing lift.
     assert math.isclose(sum(t.ccl_basic), 0.0, abs_tol=1e-6)
 
@@ -160,7 +160,7 @@ def test_swept_closure_recovers_target_cl():
     assert aero.sweep_deg > 15.0                                  # AIRLOAD4 branch selected
     t = schrenk_distribution(geom, aero)
     assert t.airload4
-    assert math.isclose(t.recovered_cl, aero.target_cl, rel_tol=2e-3)
+    assert math.isclose(t.recovered_cl, aero.target_cl, rel_tol=1e-3)
 
 
 def test_sweep_operating_matches_basic_listing():
@@ -239,7 +239,7 @@ def test_swept_deliverable_recovers_case_cl():
         q = v ** 2 / 295.0
         sz_root = air.stations[0].sz                         # root cumulative vertical shear
         implied_cl = (sz_root * 144.0 / q) / area_side
-        assert math.isclose(implied_cl, cl, rel_tol=2e-2), (air.case, implied_cl, cl, alpha_deg)
+        assert math.isclose(implied_cl, cl, rel_tol=1e-3), (air.case, implied_cl, cl, alpha_deg)
     assert checked >= 1, "an in-window case must carry the check"
 
 

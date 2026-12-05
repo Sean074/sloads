@@ -425,7 +425,7 @@ def test_the_checked_pair_states_the_pitch_inertia_it_was_computed_with():
     table = next(t for t in _tables(_section(_doc(), "htail_loads"))
                  if t.title == "Aerodynamic state of each condition")
     inertia = dict(zip(_cells(table, "Case"), _cells(table, "Inertia")))
-    assert math.isclose(float(inertia["HT-05"]), 2242.8, rel_tol=2e-3)
+    assert math.isclose(float(inertia["HT-05"]), 2242.8, rel_tol=1e-3)
     assert inertia["HT-01"] == "--"
 
 

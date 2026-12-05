@@ -75,7 +75,7 @@ def test_every_delivered_wing_case_distributes_its_own_loadings_wing_parts(examp
         # carries the unit-roll term on an ACRL case.
         if r.nx:
             strips = math.fsum(s.fx for s in r.stations) / r.nx
-            assert strips == pytest.approx(state.panel_weight_lb, rel=0.0101), r.case
+            assert strips == pytest.approx(state.panel_weight_lb, rel=0.0101), r.case  # band: WINGINER's 1 %
 
 
 @pytest.mark.parametrize("example", EXAMPLES)
@@ -113,8 +113,8 @@ def test_ga6_runs_every_wing_case_at_the_appendix_a_panel_with_no_point_mass():
     net = build_net_loads(p)
     phaa = next(r for r in net.wing_net if r.case == "PHAA")
     # Appendix A "Net Loads, Case 22 PHAA" p222 -- the oracle, unmoved.
-    assert math.isclose(phaa.stations[0].sz, 5837, rel_tol=2e-3, abs_tol=2.0)
-    assert math.isclose(phaa.stations[0].mxx, 455555, rel_tol=2e-3, abs_tol=2.0)
+    assert math.isclose(phaa.stations[0].sz, 5837, rel_tol=1e-3, abs_tol=2.0)
+    assert math.isclose(phaa.stations[0].mxx, 455555, rel_tol=1e-3, abs_tol=2.0)
 
 
 #: Gate 1's stated correction (R-63.1): the body mass each GA6 fuselage

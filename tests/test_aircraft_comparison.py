@@ -45,7 +45,7 @@ def test_subject_geometric_axes_from_wing_surface():
     assert subject.wing_area_ft2 and subject.wing_area_ft2 > 0
     assert subject.w_s and subject.w_s > 0
     assert math.isclose(subject.aspect_ratio_effective, 6.095, rel_tol=1e-3)
-    assert subject.span is not None and math.isclose(subject.span, 33.5, rel_tol=1e-2)
+    assert subject.span is not None and math.isclose(subject.span, 33.5, rel_tol=1e-3)
 
 
 def test_area_priority_surface_over_speeds():
