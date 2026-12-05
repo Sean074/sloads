@@ -32,8 +32,8 @@ def test_aileron_oracle():
     assert math.isclose(r.down_load_lb, 271.44, rel_tol=REL), r.down_load_lb
     assert math.isclose(r.up_load_lb, -180.96, rel_tol=REL), r.up_load_lb
     assert r.down_speed_kt == 170.0 and r.up_speed_kt == 170.0
-    assert math.isclose(r.down_pressure_psi, 0.484, rel_tol=2e-3), r.down_pressure_psi
-    assert math.isclose(r.up_pressure_psi, -0.323, rel_tol=2e-3), r.up_pressure_psi
+    assert math.isclose(r.down_pressure_psi, 0.484, rel_tol=1e-3), r.down_pressure_psi
+    assert math.isclose(r.up_pressure_psi, -0.323, rel_tol=2e-3), r.up_pressure_psi  # band: open, -0.17 % (#447)
 
 
 def test_aileron_pipeline():
@@ -43,7 +43,7 @@ def test_aileron_pipeline():
     assert [r.case for r in results] == ["down aileron", "up aileron"]
     down = results[0]
     # Computed VA = 121.3 (vs the manual's rounded 121) shifts the load ~0.3%.
-    assert math.isclose(down.load_lb, 271.44, rel_tol=4e-3), down.load_lb
+    assert math.isclose(down.load_lb, 271.44, rel_tol=4e-3), down.load_lb  # band: open, +0.20 % (#447)
     assert down.v_kt == 170.0
     # Chordwise profile: constant LE->hinge, zero at TE; three stations.
     assert len(down.stations) == 3

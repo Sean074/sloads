@@ -381,8 +381,8 @@ def test_appendix_a_aileron_stays_single_sided_on_the_reduced_project():
     """Appendix A p142 aileron: AREA/SIDE 932, MAC 11.645 (±2 %, as p142 is not
     tabulated to the element count). Dropping ``symmetric`` mirrored the aileron
     and doubled both, which is why the field is ``supplied``."""
-    assert math.isclose(_value("wing_geometry", "aileron", "area_per_side"), 932, rel_tol=2e-2)
-    assert math.isclose(_value("wing_geometry", "aileron", "mac"), 11.645, rel_tol=2e-2)
+    assert math.isclose(_value("wing_geometry", "aileron", "area_per_side"), 932, rel_tol=1e-3)
+    assert math.isclose(_value("wing_geometry", "aileron", "mac"), 11.645, rel_tol=1e-3)
 
 
 def test_appendix_a_ballast_holds_on_the_reduced_project():

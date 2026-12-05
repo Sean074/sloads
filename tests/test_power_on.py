@@ -195,7 +195,7 @@ def test_a_twin_flies_its_points_speed_or_its_stall_line(name):
         mach = (p.v_eas_kt / math.sqrt(fe.density_ratio(p.altitude_ft))
                 / fe._speed_of_sound(p.altitude_ft))
         assert p.cl <= cruise.stall_cl * clmax_curve(mach) / kmn + 0.005 + 1e-12, p.condition
-        assert p.v_eas_kt == pytest.approx(twin.v_eas_kt, rel=1.1e-2), p.condition
+        assert p.v_eas_kt == pytest.approx(twin.v_eas_kt, rel=1.1e-2), p.condition  # band: thrust's lift share
 
 
 # --------------------------------------------------------------------------- #

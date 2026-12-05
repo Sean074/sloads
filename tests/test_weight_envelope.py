@@ -87,7 +87,7 @@ def test_ballast_stations():
     # forward regardless 70.97 -> 70.751, both still inside the hand-calc
     # rounding the second one was always gated at.
     assert math.isclose(value_of(r, "forward_gross_ballast_station"), 80.145, rel_tol=1e-3)
-    assert math.isclose(value_of(r, "forward_regardless_ballast_station"), 70.97, rel_tol=5e-3)
+    assert math.isclose(value_of(r, "forward_regardless_ballast_station"), 70.97, rel_tol=5e-3)  # band: open, -0.31 % (#447)
     aft = value_of(r, "aft_gross_ballast_station")
     assert 107.0 < aft < 110.0  # exact balance ~108.5; manual hand-calc gave 103.7
 
@@ -141,7 +141,7 @@ def test_aft_gross_uses_heaviest_loading_below_gross():
     r = calc.envelope(p, p.weight.envelope)
     assert math.isclose(value_of(r, "aft_gross_ballast_weight"), 100.0, rel_tol=TOL)
     # ballast station is the exact moment balance (1200*115 - 1100*102.73)/100.
-    assert math.isclose(value_of(r, "aft_gross_ballast_station"), 250.0, rel_tol=5e-3)
+    assert math.isclose(value_of(r, "aft_gross_ballast_station"), 250.0, rel_tol=1e-3)
 
 
 def _degenerate_project(nose_x=None, tail_x=None):
@@ -220,7 +220,7 @@ def test_fwd_regardless_station_inside_extent_kept():
     p = _fwd_regardless_project(nose_x=500, tail_x=1200)
     r = calc.envelope(p, p.weight.envelope)
     assert math.isclose(value_of(r, "forward_regardless_ballast_weight"), 50.0, rel_tol=TOL)
-    assert math.isclose(value_of(r, "forward_regardless_ballast_station"), 580.0, rel_tol=5e-3)
+    assert math.isclose(value_of(r, "forward_regardless_ballast_station"), 580.0, rel_tol=1e-3)
 
 
 def test_fwd_regardless_station_outside_extent_marks_none():
@@ -282,7 +282,7 @@ def test_fwd_regardless_extent_from_geometry_outline_kept():
         FuselageSection(1200.0, 6.0, 9.0)]))
     r = calc.envelope(p, p.weight.envelope)
     assert math.isclose(value_of(r, "forward_regardless_ballast_weight"), 50.0, rel_tol=TOL)
-    assert math.isclose(value_of(r, "forward_regardless_ballast_station"), 580.0, rel_tol=5e-3)
+    assert math.isclose(value_of(r, "forward_regardless_ballast_station"), 580.0, rel_tol=1e-3)
 
 
 def test_run_requires_envelope_inputs():

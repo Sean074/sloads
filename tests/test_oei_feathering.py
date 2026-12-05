@@ -61,7 +61,7 @@ def test_the_atr_feathered_drag_area_is_a_percent_of_the_bound():
     area = oeo.feathered_drag_cd(eng.prop_blades) * math.pi * d_ft ** 2 / 4.0
     bound = oeo.GLAUERT_DISC_CD_BOUND * math.pi * d_ft ** 2 / 4.0
     assert area == pytest.approx(0.845, rel=1e-3)
-    assert area / bound == pytest.approx(0.0127, rel=1e-2)
+    assert area / bound == pytest.approx(0.0127, abs=5e-5)   # half the stated last digit
 
 
 # --- G-74.2: no feather, no change ------------------------------------------- #
@@ -130,7 +130,7 @@ def test_the_atr_vd_feathered_drag():
     down to the feathered 258 lb."""
     c = _case(_project("atr42_100"), "VD").inputs
     assert oeo.windmill_drag(c) == pytest.approx(20_319.0, rel=1e-3)
-    assert oeo.feathered_drag(c) == pytest.approx(258.0, rel=5e-3)
+    assert oeo.feathered_drag(c) == pytest.approx(258.0, abs=0.5)   # half the stated last digit
 
 
 def test_a_bad_feather_entry_is_refused_by_name():
@@ -167,7 +167,7 @@ def test_the_mechanical_failure_converges_in_the_step(name):
     c = _case(_project(name), "VC").inputs
     coarse = oeo.simulate(c)[1].max_tail_load_lb
     fine = oeo.simulate(replace(c, dt=c.dt / 2.0))[1].max_tail_load_lb
-    assert fine == pytest.approx(coarse, rel=1e-2)
+    assert fine == pytest.approx(coarse, rel=1e-2)  # band: G-74.4's convergence criterion
 
 
 def test_a_bad_decay_is_refused_by_name():

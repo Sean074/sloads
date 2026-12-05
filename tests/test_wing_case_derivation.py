@@ -51,9 +51,9 @@ _GA = os.path.join(_EXAMPLES, "ga6_normal.project.json")
 # Tolerances the derivation is held to, per quantity. Nz is the load factor
 # itself and must land on the same V-n point; Nx = -DX/W is a small difference of
 # larger numbers and is allowed more room; V is the point's own speed.
-_NZ_TOL = 5e-3      # 0.5%
-_NX_TOL = 5e-2      # 5%
-_V_TOL = 1.5e-2     # 1.5%
+_NZ_TOL = 5e-3      # band: derived Nz against the hand-typed figure, -0.22 %
+_NX_TOL = 5e-2      # band: Nx is a small difference of larger numbers, -2.6 %
+_V_TOL = 1e-3
 
 #: Conditions whose air-load CL/V the fixture still enters by hand, so the two
 #: routes can be compared (ACRL is derived on the fixture since #306).
@@ -141,7 +141,7 @@ def test_derived_air_load_matches_for_the_balanced_conditions():
             continue
         cl, v = _air_cl_v(project, case)
         cl_want, v_want = _air_cl_v(project, hand[case.name])
-        assert math.isclose(cl, cl_want, rel_tol=1e-2), f"{case.name} CL {cl} vs {cl_want}"
+        assert math.isclose(cl, cl_want, rel_tol=1e-3), f"{case.name} CL {cl} vs {cl_want}"
         assert math.isclose(v, v_want, rel_tol=_V_TOL), f"{case.name} V {v} vs {v_want}"
 
 

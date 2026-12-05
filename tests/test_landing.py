@@ -343,22 +343,22 @@ def test_g72_4_fleet_effect_and_the_drag_peaks_that_do_not_move():
 def test_landload_geometry_oracle():
     inp = _ga_landing()
     g = landing_geometry(inp, _ga_gear(), _GA_NLG, _GA_CGS, _MLW)
-    assert math.isclose(g.k, 0.324, rel_tol=3e-3), g.k
-    assert math.isclose(g.gamma_deg, 17.978, rel_tol=3e-3), g.gamma_deg
+    assert math.isclose(g.k, 0.324, rel_tol=0.0, abs_tol=5e-4), g.k   # half the printed last digit
+    assert math.isclose(g.gamma_deg, 17.978, rel_tol=1e-3), g.gamma_deg
     # Ground angles: 3-/2-wheel level, ground roll, tail down.
-    assert math.isclose(g.gra[0], 4.057, rel_tol=3e-3), g.gra
-    assert math.isclose(g.gra[1], 4.724, rel_tol=3e-3), g.gra
+    assert math.isclose(g.gra[0], 4.057, rel_tol=1e-3), g.gra
+    assert math.isclose(g.gra[1], 4.724, rel_tol=1e-3), g.gra
     assert g.gra[2] == 15.0
     # BETA per attitude -- the resultant-to-FS angle, per the rule Appendix A
     # p234 states in the drawing: BETA = GAMMA - GROUND ANGLE, with GAMMA = 0
     # for the ground-roll and tail-down attitudes (their reaction is normal to
     # the ground; the drag rides the separate .8*CP term).
-    assert math.isclose(g.beta[0], 13.921, rel_tol=3e-3), g.beta
+    assert math.isclose(g.beta[0], 13.921, rel_tol=1e-3), g.beta
     # p230's table prints +4.724 / +15 here. Approved deviation (design note 38
     # GF-1/GF-2', register 02_approved_corrections.md): LANDLOAD.BAS carries the
     # wrong sign on attitudes 2 and 3, and the manual's own braked-roll figure
     # (p235) prints the corrected arms that follow from -GRA(2).
-    assert math.isclose(g.beta[1], -4.724, rel_tol=3e-3), g.beta
+    assert math.isclose(g.beta[1], -4.724, rel_tol=1e-3), g.beta
     assert g.beta[2] == -15.0, g.beta
 
 
@@ -367,9 +367,9 @@ def test_landload_lever_arms_oracle():
     inp = _ga_landing()
     g = landing_geometry(inp, _ga_gear(), _GA_NLG, _GA_CGS, _MLW)
     # Level-attitude BP for the three CG cases (p230).
-    assert math.isclose(g.bp[0][0], 19.796, rel_tol=2e-3), g.bp[0]
-    assert math.isclose(g.bp[0][1], 28.512, rel_tol=2e-3), g.bp[0]
-    assert math.isclose(g.bp[0][2], 31.649, rel_tol=2e-3), g.bp[0]
+    assert math.isclose(g.bp[0][0], 19.796, rel_tol=1e-3), g.bp[0]
+    assert math.isclose(g.bp[0][1], 28.512, rel_tol=1e-3), g.bp[0]
+    assert math.isclose(g.bp[0][2], 31.649, rel_tol=1e-3), g.bp[0]
     # Ground-roll lever arms. These are the approved deviation (design note 38
     # GF-1/GF-2', register 02_approved_corrections.md): the p230 *table* prints
     # AP 78.836 / BP 14.311 / DP 93.147, and the manual's own braked-roll
@@ -377,18 +377,18 @@ def test_landload_lever_arms_oracle():
     # values below. The figure is the oracle here; the table is the program
     # output the figure contradicts. CP is unchanged in both (it enters through
     # cos, and is even), which is itself a check that only the sign moved.
-    assert math.isclose(g.ap[1][1], 77.052, rel_tol=2e-3), g.ap[1]
-    assert math.isclose(g.bp[1][1], 17.760, rel_tol=2e-3), g.bp[1]
-    assert math.isclose(g.dp[1][1], 94.811, rel_tol=2e-3), g.dp[1]
-    assert math.isclose(g.cp[1][1], 42.981, rel_tol=2e-3), g.cp[1]
+    assert math.isclose(g.ap[1][1], 77.052, rel_tol=1e-3), g.ap[1]
+    assert math.isclose(g.bp[1][1], 17.760, rel_tol=1e-3), g.bp[1]
+    assert math.isclose(g.dp[1][1], 94.811, rel_tol=1e-3), g.dp[1]
+    assert math.isclose(g.cp[1][1], 42.981, rel_tol=1e-3), g.cp[1]
     # The other two CG columns, which p235 does not draw, follow from the same
     # sign (design note 38 s1.10's table).
-    assert math.isclose(g.ap[1][0], 86.002, rel_tol=2e-3), g.ap[1]
-    assert math.isclose(g.ap[1][2], 73.502, rel_tol=2e-3), g.ap[1]
-    assert math.isclose(g.bp[1][0], 8.810, rel_tol=2e-3), g.bp[1]
-    assert math.isclose(g.bp[1][2], 21.310, rel_tol=2e-3), g.bp[1]
+    assert math.isclose(g.ap[1][0], 86.002, rel_tol=1e-3), g.ap[1]
+    assert math.isclose(g.ap[1][2], 73.502, rel_tol=1e-3), g.ap[1]
+    assert math.isclose(g.bp[1][0], 8.810, rel_tol=1e-3), g.bp[1]
+    assert math.isclose(g.bp[1][2], 21.310, rel_tol=1e-3), g.bp[1]
     # Tail-down BP (vertical reactions).
-    assert math.isclose(g.bp[2][2], 13.511, rel_tol=2e-3), g.bp[2]
+    assert math.isclose(g.bp[2][2], 13.511, rel_tol=1e-3), g.bp[2]
 
 
 # --------------------------------------------------------------------------- #
@@ -793,7 +793,7 @@ def test_landload_pipeline_and_run():
     p = io.load_project(_GA)
     lf, rx = build_landing(p)
     assert len(rx) == 33
-    assert math.isclose(lf.gear_load_factor, 3.0951, rel_tol=2e-3)   # p236's printed N (#401)
+    assert math.isclose(lf.gear_load_factor, 3.0951, rel_tol=1e-3)   # p236's printed N (#401)
     mod = run(p)
     assert mod.module == "landing"
     titles = [c.title for c in mod.conditions]
@@ -1022,13 +1022,13 @@ def test_appendix_a_oracles_unchanged_through_the_project_pipeline():
     lf, rx = build_landing(p)
     # p236 LGFACTOR: the printed N is the gear factor (#401, G-72.2).
     assert math.isclose(lf.sink_rate_fps, 9.004822, rel_tol=REL), lf.sink_rate_fps
-    assert math.isclose(lf.gear_load_factor, 3.095102, rel_tol=2e-3), lf
-    assert math.isclose(lf.airplane_load_factor, 3.095102 + 0.667, rel_tol=2e-3), lf
+    assert math.isclose(lf.gear_load_factor, 3.095102, rel_tol=1e-3), lf
+    assert math.isclose(lf.airplane_load_factor, 3.095102 + 0.667, rel_tol=1e-3), lf
     # p230 legible wheel-load cells (the reaction table the seed feeds).
     by_case = {c.case: c for c in rx}
-    assert math.isclose(by_case[1].vmp, 3144, rel_tol=3e-3), by_case[1].vmp
-    assert math.isclose(by_case[1].vnp, 1787, rel_tol=3e-3), by_case[1].vnp
-    assert math.isclose(by_case[19].smp, -1700, rel_tol=3e-3), by_case[19].smp
+    assert math.isclose(by_case[1].vmp, 3144, rel_tol=1e-3), by_case[1].vmp
+    assert math.isclose(by_case[1].vnp, 1787, rel_tol=1e-3), by_case[1].vnp
+    assert math.isclose(by_case[19].smp, -1700, rel_tol=1e-3), by_case[19].smp
 
 
 def test_unbalanced_moments_closure():

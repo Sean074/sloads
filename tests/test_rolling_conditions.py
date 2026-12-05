@@ -142,8 +142,10 @@ def test_the_printed_case_160_is_held_by_a_test_built_case():
     assert _oracle(inertia.myy, 30410)
     assert _oracle(air.mxx, 514475)
     net = {q: getattr(air, q) + getattr(inertia, q) for q in ("sz", "mxx", "myy", "mzz")}
-    assert _oracle(net["sz"], 5310, rel=2e-3) and _oracle(net["mxx"], 390380, rel=2e-3)
-    assert _oracle(net["myy"], -48306, rel=2e-3) and _oracle(net["mzz"], -87026, rel=2e-3)
+    assert _oracle(net["sz"], 5310)
+    assert _oracle(net["mxx"], 390380, rel=2e-3)  # band: open, -0.11 % (#447)
+    assert _oracle(net["mzz"], -87026)
+    assert _oracle(net["myy"], -48306, rel=2e-3)  # band: open, -0.13 % (#447)
 
 
 def test_winginer_at_the_derived_unb():
@@ -210,9 +212,9 @@ def test_the_delivered_acrl_pick_and_its_numbers():
     acrl = next(c for c in crit.conditions if c.component == "wing" and c.label == "ACRL")
     got = {lv.key: lv.value for lv in acrl.loads}
     assert math.isclose(got["load_factor_nz"], 3.325, abs_tol=0.005 * 3.325)
-    assert math.isclose(got["v_eas"], 117.45, rel_tol=2e-3)
+    assert math.isclose(got["v_eas"], 117.45, rel_tol=1e-3)
     assert got["other_side_percent"] == 75.0
-    assert math.isclose(got["condition_a_cl"], 1.519, rel_tol=5e-3)
+    assert math.isclose(got["condition_a_cl"], 1.519, rel_tol=1e-3)
     assert math.isclose(got["unbalanced_rolling_moment"], -129141.6, rel_tol=1e-3)
     assert math.isclose(got["roll_acceleration"], -11.515, rel_tol=1e-3)
     _, _, net = _delivered("ACRL")
@@ -245,8 +247,9 @@ def test_tors_with_blank_butt_lines_is_the_printed_run():
     assert steady_roll_aero(p, aero, "TORS", None, []) is aero
     _, _, net = _delivered("TORS")
     root = net.stations[0]
-    assert _oracle(root.sz, 3823, rel=2e-3) and _oracle(root.mxx, 282393, rel=2e-3)
-    assert _oracle(root.myy, -46283, rel=2e-3)
+    assert _oracle(root.mxx, 282393)
+    assert _oracle(root.sz, 3823, rel=2e-3)  # band: open, -0.10 % (#447)
+    assert _oracle(root.myy, -46283, rel=2e-3)  # band: open, -0.10 % (#447)
 
 
 def test_tors_with_the_aileron_entered_carries_the_increment():

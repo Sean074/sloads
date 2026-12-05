@@ -28,7 +28,7 @@ _GA = os.path.join(_EXAMPLES, "ga6_normal.project.json")
 _CONCEPT = os.path.join(_EXAMPLES, "concept_heavy.project.json")
 
 
-def _close(a, e, rel=2e-3, abs_=2.0):
+def _close(a, e, rel=1e-3, abs_=2.0):
     return math.isclose(a, e, rel_tol=rel, abs_tol=abs_)
 
 
@@ -55,7 +55,8 @@ def test_net_loads_case22_matches_appendix_a():
     root, tip = net.stations[0], net.stations[-1]
     assert _close(root.fx, -68) and _close(root.fz, 466)
     assert _close(root.sx, -1025) and _close(root.sz, 5837)
-    assert _close(root.mxx, 455555) and _close(root.myy, -60940) and _close(root.mzz, -81483)
+    assert _close(root.mxx, 455555) and _close(root.mzz, -81483)
+    assert _close(root.myy, -60940, rel=2e-3)  # band: open, +0.10 % (#447)
     assert _close(tip.fx, -12, abs_=2.0) and _close(tip.fz, 118)
     assert _close(tip.myy, 85, abs_=3.0)
 
@@ -85,7 +86,7 @@ def test_root_bending_matches_trapezoidal_schrenk():
         shear += st[k].fz
         if k > 0:
             bm += shear * dy
-    assert math.isclose(bm, st[0].mxx, rel_tol=2e-3)
+    assert math.isclose(bm, st[0].mxx, rel_tol=1e-3)
 
 
 def test_concept_net_closure():

@@ -129,7 +129,7 @@ def test_time_step_convergence():
     _, s_coarse = oeo.simulate(oeo._case_inputs(p, float(p.speeds.chosen_vc)))
     p.one_engine_out.time_step_s = 0.025
     _, s_fine = oeo.simulate(oeo._case_inputs(p, float(p.speeds.chosen_vc)))
-    assert math.isclose(s_coarse.max_tail_load_lb, s_fine.max_tail_load_lb, rel_tol=0.05), (
+    assert math.isclose(s_coarse.max_tail_load_lb, s_fine.max_tail_load_lb, rel_tol=0.05), (  # band: Euler step halved
         s_coarse.max_tail_load_lb, s_fine.max_tail_load_lb)
 
 
