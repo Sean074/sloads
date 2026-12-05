@@ -659,7 +659,7 @@ def _assert_page(table, cols, page, resolution=None):
             # oracle band alone.
             band = abs(want) * REL if deviated else max(res / 2.0, abs(want) * REL)
             why = "approved correction (printed %s)" % printed if deviated else "printed"
-            assert abs(got - want) <= band, (
+            assert math.isclose(got, want, rel_tol=0.0, abs_tol=band), (
                 f"{page} case {case} {col.upper()}: {why} {want}, "
                 f"sloads {got:.4f} (band +-{band:g})")
             n += 1

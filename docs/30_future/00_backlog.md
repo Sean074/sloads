@@ -109,7 +109,6 @@ tier-S commit and states its reasoning in the milestone description.
 | Pri | Item (detail below / in its plan) | What ships | Tag | Tier / effort | Depends on |
 |---|---|---|---|---|---|
 | **B13 — 0.12.0: the two contracts and the validation record (re-cut 2026-11-21, #435; no physics)** ||||||
-| 4 | **No readable validation matrix; the last verification baseline is 0.7.0 (review D-2)** (#413) | A generated VALIDATION.md and the baseline step restored at release cut; the scope page (D-3) shipped as #431 | V | M / M | #304 |
 | 5 | **Every oracle-locked module needs an independent physics closure beside its printed figure; the oracle cannot see a source error (review §1.2, the #401 class)** (#406) | A closure gate per oracle-locked module, recorded in module_gates.py, and a guard refusing a module with an oracle alone | E | M / M | #401 (G-72.1 is the first) |
 | 6 | **Twenty-one Appendix A figures sit 0.10-0.37 % outside the oracle band, cause not found** (#447) | Each gap traced to a cause; each site tightened to the band or its reason naming the cause | V | M / M | — |
 | 7 | **One full CI run per release, not two** (#434) | The release workflow runs the suite once; the tag job reuses the result | V | S / S | — |

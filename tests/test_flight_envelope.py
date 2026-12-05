@@ -93,7 +93,7 @@ def _oracle(actual, expected, decimals, allow=0.0, why=""):
     ``allow`` is an extra absolute allowance and never appears without ``why``.
     """
     tol = _tol(expected, decimals, allow)
-    assert abs(actual - expected) <= tol, (actual, expected, tol, why)
+    assert math.isclose(actual, expected, rel_tol=0.0, abs_tol=tol), (actual, expected, tol, why)
 
 
 #: Extra balancing-tail-load allowance for the closed-form planform integral.
@@ -178,7 +178,7 @@ def test_cg1_corner_speeds_and_load_factors():
     ]:
         p = pts[case]
         _oracle(p.v_eas_kt, v, 1, why=f"case {case} V")
-        assert abs(p.nz - nz) <= _nz_tol(), (case, p.nz, nz)
+        assert math.isclose(p.nz, nz, rel_tol=0.0, abs_tol=_nz_tol()), (case, p.nz, nz)
         # The planform allowance is the wing MAC's 0.042 % reaching alpha
         # through the balance (registered, 2026-08-30): case 5 moves 1.56 ->
         # 1.5493 deg, 0.011 deg.
@@ -231,7 +231,7 @@ def test_ac_roll_printed_row_holds_at_the_manuals_percentage():
     n_manual = 3.8 * (1.7 + 0.05 * (3400.0 - 1000.0) / 11500.0) / 2.0
     v9 = _by_case(build_envelope(io.load_project(_GA)))[2].v_eas_kt
     b = _cg1_sea_level_balance(n_manual, v9)
-    assert abs(b.nz - 3.25) <= _nz_tol(), b.nz
+    assert math.isclose(b.nz, 3.25, rel_tol=0.0, abs_tol=_nz_tol()), b.nz
     _oracle(b.v_eas, 115.0, 1, why="case 20 V: the STALL +N speed")
     _oracle(b.alpha, 11.96, 2, allow=_alpha_allow(11.96, 3.25) + _PLANFORM_ALPHA_ALLOW_DEG,
             why="case 20 alpha: the NZ band through the local slope")
@@ -247,7 +247,7 @@ def test_ac_roll_balances_at_the_amended_percentage():
     p = _by_case(build_envelope(io.load_project(_GA)))[20]
     assert p.condition == "AC ROLL"
     assert other_side_percent(3400.0, "N") == 75.0
-    assert abs(p.nz - 0.875 * 3.8) <= _nz_tol(), p.nz
+    assert math.isclose(p.nz, 0.875 * 3.8, rel_tol=0.0, abs_tol=_nz_tol()), p.nz
     _oracle(p.v_eas_kt, 115.0, 1, why="AC ROLL rides the STALL +N speed")
     # Lift less tail scales with the factor: the printed 10,637 at 3.25.
     _oracle(p.lzw, 10637 * 3.325 / 3.25, 0, allow=_load_allow(_CG1_WEIGHT_LB),
@@ -277,7 +277,7 @@ def test_cg2_balancing_tail_loads():
             why="STALL 1G: the CL band on a stall-line speed")
     _oracle(pts[21].lt, -16, 0, allow=_PLANFORM_LT_ALLOW_LB,
             why="STALL 1G: a near-zero balancing load, gated in pounds")
-    assert abs(pts[23].nz - 3.80) <= _nz_tol()                  # MAN A, p180
+    assert math.isclose(pts[23].nz, 3.80, rel_tol=0.0, abs_tol=_nz_tol())                  # MAN A, p180
     _oracle(pts[23].lzw, 12970, 0, allow=_load_allow(_CG2_WEIGHT_LB),
             why="case 23 LZW: the NZ band on a 3400 lb airplane")
     _oracle(pts[23].lt, -59, 0, allow=_PLANFORM_LT_ALLOW_LB,
@@ -286,10 +286,10 @@ def test_cg2_balancing_tail_loads():
 
 def test_gust_load_factors_match_appendix_a():
     pts = _by_case(build_envelope(io.load_project(_GA)))
-    assert abs(pts[10].nz - 3.96) <= _nz_tol()    # GUST +C, p180
-    assert abs(pts[13].nz - -1.96) <= _nz_tol()   # GUST -C
-    assert abs(pts[11].nz - 2.88) <= _nz_tol()    # GUST +D
-    assert abs(pts[12].nz - -0.88) <= _nz_tol()   # GUST -D
+    assert math.isclose(pts[10].nz, 3.96, rel_tol=0.0, abs_tol=_nz_tol())    # GUST +C, p180
+    assert math.isclose(pts[13].nz, -1.96, rel_tol=0.0, abs_tol=_nz_tol())   # GUST -C
+    assert math.isclose(pts[11].nz, 2.88, rel_tol=0.0, abs_tol=_nz_tol())    # GUST +D
+    assert math.isclose(pts[12].nz, -0.88, rel_tol=0.0, abs_tol=_nz_tol())   # GUST -D
 
 
 def test_tail_balance_parallels_vn():
@@ -338,9 +338,9 @@ def test_concept_attains_chosen_load_factor_no_cap():
     env = build_envelope(project)
     man_a = next(p for p in env.vn if p.condition == "MAN A")
     # The balance attains the user load factor (chosen_n = 4.0; no FAR 23.337 cap).
-    assert abs(man_a.nz - 4.0) <= _nz_tol()
+    assert math.isclose(man_a.nz, 4.0, rel_tol=0.0, abs_tol=_nz_tol())
     # Physics closure: wing-plus-tail normal load == NZ * W.
-    assert abs((man_a.lzw + man_a.lt) / 18000.0 - man_a.nz) <= _nz_tol()
+    assert math.isclose((man_a.lzw + man_a.lt) / 18000.0, man_a.nz, rel_tol=0.0, abs_tol=_nz_tol())
 
 
 def test_balance_zeroes_pitching_moment_about_cg():
@@ -451,10 +451,10 @@ def test_flapped_envelope_corner_set_and_closure():
     assert {"STAL 2/3G", "STALL 2G", "MAN 2G VF", "GUST VF", "BAL VF", "BAL 1.4VSF"} <= conds
     # The maneuver points achieve their target NZ (2/3, 1, 2) and sit at VF.
     man2 = next(v for v in flap if v.condition == "MAN 2G VF")
-    assert abs(man2.nz - 2.0) <= _nz_tol()
+    assert math.isclose(man2.nz, 2.0, rel_tol=0.0, abs_tol=_nz_tol())
     _oracle(man2.v_eas_kt, 105.5, 1)                         # VF
     stal = next(v for v in flap if v.condition == "STAL 2/3G")
-    assert abs(stal.nz - 2.0 / 3.0) <= _nz_tol()
+    assert math.isclose(stal.nz, 2.0 / 3.0, rel_tol=0.0, abs_tol=_nz_tol())
 
 
 def test_bal_1p4vsf_balances_at_one_g_flaps_down_stall():
