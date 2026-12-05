@@ -13,8 +13,9 @@ comparison a gate test makes is captured with its values, its tolerances and its
 line. An ``assert <expr> == <number>`` in a passing gate test is an exact match
 and is read from the test's source. The test files are not changed.
 
-Oracle-locked modules get one row per printed figure; closure-locked modules
-have no printed figure, so they get their invariant and their tests' outcome.
+Oracle-locked modules get one row per printed figure, then the independent
+closure that stands beside it (#406); closure-locked modules have no printed
+figure, so they get their invariant and their tests' outcome.
 
 **When it runs: at the release cut** (``RELEASE_PROCESS.md`` §4 step 2). The
 file states the version it was measured on, and ``tests/test_validation_matrix.py``
@@ -74,6 +75,9 @@ class ModuleRecord:
     kind: str
     cites: str
     tests: Tuple[str, ...]
+    closures: Tuple[str, ...] = ()
+    invariant: str = ""
+    no_closure: str = ""
     outcomes: Dict[str, str] = field(default_factory=dict)
     rows: List[Row] = field(default_factory=list)
 
@@ -301,7 +305,7 @@ def measure() -> List[ModuleRecord]:
     import pytest
 
     gates = _gates()
-    ids = [f"tests/test_{m}.py::{t}" for m, g in gates.items() for t in g.tests]
+    ids = [f"tests/test_{m}.py::{t}" for m, g in gates.items() for t in g.tests + g.closures]
     recorder = _Recorder()
     undo = _patched(recorder)
     try:
@@ -314,10 +318,11 @@ def measure() -> List[ModuleRecord]:
 
     records = []
     for module, gate in gates.items():
-        rec = ModuleRecord(module, gate.kind, gate.cites, gate.tests)
+        rec = ModuleRecord(module, gate.kind, gate.cites, gate.tests,
+                           gate.closures, gate.invariant, gate.no_closure)
         src = _Source(TESTS / f"test_{module}.py")
         fallback = (_PAGE.findall(gate.cites) or [""])[0]
-        for test in gate.tests:
+        for test in gate.tests + gate.closures:
             prefix = f"tests/test_{module}.py::{test}"
             nodes = sorted(n for n in recorder.outcomes if n == prefix or n.startswith(prefix + "["))
             outcomes = [recorder.outcomes[n] for n in nodes]
@@ -330,7 +335,7 @@ def measure() -> List[ModuleRecord]:
             else:
                 state = "skipped"
             rec.outcomes[test] = state
-            if gate.kind != "oracle":
+            if gate.kind != "oracle" or test in gate.closures:
                 continue
             passed = state == "passed"
             for node in nodes:
@@ -420,15 +425,18 @@ def render(records: List[ModuleRecord], version: str, when: str) -> str:
       "relative to the printed value, and the tolerance the test allows. A "
       "tolerance wider than the ±0.1 % band carries the reason its test states; "
       "the approved deviations are in "
-      "[Approved Corrections](02_approved_corrections.md). A closure-locked module "
-      "has no printed figure: its invariant and its tests' outcome are listed.")
+      "[Approved Corrections](02_approved_corrections.md). A printed figure can "
+      "only show that sloads repeats the manual, so each oracle-locked module also "
+      "has an independent physics closure beside it, or states why none can "
+      "exist. A closure-locked module has no printed figure: its invariant and its "
+      "tests' outcome are listed.")
     w("")
     w("Reproduce: `.venv/bin/python scripts/build_validation.py`.")
     w("")
     w("## Summary")
     w("")
-    w("| Module | Evidence | Source | Figures | Largest \\|Δ\\| % | Allowed wider than ±0.1 % | Gate |")
-    w("|---|---|---|---:|---:|---:|---|")
+    w("| Module | Evidence | Source | Figures | Largest \\|Δ\\| % | Allowed wider than ±0.1 % | Closure | Gate |")
+    w("|---|---|---|---:|---:|---:|---|---|")
     for rec in records:
         states = set(rec.outcomes.values())
         gate = "passed" if states == {"passed"} else ", ".join(sorted(states))
@@ -438,9 +446,10 @@ def render(records: List[ModuleRecord], version: str, when: str) -> str:
             largest = f"{max(deltas):.3f}" if deltas else "—"
             wide = sum(1 for r in rec.rows if _wide(r))
             source = (_PAGE.findall(rec.cites) or ["Appendix A"])[0]
-            w(f"| {link} | oracle | {source} | {len(rec.rows)} | {largest} | {wide} | {gate} |")
+            closure = "none (stated)" if rec.no_closure else "yes"
+            w(f"| {link} | oracle | {source} | {len(rec.rows)} | {largest} | {wide} | {closure} | {gate} |")
         else:
-            w(f"| {link} | closure | — | — | — | — | {gate} |")
+            w(f"| {link} | closure | — | — | — | — | the gate | {gate} |")
     w("")
     for rec in records:
         w(f"## {rec.name}")
@@ -450,6 +459,15 @@ def render(records: List[ModuleRecord], version: str, when: str) -> str:
         for test in rec.tests:
             w(f"- `tests/test_{rec.name}.py::{test}` — {rec.outcomes.get(test, 'not run')}")
         w("")
+        if rec.closures:
+            w(f"**Independent closure.** {rec.invariant[0].upper()}{rec.invariant[1:]}.")
+            w("")
+            for test in rec.closures:
+                w(f"- `tests/test_{rec.name}.py::{test}` — {rec.outcomes.get(test, 'not run')}")
+            w("")
+        elif rec.no_closure:
+            w(f"**No independent closure.** {rec.no_closure[0].upper()}{rec.no_closure[1:]}.")
+            w("")
         if rec.kind != "oracle":
             continue
         if not rec.rows:

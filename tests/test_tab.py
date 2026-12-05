@@ -60,6 +60,28 @@ def test_tab_io_roundtrip():
     assert io.project_from_dict(d).tab_loads is None
 
 
+def _profile_load(stations, area_sqin):
+    """The load a chordwise profile carries over its surface: the piecewise-linear
+    pressure through its stations (fractional chord, lb/in^2), averaged over the
+    chord, times the area."""
+    pts = sorted((s.x, s.psi) for s in stations)
+    return area_sqin * sum(0.5 * (p0 + p1) * (x1 - x0) for (x0, p0), (x1, p1) in zip(pts, pts[1:]))
+
+
+def test_the_chordwise_profile_integrates_to_the_load():
+    """**Closure gate (#406).** The delivered profile (leading edge twice the
+    trailing edge, linear between) integrated over the tab's area is the tab
+    load it is delivered with.
+    """
+    p = io.load_project(_GA)
+    specs = {f"tab:{t.surface}": t for t in p.tab_loads.tabs}
+    results = build_tabs(p)
+    assert results
+    for r in results:
+        area = specs[r.surface].area_sqft * 144.0
+        assert math.isclose(_profile_load(r.stations, area), r.load_lb, rel_tol=1e-9), r.surface
+
+
 if __name__ == "__main__":
     import traceback
 

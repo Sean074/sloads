@@ -108,6 +108,30 @@ def test_a_blank_wing_aspect_ratio_derives_from_the_planform():
         assert a["LT"] == b["LT"] and a["ELEV"] == b["ELEV"], a["point"]
 
 
+def test_the_rational_load_at_its_own_station_closes_the_pitching_moment():
+    """**Closure gate (#406).** At every flaps-retracted V-n point, the rational
+    tail load ``LT`` acting at the station its own split places it (``XT``)
+    zeroes the airplane's pitching moment about the CG: the wing-fuselage
+    moment, the wing lift and drag transferred from the wing reference, and the
+    tail. The moment is rebuilt here from the V-n point, the CG case and the wing
+    reference -- quantities BALLOADS reads but does not produce -- so a load
+    and station that agree with the page but not with each other fail.
+    """
+    from sloads.cg_cases import flight_cases
+    from sloads.derived_geometry import require_wing_reference
+
+    project = _ga6()
+    wr = require_wing_reference(project)
+    cgs = {c.name: c for c in flight_cases(project)}
+    rows = balloads.verify_balancing(project)
+    assert rows
+    for row in rows:
+        pt, cg = row["point"], cgs[row["point"].cg]
+        wing = pt.m_wf + pt.lzw * (cg.xcg - wr.xw) - pt.dx * (cg.zcg - wr.zw)
+        tail = row["LT"] * (row["XT"] - cg.xcg)
+        assert math.isclose(wing, tail, rel_tol=1e-9, abs_tol=1e-6), (pt.condition, pt.cg)
+
+
 if __name__ == "__main__":
     test_case_202_up_balancing_load()
     test_matches_select_balancing()
