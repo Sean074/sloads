@@ -93,7 +93,7 @@ def test_every_gate_names_tests_that_exist():
         assert os.path.isfile(path), f"{module}: no {os.path.relpath(path, _TESTS)}"
         assert gate.tests, f"{module}: gate names no test"
         defined = _defined_test_names(path)
-        missing = [t for t in gate.tests if t not in defined]
+        missing = [t for t in gate.tests + gate.closures if t not in defined]
         assert not missing, (
             f"{module}: tests/module_gates.py names gate tests that "
             f"tests/test_{module}.py does not define: {missing}")
@@ -169,6 +169,39 @@ def test_every_closure_gate_states_its_invariant_and_why_no_oracle_exists():
             f"{module}: tests/test_{module}.py no longer states that no printed "
             "oracle exists for it — rule 2 permits a closure gate only in that "
             "case, so the statement is part of the evidence (#186)")
+
+
+def test_no_printed_figure_stands_alone():
+    """**#406: an oracle cannot see a source error.** A printed figure pins
+    McMaster's arithmetic, so it catches a porting error and passes a wrong
+    equation, a wrong label or a wrong constant that the page printed too --
+    P-1 (#401) survived thirty years and the whole port that way, the p236
+    oracle locking the wrong label to the right number.
+
+    So every :data:`ORACLE` module also names an independent physics closure --
+    an equilibrium, a conservation law, an integral, a closed form or an
+    external standard -- with the invariant in words, or states in
+    ``no_closure`` why none can exist. Not both: a module with a closure has
+    no reason to plead its absence. A closure-locked module's gate already is
+    its closure, so it names none beside it.
+    """
+    for module, gate in sorted(GATES.items()):
+        if gate.kind == CLOSURE:
+            assert not (gate.closures or gate.invariant or gate.no_closure), (
+                f"{module}: a closure gate is its own closure; name none beside it")
+            continue
+        if gate.no_closure:
+            assert not gate.closures, f"{module}: names closures and pleads none"
+            assert len(gate.no_closure) > 60, (
+                f"{module}: no_closure must say why no invariant exists, got {gate.no_closure!r}")
+            continue
+        assert gate.closures, (
+            f"{module}: an oracle-locked module with no independent closure beside its "
+            "printed figure -- name one in tests/module_gates.py, or state no_closure (#406)")
+        assert len(gate.invariant) > 30, (
+            f"{module}: state the invariant its closures hold, got {gate.invariant!r}")
+        assert not set(gate.closures) & set(gate.tests), (
+            f"{module}: a closure is not the oracle test again")
 
 
 def test_every_gate_declares_a_known_kind():

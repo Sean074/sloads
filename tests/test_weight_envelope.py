@@ -458,6 +458,30 @@ def test_an_edge_is_invariant_to_the_entry_order_of_equal_station_items():
                 == calc.loading_envelope(_p138_project(), aft=aft))
 
 
+def test_every_envelope_vertex_is_the_weight_and_cg_of_a_real_loading():
+    """**Closure gate (#406).** Each vertex of both edges is the weight and CG
+    that WTONECG -- an independent producer -- gives for the loading it stands
+    for: the empty and minimum items plus the discretionary items swept so far,
+    in the edge's own order. An envelope whose points are not loadings of the
+    airplane cannot be told apart by the page, which prints only the points.
+    """
+    from sloads.modules import weight_onecg
+
+    project = _p138_project()
+    items = project.weight.items
+    base = [it for it in items if it.kind in (MassItemKind.EMPTY, MassItemKind.MINIMUM)]
+    discretionary = [it for it in items if it.kind == MassItemKind.DISCRETIONARY]
+    for aft in (False, True):
+        edge = calc.loading_envelope(project, aft=aft)
+        order = calc.sweep_order(discretionary, aft=aft)
+        assert len(edge) == len(order) + 1
+        for k, vertex in enumerate(edge):
+            r = weight_onecg.weights_and_inertia(base + order[:k])
+            assert math.isclose(vertex.weight, value_of(r, "weight"), rel_tol=1e-12)
+            assert math.isclose(vertex.station, value_of(r, "xbar_fus_station"), rel_tol=1e-12)
+            assert math.isclose(vertex.waterline, value_of(r, "zbar_waterline"), rel_tol=1e-12)
+
+
 if __name__ == "__main__":
     import traceback
 

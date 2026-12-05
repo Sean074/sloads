@@ -25,7 +25,11 @@ module is stated once, in
 [Theory & Equation Sources §Oracle status](00_theory_sources.md#oracle-status).
 
 - **Oracle-locked.** The module's output is asserted against the printed
-  Appendix A figures within the tolerance, page-cited.
+  Appendix A figures within the tolerance, page-cited. A printed figure pins
+  the manual's arithmetic, so it catches a porting error but passes an error
+  the manual printed too. Each oracle-locked module therefore also carries an
+  independent physics closure of the kind below, or states in the manifest
+  why none can exist.
 - **Closure-locked.** Where no printed figure exists — the twin-engine paths
   (Appendix B is not in the available copy of the manual) and everything concept
   mode adds above the printed airplane — the gate is a stated physics invariant:

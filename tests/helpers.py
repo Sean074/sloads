@@ -178,3 +178,26 @@ def oracle_section(doc, step_key):
 
     heading = f"{entry.number}. {entry.title}"
     return next(s for s in walk(doc.sections) if s.title == heading)
+
+
+def isa_1976(altitude_ft: float):
+    """Speed of sound (kt) and density ratio of the U.S. Standard Atmosphere,
+    1976 (NOAA-S/T 76-1562), troposphere and lower stratosphere (#406).
+
+    The independent reference the suite's own atmosphere
+    (``sloads.constants.standard_atmosphere``, McMaster's curve fit) is closed
+    against. Written from the standard's defining constants, not from the
+    suite's: sea level 288.15 K, lapse 6.5 K/km to the tropopause at 11 km
+    (36,089 ft), isothermal above; R = 287.05287 J/(kg K), gamma 1.4,
+    g0 = 9.80665 m/s^2. Valid to 20 km.
+    """
+    import math as _m
+    t0, lapse, g0, r, h11 = 288.15, 0.0065, 9.80665, 287.05287, 11000.0
+    h = altitude_ft * 0.3048
+    if h <= h11:
+        t = t0 - lapse * h
+        sigma = (t / t0) ** (g0 / (r * lapse) - 1.0)
+    else:
+        t = t0 - lapse * h11
+        sigma = (t / t0) ** (g0 / (r * lapse) - 1.0) * _m.exp(-g0 * (h - h11) / (r * t))
+    return _m.sqrt(1.4 * r * t) / (1852.0 / 3600.0), sigma

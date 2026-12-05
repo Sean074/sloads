@@ -515,6 +515,43 @@ def test_the_speed_derivation_refuses_by_name_and_never_divides_by_zero():
         project.speeds.shoulder_altitude_ft = altitude
         assert calc.design_speed_values(project, project.speeds).mc > 0
 
+
+#: The suite's atmosphere (McMaster's curve fit) against the 1976 standard,
+#: measured 2026-12-06 over 0-35,000 ft: speed of sound -0.097 to -0.104 %,
+#: density ratio 0 to -0.125 %, so ``a * sqrt(sigma)`` -- the EAS-to-Mach
+#: conversion -- within 0.167 %. Above its tropopause (35,332 ft, the standard's
+#: is 36,089 ft) the two part further; no shipped shoulder altitude is there.
+ATMOSPHERE_BAND = 2e-3  # band: the suite's atmosphere fit vs U.S. Standard Atmosphere 1976: a*sqrt(sigma) measured within 0.167 % below 35,000 ft
+
+
+def test_the_design_mach_numbers_close_on_the_1976_standard_atmosphere():
+    """**Closure gate (#406).** MC and MD are VC and VD (equivalent airspeed)
+    converted to Mach at the shoulder altitude: ``M = V_EAS / (a * sqrt(sigma))``
+    with ``a`` and ``sigma`` from the U.S. Standard Atmosphere 1976, written
+    from its defining constants (``helpers.isa_1976``), not from the suite's own
+    fit. Every shipped project with a shoulder altitude below 35,000 ft.
+    """
+    import glob
+
+    from helpers import isa_1976
+
+    checked = 0
+    for path in sorted(glob.glob(os.path.join(os.path.dirname(_EXAMPLE), "*.project.json"))):
+        project = io.load_project(path)
+        if project.speeds is None:
+            continue
+        r = calc.design_speeds(project, project.speeds)
+        h = value_of(r, "shoulder_altitude")
+        if h > 35000.0:
+            continue
+        a, sigma = isa_1976(h)
+        for v, m in (("cruise_speed_vc", "cruise_mach_mc"), ("dive_speed_vd", "dive_mach_md")):
+            expected = value_of(r, v) / (a * math.sqrt(sigma))
+            assert math.isclose(value_of(r, m), expected, rel_tol=ATMOSPHERE_BAND), (path, m)
+        checked += 1
+    assert checked >= 2
+
+
 if __name__ == "__main__":
     import traceback
 

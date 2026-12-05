@@ -208,6 +208,35 @@ def test_io_roundtrip_chordwise_fields():
     assert p3.tail_loads.htail_semispan_in == 0.0
 
 
+def _resultant(stations, span):
+    """Force and first moment about the leading edge of a chordwise profile,
+    integrated as the piecewise-linear curve through its stations in chord order."""
+    pts = sorted((s.x, s.psi) for s in stations)
+    force = moment = 0.0
+    for (x0, p0), (x1, p1) in zip(pts, pts[1:]):
+        dx = x1 - x0
+        force += 0.5 * (p0 + p1) * dx
+        moment += dx * (p0 * (2 * x0 + x1) + p1 * (x0 + 2 * x1)) / 6.0
+    return force * span, moment * span
+
+
+def test_the_profile_carries_lt25_at_quarter_chord_and_lt50_at_half_chord():
+    """**Closure gate (#406).** The chordwise profile TAILDIST hands on must be
+    the load SELECT balanced: integrated over the chord and the span it is
+    ``LT25 + LT50``, and its first moment puts LT25 at 25 % and LT50 at 50 % of
+    the average chord -- the two stations the balance assumed. Every Appendix A
+    horizontal (p237) and vertical (p245) row.
+    """
+    for area, aft, span, rows in ((_HT_AREA, _HT_AFT, _HT_SPAN, _HT_ORACLE),
+                                  (_VT_AREA, _VT_AFT, _VT_SPAN, _VT_ORACLE)):
+        chord = area / span
+        for lt25, lt50, _ in rows:
+            force, moment = _resultant(chordwise_pressures(lt25, lt50, area, aft, span), span)
+            assert math.isclose(force, lt25 + lt50, rel_tol=1e-9, abs_tol=1e-6), (lt25, lt50)
+            assert math.isclose(moment, chord * (0.25 * lt25 + 0.5 * lt50),
+                                rel_tol=1e-9, abs_tol=1e-6), (lt25, lt50)
+
+
 if __name__ == "__main__":
     import traceback
 

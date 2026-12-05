@@ -167,6 +167,26 @@ def test_run_produces_one_condition_per_case():
     assert len(result.conditions) == 3   # PHAA / TORS / ACRL
 
 
+def test_every_station_carries_the_strips_outboard_of_it():
+    """**Closure gate (#406).** Statics at every cut: the inertia shear at a
+    station is ``nz`` times the strip weights at and outboard of it, and its
+    bending moment is the same weights times their arms from the station --
+    summed here directly, not cumulated as WINGINER does. The strip weights
+    sum to the entered panel weight within the band WINGINER's own density
+    iteration converges to (1 %, D-63.6).
+    """
+    _, _, u = _units()
+    assert math.isclose(math.fsum(u.w), 165.0, rel_tol=0.01)  # band: WINGINER's density iteration converges to 1 % of the entered panel (D-63.6)
+    for nz in (1.0, 3.8):
+        stations = wing_inertia_distribution(WingLoadCase("v", nz=nz), u).stations
+        for st in stations:
+            out = [(w, y) for w, y in zip(u.w, u.ye) if y >= st.y - 1e-9]
+            shear = nz * math.fsum(w for w, _ in out)
+            bending = nz * math.fsum(w * (y - st.y) for w, y in out)
+            assert math.isclose(st.sz, shear, rel_tol=1e-9, abs_tol=1e-9), st.y
+            assert math.isclose(st.mxx, bending, rel_tol=1e-9, abs_tol=1e-6), st.y
+
+
 if __name__ == "__main__":
     import traceback
 

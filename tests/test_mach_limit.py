@@ -204,6 +204,40 @@ def test_no_shipped_module_computes_a_flutter_clearance_speed():
     assert not offenders, offenders
 
 
+#: Same measurement as ``test_structural_speeds.ATMOSPHERE_BAND``: the suite's
+#: atmosphere fit against the 1976 standard, below 35,000 ft.
+ATMOSPHERE_BAND = 2e-3  # band: the suite's atmosphere fit vs U.S. Standard Atmosphere 1976: a*sqrt(sigma) measured within 0.167 % below 35,000 ft
+
+
+def test_every_line_closes_on_the_1976_standard_atmosphere():
+    """**Closure gate (#406).** Each altitude row's equivalent airspeeds are its
+    Mach numbers times the 1976 standard's speed of sound and ``sqrt(sigma)``
+    (``helpers.isa_1976``), and MNE is the MC/MD line's own Mach: the row
+    restates ``V_EAS = M * a * sqrt(sigma)`` from an atmosphere the suite does
+    not own. Rows up to 35,000 ft on every shipped project that has the inputs.
+    """
+    from helpers import isa_1976
+
+    checked = 0
+    for path in sorted(glob.glob(os.path.join(_EXAMPLES_DIR, "*.project.json"))):
+        project = io.load_project(path)
+        if project.speeds is None or project.speeds.mach_limit is None:
+            continue
+        ds = design_speed_values(project, project.speeds)
+        lines = calc.mach_limit_lines(project.speeds.mach_limit, ds.mc, ds.md,
+                                      project.speeds.shoulder_altitude_ft)
+        mne = value_of(lines, "never_exceed_mach_mne")
+        for line in (c for c in lines if c.title.startswith("Mach limit line")):
+            h = value_of([line], "altitude")
+            if h > 35000.0:
+                continue
+            a, sigma = isa_1976(h)
+            for key, mach in (("v_mc", ds.mc), ("v_mne", mne), ("v_md", ds.md)):
+                assert math.isclose(value_of([line], key), mach * a * math.sqrt(sigma),
+                                    rel_tol=ATMOSPHERE_BAND), (path, h, key)
+                checked += 1
+    assert checked >= 6
+
 
 if __name__ == "__main__":
     import traceback

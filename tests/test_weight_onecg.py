@@ -205,6 +205,38 @@ def test_the_basis_row_is_the_mass_basis_flight_case_then_a_case_then_the_ceilin
     assert calc.basis_row(MassResult(cases=[]), project) is None
 
 
+def test_the_mass_properties_close_on_the_rows_and_the_principal_invariants():
+    """**Closure gate (#406).** Independent of WTONECG's accumulator: the weight
+    and CG are the rows' first moments, each airplane-axes inertia is the rows'
+    own plus the parallel-axis transfer to that CG, and the principal moments keep
+    the two invariants of the xz inertia matrix -- its trace and its determinant
+    -- with IY unchanged. A mislabelled axis or a transfer taken about the wrong
+    point fails here whatever the page prints.
+    """
+    rows = io.load_project(_EXAMPLE).weight.items
+    r = aft_gross_result()
+    w = math.fsum(it.weight_lb for it in rows)
+    xb = math.fsum(it.weight_lb * it.x for it in rows) / w
+    yb = math.fsum(it.weight_lb * it.y for it in rows) / w
+    zb = math.fsum(it.weight_lb * it.z for it in rows) / w
+    assert math.isclose(value_of(r, "weight"), w, rel_tol=1e-12)
+    assert math.isclose(value_of(r, "xbar_fus_station"), xb, rel_tol=1e-12)
+    assert math.isclose(value_of(r, "zbar_waterline"), zb, rel_tol=1e-12)
+    ixx = math.fsum(it.ixx + it.weight_lb * ((it.y - yb) ** 2 + (it.z - zb) ** 2) for it in rows)
+    iyy = math.fsum(it.iyy + it.weight_lb * ((it.x - xb) ** 2 + (it.z - zb) ** 2) for it in rows)
+    izz = math.fsum(it.izz + it.weight_lb * ((it.x - xb) ** 2 + (it.y - yb) ** 2) for it in rows)
+    ixz = math.fsum(it.weight_lb * (it.x - xb) * (it.z - zb) for it in rows)
+    assert math.isclose(value_of(r, "ixx_lb_in_2"), ixx, rel_tol=1e-9)
+    assert math.isclose(value_of(r, "iyy_lb_in_2"), iyy, rel_tol=1e-9)
+    assert math.isclose(value_of(r, "izz_lb_in_2"), izz, rel_tol=1e-9)
+    assert math.isclose(abs(value_of(r, "ixz_lb_in_2")), abs(ixz), rel_tol=1e-9)
+    a, b, c = value_of(r, "ixx"), value_of(r, "izz"), value_of(r, "ixz")
+    p, q = value_of(r, "ix_p_principal"), value_of(r, "iz_p_principal")
+    assert math.isclose(p + q, a + b, rel_tol=1e-9)
+    assert math.isclose(p * q, a * b - c * c, rel_tol=1e-9)
+    assert value_of(r, "iy_p_principal") == value_of(r, "iyy")
+
+
 if __name__ == "__main__":
     import traceback
 

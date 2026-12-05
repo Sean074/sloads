@@ -66,8 +66,9 @@ Additional rules (rationale in `docs/50_reviews/`):
    oracle or closure target with expected numbers and tolerances — agreed first
    (in chat when working alone; `DEVELOPMENT_PROCESS.md` §5).
 2. **Benchmark-first done:** an oracle test (±0.1%, page-cited) where a printed oracle
-   exists; otherwise a **stated physics-closure/invariant gate in CI**, written with the
-   feature — concept mode and the FAR23 core alike.
+   exists, **with an independent physics closure beside it** (a printed figure cannot see
+   a source error, #406); otherwise the **stated physics-closure/invariant gate in CI**
+   alone, written with the feature — concept mode and the FAR23 core alike.
 3. **Make it structural:** a cross-cutting convention (units, safety factors, case IDs,
    schema, axes) gets a single-source code owner **plus a drift-guard test** the first
    time it is needed — never a prose rule alone (SSOT table: `CONVENTIONS.md` §7).

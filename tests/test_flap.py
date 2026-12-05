@@ -151,6 +151,26 @@ def test_flap_io_roundtrip():
     assert io.project_from_dict(d).flap_loads is None
 
 
+def _profile_load(stations, area_sqin):
+    """The load a chordwise profile carries over its surface: the piecewise-linear
+    pressure through its stations (fractional chord, lb/in^2), averaged over the
+    chord, times the area."""
+    pts = sorted((s.x, s.psi) for s in stations)
+    return area_sqin * sum(0.5 * (p0 + p1) * (x1 - x0) for (x0, p0), (x1, p1) in zip(pts, pts[1:]))
+
+
+def test_the_chordwise_profile_integrates_to_the_load():
+    """**Closure gate (#406).** Each delivered flap case's profile integrated
+    over one side's flap area is the load it is delivered with.
+    """
+    p = io.load_project(_GA)
+    area = p.flap_loads.flap_area_one_side_sqft * 144.0
+    results = build_flap(p)
+    assert results
+    for r in results:
+        assert math.isclose(_profile_load(r.stations, area), r.load_lb, rel_tol=1e-9), r.case
+
+
 if __name__ == "__main__":
     import traceback
 
