@@ -48,7 +48,7 @@ def test_flap_critical_load_oracle():
     assert math.isclose(r.le_pressure_psi, 0.545, rel_tol=2e-3), r.le_pressure_psi  # band: open, -0.15 % (#447)
     # The four flap loads match the printed (INT-truncated) figures within 1 lb.
     for got, exp in zip(r.lf, [212, 424, 629, 624]):
-        assert abs(got - exp) <= 1.5, (got, exp)
+        assert math.isclose(got, exp, rel_tol=0.0, abs_tol=1.5), (got, exp)
 
 
 def test_flap_slipstream_and_gust_oracle():

@@ -41,6 +41,13 @@ its gate tests and its printed source or invariant is
 a module registers without a row, if a named gate test disappears, or if an
 oracle's page citation leaves its test.
 
+**What each gate measured** is the [validation matrix](VALIDATION.md): for
+every printed figure an oracle gate asserts, the page, the printed value, the
+computed value, the difference and the tolerance the test allows, with the
+reason its test states wherever that tolerance is wider than ±0.1 %. It is
+generated from the gate tests at each release cut
+(`scripts/build_validation.py`), so a release's tagged tree carries its own.
+
 ## 3. Keeping the reference honest
 
 A test that can never fail is not evidence. Two rules, stated in
@@ -103,8 +110,3 @@ each theory chapter lists its own assumptions and limitations.
 Concept mode extends the method to airplanes larger than the printed example.
 It reduces exactly to the validated core on GA inputs and is closure-locked
 above it; it has no printed reference of its own.
-
-A per-module validation matrix — source page, printed value, computed value
-and tolerance for each gate — is planned as a generated companion to this page
-(issue #413). Until it exists, `tests/module_gates.py` is the complete
-per-module statement.

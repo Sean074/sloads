@@ -25,7 +25,7 @@ authority.
 |------|-------|
 | The changelog | `CHANGELOG.md` (live: current cycle + previous release block) and `CHANGELOG_to_<version>.md` archives (note 61 CV-5) |
 | Completed development | `00_completed_development.md` (frozen 2026-11-01, #359) and the `NN_completed_development_to_<version>.md` era archives (note 26 DV-1) |
-| Verification baselines | `NN_verification_baseline_<version>.md` — the per-release regression record (`RELEASE_PROCESS.md` §4.5) |
+| Verification baselines | `NN_verification_baseline_<version>.md`, to 0.7.0; from 0.12.0 a release's baseline is `docs/20_theory/VALIDATION.md` in its tagged tree (`RELEASE_PROCESS.md` §4 step 5) |
 | Backlog-state narratives | point-in-time snapshots of the backlog |
 | Executed runbooks | e.g. the M3-1 rename procedure — how a completed one-off was carried out |
 

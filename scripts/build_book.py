@@ -111,10 +111,9 @@ def book() -> List[Tuple[str, List[Page]]]:
             ("docs/20_theory/00_theory_sources.md", None),
             ("docs/20_theory/02_approved_corrections.md", None),
         ]),
-        # The generated per-module matrix (#413) joins this section when it
-        # lands: tests/test_book.py refuses a 20_theory file that is not listed.
         ("Validation", [
             ("docs/20_theory/03_validation_rationale.md", None),
+            ("docs/20_theory/VALIDATION.md", None),
         ]),
         ("Input-file reference", [
             ("docs/10_standard/DATA_DICTIONARY.md", None),

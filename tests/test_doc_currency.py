@@ -47,7 +47,8 @@ def _md_in(sub):
 _STANDARD_DOCS = (
     ["README.md", "CLAUDE.md", os.path.join("docs", "00_INDEX.md")] + _md_in("10_standard") + _md_in("20_theory")
 )
-_GENERATED = {os.path.join("docs", "10_standard", "DATA_DICTIONARY.md")}
+_GENERATED = {os.path.join("docs", "10_standard", "DATA_DICTIONARY.md"),
+              os.path.join("docs", "20_theory", "VALIDATION.md")}
 
 #: (name, pattern) — each is a claim about the code's *current* state that a
 #: constant, CI, or a generated file owns instead. Word-form numbers ("two
