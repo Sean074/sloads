@@ -9164,19 +9164,26 @@ _LUMPING_STYLES = ("solid", "dashed", "dotted")
 
 def _lumping_comparisons(project: Project) -> List["ComponentComparison"]:
     """The four comparisons this project can state, in the report's order."""
+    from ..export.lra_model import build_lra_model
     from . import lumping
 
     results = {"wing": _wing_net(project), "fuselage": _body_net(project),
                "htail": _tail_spanwise(project, "htail"),
                "vtail": _tail_spanwise(project, "vtail")}
     out: List["ComponentComparison"] = []
+    try:
+        # One beam for the four comparisons, not one each.
+        model = build_lra_model(project)
+    # refusal: no beam; ``compare`` asks again and states the absence itself
+    except ValueError:
+        model = None
     for component in lumping.COMPONENTS:
         if component == "vtail" and _vtail_withheld(project, component):
             # OR-133 withholds the fin's spanwise loads on a non-conventional
             # layout, and a comparison of a set that is not published would
             # publish it sideways.
             continue
-        made = lumping.compare(project, component, results[component])
+        made = lumping.compare(project, component, results[component], model)
         if made is not None:
             out.append(made)
     return out

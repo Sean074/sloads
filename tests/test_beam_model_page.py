@@ -31,6 +31,7 @@ from sloads.export.lra_model import LraRefusal
 from sloads.models import Project
 from sloads.report import bundle_stamps
 from sloads.units import UnitSystem
+from helpers import APPTEST_TIMEOUT_S  # noqa: E402
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _EXAMPLES = os.path.join(_ROOT, "examples")
@@ -133,7 +134,7 @@ render_beam_model_page()
 
 
 def _render(project: Project, folder: str = "") -> AppTest:
-    at = AppTest.from_string(_SCRIPT, default_timeout=120)
+    at = AppTest.from_string(_SCRIPT, default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = project
     if folder:
         at.session_state["beam_model_root"] = folder

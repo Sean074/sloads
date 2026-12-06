@@ -47,6 +47,7 @@ import os
 import sys
 
 import pytest
+from helpers import APPTEST_TIMEOUT_S  # noqa: E402
 
 #: The fast lane (#308): every test drives the whole GUI through AppTest; skipped by the per-item gate.
 pytestmark = pytest.mark.slow
@@ -205,7 +206,7 @@ def _journey(example, touch=True):
 
     for step in wf.oracle_steps():
         at = AppTest.from_string(_PAGE_SCRIPT.format(key=step.key),
-                                 default_timeout=60)
+                                 default_timeout=APPTEST_TIMEOUT_S)
         for key, value in state.items():
             at.session_state[key] = value
         at.run()

@@ -42,6 +42,7 @@ from sloads.units import UNIT_LABELS, to_display  # noqa: E402
 pytest.importorskip("streamlit.testing.v1")
 
 from helpers import widget_editing  # noqa: E402
+from helpers import APPTEST_TIMEOUT_S  # noqa: E402
 
 _GA6 = os.path.join(_ROOT, "examples", "ga6_normal.project.json")
 
@@ -64,7 +65,7 @@ _ORACLE_SCRIPT = "from oracle_app.form import render_step\nrender_step({key!r})\
 def _run_oracle(key: str, system: UnitSystem, project):
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_string(_ORACLE_SCRIPT.format(key=key), default_timeout=90)
+    at = AppTest.from_string(_ORACLE_SCRIPT.format(key=key), default_timeout=APPTEST_TIMEOUT_S)
     project.unit_system = system.value
     at.session_state["project"] = project
     at.session_state["unit_system"] = system

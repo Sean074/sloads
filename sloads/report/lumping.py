@@ -297,8 +297,8 @@ def _by_case(rows: Sequence["AppliedLoad"]) -> Dict[str, List["AppliedLoad"]]:
     return out
 
 
-def compare(project: Project, component: str,
-            results: object) -> Optional[ComponentComparison]:
+def compare(project: Project, component: str, results: object,
+            model: Optional["LraModel"] = None) -> Optional[ComponentComparison]:
     """The lumping comparison for one component, or ``None`` when there is none.
 
     ``None`` -- rather than an empty comparison -- whenever the question cannot
@@ -324,7 +324,9 @@ def compare(project: Project, component: str,
     if not station_rows:
         return None
     try:
-        model = build_lra_model(project)
+        # ``model`` is the caller's when it compares several components of one
+        # project: the beam is the same for all of them.
+        model = build_lra_model(project) if model is None else model
     # refusal: no beam, no lumping; the section states the absence
     except ValueError:
         # The same refusal ``applied_loads`` absorbs: with no beam there are no

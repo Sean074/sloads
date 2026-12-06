@@ -28,6 +28,7 @@ from sloads import io
 from sloads.fleet import FleetPoint, Subject, reference_fleet, subject_from_project
 from sloads.models import Project
 from sloads.report.fleet_figures import FLEET_SERIES, SUBJECT_SERIES, fleet_figures
+from helpers import APPTEST_TIMEOUT_S  # noqa: E402
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _EXAMPLES = os.path.join(_ROOT, "examples")
@@ -239,7 +240,7 @@ def _page(project=None):
 
     at = AppTest.from_string(
         "from oracle_app.fleet import render_fleet_page\nrender_fleet_page()\n",
-        default_timeout=60)
+        default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = project or io.load_project(
         os.path.join(_EXAMPLES, "ga6_normal.project.json"))
     at.run()

@@ -617,6 +617,11 @@ Strategy:
      passes while asserting something else. Use `helpers.apply_button(at,
      "<form_key>")`, which asserts it found exactly one match. Every
      `st.form(...)` therefore carries a unique string key.
+   - **The AppTest timeout has one owner**, `helpers.APPTEST_TIMEOUT_S`, passed
+     as `default_timeout` at every `AppTest` construction (guard in
+     `tests/test_ci_conformance.py`). It bounds one script run, not one test. A
+     render that nears it under the parallel suite is repeated work to remove,
+     not a limit to raise.
    - A view-driving self-runner must put the **repo root** on `sys.path` itself
      so the view's `app_shell` imports resolve; `conftest.py` only does that
      under pytest. (`app/` itself is not on the path: since note 32 step OG-B

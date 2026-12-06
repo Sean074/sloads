@@ -35,6 +35,7 @@ from sloads.models import (
 )
 from sloads.modules.structural_speeds import maneuver_load_factors
 from sloads.selectors import NAME_SEEDS, duplicate_selectors, duplicates, keyed, seed_name
+from helpers import APPTEST_TIMEOUT_S  # noqa: E402
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _GA6 = os.path.join(_ROOT, "examples", "ga6_normal.project.json")
@@ -217,7 +218,7 @@ render_step(st.session_state["_key"])
 
 
 def _page(key, project):
-    at = AppTest.from_string(_PAGE, default_timeout=60)
+    at = AppTest.from_string(_PAGE, default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = project
     at.session_state["_key"] = key
     at.run()

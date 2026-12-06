@@ -28,6 +28,7 @@ from sloads import io as sloads_io
 from sloads.export.lra_model import LraRefusal, build_lra_model
 from sloads.models import LraMeshInput, MassItem
 from sloads.models.inputs import LRA_GRID_BOUNDS
+from helpers import APPTEST_TIMEOUT_S  # noqa: E402
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -48,7 +49,7 @@ render_beam_model_page()
 
 
 def _run(script: str, project) -> AppTest:
-    at = AppTest.from_string(script, default_timeout=120)
+    at = AppTest.from_string(script, default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = project
     at.run()
     assert not at.exception, [e.message for e in at.exception]

@@ -109,7 +109,6 @@ tier-S commit and states its reasoning in the milestone description.
 | Pri | Item (detail below / in its plan) | What ships | Tag | Tier / effort | Depends on |
 |---|---|---|---|---|---|
 | **B13 — 0.12.0: the two contracts and the validation record (re-cut 2026-11-21, #435; no physics)** ||||||
-| 6 | **The ATR 42 pages run at half the AppTest timeout, so the full local gate fails on load** (#451) | The slowest AppTest case measured with a stated margin under the parallel suite, the timeout set by one owner, and two consecutive full local gates with no ATR timeout | V | M / S | — |
 | 7 | **Twenty-one Appendix A figures sit 0.10-0.37 % outside the oracle band, cause not found** (#447) | Each gap traced to a cause; each site tightened to the band or its reason naming the cause | V | M / M | — |
 | 8 | **An abs_tol wider than print resolution needs no reason: #304's guard reads rel_tol only** (#449) | The guard extended to absolute tolerances and helper allowances; each flagged site tightened to half a printed digit or its reason stated | V | M / M | — |
 | 9 | **One full CI run per release, not two** (#434) | The release workflow runs the suite once; the tag job reuses the result | V | S / S | — |

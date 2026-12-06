@@ -62,6 +62,7 @@ pytest.importorskip("streamlit.testing.v1")
 
 from sloads import io  # noqa: E402
 from sloads import workflow as wf  # noqa: E402
+from helpers import APPTEST_TIMEOUT_S  # noqa: E402
 
 _EXAMPLES = sorted(glob.glob(os.path.join(_ROOT, "examples", "*.project.json")))
 _ATR42 = os.path.join(_ROOT, "examples", "atr42_100.project.json")
@@ -88,11 +89,11 @@ render_step({key!r})
 """
 
 
-def _visited_then_loaded(key, example, timeout=60):
+def _visited_then_loaded(key, example):
     """An oracle page rendered on the seed project, then loaded into."""
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_string(_SCRIPT.format(path=example, key=key), default_timeout=timeout)
+    at = AppTest.from_string(_SCRIPT.format(path=example, key=key), default_timeout=APPTEST_TIMEOUT_S)
     at.run()
     assert not at.exception, [e.message for e in at.exception]
     at.session_state["_load_now"] = True
@@ -163,10 +164,10 @@ with render_shell_sidebar(st.session_state["project"]):
 """
 
 
-def _shell_then_loaded(example, timeout=90, before=None):
+def _shell_then_loaded(example, before=None):
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_string(_SHELL_SCRIPT, default_timeout=timeout)
+    at = AppTest.from_string(_SHELL_SCRIPT, default_timeout=APPTEST_TIMEOUT_S)
     at.run()
     assert not at.exception, [e.message for e in at.exception]
     if before is not None:

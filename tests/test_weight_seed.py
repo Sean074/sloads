@@ -30,6 +30,7 @@ from sloads import mass_distribution as md
 from sloads.field_registry import TABLE_SEEDS
 from sloads.models import MassComponent, MassItem, MassItemKind, Project
 from sloads.modules.weight_estimate import SEED_CONTRACT, seed_plan, seeded_items
+from helpers import APPTEST_TIMEOUT_S  # noqa: E402
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _EXAMPLE = os.path.join(_ROOT, "examples", "ga6_normal.project.json")
@@ -233,7 +234,7 @@ def _page(project=None):
 
     at = AppTest.from_string(
         "from oracle_app.form import render_step\nrender_step('weight_mass')\n",
-        default_timeout=120)
+        default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = project if project is not None else _project()
     at.run()
     return at

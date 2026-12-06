@@ -27,6 +27,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 from sloads import io as sloads_io  # noqa: E402
+from helpers import APPTEST_TIMEOUT_S  # noqa: E402
 
 _SCRIPT = ("from app_shell.project_editor import render_project_editor\n"
            "render_project_editor()\n")
@@ -40,7 +41,7 @@ def _editor(generation):
     pytest.importorskip("streamlit.testing.v1")
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_string(_SCRIPT, default_timeout=120)
+    at = AppTest.from_string(_SCRIPT, default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = _project()
     if generation:
         at.session_state["_project_generation"] = generation

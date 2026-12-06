@@ -18,6 +18,7 @@ import pytest
 
 from sloads import EngineLayout, Project, io, registry
 from sloads.field_registry import reduce_to_oracle_inputs
+from helpers import APPTEST_TIMEOUT_S  # noqa: E402
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _GA6 = os.path.join(_ROOT, "examples", "ga6_normal.project.json")
@@ -65,7 +66,7 @@ from oracle_app.form import render_step
 render_step("engine_mount")
 '''
     project = _mismatched()
-    at = AppTest.from_string(script, default_timeout=60)
+    at = AppTest.from_string(script, default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = project
     at.run()
     assert not at.exception, [e.message for e in at.exception]
@@ -74,7 +75,7 @@ render_step("engine_mount")
     assert not [h for h in at.header if h.value == "Results"]
 
     project.engine_layout = EngineLayout.SINGLE_NOSE
-    at = AppTest.from_string(script, default_timeout=60)
+    at = AppTest.from_string(script, default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = project
     at.run()
     assert not at.error and [h for h in at.header if h.value == "Results"]

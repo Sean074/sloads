@@ -48,10 +48,8 @@ def _block(project: Project, key: str, system: UnitSystem, stage: fx.Stage,
         return []
     results = (fx.results_for_step(project, key)
                if stage is fx.Stage.POST_RUN else None)
-    return [(family, figure)
-            for family, figure in fx.build_step_figures(
-                key, project, system=system, results=results)
-            if family.stage is stage]
+    return fx.build_step_figures(key, project, system=system, results=results,
+                                 stage=stage)
 
 
 def _render(built: List[Tuple[fx.FigureFamily, Figure]], key: str,

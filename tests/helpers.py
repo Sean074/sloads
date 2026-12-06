@@ -154,6 +154,15 @@ from sloads.export.equilibrium import parse_cards  # noqa: E402,F401
 #: is note 57's gate 5.
 GUI_TREES = ("app_shell", "oracle_app")
 
+#: The timeout, in seconds, of one ``AppTest`` script run -- **the single owner**
+#: (#451). It bounds one render, not one test. Sized for the parallel suite on a
+#: loaded machine, where a render runs several times slower than alone: the
+#: slowest render is to stay under a third of it, so a page that grows toward
+#: the limit is a cost to remove (a result rebuilt per case, a figure built
+#: twice), not a number to raise. ``test_ci_conformance`` refuses any other
+#: value at an ``AppTest`` construction.
+APPTEST_TIMEOUT_S = 120
+
 
 def oracle_section(doc, step_key):
     """The oracle report's section for one workflow step, found through the plan.
