@@ -47,6 +47,7 @@ from sloads import workflow as wf  # noqa: E402
 from sloads.field_registry import reduce_to_oracle_inputs  # noqa: E402
 from sloads.models import Project  # noqa: E402
 from sloads.units import AVIATION_STANDARD, to_display  # noqa: E402
+from helpers import APPTEST_TIMEOUT_S  # noqa: E402
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _GUI = os.path.join(_ROOT, "oracle_app")
@@ -294,7 +295,7 @@ _PAGE_SCRIPT = "from oracle_app.form import render_step\nrender_step({key!r})\n"
 def _render(key, project=None):
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_string(_PAGE_SCRIPT.format(key=key), default_timeout=60)
+    at = AppTest.from_string(_PAGE_SCRIPT.format(key=key), default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = project if project is not None else _seeded()
     at.run()
     return at
@@ -1608,7 +1609,7 @@ def test_a_project_the_retired_gui_saved_opens_here(path):
     saved = io.project_from_dict(json.loads(
         io.project_to_json(io.load_project(path))))
     for key in wf.oracle_step_keys():
-        at = AppTest.from_string(_PAGE_SCRIPT.format(key=key), default_timeout=60)
+        at = AppTest.from_string(_PAGE_SCRIPT.format(key=key), default_timeout=APPTEST_TIMEOUT_S)
         at.session_state["project"] = saved
         at.run()
         assert not at.exception, (key, [e.message for e in at.exception])
@@ -1629,7 +1630,7 @@ def test_the_oracle_entry_point_builds():
 
     from app_shell import nav
 
-    at = AppTest.from_file(_ENTRYPOINT, default_timeout=60)
+    at = AppTest.from_file(_ENTRYPOINT, default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = _seeded()
     at.run()
     assert not at.exception, [e.message for e in at.exception]
@@ -1724,7 +1725,7 @@ def test_a_result_block_with_no_download_does_not_take_the_page_down():
     # because the stub is the point of the test.
     original = results_module.step_results
     try:
-        at = AppTest.from_string(_NO_ARTIFACT_SCRIPT, default_timeout=60)
+        at = AppTest.from_string(_NO_ARTIFACT_SCRIPT, default_timeout=APPTEST_TIMEOUT_S)
         at.run()
         assert not at.exception, [e.message for e in at.exception]
         assert any("Flap loads" in (h.value or "") for h in at.subheader)
@@ -2351,7 +2352,7 @@ def test_the_weight_estimate_block_says_it_feeds_nothing():
         "from sloads import UnitSystem\n"
         "import streamlit as st\n"
         "render_results(st.session_state['project'], 'weight_mass', UnitSystem.IMPERIAL)\n",
-        default_timeout=60)
+        default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = _seeded()
     at.run()
     assert not at.exception, [e.message for e in at.exception]

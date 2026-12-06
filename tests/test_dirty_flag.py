@@ -34,6 +34,7 @@ import sys
 
 import pytest
 from helpers import apply_button, widget_editing
+from helpers import APPTEST_TIMEOUT_S  # noqa: E402
 
 logging.disable(logging.CRITICAL)  # silence Streamlit's bare-mode warnings
 
@@ -122,7 +123,7 @@ def test_a_page_renders_with_every_optional_blank(key, example):
     blanked = _blank_every_optional_scalar(project)
     assert blanked, "no Optional scalar to blank -- the sweep would prove nothing"
 
-    at = AppTest.from_string(_ORACLE_SCRIPT.format(key=key), default_timeout=60)
+    at = AppTest.from_string(_ORACLE_SCRIPT.format(key=key), default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = project
     at.run()
     assert not at.exception, (
@@ -145,7 +146,7 @@ def test_an_oracle_page_render_leaves_the_project_unchanged(key, example):
     project = io.load_project(example)
     before = io.project_to_dict(project)
 
-    at = AppTest.from_string(_ORACLE_SCRIPT.format(key=key), default_timeout=60)
+    at = AppTest.from_string(_ORACLE_SCRIPT.format(key=key), default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = project
     at.run()
     assert not at.exception, [e.message for e in at.exception]
@@ -199,14 +200,14 @@ def test_an_oracle_page_still_persists_what_the_user_types():
 
     project = io.load_project(_GA6)
     at = AppTest.from_string(_ORACLE_SCRIPT.format(key="structural_speeds"),
-                             default_timeout=60)
+                             default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = project
     at.run()
     _number_for(at, "speeds.weight_lb").set_value(3407.0).run()
     assert at.session_state["project"].speeds.weight_lb == 3407.0
 
     blank = AppTest.from_string(_ORACLE_SCRIPT.format(key="structural_speeds"),
-                                default_timeout=60)
+                                default_timeout=APPTEST_TIMEOUT_S)
     blank.session_state["project"] = Project(name="")
     blank.run()
     assert blank.session_state["project"].speeds is None, (
@@ -284,7 +285,7 @@ def test_two_edits_in_one_rerun_both_persist(key, first, second):
 
     from sloads.models import Project
 
-    at = AppTest.from_string(_ORACLE_SCRIPT.format(key=key), default_timeout=60)
+    at = AppTest.from_string(_ORACLE_SCRIPT.format(key=key), default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = Project(name="")
     at.run()
     from app_shell.widget_keys import unstamped
@@ -312,7 +313,7 @@ def test_a_typed_zero_lands_in_an_unfilled_optional_field():
     from sloads.models import Project
 
     at = AppTest.from_string(_ORACLE_SCRIPT.format(key="one_engine_out"),
-                             default_timeout=60)
+                             default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = Project(name="")
     at.run()
     _add_record(at, "one_engine_out")
@@ -337,7 +338,7 @@ def test_an_unfilled_optional_field_renders_empty_and_stays_absent():
     project = io.load_project(_GA6)
     project.speeds.chosen_vc = None
     at = AppTest.from_string(_ORACLE_SCRIPT.format(key="structural_speeds"),
-                             default_timeout=60)
+                             default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = project
     at.run()
     assert _number_for(at, "speeds.chosen_vc").value is None
@@ -442,7 +443,7 @@ def test_landing_cases_are_seeded_from_wtenv_only_on_the_button():
 
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_string(_ORACLE_SCRIPT.format(key="weight_mass"),
-                             default_timeout=60)
+                             default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = project
     at.run()
     assert not at.exception, [e.message for e in at.exception]

@@ -50,6 +50,7 @@ from sloads.field_registry import (
     display_only_paths,
     reduce_to_oracle_inputs,
 )
+from helpers import APPTEST_TIMEOUT_S  # noqa: E402
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _EXAMPLES = os.path.join(_ROOT, "examples")
@@ -92,7 +93,7 @@ _MAX_ROUNDS = 16
 
 
 def _render(key: str, project: Project, replay=None) -> AppTest:
-    at = AppTest.from_string(_SCRIPT, default_timeout=120)
+    at = AppTest.from_string(_SCRIPT, default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = project
     at.session_state["_key"] = key
     at.session_state["_rec_tables"] = {}

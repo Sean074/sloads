@@ -165,7 +165,7 @@ from ..tail_geometry import (
 )
 
 if TYPE_CHECKING:
-    from ..models import SurfaceInput
+    from ..models import SurfaceInput, TailBalanceLoad
 from ..units import NO_TEXT, Quantity, UnitSystem, UnitText, format_value, unit_text
 from .select import default_critical, vn_points
 
@@ -988,7 +988,21 @@ def mid_chord_centroid(planform: TailPlanform) -> float:
     return chord_centroid(planform, X50_PCT)
 
 
-def _tail_cp_station(project: Project, case: Optional[int]) -> Tuple[float, bool]:
+def _tail_balance(project: Project) -> List["TailBalanceLoad"]:
+    """FLTLOADS' balancing tail loads, through :func:`select.default_envelope` --
+    ``[]`` when no matrix can be built. The tolerant read, as :func:`_vn_points`
+    is for the points, and resolved once per build for the same reason."""
+    from .select import default_envelope
+
+    try:
+        return list(default_envelope(project).tail_balance)
+    except MissingInputError:
+        return []
+
+
+def _tail_cp_station(project: Project, case: Optional[int],
+                     balance: Optional[Sequence["TailBalanceLoad"]] = None,
+                     ) -> Tuple[float, bool]:
     """``(chordwise station of the balancing tail load, assumed?)``.
 
     FLTLOADS publishes the CP it balanced about, per V-n point
@@ -996,11 +1010,12 @@ def _tail_cp_station(project: Project, case: Optional[int]) -> Tuple[float, bool
     is read rather than assumed. The fallback is the 25 % tail MAC -- the station
     the load would act at with no camber -- and it is marked, because a lever arm
     is the whole content of a transfer.
-    """
-    from .select import default_envelope
 
+    ``balance`` is the envelope's balancing loads when the caller already holds
+    them (``build_tail_span`` resolves them once); read here when it is not.
+    """
     if case is not None:
-        for tb in default_envelope(project).tail_balance:
+        for tb in (_tail_balance(project) if balance is None else balance):
             if tb.case == case:
                 return tb.tail_cp_station, False
     ti = project.tail_loads
@@ -1011,7 +1026,9 @@ def ttail_transfer(project: Project, cond: CriticalCondition,
                    htail: Optional[TailPlanform], x_tip: float,
                    points: Sequence["VnPoint"],
                    induced: Optional[InducedRoll] = None,
-                   parent: Optional["VnPoint"] = None) -> Optional[TipTransfer]:
+                   parent: Optional["VnPoint"] = None,
+                   balance: Optional[Sequence["TailBalanceLoad"]] = None,
+                   ) -> Optional[TipTransfer]:
     """The h-tail set this fin case carries at its tip, or ``None`` (T7).
 
     ``None`` -- not a zero set -- when the pairing cannot be resolved: no
@@ -1047,7 +1064,7 @@ def ttail_transfer(project: Project, cond: CriticalCondition,
                   "fin tip carries the AC 23-9 induced rolling moment alone "
                   f"({format_value(m_r, 'lb-in', signed=True)} lb-in) and no balancing load"))
     weight = _surface_weight(project, HTAIL)
-    x_air, cp_assumed = _tail_cp_station(project, point.case)
+    x_air, cp_assumed = _tail_cp_station(project, point.case, balance)
     x_mass = mid_chord_centroid(htail)
     air, inertia = point.lt, -point.nz * weight
     how = (f"V-n case {point.case}" if cond.case is not None else
@@ -1390,6 +1407,7 @@ def build_tail_span(project: Project) -> Dict[str, List[TailSpanResult]]:
     # envelope -- not per condition, which would rebuild the V-n matrix up to
     # thirteen times on a fixture that persists none.
     vn_points = _vn_points(project)
+    balance = _tail_balance(project)
     parents: Dict[str, Optional[VnPoint]] = {}
 
     def oei_parent(cond: CriticalCondition) -> Optional[VnPoint]:
@@ -1559,7 +1577,8 @@ def build_tail_span(project: Project) -> Dict[str, List[TailSpanResult]]:
             parent = (oei_parent(cond) if cond.case is None else None)
             transfer = ttail_transfer(project, cond, planforms.get(HTAIL),
                                       stations[-1].x, vn_points,
-                                      induced=induced, parent=parent)
+                                      induced=induced, parent=parent,
+                                      balance=balance)
             if induced is not None:
                 notes.append(induced_roll_note(induced))
             notes.append(transfer.note if transfer is not None else (

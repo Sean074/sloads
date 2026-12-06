@@ -42,6 +42,7 @@ from sloads.report import oracle_sections as osec
 from sloads.report.plots_tex import figure_body_tex
 from sloads.report.render import format_value
 from sloads.units import UnitSystem
+from helpers import APPTEST_TIMEOUT_S  # noqa: E402
 
 _EXAMPLES = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "examples")
@@ -1012,7 +1013,7 @@ def _page(project=None, state=None):
 
     at = AppTest.from_string(
         "from oracle_app.report import render_report_page\nrender_report_page()\n",
-        default_timeout=60)
+        default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = project or io.load_project(_GA)
     for key, value in (state or {}).items():
         at.session_state[key] = value

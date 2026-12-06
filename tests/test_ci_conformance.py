@@ -905,5 +905,32 @@ def test_release_notes_are_one_changelog_section():
     assert proc.returncode == 1 and latest in proc.stderr, proc.stderr
 
 
+def test_every_apptest_takes_its_timeout_from_the_one_owner():
+    """#451: the ``AppTest`` timeout was a literal 60, 90 or 120 at each call,
+    so no one number said how much headroom a page render had, and the full
+    local gate failed twice on the slowest pages under load. Every
+    ``AppTest.from_*`` construction in ``tests/`` passes
+    ``default_timeout=APPTEST_TIMEOUT_S`` (``helpers``), and nothing else."""
+    import ast
+    import glob
+
+    offenders, seen = [], 0
+    for path in sorted(glob.glob(os.path.join(_ROOT, "tests", "*.py"))):
+        with open(path, encoding="utf-8") as fh:
+            tree = ast.parse(fh.read(), filename=path)
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                    and node.func.attr in ("from_string", "from_file", "from_function")
+                    and isinstance(node.func.value, ast.Name)
+                    and node.func.value.id == "AppTest"):
+                continue
+            seen += 1
+            value = next((k.value for k in node.keywords if k.arg == "default_timeout"), None)
+            if not (isinstance(value, ast.Name) and value.id == "APPTEST_TIMEOUT_S"):
+                offenders.append(f"{os.path.relpath(path, _ROOT)}:{node.lineno}")
+    assert seen, "no AppTest construction found: the scan has lost its subject"
+    assert not offenders, offenders
+
+
 if __name__ == "__main__":  # zero-dependency self-runner
     sys.exit(pytest.main([__file__, "-n", "0", "-q"]))

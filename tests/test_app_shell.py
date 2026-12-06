@@ -29,6 +29,7 @@ import re
 import pytest
 
 from helpers import GUI_TREES
+from helpers import APPTEST_TIMEOUT_S  # noqa: E402
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _SHELL_DIR = os.path.join(_ROOT, "app_shell")
@@ -339,7 +340,7 @@ def _upload_app(*, dirty: bool, file_id: str = "upload-1", extra: "dict | None" 
 
     return AppTest.from_string(
         _UPLOAD_SCRIPT.format(dirty=dirty, file_id=file_id, extra=repr(extra or {})),
-        default_timeout=60,
+        default_timeout=APPTEST_TIMEOUT_S,
     )
 
 
@@ -510,7 +511,7 @@ def _oracle_entry_point():
 
     at = AppTest.from_string(
         _ORACLE_ENTRY.format(entry=os.path.join(_ROOT, "oracle_app", "Oracle.py")),
-        default_timeout=60)
+        default_timeout=APPTEST_TIMEOUT_S)
     at.session_state["project"] = reduce_to_oracle_inputs(
         sloads_io.load_project(os.path.join(_ROOT, "examples", "ga6_normal.project.json")))
     at.run()
@@ -575,7 +576,7 @@ def test_the_project_file_block_survives_a_page_that_stops():
     the page in the plain sense lost Save/Download on exactly those pages."""
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_string(_STOPPING_PAGE.format(wrapped=True), default_timeout=60)
+    at = AppTest.from_string(_STOPPING_PAGE.format(wrapped=True), default_timeout=APPTEST_TIMEOUT_S)
     at.run()
     assert not at.exception, [e.message for e in at.exception]
     assert "_after_stop" not in at.session_state
@@ -589,7 +590,7 @@ def test_stop_page_is_st_stop_outside_the_shell():
     """A view driven standalone (no sidebar around it) still just stops."""
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_string(_STOPPING_PAGE.format(wrapped=False), default_timeout=60)
+    at = AppTest.from_string(_STOPPING_PAGE.format(wrapped=False), default_timeout=APPTEST_TIMEOUT_S)
     at.run()
     assert not at.exception, [e.message for e in at.exception]
     assert "_after_stop" not in at.session_state
@@ -650,7 +651,7 @@ def _named_app(projects_dir):
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_string(_NAMED_SCRIPT.format(projects_dir=str(projects_dir)),
-                             default_timeout=60)
+                             default_timeout=APPTEST_TIMEOUT_S)
     at.run()
     assert not at.exception, [e.message for e in at.exception]
     return at
@@ -782,7 +783,7 @@ _GA6 = os.path.join(_ROOT, "examples", "ga6_normal.project.json")
 def _tools_app(path=_GA6):
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_string(_TOOLS_SCRIPT.format(path=path), default_timeout=60)
+    at = AppTest.from_string(_TOOLS_SCRIPT.format(path=path), default_timeout=APPTEST_TIMEOUT_S)
     at.run()
     assert not at.exception, [e.message for e in at.exception]
     return at
@@ -877,7 +878,7 @@ def _station_tools_app():
     """The Tools section with the station→%MAC direction chosen, in Imperial."""
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_string(_UNITS_TOOLS_SCRIPT.format(path=_GA6), default_timeout=60)
+    at = AppTest.from_string(_UNITS_TOOLS_SCRIPT.format(path=_GA6), default_timeout=APPTEST_TIMEOUT_S)
     at.run()
     assert not at.exception, [e.message for e in at.exception]
     next(r for r in at.sidebar.radio if r.label == "Convert").set_value("station → % MAC").run()
@@ -1115,7 +1116,7 @@ def test_the_gui_names_the_running_version():
     assert sloads.__version__ in PROGRAM_LABEL
     assert PROGRAM_LABEL.startswith("sloads ")
 
-    at = AppTest.from_string(_STOPPING_PAGE.format(wrapped=True), default_timeout=60)
+    at = AppTest.from_string(_STOPPING_PAGE.format(wrapped=True), default_timeout=APPTEST_TIMEOUT_S)
     at.run()
     assert not at.exception, [e.message for e in at.exception]
     assert f"**{PROGRAM_LABEL}**" in [m.value for m in at.sidebar.markdown]
@@ -1136,7 +1137,7 @@ def test_the_sidebar_links_the_user_book():
 
     from sloads._urls import BOOK_URL
 
-    at = AppTest.from_string(_STOPPING_PAGE.format(wrapped=True), default_timeout=60)
+    at = AppTest.from_string(_STOPPING_PAGE.format(wrapped=True), default_timeout=APPTEST_TIMEOUT_S)
     at.run()
     assert not at.exception, [e.message for e in at.exception]
     links = [(b.proto.label, b.proto.url) for b in at.sidebar.get("link_button")]

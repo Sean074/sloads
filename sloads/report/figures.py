@@ -269,8 +269,12 @@ def results_for_step(project: Project, step: str,
 
 def build_step_figures(step: str, project: Project, *, system: UnitSystem,
                        results: Optional[Mapping[str, Optional[ModuleResult]]] = None,
+                       stage: Optional[Stage] = None,
                        ) -> List[Tuple[FigureFamily, Figure]]:
     """Every figure one oracle page shows, each with the family it belongs to.
+
+    ``stage`` keeps one stage's families and runs only the builders that declare
+    one, so a page's pre-run block does not pay for its post-run figures.
 
     One call per builder, however many families it serves, and the instances are
     then sorted back into the families that declared them -- so a producer that
@@ -278,7 +282,8 @@ def build_step_figures(step: str, project: Project, *, system: UnitSystem,
     run twice, and a figure whose family this page does not declare is dropped
     rather than shown on a page that never asked for it.
     """
-    families = families_for_step(step)
+    families = tuple(f for f in families_for_step(step)
+                     if stage is None or f.stage is stage)
     if not families:
         return []
     wanted: Dict[str, FigureFamily] = {f.key: f for f in families}
