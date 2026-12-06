@@ -197,6 +197,7 @@ FAR23LOADS/
 │   ├── migrations.py             # the schema gate: a file a release wrote is read through the hop chain, any other refused
 │   ├── project_schema.py         # the project file's JSON Schema, generated from the model for outside tools (note 82)
 │   ├── registry.py               # module registry: name -> run(project) -> ModuleResult; run_all_modules
+│   ├── resolution.py             # one resolution of the V-n matrix and the critical set per build: resolution_scope / resolved; refuses a project edited inside a scope (#452)
 │   ├── _version.py               # THE version literal: pyproject reads it via attr:, the report stamps it (guard: tests/test_version_owner.py)
 │   ├── _urls.py                  # THE repository and book URLs: the GUI's User guide link and the book's site_url read them (guard: tests/test_book.py)
 │   ├── spec_names.py             # registry name -> PROGRAM_SPEC heading (+ the non-module allowlist), guarded (R6-D6)

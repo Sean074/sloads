@@ -118,6 +118,7 @@ from ..modules.balance import (
 from ..modules.tail_span import ATTACH_STRIP_PAIR, build_tail_span, htail_attachment
 from ..modules.wing_geometry import require_integrable_planform
 from ..picks import extreme
+from ..resolution import scoped
 from ..tail_geometry import HTAIL, VTAIL, h_tail_waterline, resolve_tail_planform
 from ..units import Quantity, UnitSystem, UnitText, unit_text
 from .balanced_deck import in_subcase_order
@@ -640,6 +641,7 @@ def _refusal_reason(reg, name: JointName) -> str:
     return refusal.reason
 
 
+@scoped
 def build_lra_model(project: Project) -> LraModel:
     """Build the skeleton (geometry + topology; no loads, no units).
 
@@ -1313,6 +1315,7 @@ def _case_header(case: BalancedCaseResult, sid: int) -> List[str]:
         + _closure_sentence(case))
 
 
+@scoped
 def lra_model_bdf(project: Project, *,
                   header_comment: str = "",
                   system: UnitSystem = UnitSystem.IMPERIAL,

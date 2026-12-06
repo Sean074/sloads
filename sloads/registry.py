@@ -26,6 +26,7 @@ from functools import wraps
 from typing import Callable, Dict, List, Tuple
 
 from .models import MissingInputError, ModuleResult, Project
+from .resolution import resolution_scope
 
 RunFn = Callable[[Project], ModuleResult]
 
@@ -93,11 +94,13 @@ def run_all_modules(project: Project) -> List[ModuleResult]:
     # four other callers that never reached this function are covered by the
     # same rule.
     results: List[ModuleResult] = []
-    for name in available():
-        try:
-            results.append(_REGISTRY[name](project))
-        except MissingInputError:
-            continue
+    # One resolution of the V-n matrix and the critical set for the run (#452).
+    with resolution_scope(project):
+        for name in available():
+            try:
+                results.append(_REGISTRY[name](project))
+            except MissingInputError:
+                continue
     return results
 
 
@@ -121,11 +124,12 @@ def run_all_modules_reporting(project: Project) -> Tuple[List[ModuleResult],
     """
     results: List[ModuleResult] = []
     failures: List[Tuple[str, Exception]] = []
-    for name in available():
-        try:
-            results.append(_REGISTRY[name](project))
-        except MissingInputError:
-            continue
-        except Exception as exc:  # broad-except: returned with the module name, the caller shows it
-            failures.append((name, exc))
+    with resolution_scope(project):
+        for name in available():
+            try:
+                results.append(_REGISTRY[name](project))
+            except MissingInputError:
+                continue
+            except Exception as exc:  # broad-except: returned with the module name, the caller shows it
+                failures.append((name, exc))
     return results, failures

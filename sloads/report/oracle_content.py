@@ -1182,9 +1182,7 @@ def build_oracle_document(
     # Imported here, not at module scope: oracle_sections needs this module's
     # SectionPlan, and a top-level import in both directions is a cycle.
     from ..field_registry import reduce_to_oracle_inputs
-    from .front_sections import package_files_section
-    from .oracle_sections import build_appendix, build_section
-    from .package_data import data_files
+    from ..resolution import resolution_scope
 
     # **The document is a function of the oracle projection, not of the file.**
     # The same reducer the fingerprint hashes through (OR-21, gate G-OR-13), so
@@ -1198,6 +1196,21 @@ def build_oracle_document(
     # 2026-08-30). Avoiding that one field would have left every future section
     # free to find another; reducing once forecloses the class.
     project = reduce_to_oracle_inputs(project)
+    # One build, one resolution of each shared result (#452): the sections ask
+    # for the V-n matrix and the critical set from every side.
+    with resolution_scope(project):
+        return _assemble(project, spec, implemented=implemented, anchors=anchors,
+                         fingerprint=fingerprint,
+                         fingerprint_version=fingerprint_version)
+
+
+def _assemble(project: Project, spec: ReportSpec, *, implemented: FrozenSet[str],
+              anchors: Optional[List[Tuple[str, str]]], fingerprint: str,
+              fingerprint_version: int) -> OracleDocument:
+    """:func:`build_oracle_document`'s body, on the reduced project."""
+    from .front_sections import package_files_section
+    from .oracle_sections import build_appendix, build_section
+    from .package_data import data_files
 
     results = run_sections(project, spec, implemented=implemented)
     plan = section_plan(project, spec, implemented=implemented, results=results)

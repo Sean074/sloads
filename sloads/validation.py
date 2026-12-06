@@ -2200,6 +2200,14 @@ def consistency_warnings(project: Project) -> List[ConsistencyWarning]:
     key -- ``weight_mass``, ``flap_loads`` -- guarded by
     ``tests/test_validation.py::test_every_warning_targets_a_real_page``.
     """
+    from .resolution import resolution_scope
+
+    # The checks that run an analysis share one resolution of its inputs (#452).
+    with resolution_scope(project):
+        return _consistency_warnings(project)
+
+
+def _consistency_warnings(project: Project) -> List[ConsistencyWarning]:
     out: List[ConsistencyWarning] = []
     out += _check_taper(project)
     out += _check_area(project)

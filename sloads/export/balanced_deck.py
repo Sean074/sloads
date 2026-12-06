@@ -91,6 +91,7 @@ from ..modules.balance import (
     skipped_conditions,
     vtail_load,
 )
+from ..resolution import scoped
 from ..rigid_body import radians_per_s2
 from ..units import DeliverableUnits, UnitSystem
 from .bands import band
@@ -429,6 +430,7 @@ def _load_lines(case: BalancedCaseResult, sid: int, nodes, u: DeliverableUnits,
     return lines
 
 
+@scoped
 def balanced_deck(project: Project, *,
                   header_comment: str = "",
                   system: UnitSystem = UnitSystem.IMPERIAL,

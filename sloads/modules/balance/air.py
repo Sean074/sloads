@@ -30,6 +30,7 @@ from ...models import (
     WingLoadCase,
 )
 from ...power import STATE_ON, base_label
+from ...resolution import scoped
 from ...tail_geometry import HTAIL, VTAIL
 from ...units import format_value
 from ..rolling import complete_rolling_case
@@ -361,6 +362,7 @@ def _htail_distributions(project: Project) -> dict:
     return _tail_distributions(project, HTAIL, htail_sets)
 
 
+@scoped
 def build_balanced_cases(
         project: Project,
         skipped: Optional[List[SkippedCondition]] = None,
