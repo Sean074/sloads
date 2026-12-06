@@ -33,7 +33,13 @@ def test_aileron_oracle():
     assert math.isclose(r.up_load_lb, -180.96, rel_tol=REL), r.up_load_lb
     assert r.down_speed_kt == 170.0 and r.up_speed_kt == 170.0
     assert math.isclose(r.down_pressure_psi, 0.484, rel_tol=1e-3), r.down_pressure_psi
-    assert math.isclose(r.up_pressure_psi, -0.323, rel_tol=2e-3), r.up_pressure_psi  # band: open, -0.17 % (#447)
+    assert math.isclose(r.up_pressure_psi, -0.323, rel_tol=2e-3), r.up_pressure_psi  # band: AILERON.BAS's q = V^2/295 (line 90) is 0.08 % high, and the page rounds -0.3227 to -0.323; replayed below
+    # The listing replayed (Appendix C p450, lines 56, 90, 190): it prints the
+    # page exactly, and sloads differs from its unrounded value by the constant.
+    bas_up = 0.04 * (121.0 / 170.0 * -10.0) * (1.3 + 5.188) * 170.0 ** 2 / 295
+    bas_up_psi = bas_up / (1.3 + 0.5 * 5.188) / 144
+    assert f"{bas_up:.2f}" == "-180.96" and f"{bas_up_psi:.3f}" == "-0.323"
+    assert math.isclose(r.up_pressure_psi, bas_up_psi, rel_tol=REL)
 
 
 def test_aileron_pipeline():
@@ -42,8 +48,13 @@ def test_aileron_pipeline():
     results = build_aileron(p)
     assert [r.case for r in results] == ["down aileron", "up aileron"]
     down = results[0]
-    # Computed VA = 121.3 (vs the manual's rounded 121) shifts the load ~0.3%.
-    assert math.isclose(down.load_lb, 271.44, rel_tol=4e-3), down.load_lb  # band: open, +0.20 % (#447)
+    # The page's user entered VA as 121; STRSPEED computes 121.34, and the VC
+    # deflection is (VA/VC) x full, so the load follows VA: +0.28 %, less the
+    # 0.08 % of the program's V^2/295.
+    assert math.isclose(down.load_lb, 271.44, rel_tol=4e-3), down.load_lb  # band: p200 was run with VA entered as 121; the computed VA is 121.34 (+0.28 %), less 0.08 % for the program's q = V^2/295
+    from sloads.modules.structural_speeds import design_speed_values
+    va = design_speed_values(p, p.speeds).va
+    assert math.isclose(down.load_lb, 271.44 * (va / 121.0), rel_tol=REL)
     assert down.v_kt == 170.0
     # Chordwise profile: constant LE->hinge, zero at TE; three stations.
     assert len(down.stations) == 3

@@ -20,6 +20,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from sloads import io
+from sloads.constants import KT_TO_FPS
 from sloads.modules.flap import _compute, build_flap, flap_loads, run
 
 REL = 1e-3  # ±0.1%
@@ -45,7 +46,7 @@ def test_flap_critical_load_oracle():
     """Critical flap load 629 lb and leading-edge pressure 0.545 psi (p201)."""
     r = _oracle()
     assert math.isclose(r.critical_lf_lb, 629.0, rel_tol=1e-3), r.critical_lf_lb
-    assert math.isclose(r.le_pressure_psi, 0.545, rel_tol=2e-3), r.le_pressure_psi  # band: open, -0.15 % (#447)
+    assert math.isclose(r.le_pressure_psi, 0.545, rel_tol=2e-3), r.le_pressure_psi  # band: FLAPLOAD's q = V^2/295 (line 140) is 0.06 % high, and the page rounds 0.5445 up to 0.545; replayed below
     # The four flap loads match the printed (INT-truncated) figures within 1 lb.
     for got, exp in zip(r.lf, [212, 424, 629, 624]):
         assert math.isclose(got, exp, rel_tol=0.0, abs_tol=1.5), (got, exp)
@@ -54,12 +55,74 @@ def test_flap_critical_load_oracle():
 def test_flap_slipstream_and_gust_oracle():
     """Slipstream band/factor and the head-on-gust combined load (p201)."""
     r = _oracle()
-    assert math.isclose(r.slipstream_factor, 1.407, rel_tol=2e-3), r.slipstream_factor  # band: open, -0.17 % (#447)
+    assert math.isclose(r.slipstream_factor, 1.407, rel_tol=2e-3), r.slipstream_factor  # band: FLAPLOAD's knot is 1.15 mph (line 540), 0.07 % short, squared; the page rounds 1.4066 to 1.407; replayed below
     assert math.isclose(r.slipstream_velocity_kt, 125.1, rel_tol=1e-3), r.slipstream_velocity_kt
     assert math.isclose(r.slipstream_bl_inboard, 22.828, rel_tol=1e-3), r.slipstream_bl_inboard
     assert math.isclose(r.slipstream_bl_outboard, 113.172, rel_tol=1e-3), r.slipstream_bl_outboard
     assert math.isclose(r.gust_factor, 1.301, rel_tol=1e-3), r.gust_factor
-    assert math.isclose(r.combined_gust_lb, 819.0, rel_tol=2e-3), r.combined_gust_lb  # band: open, -0.14 % (#447)
+    assert math.isclose(r.combined_gust_lb, 819.0, rel_tol=2e-3), r.combined_gust_lb  # band: FLAPLOAD's q = V^2/295 and 1.15 mph knot give 818.5, printed 819; replayed below
+
+
+def _flapload_bas():
+    """FLAPLOAD.BAS replayed with its own constants (Appendix C p452-454).
+
+    The listing's arithmetic, line for line, on the p201 inputs: ``DELTA/57.3``
+    (line 77), ``Q = V^2/295`` (110-140), ``VFFPS = VF*1.15*88/60`` (540),
+    ``RHO = .002378`` and ``3.1416`` (sub 500), the 0.5 ft/s ``U1`` search
+    (550-560). Returns the unrounded values the page then prints.
+    """
+    vsf, vf, w, ng, sf, sw, e = 58.6, 105.48, 3400.0, 1.9, 10.7, 184.125, 0.27
+    maxhp, pdia = 250.0, 85.0
+    delta = 40.0 / 57.3
+    d1, d2 = -2.6 * e + 2.6, 0.59 * e + 0.08
+    q1, q2, qvf = vsf ** 2 / 295, (math.sqrt(2) * vsf) ** 2 / 295, vf ** 2 / 295
+    clw = [w / (q1 * sw), 2 * w / (q2 * sw), 2 * w / (qvf * sw), ng * w / (qvf * sw)]
+    clf = [d1 * delta + d2 * c for c in clw]
+    lf = [c * q * sf for c, q in zip(clf, (q1, q2, qvf, qvf))]
+    critical = max(lf)
+    vf_fps = vf * 1.15 * 88 / 60
+    area = 3.1416 * (pdia / 12) ** 2 / 4
+    u1 = 0.0
+    while area * 0.002378 * (u1 - vf_fps) * (u1 + vf_fps) ** 2 / (4 * 550) < 0.85 * maxhp:
+        u1 += 0.5
+    vss = u1 * 60 / 88 / 1.15
+    gust = ((vf_fps + 25) / vf_fps) ** 2
+    return {"lf": lf, "critical": critical, "le_psi": critical / 0.75 / sf / 144,
+            "vss": vss, "slip_factor": vss ** 2 / vf ** 2,
+            "gust_factor": gust, "combined": gust * critical}
+
+
+def test_the_listing_reproduces_the_page_and_names_each_gap():
+    """**Why four figures sit outside ±0.1 % (#447).** The listing, replayed
+    with McMaster's constants, prints p201 exactly; sloads uses the exact
+    constants (``CLAUDE.md`` §Math fidelity), and the page then rounds. Each
+    widened band above is those two effects and nothing else:
+
+    * every printed figure is the replay, formatted as the listing prints it;
+    * sloads against the *unrounded* replay differs only by the constants:
+      ``V^2/295`` for the dynamic pressure (+0.12 % in q, +0.06 % in the flap
+      load, whose CLW term does not scale with q) and ``1.15`` mph per knot
+      (-0.07 % in ft/s, squared in the slipstream factor).
+    """
+    bas, r = _flapload_bas(), _oracle()
+    # The page, from the listing: INT() on the four loads, the PRINT USING
+    # formats (which round) on the rest.
+    assert [int(v) for v in bas["lf"]] == [212, 424, 629, 624]
+    assert f"{bas['critical']:.0f}" == "629"
+    assert f"{bas['le_psi']:.3f}" == "0.545"
+    assert f"{bas['vss']:.1f}" == "125.1"
+    assert f"{bas['slip_factor']:.3f}" == "1.407"
+    assert f"{bas['gust_factor']:.3f}" == "1.301"
+    assert f"{bas['combined']:.0f}" == "819"
+    # sloads against the unrounded replay: the constants, inside the band
+    # except where the knot enters squared.
+    assert math.isclose(r.critical_lf_lb, bas["critical"], rel_tol=REL)
+    assert math.isclose(r.le_pressure_psi, bas["le_psi"], rel_tol=REL)
+    assert math.isclose(r.combined_gust_lb, bas["combined"], rel_tol=REL)
+    assert math.isclose(r.gust_factor, bas["gust_factor"], rel_tol=REL)
+    assert math.isclose(r.slipstream_velocity_kt, bas["vss"], rel_tol=REL)
+    knot = (1.15 * 88 / 60) / KT_TO_FPS
+    assert math.isclose(r.slipstream_factor * knot ** -2, bas["slip_factor"], rel_tol=1e-9)
 
 
 def test_flap_slipstream_load_is_the_vf_condition_raised():
@@ -75,7 +138,7 @@ def test_flap_slipstream_load_is_the_vf_condition_raised():
     r = _oracle()
     assert math.isclose(r.slipstream_load_lb, r.slipstream_factor * max(r.lf[2], r.lf[3]),
                         rel_tol=1e-12), r.slipstream_load_lb
-    assert math.isclose(r.slipstream_load_lb, 885.0, rel_tol=2e-3), r.slipstream_load_lb  # band: open, -0.19 % (#447)
+    assert math.isclose(r.slipstream_load_lb, 885.0, rel_tol=2e-3), r.slipstream_load_lb  # band: the printed 1.407 x 629, each rounded by the page from FLAPLOAD's own constants; replayed below
     # ...and it is not the two factors multiplied together: the head-on gust and
     # full takeoff power at VF are independent worst cases, enveloped rather than
     # stacked (#85, owner ruling 2026-08-24).

@@ -80,19 +80,45 @@ reads its exact owner in `sloads/constants.py`: `DEG_PER_RAD = 180/π`, `G = 32.
 `DYNAMIC_PRESSURE_DIVISOR = 1/(½·ρ₀·KT_TO_FPS²) = 295.237` (−0.08 % in q,
 uniformly), `KT_TO_FPS = 1852 m/0.3048/3600 = 1.68781`, and the shared
 `standard_atmosphere` for `a`. **Each move was measured against the whole suite
-before it was made, singly and all together:** no page-cited oracle moves —
-Appendix A ±0.1 % holds throughout (e.g. `ga6_normal` VA 121.35 vs printed 121.3, VF
-105.54 vs 105.5); what moved were self-pins only — the frozen Imperial digest
+before it was made, singly and all together:** no page-cited oracle test
+failed (e.g. `ga6_normal` VA 121.35 vs printed 121.3, VF 105.54 vs 105.5), and
+the figures the constants do carry outside ±0.1 % are listed in the amendment
+below; what was re-pinned were self-pins only — the frozen Imperial digest
 (`tests/fixtures_imperial/digests.json`), the SELECT unsymmetrical split
 (`test_balance._UNSYMMETRICAL_SPLIT`, ≤ 0.08 % per value: GA6 RH −700.42 vs
 −700.38), two `_DELTA_CD_BAND` lower edges by 0.0001, and the F25-2 VA/VF
 "today's numbers" pin — all re-pinned with this entry cited. **One survivor:**
 `KT_TO_FPS_SUITE = 1.68667` for `VSF` only, because the ENGLOADS gyro-thrust
 oracle prints `THRUST = T·ω/101.2` (`test_gyro_thrust_matches_manual`, `abs_tol`
-1 lb, which the exact factor exceeds by 3 lb); FLAPLOAD's p201 slipstream oracle
-and ONENGOUT hold at exact and were switched. The FAR 23.341(c) numbers (498, 0.88,
+1 lb, which the exact factor exceeds by 3 lb); FLAPLOAD and ONENGOUT were
+switched to exact. The FAR 23.341(c) numbers (498, 0.88,
 5.3) are regulatory and were **not** changed — only given one owner. Rule of
 record: `CONVENTIONS.md` §7 (owners + demarcation + guards).
+
+**Amendment (approved 2026-12-06, issue #447): the figures this entry moves
+beyond ±0.1 %.** The entry first said Appendix A holds at ±0.1 % throughout.
+It does not: the tests it was measured against already allowed more on these
+figures, so none failed. Exact dynamic pressure is 0.080 % below `V²/295`, and
+that reaches a printed figure three ways.
+
+| Figure (Appendix A) | Printed | sloads | Gap | Beyond the 0.08 % |
+|---|---:|---:|---:|---|
+| Flap LE pressure, p201 | 0.545 | 0.5442 | −0.15 % | the page rounds 0.5445 up; the flap load takes 0.06 % (its `CLW` term does not scale with `q`) |
+| Flap combined with gust, p201 | 819 | 817.9 | −0.14 % | the program's 818.5 printed as 819 |
+| Flap slipstream factor, p201 | 1.407 | 1.4047 | −0.17 % | `1.15·88/60` is 0.068 % short of the exact knot and enters squared; 1.4066 printed as 1.407 |
+| Up-aileron pressure, p200 | −0.323 | −0.3225 | −0.17 % | −0.3227 printed as −0.323 |
+| Net wing root torsion, case 22 PHAA, p222 | −60,940 | −60,878 | −0.10 % | net = air + inertia: amplified by air/net, 1.30 |
+| Net root `Sz`, `My`, case 138 TORS, p226 | 3,823; −46,283 | 3,819; −46,237 | −0.10 % | air/net 1.11 and 1.24 |
+| Net root `Mx`, `My`, case 160 | 390,380; −48,306 | 389,966; −48,244 | −0.11 %, −0.13 % | air/net 1.32 and 1.63 |
+
+Each is gated two ways in its own test: the widened band carries this entry's
+cause in its `# band:` reason, and a second assertion holds the figure to the
+band once the constant is accounted for. `test_flap.py` and `test_aileron.py`
+replay FLAPLOAD.BAS and AILERON.BAS (Appendix C p450–454) with the programs'
+constants and reproduce the page exactly; `test_net_loads.py` and
+`test_rolling_conditions.py` put the air back on `V²/295` and close on the
+printed net at ±0.1 %. The SELECT fuselage figure AFT UP BENDING (−6,390.3,
++0.20 %) closes to 0.00 % the same way.
 
 ---
 
@@ -291,6 +317,21 @@ percentage misleads.
 | CG1 case 5 (MAN D) angle of attack | p180 | 1.56° | 1.5493 | **0.011°** |
 | CG2 case 21 (STALL 1G) balancing tail load | p180 | −16 lb | −15.294 | **0.71 lb** |
 | CG2 case 23 (MAN A) balancing tail load | p180 | −59 lb | −57.34 | **1.66 lb** |
+
+**Amendment (approved 2026-12-06, issue #447): this entry's share of the first
+two rows.** "Moved by" above is each figure's whole gap from the page, and the
+wing MAC is only part of it. Re-running with the manual's 20-strip wing
+properties in place of the closed form (measured for #304) leaves CHECKED MAN UP
+at +0.37 % and case 202 at +0.13 %, so this entry accounts for **0.14** and
+**0.22** points. The rest is not the planform: it is the V-n point the balance
+is taken at. FLTLOADS accepts a balance with NZ within ±0.005 of its target and
+a stall-line point with CL within 0.005 of stall, so the program and sloads stop
+at different iterates inside those bands, and the exact constants (entry above)
+move the Mach-limited speeds. The balance itself closes on the page: with Ch 9's
+own inputs it returns 519.80 against 519.845
+(`test_select.test_case_202_closes_on_the_manuals_own_inputs`). The same shift
+of the 25 % MAC station, 0.016 in, is the whole of WTENV's forward-regardless
+ballast station moving 70.97 → 70.751 (`test_weight_envelope.test_ballast_stations`).
 
 The three p180 entries are gated in their own units rather than by percentage:
 0.71 lb on a printed −16 reads as 4.4 % while being 0.02 % of the 3400 lb

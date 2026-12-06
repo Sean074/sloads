@@ -109,7 +109,7 @@ tier-S commit and states its reasoning in the milestone description.
 | Pri | Item (detail below / in its plan) | What ships | Tag | Tier / effort | Depends on |
 |---|---|---|---|---|---|
 | **B13 — 0.12.0: the two contracts and the validation record (re-cut 2026-11-21, #435; no physics)** ||||||
-| 7 | **Twenty-one Appendix A figures sit 0.10-0.37 % outside the oracle band, cause not found** (#447) | Each gap traced to a cause; each site tightened to the band or its reason naming the cause | V | M / M | — |
+| 6 | **The large-deflection chart has two coefficient sets; ONENGOUT runs on SELECT's (fin load 7 % low on the ATR)** (#453) | The chart checked against Dommasch fig 12:3 and given one owner per surface; ONENGOUT and SELECT each on a stated set; the three p199 fin figures at ±0.1 % or carrying the decision; any deviation registered | V | M / M | owner decision |
 | 8 | **An abs_tol wider than print resolution needs no reason: #304's guard reads rel_tol only** (#449) | The guard extended to absolute tolerances and helper allowances; each flagged site tightened to half a printed digit or its reason stated | V | M / M | — |
 | 9 | **One full CI run per release, not two** (#434) | The release workflow runs the suite once; the tag job reuses the result | V | S / S | — |
 | 10 | **One independent benchmark for concept-mode loads** (#443) | A sourced comparison on the ATR fixture as a CI gate; the validation matrix distinguishes verification from validation | V | M / M | #413 |

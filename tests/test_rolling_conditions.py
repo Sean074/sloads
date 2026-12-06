@@ -30,7 +30,12 @@ import pytest
 
 from sloads import WingLoadCase, io
 from sloads import mass_distribution as md
-from sloads.constants import ROLL_OTHER_SIDE_PERCENT, UnsupportedCategoryError, other_side_percent
+from sloads.constants import (
+    ROLL_OTHER_SIDE_PERCENT,
+    UnsupportedCategoryError,
+    dynamic_pressure_psf,
+    other_side_percent,
+)
 from sloads.derived_geometry import wing_plane
 from sloads.models import VnPoint
 from sloads.modules.airloads import air_load_distribution
@@ -49,6 +54,13 @@ from sloads.modules.wing_variants import wing_variant_table
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _GA = os.path.join(_ROOT, "examples", "ga6_normal.project.json")
+
+
+#: sloads' dynamic pressure over the programs' ``V^2/295`` (AIRLOADS, FLTLOADS,
+#: the control-surface programs): every printed air load is 0.080 % above the
+#: exact-constant one, and a net row, air plus inertia, amplifies that by
+#: ``|air| / |net|`` (#447).
+Q_OVER_295 = dynamic_pressure_psf(1.0) * 295.0
 
 
 def _oracle(actual, printed, rel=1e-3, abs_=2.0):
@@ -143,9 +155,12 @@ def test_the_printed_case_160_is_held_by_a_test_built_case():
     assert _oracle(air.mxx, 514475)
     net = {q: getattr(air, q) + getattr(inertia, q) for q in ("sz", "mxx", "myy", "mzz")}
     assert _oracle(net["sz"], 5310)
-    assert _oracle(net["mxx"], 390380, rel=2e-3)  # band: open, -0.11 % (#447)
+    assert _oracle(net["mxx"], 390380, rel=2e-3)  # band: the programs' q = V^2/295 puts the air 0.080 % up; the net amplifies it by |air|/|net| = 1.32
     assert _oracle(net["mzz"], -87026)
-    assert _oracle(net["myy"], -48306, rel=2e-3)  # band: open, -0.13 % (#447)
+    assert _oracle(net["myy"], -48306, rel=2e-3)  # band: the programs' q = V^2/295 puts the air 0.080 % up; the net amplifies it by |air|/|net| = 1.63
+    # With the air on the programs' constant both rows are inside ±0.1 %.
+    for q, printed in (("mxx", 390380), ("myy", -48306)):
+        assert _oracle(getattr(air, q) / Q_OVER_295 + getattr(inertia, q), printed)
 
 
 def test_winginer_at_the_derived_unb():
@@ -245,11 +260,15 @@ def test_tors_with_blank_butt_lines_is_the_printed_run():
     assert p.aileron_loads.inboard_y_in is None
     aero = p.aero.by_name("wing")
     assert steady_roll_aero(p, aero, "TORS", None, []) is aero
-    _, _, net = _delivered("TORS")
+    air, inertia, net = _delivered("TORS")
     root = net.stations[0]
     assert _oracle(root.mxx, 282393)
-    assert _oracle(root.sz, 3823, rel=2e-3)  # band: open, -0.10 % (#447)
-    assert _oracle(root.myy, -46283, rel=2e-3)  # band: open, -0.10 % (#447)
+    assert _oracle(root.sz, 3823, rel=2e-3)  # band: the programs' q = V^2/295 puts the air 0.080 % up; the net amplifies it by |air|/|net| = 1.11
+    assert _oracle(root.myy, -46283, rel=2e-3)  # band: the programs' q = V^2/295 puts the air 0.080 % up; the net amplifies it by |air|/|net| = 1.24
+    # With the air on the programs' constant both rows are inside ±0.1 %.
+    a, i = air.stations[0], inertia.stations[0]
+    for q, printed in (("sz", 3823), ("myy", -46283)):
+        assert _oracle(getattr(a, q) / Q_OVER_295 + getattr(i, q), printed)
 
 
 def test_tors_with_the_aileron_entered_carries_the_increment():

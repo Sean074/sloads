@@ -460,7 +460,7 @@ def test_rational_balancing_tail_load_hand_calc():
               if v.condition == "STALL +N" and v.cg == "CG1" and v.altitude_ft == 18000)
     b = select.htail_balance(pt, cg1, wr.xw, wr.zw, _TAIL)
     assert math.isclose(b.lt25, 907.62, rel_tol=1e-3), b.lt25
-    assert math.isclose(b.lt50, -387.78, rel_tol=5e-3), b.lt50  # band: -0.46 %; wing MAC -0.33 (approved), -0.13 open (#447)
+    assert math.isclose(b.lt50, -387.78, rel_tol=5e-3), b.lt50  # band: -0.46 %; wing MAC -0.33 (approved); the rest is the STALL +N point: FLTLOADS stops with CL within 0.005 of stall (1.5705 here, 1.5668 on the page); the balance closes on Ch 9's own inputs (test_case_202_closes_on_the_manuals_own_inputs)
     assert math.isclose(b.at, 7.747, abs_tol=0.05), b.at   # alpha carries FLTLOADS noise
     assert math.isclose(b.delta, -5.39, abs_tol=0.03), b.delta
     # DEVIATION, registered: 02_approved_corrections.md, closed-form planform
@@ -468,10 +468,63 @@ def test_rational_balancing_tail_load_hand_calc():
     # sum; integrating the piecewise-linear planform exactly moves the wing MAC
     # by 0.042 %, which this balance amplifies. The printed value stays the
     # citation and the tolerance carries the registered deviation.
-    assert math.isclose(b.lt, 519.845, rel_tol=4e-3), b.lt  # band: +0.34 %; wing MAC +0.22 (approved), +0.13 open (#447)
+    assert math.isclose(b.lt, 519.845, rel_tol=4e-3), b.lt  # band: +0.34 %; wing MAC +0.22 (approved); the rest is the STALL +N point: FLTLOADS stops with CL within 0.005 of stall (1.5705 here, 1.5668 on the page); the balance closes on Ch 9's own inputs (test_case_202_closes_on_the_manuals_own_inputs)
     # Same registered deviation as the total above: the centre of pressure of
     # case 202 moves 6.35 -> 6.50 % of tail MAC, 0.15 points.
     assert math.isclose(b.cp, 6.35, abs_tol=0.16), b.cp
+
+
+def test_case_202_closes_on_the_manuals_own_inputs():
+    """**Where case 202's gap is, and is not (#447).** Ch 9's hand calculation
+    (manual p72-73) gives its own V-n point and wing reference: V 113.0449,
+    alpha 15.12124, CL 1.5668, M(W+F) 25791, LZW 12401, DX -2013, XW 80.953,
+    ZW 87.725. On those, the balance here returns the printed 519.845 at
+    ±0.1 % (measured -0.009 %) -- so the formula is not the gap. The gap is the
+    inputs: the STALL +N point (FLTLOADS' stall-line iteration stops with CL
+    within 0.005 of stall) and the approved closed-form wing MAC."""
+    from dataclasses import replace
+
+    p = _ga6_three_altitudes()
+    cg1 = next(c for c in flight_cases(p) if c.name == "CG1")
+    pt = next(v for v in build_envelope(p).vn
+              if v.condition == "STALL +N" and v.cg == "CG1" and v.altitude_ft == 18000)
+    manual = replace(pt, v_eas_kt=113.0449, alpha_deg=15.12124, cl=1.5668,
+                     m_wf=25791.0, lzw=12401.0, dx=-2013.0)
+    b = select.htail_balance(manual, cg1, 80.953, 87.725, _TAIL)
+    assert math.isclose(b.lt, 519.845, rel_tol=1e-3), b.lt
+    # The stall-line iterate itself: inside FLTLOADS' own 0.005 CL band of the page's.
+    assert abs(pt.cl - 1.5668) < 0.005
+
+
+def test_the_unchecked_and_checked_gaps_are_the_point_not_the_method(monkeypatch):
+    """**The two manoeuvre gaps, located (#447).**
+
+    * UNCHECKED MAN DN: at the page's own point (BAL A, CG4, 18,000 ft --
+      case 274) the total is the printed -1397.8 at ±0.1 %. sloads' pick is
+      the sea-level twin of that point, whose balance landed elsewhere inside
+      FLTLOADS' ±0.005 NZ band.
+    * CHECKED MAN UP: with dynamic pressure and the speed of sound put back on
+      FLTLOADS' constants, the +0.51 % falls to +0.31 %; what is left is the
+      approved wing MAC (0.14), g (0.04) and the NZ band at 3.8 g (0.13).
+    """
+    from dataclasses import replace
+
+    import sloads.constants as constants
+    import sloads.modules.flight_envelope as fe
+
+    p = _ga6_three_altitudes()
+    p.tail_loads = _TAIL
+    env = build_envelope(p)
+    at_18000 = replace(env, vn=[v for v in env.vn if v.altitude_ft == 18000.0])
+    dn = {c.label: c for c in select.select_htail(p, at_18000)}["UNCHECKED MAN DN"]
+    assert math.isclose(_vals(dn)["Total tail load"], -1397.8, rel_tol=1e-3)
+
+    monkeypatch.setattr(constants, "DYNAMIC_PRESSURE_DIVISOR", 295.0)
+    monkeypatch.setattr(  # FLTLOADS.BAS line 3930
+        fe, "_speed_of_sound",
+        lambda h: 29.02436 * math.sqrt(518.688 - 0.003566 * min(h, 35332.0)))
+    h = {c.label: c for c in select.build_critical(p).conditions if c.component == "htail"}
+    assert math.isclose(_vals(h["CHECKED MAN UP"])["Total tail load"], 787.8, rel_tol=3.5e-3)  # band: the approved wing MAC, g and FLTLOADS' NZ band remain (see the docstring)
 
 
 def test_critical_htail_balancing_match_appendix_a():
@@ -487,7 +540,7 @@ def test_critical_htail_balancing_match_appendix_a():
 
     up = htail["BAL UP RETRACTED"]
     assert vn[up.case].condition == "STALL +N" and vn[up.case].cg == "CG1"
-    assert math.isclose(_vals(up)["Total tail load"], 519.85, rel_tol=4e-3)  # band: as case 202 LT above (#447)
+    assert math.isclose(_vals(up)["Total tail load"], 519.85, rel_tol=4e-3)  # band: as case 202 LT above: the approved wing MAC and FLTLOADS' stall band on the STALL +N point
 
     dn = htail["BAL DN RETRACTED"]
     assert vn[dn.case].condition == "MAN D" and vn[dn.case].cg == "CG3"
@@ -503,7 +556,7 @@ def test_htail_maneuver_loads_match_appendix_a():
     p = _ga6_three_altitudes()
     p.tail_loads = _TAIL
     h = {c.label: c for c in select.build_critical(p).conditions if c.component == "htail"}
-    assert math.isclose(_vals(h["UNCHECKED MAN DN"])["Total tail load"], -1397.8, rel_tol=3e-3)  # band: open, +0.20 % (#447)
+    assert math.isclose(_vals(h["UNCHECKED MAN DN"])["Total tail load"], -1397.8, rel_tol=3e-3)  # band: the page picks the 18,000 ft BAL A point (case 274), where this is -0.04 %; sloads picks its sea-level twin, 0.24 % larger: FLTLOADS' ±0.005 NZ band on a 1 g point orders the three altitudes
     assert math.isclose(_vals(h["UNCHECKED MAN DN"])["Elevator-deflection increment (cp 50%)"],
                         -1346.5, rel_tol=1e-3)
     assert math.isclose(_vals(h["UNCHECKED MAN UP"])["Total tail load"], 1227.2, rel_tol=1e-3)
@@ -515,7 +568,7 @@ def test_htail_maneuver_loads_match_appendix_a():
     # by 0.042 %, which this balance amplifies. The printed value stays the
     # citation and the tolerance carries the registered deviation.
     assert math.isclose(_vals(h["CHECKED MAN UP"])["Total tail load"], 787.8,
-                        rel_tol=6e-3)  # band: +0.51 %; wing MAC +0.14 (approved), +0.37 open (#447)
+                        rel_tol=6e-3)  # band: +0.51 %; wing MAC +0.14 (approved), the programs' constants +0.21 (q, speed of sound: test below; g +0.04), and FLTLOADS' ±0.005 NZ band at 3.8 g, 0.13
 
 
 def test_htail_gust_and_unsymmetrical_match_appendix_a():
@@ -537,7 +590,7 @@ def test_htail_gust_and_unsymmetrical_match_appendix_a():
     p = _ga6_three_altitudes()
     p.tail_loads = _TAIL
     h = {c.label: c for c in select.build_critical(p).conditions if c.component == "htail"}
-    assert math.isclose(_vals(h["GUST UP RETRACTED"])["Total tail load"], 908.6, rel_tol=2e-3)  # band: open, +0.13 % (#447)
+    assert math.isclose(_vals(h["GUST UP RETRACTED"])["Total tail load"], 908.6, rel_tol=2e-3)  # band: the gust increment closes at ±0.1 % (next line); the gap is 1.2 lb in the 1 g BAL C balancing load (-107.2 against the page's -108.4), FLTLOADS' ±0.005 NZ band and the approved wing MAC
     assert math.isclose(_vals(h["GUST UP RETRACTED"])["Gust increment (cp 25%)"], 1017.0, rel_tol=1e-3)
     assert math.isclose(_vals(h["GUST DN RETRACTED"])["Total tail load"], -1292.8, rel_tol=1e-3)
 
@@ -607,8 +660,22 @@ def test_critical_fuselage_conditions_match_appendix_a():
     assert math.isclose(_vals(f["MAX DOWN LOAD ON WING"])["Fuselage load on wing"],
                         13347.6, rel_tol=1e-3)
     assert math.isclose(_vals(f["AFT DOWN BENDING"])["Fuselage load on wing"], 12569.6, rel_tol=1e-3)
-    assert math.isclose(_vals(f["AFT UP BENDING"])["Fuselage load on wing"], -6390.3, rel_tol=3e-3)  # band: open, +0.20 % (#447)
+    assert math.isclose(_vals(f["AFT UP BENDING"])["Fuselage load on wing"], -6390.3, rel_tol=3e-3)  # band: the program's q = V^2/295 (register: truncated constants, 2026-12-06 amendment); the GUST -C increment scales with q, the 1 g part does not
     assert math.isclose(_vals(f["GREATEST NZ"])["Load factor NZ"], 5.81, rel_tol=1e-3)
+
+
+def test_aft_up_bending_closes_on_the_page_with_the_programs_dynamic_pressure(monkeypatch):
+    """The cause of the widened band above, shown (#447): with dynamic pressure
+    put back on the programs' ``V^2/295`` the printed -6390.3 is met at ±0.1 %
+    (measured +0.00 %), as is every other figure on the page."""
+    import sloads.constants as constants
+
+    monkeypatch.setattr(constants, "DYNAMIC_PRESSURE_DIVISOR", 295.0)
+    p = _ga6_three_altitudes()
+    f = {c.label: c for c in select.build_critical(p).conditions if c.component == "fuselage"}
+    for label, printed in (("MAX DOWN LOAD ON WING", 13347.6), ("AFT DOWN BENDING", 12569.6),
+                           ("AFT UP BENDING", -6390.3)):
+        assert math.isclose(_vals(f[label])["Fuselage load on wing"], printed, rel_tol=1e-3), label
 
 
 _FUSELAGE_KEYS = {"fuselage_load_on_wing", "load_factor_nz", "tail_load"}
@@ -658,9 +725,11 @@ def test_critical_vtail_loads_match_appendix_a():
     # Appendix A "Critical Vertical Tail Loads": sudden full rudder +591 (rudder
     # load 167), yaw-to-sideslip 19.5 deg total -92 (yaw -684, rudder 591), yaw 15
     # neutral -526, side gust at VC +604 (IZZ 4169.2 slug-ft^2). The
-    # rudder-deflection loads sit -0.91 % low (#447): an EFV of ~1.009 recovers them,
-    # but SELECT.BAS's own chart (subr 10000, called with DEFL unset) gives 1.0018,
-    # so the cause is still open. The AoA/gust loads are exact.
+    # rudder-deflection loads sit -0.91 % low (#453): SELECT.BAS's own chart
+    # (subr 10000, called with DEFL unset) gives EFV 1.0018; ONENGOUT.BAS lists
+    # the same subroutine with rudder coefficients, which give 1.0103 and the
+    # page's 591 and 167 to print resolution. Which set is the chart is the
+    # owner's decision in #453. The AoA/gust loads are exact.
     p = _ga6_three_altitudes()
     p.vtail_loads = _VTAIL
     cls = select.build_critical(p)
@@ -668,12 +737,12 @@ def test_critical_vtail_loads_match_appendix_a():
     assert set(vt) == {"SUDDEN RUDDER", "YAW TO SIDESLIP", "YAW 15 NEUTRAL", "SIDE GUST"}
 
     v1 = _vals(vt["SUDDEN RUDDER"])
-    assert math.isclose(v1["Total tail load"], 591, rel_tol=1.5e-2)  # band: open, -0.91 % (#447)
-    assert math.isclose(v1["Load on rudder"], 167, rel_tol=1.5e-2)  # band: open, -0.91 % (#447)
+    assert math.isclose(v1["Total tail load"], 591, rel_tol=1.5e-2)  # band: -0.91 %: the page matches ONENGOUT.BAS's rudder chart coefficients, not SELECT.BAS's own; decision open (#453)
+    assert math.isclose(v1["Load on rudder"], 167, rel_tol=1.5e-2)  # band: -0.91 %: the page matches ONENGOUT.BAS's rudder chart coefficients, not SELECT.BAS's own; decision open (#453)
 
     v2 = _vals(vt["YAW TO SIDESLIP"])
     assert math.isclose(v2["Load due to yaw 19.5deg (cp 25%)"], -684, rel_tol=1e-3)  # exact
-    assert math.isclose(v2["Load due to rudder (cp 50%)"], 591, rel_tol=1.5e-2)  # band: open, -0.91 % (#447)
+    assert math.isclose(v2["Load due to rudder (cp 50%)"], 591, rel_tol=1.5e-2)  # band: -0.91 %: the page matches ONENGOUT.BAS's rudder chart coefficients, not SELECT.BAS's own; decision open (#453)
 
     v3 = _vals(vt["YAW 15 NEUTRAL"])
     assert math.isclose(v3["Total tail load (cp 25%)"], -526, rel_tol=1e-3)  # exact
