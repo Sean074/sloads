@@ -1,0 +1,19 @@
+{
+  "source": "Dommasch, Sherby & Connolly, Airplane Aerodynamics, Sec. 12:3, pp. 382-386 (NACA 0009 with plain unsealed flap, 0.005c gap); scan HathiTrust mdp.39015002085887 seq 404-406; digitised 2026-12-06, reading accuracy about +/-0.01 in lift coefficient (fig 12:3) and +/-0.0005 per degree (fig 12:4)",
+  "section_lift_slope_per_deg": 0.09,
+  "section_lift_slope_basis": "the book's worked example, p386: CL = 0.27 at 3 deg angle of attack, flap neutral (fig 12:2)",
+  "fig_12_3": {
+    "deflection_deg": [2.5, 3.5, 6, 7.5, 9, 11, 12.5, 14, 16, 17.5, 19, 21, 24, 26, 27.5, 29],
+    "delta_cl": {
+      "0.15": [0.067, 0.092, 0.153, 0.190, 0.225, 0.271, 0.303, 0.336, 0.377, 0.407, 0.436, 0.472, 0.525, 0.555, 0.574, 0.594],
+      "0.20": [0.097, 0.136, 0.222, 0.275, 0.328, 0.392, 0.439, 0.487, 0.544, 0.593, 0.628, 0.676, 0.737, 0.767, 0.786, 0.802],
+      "0.30": [0.131, 0.181, 0.294, 0.363, 0.427, 0.505, 0.563, 0.619, 0.686, 0.733, 0.774, 0.826, 0.888, 0.917, 0.937, 0.951],
+      "0.40": [0.180, 0.242, 0.394, 0.478, 0.554, 0.647, 0.714, 0.773, 0.839, 0.885, 0.923, 0.972, 1.030, 1.059, 1.078, 1.091]
+    }
+  },
+  "fig_12_4": {
+    "note": "flap effectiveness parameter dCL/d(delta) per degree against flap-chord ratio; test data 0.15-0.40, the book's printed example is 0.0405 at 0.27",
+    "chord_ratio": [0.15, 0.22, 0.25, 0.27, 0.30, 0.33, 0.36, 0.38],
+    "dcl_ddelta_per_deg": [0.0244, 0.0342, 0.0381, 0.0406, 0.0443, 0.0479, 0.0514, 0.0535]
+  }
+}

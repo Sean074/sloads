@@ -204,7 +204,8 @@ GATES: Dict[str, Gate] = {
         "factor bends both bodies down (design note 64 gates 4 and 5)"),
     "one_engine_out": Gate(
         CLOSURE, ("test_thrust_and_windmill_drag_formula", "test_time_history_matches_case",
-                  "test_the_shipped_turboprops_execute_onengout"),
+                  "test_the_shipped_turboprops_execute_onengout",
+                  "test_the_rudder_chart_closes_on_dommasch_fig_12_3"),
         "the printed Appendix B twin oracle is absent from the available copy, so "
         "the gate is sub-formula exactness against ONENGOUT.BAS 205-208 plus "
         "integration closure, with the twin oracle recorded as a deferred item"),

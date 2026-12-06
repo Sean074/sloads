@@ -121,7 +121,7 @@ def test_the_published_state_reconstructs_the_split_on_every_fixture():
                     assert math.isclose(c.lt25, lt25_trim, rel_tol=REL), ident
                     se2st = ti.elevator_area_sqft / ti.htail_area_sqft
                     lt50 = (c.delta_deg * ti.elevator_effectiveness
-                            * large_deflection_factor(abs(c.delta_deg), se2st)
+                            * large_deflection_factor(abs(c.delta_deg), se2st, surface="elevator")
                             * aht / DEG_PER_RAD * c.q_psf * st)
                     assert math.isclose(c.lt50, lt50, rel_tol=REL), ident
                 elif c.label.startswith("CHECKED"):
@@ -159,7 +159,7 @@ def test_the_published_state_reconstructs_the_split_on_every_fixture():
                 # state* rather than of a shared formula (note 35 AS-2).
                 if c.label.startswith("ONE ENGINE OUT"):
                     ef = large_deflection_factor(
-                        abs(c.delta_deg), vt.rudder_area_sqft / sv)
+                        abs(c.delta_deg), vt.rudder_area_sqft / sv, surface="rudder")
                 else:
                     ef = vt.rudder_large_deflection_factor
                 lrud = (c.delta_deg * ef

@@ -327,7 +327,7 @@ Geometry/aero inputs for SELECT's rational vertical-tail loads (Ch 9).
 | `rudder_aft_hinge_sqft` | `float` | ft² | input | `0.0` | [D] SRAFTHL |
 | `wing_span_in` | `float` | in | override | `0.0` | [D] B (inches; IZZ uses B_ft = B_in/12; from the wing planform) |
 | `rudder_deflection_deg` | `float` | deg | input | `0.0` | RD (full rudder) |
-| `rudder_large_deflection_factor` | `float` | a chart factor (EFV) | input | `1.0` | EFV (subr 10000 chart; ~1.0) |
+| `rudder_large_deflection_factor` | `float` | a chart factor (EFV) | input | `1.0` | EFV, entered (not the chart; #453) |
 | `izz_slugft2` | `float` | slug-ft² | override | `0.0` | 0 -> compute the default IZZ |
 | `vtail_root_waterline_z` | `float` | in | input | `0.0` | 0 -> derived, marked assumed |
 | `vtail_stall_alpha_deg` | `Optional[float]` | deg | input | `None` | \|alpha_vtail\| limit, deg |

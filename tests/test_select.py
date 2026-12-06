@@ -725,11 +725,12 @@ def test_critical_vtail_loads_match_appendix_a():
     # Appendix A "Critical Vertical Tail Loads": sudden full rudder +591 (rudder
     # load 167), yaw-to-sideslip 19.5 deg total -92 (yaw -684, rudder 591), yaw 15
     # neutral -526, side gust at VC +604 (IZZ 4169.2 slug-ft^2). The
-    # rudder-deflection loads sit -0.91 % low (#453): SELECT.BAS's own chart
-    # (subr 10000, called with DEFL unset) gives EFV 1.0018; ONENGOUT.BAS lists
-    # the same subroutine with rudder coefficients, which give 1.0103 and the
-    # page's 591 and 167 to print resolution. Which set is the chart is the
-    # owner's decision in #453. The AoA/gust loads are exact.
+    # rudder-deflection loads sit -0.91 % low: the large-deflection factor EFV is
+    # entered at 1.0 by ruling (#453), and the page corresponds to 1.009
+    # (test_vtail_large_deflection_factor_recovers_oracle). SELECT.BAS as listed
+    # calls its chart for the rudder with the deflection unset, so no listing
+    # value exists to port; 1.0 is conservative against the chart at 30 deg.
+    # The AoA/gust loads are exact.
     p = _ga6_three_altitudes()
     p.vtail_loads = _VTAIL
     cls = select.build_critical(p)
@@ -737,12 +738,12 @@ def test_critical_vtail_loads_match_appendix_a():
     assert set(vt) == {"SUDDEN RUDDER", "YAW TO SIDESLIP", "YAW 15 NEUTRAL", "SIDE GUST"}
 
     v1 = _vals(vt["SUDDEN RUDDER"])
-    assert math.isclose(v1["Total tail load"], 591, rel_tol=1.5e-2)  # band: -0.91 %: the page matches ONENGOUT.BAS's rudder chart coefficients, not SELECT.BAS's own; decision open (#453)
-    assert math.isclose(v1["Load on rudder"], 167, rel_tol=1.5e-2)  # band: -0.91 %: the page matches ONENGOUT.BAS's rudder chart coefficients, not SELECT.BAS's own; decision open (#453)
+    assert math.isclose(v1["Total tail load"], 591, rel_tol=1.5e-2)  # band: -0.91 %: the rudder's large-deflection factor is entered at 1.0 by ruling (#453); the page corresponds to 1.009
+    assert math.isclose(v1["Load on rudder"], 167, rel_tol=1.5e-2)  # band: -0.91 %: the rudder's large-deflection factor is entered at 1.0 by ruling (#453); the page corresponds to 1.009
 
     v2 = _vals(vt["YAW TO SIDESLIP"])
     assert math.isclose(v2["Load due to yaw 19.5deg (cp 25%)"], -684, rel_tol=1e-3)  # exact
-    assert math.isclose(v2["Load due to rudder (cp 50%)"], 591, rel_tol=1.5e-2)  # band: -0.91 %: the page matches ONENGOUT.BAS's rudder chart coefficients, not SELECT.BAS's own; decision open (#453)
+    assert math.isclose(v2["Load due to rudder (cp 50%)"], 591, rel_tol=1.5e-2)  # band: -0.91 %: the rudder's large-deflection factor is entered at 1.0 by ruling (#453); the page corresponds to 1.009
 
     v3 = _vals(vt["YAW 15 NEUTRAL"])
     assert math.isclose(v3["Total tail load (cp 25%)"], -526, rel_tol=1e-3)  # exact

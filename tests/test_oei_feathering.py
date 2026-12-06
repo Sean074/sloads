@@ -206,19 +206,22 @@ def test_an_entered_speed_list_is_not_swept():
 
 # --- G-74.7: the ATR re-derived ---------------------------------------------- #
 @pytest.mark.parametrize("prefix, want, before", [
-    ("VC", 13_245.0, 14_075.0),   # (a)(2): the abrupt decay lands the peak lower
-    ("VD", 19_079.0, 19_568.0),   # (a)(1): the feather from 2 s
-    ("VS", 6_278.0, 6_330.0),     # the low end: the feather from 2 s
+    ("VC", 14_155.0, None),       # (a)(2): takes no feather (D-74.5)
+    ("VD", 20_413.0, 20_901.0),   # (a)(1): the feather from 2 s
+    ("VS", 6_463.0, 6_506.0),     # the low end: the feather from 2 s
 ])
 def test_the_atr_fin_cases_re_derived(prefix, want, before):
-    """G-74.7, measured 2026-11-02 (before: 2026-11-01, #420). The fin load
-    peaks at 2.15-2.5 s on every twin, just after the feather starts, so the
-    feather trims it rather than removing it. The (a)(2) case falls: the
-    abrupt failure yaws the airplane early and it is already swinging back
-    when the rudder goes in at 2 s."""
+    """G-74.7, re-measured 2026-12-07 on ONENGOUT.BAS's own large-deflection
+    chart (#453; 13,245 / 19,079 / 6,278 on SELECT.BAS's). ``before`` is the
+    same march with the feather withheld. The fin load peaks at 2.15-2.5 s on
+    every twin, just after the feather starts, so the feather trims it rather
+    than removing it."""
     fc = _case(_project("atr42_100"), prefix)
     assert fc.summary.max_tail_load_lb == pytest.approx(want, rel=1e-3)
-    assert fc.summary.max_tail_load_lb < before
+    if before is not None:
+        held = _case(_unfeathered(_project("atr42_100")), prefix)
+        assert held.summary.max_tail_load_lb == pytest.approx(before, rel=1e-3)
+        assert fc.summary.max_tail_load_lb < before
 
 
 # --- Q1 (a): the bound is stated on a turboprop ------------------------------ #

@@ -20,6 +20,7 @@ Reference: ONENGOUT.BAS (Appendix C pp. 492-494); Reference 1 Ch 11 pp. 87-88;
 FAA User's Guide (DOT/FAA/AR-96/46) Ch 22.
 """
 
+import json
 import math
 import os
 import sys
@@ -90,6 +91,95 @@ def test_rudder_effectiveness_cubic():
     assert math.isclose(rudder_effectiveness(r), exp, rel_tol=1e-12)
 
 
+#: Dommasch, Sherby & Connolly, *Airplane Aerodynamics*, figs 12:3 and 12:4
+#: (pp. 384-385), digitised -- one owner, ``tests/data/dommasch_fig_12.json``,
+#: which states its source and reading accuracy and is also what
+#: ``scripts/render_theory_figures.py`` plots in chapter 5.
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data",
+                       "dommasch_fig_12.json"), encoding="utf-8") as _fh:
+    _DOMMASCH = json.load(_fh)
+_FIG_12_3_DEFL = tuple(_DOMMASCH["fig_12_3"]["deflection_deg"])
+_FIG_12_3 = {float(k): tuple(v) for k, v in _DOMMASCH["fig_12_3"]["delta_cl"].items()}
+
+
+def _chart_misfit(surface: str, ratio: float) -> float:
+    """RMS relative misfit of ``k * EF(d) * d`` to fig 12:3's curve, ``k`` the
+    one free small-deflection slope (least squares)."""
+    y = _FIG_12_3[ratio]
+    m = [large_deflection_factor(d, ratio, surface=surface) * d for d in _FIG_12_3_DEFL]
+    k = sum(a * b for a, b in zip(y, m)) / sum(b * b for b in m)
+    return math.sqrt(sum(((k * b - a) / a) ** 2 for a, b in zip(y, m)) / len(y))
+
+
+def test_the_rudder_chart_is_onengouts_own_listing():
+    """ONENGOUT.BAS lines 10040-10070 (Appendix C, "SUBROUTINE TO ADJUST DA/DE
+    FOR LARGE DEFLECT OF RUDDER"), replayed (#453). SELECT.BAS lists the same
+    subroutine with other 0.15 and 0.30 curves; the march must not run on those."""
+    for d in (0.0, 5.0, 12.0, 25.0):
+        ef15 = 1.002429 - 9.214286e-4 * d - 2.84286e-4 * d ** 2
+        ef30 = 1.009571 - 6.05794e-3 * d - 3.19524e-4 * d ** 2 + 3.555555e-6 * d ** 3
+        ef40 = 1.010976 - 2.866663e-3 * d - 1.110476e-3 * d ** 2 + 2.266667e-5 * d ** 3
+        assert math.isclose(large_deflection_factor(d, 0.15, surface="rudder"), ef15, rel_tol=1e-12)
+        assert math.isclose(large_deflection_factor(d, 0.30, surface="rudder"), ef30, rel_tol=1e-12)
+        assert math.isclose(large_deflection_factor(d, 0.35, surface="rudder"),
+                            ef30 + 0.5 * (ef40 - ef30), rel_tol=1e-12)
+    # The march itself asks for the rudder's curves, not merely the helper.
+    import inspect
+    assert 'surface="rudder"' in inspect.getsource(oeo)
+    assert 'surface="elevator"' not in inspect.getsource(oeo)
+
+
+def test_the_rudder_chart_closes_on_dommasch_fig_12_3():
+    """**Closure gate (#453).** The listing is a fit of a published figure, so the
+    figure is the independent reference a listing replay cannot be: each rudder
+    curve, times one free small-deflection slope, reproduces fig 12:3's curve.
+    Measured rms misfit: 0.15 2.8 %, 0.20 1.2 %, 0.30 1.4 %, 0.40 1.8 %."""
+    for ratio in _FIG_12_3:
+        assert _chart_misfit("rudder", ratio) < 0.035, ratio  # band: a cubic fit of a hand-digitised book figure, read to about ±0.01 in lift coefficient
+    # And at the fixture set's rudder ratios the factor itself, slope taken
+    # from the figure's first three points: within 0.02 of the chart to 25 deg.
+    y, d = _FIG_12_3[0.30], _FIG_12_3_DEFL
+    k = sum(a / b for a, b in zip(y[:3], d[:3])) / 3.0
+    for defl, dcl in zip(d, y):
+        if 6 < defl <= 26:
+            assert abs(large_deflection_factor(defl, 0.30, surface="rudder") - dcl / (k * defl)) < 0.02, defl
+
+
+def test_selects_elevator_curves_are_the_listed_ones_and_sit_below_the_figure():
+    """The deliberate half of #453's decision, stated where it can be read:
+    SELECT.BAS's own 0.30 curve is kept for the elevator although it does not
+    follow fig 12:3 -- it loses a quarter of the effectiveness by 10 deg where
+    the figure is still near linear. It is the curve Appendix A's unchecked
+    manoeuvre loads were printed from, and above ratio 0.40, where the chart is
+    extrapolated, it gives the larger factor."""
+    y, d = _FIG_12_3[0.30], _FIG_12_3_DEFL
+    k = sum(a / b for a, b in zip(y[:3], d[:3])) / 3.0
+    chart_at_9 = y[d.index(9)] / (k * 9)
+    assert large_deflection_factor(9.0, 0.30, surface="elevator") < chart_at_9 - 0.10
+    for defl in (10.0, 20.0, 30.0):
+        assert (large_deflection_factor(defl, 0.444, surface="elevator")
+                > large_deflection_factor(defl, 0.444, surface="rudder"))
+
+
+def test_the_small_deflection_cubic_sits_on_or_above_dommasch_fig_12_4():
+    """EFFECTV, the cubic in the area ratio both listings carry, against the
+    one published curve of the same quantity to hand: fig 12:4's flap
+    effectiveness parameter divided by the section lift slope (0.09 per degree,
+    the book's own worked example). The listings name no source for the cubic,
+    so this is a comparison, not a derivation: within 5 % over ratios 0.30-0.38,
+    and above the figure (the larger load) at smaller ratios, by 24 % at 0.15."""
+    f = _DOMMASCH["fig_12_4"]
+    a0 = _DOMMASCH["section_lift_slope_per_deg"]
+    for ratio, slope in zip(f["chord_ratio"], f["dcl_ddelta_per_deg"]):
+        tau, cubic = slope / a0, rudder_effectiveness(ratio)
+        if ratio >= 0.30:
+            assert math.isclose(cubic, tau, rel_tol=0.05), ratio  # band: a cubic of unnamed source against a digitised book figure; measured +4.7 % to -3.2 %
+        else:
+            assert tau < cubic < 1.25 * tau, ratio
+    # The digitisation itself, against the one value the book prints (p386).
+    assert math.isclose(f["dcl_ddelta_per_deg"][f["chord_ratio"].index(0.27)], 0.0405, abs_tol=5e-4)
+
+
 # --------------------------------------------------------------------------- #
 # Refactor parity: the shared helpers must equal SELECT's private ones
 # --------------------------------------------------------------------------- #
@@ -102,7 +192,8 @@ def test_shared_helpers_match_select():
     for defl in (0.0, 5.0, 12.0, 25.0):
         for ratio in (0.0, 0.1, 0.2, 0.35, 0.5):
             assert math.isclose(sel._ef(defl, ratio),
-                                large_deflection_factor(defl, ratio), rel_tol=1e-12)
+                                large_deflection_factor(defl, ratio, surface="elevator"),
+                                rel_tol=1e-12)
 
 
 # --------------------------------------------------------------------------- #

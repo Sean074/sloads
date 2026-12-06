@@ -1527,11 +1527,14 @@ class VTailLoadsInput:
                                  ``K = sqrt(IZZ/(W/g))`` and tail arm
                                  ``LXVT = (XV25 - XCG)/12``.
 
-    ``EFV`` is the large-deflection effectiveness factor (SELECT.BAS subr 10000, a
-    chart in the rudder area ratio); it is ~1.0 and not legible in the scanned
-    source, so it defaults to 1.0 and is overridable -- the rudder-deflection loads
-    then carry ~1% (the angle-of-attack and gust loads are independent of it and
-    match tightly). ``izz_slugft2`` overrides the default airplane yaw inertia
+    ``EFV`` is the large-deflection effectiveness factor. It is **entered**, 1.0
+    by default, and not read from the chart (owner's ruling, #453): SELECT.BAS as
+    listed calls subr 10000 for the rudder without setting the deflection, and the
+    printed Appendix A fin loads correspond to 1.009, i.e. no large-deflection
+    reduction. At 1.0 the rudder-deflection loads are 0.9 % below the page and
+    conservative against the chart (theory ch 5 §Control-surface effectiveness);
+    the angle-of-attack and gust loads are independent of it and match tightly.
+    ``izz_slugft2`` overrides the default airplane yaw inertia
     ``IZZ = (Wwing/g)*B^2/12 + ((0.62*GW - Wwing)/g)*LF^2/12`` (``Wwing = 0.09*GW``).
     The per-CG IZZ override is a later refinement.
 
@@ -1567,7 +1570,7 @@ class VTailLoadsInput:
     rudder_deflection_deg: float = 0.0         # RD (full rudder)
     # ``gross_weight_lb`` (SELECT GW) deleted at v80 (design note 71 D-71.4):
     # the fin's design weight is the airplane's MTOW, read from its one owner.
-    rudder_large_deflection_factor: float = 1.0  # EFV (subr 10000 chart; ~1.0)
+    rudder_large_deflection_factor: float = 1.0  # EFV, entered (not the chart; #453)
     izz_slugft2: float = 0.0                   # 0 -> compute the default IZZ
     # Waterline of the fin root (in). **0 -> derive it** (see
     # ``tail_geometry.vtail_root_waterline``); the derived value is marked

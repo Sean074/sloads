@@ -318,12 +318,14 @@ def test_an_entered_coefficient_keeps_the_closure_yaw_onengouts(name):
     _assert_closure_yaw_is_the_marchs(_with_cd(_project(name), [0.25, 0.25]))
 
 
-@pytest.mark.parametrize("cd, want", [(None, 19_079.0), (0.25, 14_257.0), (0.10, 11_388.0)])
+@pytest.mark.parametrize("cd, want", [(None, 20_413.0), (0.25, 15_590.0), (0.10, 12_470.0)])
 def test_the_atr_vd_fin_load_follows_the_entered_coefficient(cd, want):
     """Note 66 §13's gate (D-66.12b): on a constructed ATR copy the VD peak fin
-    load, each engine, is the bound's 19,079 lb blank and 14,257 / 11,388 lb at
-    an entered C_D,disc of 0.25 / 0.10 -- re-measured 2026-11-02 with the
-    fixture's pilot feather from 2 s over 1.0 s [E] (design note 74 D-74.3,
+    load, each engine, is the bound's 20,413 lb blank and 15,590 / 12,470 lb at
+    an entered C_D,disc of 0.25 / 0.10 -- re-measured 2026-12-07 on
+    ONENGOUT.BAS's own large-deflection chart (#453; 19,079 / 14,257 / 11,388
+    on SELECT.BAS's, 2026-11-02, with the
+    fixture's pilot feather from 2 s over 1.0 s [E], design note 74 D-74.3,
     #405; 19,568 / 14,497 / 11,480 without it, 2026-11-01 on the certified CG
     limits, #420; 19,368 / 14,362 / 11,385 at #389 on the airplane's fin,
     16,040 / 11,196 / 8,314 on the statistical one), ±0.1 %. The shipped ATR

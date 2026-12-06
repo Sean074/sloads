@@ -512,6 +512,45 @@ printed column kept).
 
 ---
 
+### Subroutine 10000: two fits of one figure, one per surface *(approved 2026-12-06, issue #453)*
+
+The large-deflection effectiveness factor `EF` is a polynomial fit of Dommasch,
+Sherby & Connolly, *Airplane Aerodynamics*, fig 12:3 (p384). SELECT.BAS and
+ONENGOUT.BAS both list it as subroutine 10000, with the **same** 0.20 and 0.40
+area-ratio curves and **different** 0.15 and 0.30 curves. Against the figure
+(digitised; `test_one_engine_out._FIG_12_3`) ONENGOUT's curves fit within
+about 1 % in `EF` on the 0.30 curve; SELECT's 0.30 curve is about 15 % low and
+loses a quarter of the effectiveness by 10°, where the book has the curves
+near linear to 15°.
+
+**Ruling.** `sloads.modules._vtail.EF_CURVES` holds both, and the caller names
+the surface:
+
+- **The one-engine-out march uses ONENGOUT's own curves.** This is the listing
+  and the figure; it is not a deviation. Before #453 the march ran on SELECT's
+  curves, which understated the governing fin load: `atr42_100` VD (limit)
+  19,079 → 20,413 lb (+7.0 %), `baron_58` 2,109 → 2,164 lb (+2.6 %).
+- **SELECT's elevator keeps SELECT's own curves**, although they follow the
+  figure less well. The printed Appendix A unchecked-manoeuvre loads were
+  computed with them, and the GA6's elevator area ratio (0.444) is past the
+  chart's last curve, where `EF` is a linear extrapolation neither fit has data
+  for and SELECT's gives the larger load. Moving the elevator to ONENGOUT's
+  curves would lower those loads 7–8.5 %.
+
+- **SELECT's static rudder conditions read neither.** Their factor stays the
+  entered `rudder_large_deflection_factor`, 1.0. SELECT.BAS as listed calls the
+  subroutine for the rudder without setting the deflection, and the printed
+  p199 fin loads (591 total, 167 on the rudder) correspond to a factor of
+  1.009; at 1.0 sloads is 0.91 % below them and conservative against the
+  chart, which gives 0.58 at the GA6's 30° and area ratio 0.353.
+
+The method, with figures, is theory chapter 5 §Control-surface effectiveness.
+
+**Guards.** `test_the_rudder_chart_is_onengouts_own_listing`,
+`test_the_rudder_chart_closes_on_dommasch_fig_12_3`,
+`test_selects_elevator_curves_are_the_listed_ones_and_sit_below_the_figure`
+(all `tests/test_one_engine_out.py`).
+
 ## Withdrawn from scope
 
 **A third category, and not a deviation.** The entries above say *the manual's

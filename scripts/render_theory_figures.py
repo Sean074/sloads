@@ -4,11 +4,15 @@ Draws the schematic figures ``docs/20_theory/ch02_conventions.md`` and
 ``ch03_airspeeds_envelope.md`` embed: the airplane axes and positive-sense
 diagram, the wing planform with the LRA and the chordwise stations, the
 handedness reflection rule, and a representative V-n envelope with the case
-inventory labelled. Every figure is a **schematic drawn from the conventions
-charter** (`docs/10_standard/CONVENTIONS.md` §1/§7.1), not from any fixture:
-no project file is read, so the figures cannot drift when example data does.
-The one drawn from equations (the V-n sketch) uses round illustrative numbers
-labelled as such in the chapter, not Appendix A's.
+inventory labelled; and the control-effectiveness figures of
+``ch05_empennage_loads.md``. Every convention figure is a **schematic drawn
+from the conventions charter** (`docs/10_standard/CONVENTIONS.md` §1/§7.1),
+not from any fixture: no project file is read, so the figures cannot drift when
+example data does. The one drawn from equations (the V-n sketch) uses round
+illustrative numbers labelled as such in the chapter, not Appendix A's. The
+control-effectiveness figures plot the calc package's own chart functions
+(``sloads.modules._vtail``) against the digitised book figure they fit
+(``tests/data/dommasch_fig_12.json``, the one owner the closure tests read).
 
 Usage::
 
@@ -22,6 +26,7 @@ Requires matplotlib (declared in the ``dev`` extra). Output:
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import os
 from typing import Callable, Dict
@@ -40,6 +45,11 @@ OUT_DIR = os.path.join(
 )
 
 AX_KW = dict(color="0.15", lw=1.6)
+
+DOMMASCH_JSON = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "tests", "data", "dommasch_fig_12.json",
+)
 
 
 def _arrow(ax, x0, y0, dx, dy, label, *, color="0.15", lw=1.6, ls="-", pad=0.35):
@@ -357,8 +367,134 @@ def fig_vn_envelope() -> None:
     plt.close(fig)
 
 
+def _dommasch() -> dict:
+    with open(DOMMASCH_JSON, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def _clean(ax) -> None:
+    ax.grid(color="0.9", lw=0.6)
+    ax.spines[["top", "right"]].set_visible(False)
+
+
+def fig_ef_chart_fits() -> None:
+    """Subroutine 10000's two listings against Dommasch fig 12:3 (ratios 0.15, 0.30)."""
+    from sloads.modules._vtail import large_deflection_factor
+
+    data = _dommasch()["fig_12_3"]
+    defl = data["deflection_deg"]
+    xs = [i * 0.25 for i in range(121)]
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.6), sharey=True)
+    for ax, ratio in zip(axes, ("0.15", "0.30")):
+        dcl = data["delta_cl"][ratio]
+        slope = sum(a / b for a, b in zip(dcl[:3], defl[:3])) / 3.0
+        ax.plot(defl, [a / (slope * b) for a, b in zip(dcl, defl)], "o", color="0.2", ms=4.5,
+                label="Dommasch fig 12:3 (digitised)")
+        ax.plot(xs, [large_deflection_factor(x, float(ratio), surface="rudder") for x in xs],
+                color="C0", lw=1.8, label="ONENGOUT.BAS curve (rudder)")
+        ax.plot(xs, [large_deflection_factor(x, float(ratio), surface="elevator") for x in xs],
+                color="C3", lw=1.8, ls="--", label="SELECT.BAS curve (elevator)")
+        ax.set_title(f"area (chord) ratio {ratio}", fontsize=11)
+        ax.set_xlabel("control deflection δ (deg)")
+        ax.set_xlim(0, 30)
+        ax.set_ylim(0.45, 1.08)
+        _clean(ax)
+    axes[0].set_ylabel("large-deflection factor EF")
+    axes[0].legend(frameon=False, fontsize=9, loc="lower left")
+    fig.suptitle("Subroutine 10000 against the figure it fits — the two curves the listings differ on",
+                 fontsize=11)
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    fig.savefig(os.path.join(OUT_DIR, "ef_chart_fits.svg"))
+    plt.close(fig)
+
+
+def fig_ef_family() -> None:
+    """EF against deflection for a family of area ratios, per surface as used."""
+    from sloads.modules._vtail import large_deflection_factor
+
+    xs = [i * 0.25 for i in range(121)]
+    ratios = (0.10, 0.15, 0.20, 0.30, 0.40, 0.50)
+    panels = (("rudder", "rudder — one-engine-out march\n(ONENGOUT.BAS curves)"),
+              ("elevator", "elevator — SELECT unchecked manoeuvre\n(SELECT.BAS curves)"))
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.9), sharey=True)
+    for ax, (surface, title) in zip(axes, panels):
+        for i, r in enumerate(ratios):
+            note = " (extrapolated)" if r > 0.40 else " (interpolated to EF = 1 at 0)" if r < 0.15 else ""
+            ax.plot(xs, [large_deflection_factor(x, r, surface=surface) for x in xs],
+                    color=plt.cm.viridis(i / (len(ratios) - 0.5)), lw=1.7,
+                    ls=":" if note else "-", label=f"{r:.2f}{note}")
+        ax.set_title(title, fontsize=10.5)
+        ax.set_xlabel("control deflection δ (deg)")
+        ax.set_xlim(0, 30)
+        ax.set_ylim(0.3, 1.12)
+        _clean(ax)
+    axes[0].set_ylabel("large-deflection factor EF")
+    axes[0].legend(title="control / surface area ratio", frameon=False, fontsize=8.5,
+                   title_fontsize=9, loc="lower left")
+    fig.tight_layout()
+    fig.savefig(os.path.join(OUT_DIR, "ef_family.svg"))
+    plt.close(fig)
+
+
+def fig_control_effectiveness() -> None:
+    """The small-deflection cubic EFFECTV against Dommasch fig 12:4."""
+    from sloads.modules._vtail import rudder_effectiveness
+
+    data = _dommasch()
+    a0 = data["section_lift_slope_per_deg"]
+    f = data["fig_12_4"]
+    rs = [i * 0.005 for i in range(101)]
+    fig, ax = plt.subplots(figsize=(7.6, 4.8))
+    ax.axvspan(0.15, 0.40, color="0.94", zorder=0)
+    ax.text(0.275, 0.05, "range of the book's test data", ha="center", fontsize=9, color="0.4")
+    ax.plot(rs, [rudder_effectiveness(r) for r in rs], color="C0", lw=1.8,
+            label="EFFECTV cubic (SELECT.BAS / ONENGOUT.BAS)")
+    ax.plot(f["chord_ratio"], [v / a0 for v in f["dcl_ddelta_per_deg"]], "o", color="0.2", ms=5,
+            label=f"Dommasch fig 12:4 ÷ section lift slope {a0:g} /deg")
+    ax.set_xlabel("control / surface area ratio  (chord ratio in the book)")
+    ax.set_ylabel("small-deflection effectiveness  dα/dδ")
+    ax.set_xlim(0, 0.5)
+    ax.set_ylim(0, 0.75)
+    _clean(ax)
+    ax.legend(frameon=False, fontsize=9, loc="upper left")
+    ax.set_title("Small-deflection control effectiveness against area ratio", fontsize=11)
+    fig.tight_layout()
+    fig.savefig(os.path.join(OUT_DIR, "control_effectiveness.svg"))
+    plt.close(fig)
+
+
+def fig_rudder_camber_load() -> None:
+    """What EF does to a camber load: linear against chart, illustrative ratio 0.35."""
+    from sloads.modules._vtail import large_deflection_factor
+
+    ratio = 0.35
+    xs = [i * 0.25 for i in range(121)]
+    fig, ax = plt.subplots(figsize=(7.6, 4.8))
+    ax.plot(xs, [x / 30.0 for x in xs], color="0.2", lw=1.6, ls="--",
+            label="EF = 1 (SELECT's static rudder conditions, entered factor)")
+    ax.plot(xs, [x * large_deflection_factor(x, ratio, surface="rudder") / 30.0 for x in xs],
+            color="C0", lw=1.8, label="EF from the chart (one-engine-out march)")
+    ef30 = large_deflection_factor(30.0, ratio, surface="rudder")
+    ax.annotate(f"EF = {ef30:.2f} at 30°", (30, ef30), xytext=(-78, -22),
+                textcoords="offset points", fontsize=9.5, color="C0")
+    ax.set_xlabel("rudder deflection δ (deg)")
+    ax.set_ylabel("camber load  ÷  linear load at 30°")
+    ax.set_xlim(0, 30.5)
+    ax.set_ylim(0, 1.05)
+    _clean(ax)
+    ax.legend(frameon=False, fontsize=9, loc="upper left")
+    ax.set_title("Rudder camber load against deflection, area ratio 0.35 (illustrative)", fontsize=11)
+    fig.tight_layout()
+    fig.savefig(os.path.join(OUT_DIR, "rudder_camber_load.svg"))
+    plt.close(fig)
+
+
 FIGURES: Dict[str, Callable[[], None]] = {
     "axes": fig_axes_signs,
+    "camber_load": fig_rudder_camber_load,
+    "effectiveness": fig_control_effectiveness,
+    "ef_family": fig_ef_family,
+    "ef_fits": fig_ef_chart_fits,
     "planform": fig_planform_lra,
     "handedness": fig_handedness,
     "vn": fig_vn_envelope,
