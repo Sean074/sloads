@@ -50,9 +50,9 @@ def test_case_202_up_balancing_load():
     # sum; integrating the piecewise-linear planform exactly moves the wing MAC
     # by 0.042 %, which this balance amplifies. The printed value stays the
     # citation and the tolerance carries the registered deviation.
-    assert math.isclose(up["LT"], 519.845, rel_tol=4e-3), up["LT"]  # band: +0.34 %; wing MAC +0.22 (approved), +0.13 open (#447)
+    assert math.isclose(up["LT"], 519.845, rel_tol=4e-3), up["LT"]  # band: +0.34 %; wing MAC +0.22 (approved); the rest is FLTLOADS' stall band on the STALL +N point (test_select.test_case_202_closes_on_the_manuals_own_inputs)
     assert math.isclose(up["LT25"], 907.62, rel_tol=1e-3), up["LT25"]
-    assert math.isclose(up["LT50"], -387.78, rel_tol=5e-3), up["LT50"]  # band: -0.46 %; wing MAC -0.33 (approved), -0.13 open (#447)
+    assert math.isclose(up["LT50"], -387.78, rel_tol=5e-3), up["LT50"]  # band: -0.46 %; wing MAC -0.33 (approved); the rest is FLTLOADS' stall band on the STALL +N point (test_select.test_case_202_closes_on_the_manuals_own_inputs)
     assert math.isclose(up["DELTA"], -5.39, abs_tol=0.03), up["DELTA"]
     # Same registered deviation: CP moves 6.35 -> 6.50 % of tail MAC.
     assert math.isclose(up["CP"], 6.35, abs_tol=0.16), up["CP"]

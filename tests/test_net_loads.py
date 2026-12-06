@@ -18,6 +18,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from sloads import Project, io
+from sloads.constants import dynamic_pressure_psf
 from sloads.modules import net_loads as nl
 from sloads.modules.airloads import air_load_distribution
 from sloads.modules.flight_envelope import build_envelope
@@ -56,7 +57,12 @@ def test_net_loads_case22_matches_appendix_a():
     assert _close(root.fx, -68) and _close(root.fz, 466)
     assert _close(root.sx, -1025) and _close(root.sz, 5837)
     assert _close(root.mxx, 455555) and _close(root.mzz, -81483)
-    assert _close(root.myy, -60940, rel=2e-3)  # band: open, +0.10 % (#447)
+    assert _close(root.myy, -60940, rel=2e-3)  # band: AIRLOADS' q = V^2/295 puts the air 0.080 % up; the net amplifies it by |air|/|net| = 1.30
+    # With the air on the program's constant the row is inside ±0.1 %.
+    air = next(r for r in loads.wing_air if r.case == "PHAA").stations[0]
+    inertia = next(r for r in loads.wing_inertia if r.case == "PHAA").stations[0]
+    q_over_295 = dynamic_pressure_psf(1.0) * 295.0
+    assert _close(air.myy / q_over_295 + inertia.myy, -60940)
     assert _close(tip.fx, -12, abs_=2.0) and _close(tip.fz, 118)
     assert _close(tip.myy, 85, abs_=3.0)
 

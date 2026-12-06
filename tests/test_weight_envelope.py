@@ -87,7 +87,14 @@ def test_ballast_stations():
     # forward regardless 70.97 -> 70.751, both still inside the hand-calc
     # rounding the second one was always gated at.
     assert math.isclose(value_of(r, "forward_gross_ballast_station"), 80.145, rel_tol=1e-3)
-    assert math.isclose(value_of(r, "forward_regardless_ballast_station"), 70.97, rel_tol=5e-3)  # band: open, -0.31 % (#447)
+    regardless = value_of(r, "forward_regardless_ballast_station")
+    assert math.isclose(regardless, 70.97, rel_tol=5e-3)  # band: the approved wing-MAC correction moves the forward CG limit 0.016 in; 158 lb of ballast balancing 2,221 lb levers it to 0.22 in
+    # Shown, not asserted from the comment: the station's whole shift from the
+    # printed 70.97 is the 25 % MAC station's shift from WINGGEOM's printed
+    # 80.953, through the moment balance (158 lb on the 2,063 lb airplane).
+    from sloads.derived_geometry import require_wing_reference
+    mac_shift = 80.953 - require_wing_reference(io.load_project(_EXAMPLE)).xw
+    assert math.isclose((70.97 - regardless) * 158.0 / (2063.0 + 158.0), mac_shift, abs_tol=1e-3)
     aft = value_of(r, "aft_gross_ballast_station")
     assert 107.0 < aft < 110.0  # exact balance ~108.5; manual hand-calc gave 103.7
 
