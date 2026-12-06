@@ -130,7 +130,7 @@ def test_the_t_tail_htail_hangs_on_the_fin_tip_not_the_fuselage():
     assert joint.pos[2] - tip.pos[2] == pytest.approx(0.0, abs=1e-9)
 
 
-@pytest.mark.parametrize("name", ("ga6_normal", "baron_58", "atr42_100",
+@pytest.mark.parametrize("name", ("ga6_normal", "baron_58", "atr42_300",
                                   "concept_regional_jet"))
 def test_the_box_is_two_elements_through_the_wing_station_and_one_post(name):
     """Note 64 gate 1 (D-64.1): the fuselage beam runs through the box as
@@ -195,7 +195,7 @@ def test_the_wing_beam_runs_to_the_centre_and_inboard_strips_land_on_the_box():
     from sloads.derived_geometry import sob_station
     from sloads.modules.balance import build_balanced_cases
 
-    project = _project("atr42_100.project.json")
+    project = _project("atr42_300.project.json")
     sob = sob_station(project)
     model = build_lra_model(project)
     right = model.members["wing-R"]
@@ -238,7 +238,7 @@ def test_missing_data_refuses_with_the_datum_named():
     with pytest.raises(LraRefusal, match="no fuselage outline"):
         build_lra_model(ga)
 
-    project = _project("atr42_100.project.json")
+    project = _project("atr42_300.project.json")
     project.geometry.by_name("wing").ref_axis_pct = None
     with pytest.raises(LraRefusal, match="ref_axis_pct"):
         build_lra_model(project)
@@ -248,7 +248,7 @@ def test_discrete_control_nodes_ship_as_tagged_skeleton(monkeypatch):
     """LM-6: with T6 hinge geometry entered the elevator's hinge/actuator
     nodes appear, tagged, each rigidly tied to an inserted parent node -- and
     with no chain of their own (that would be R-12's redundant hinge set)."""
-    project = _project("atr42_100.project.json")
+    project = _project("atr42_300.project.json")
     # On the elevator's own geometry row since v80 (design note 71 D-71.9).
     elevator = project.geometry.by_name("elevator")
     elevator.control_load_mode = "discrete"
@@ -267,7 +267,7 @@ def test_discrete_control_nodes_ship_as_tagged_skeleton(monkeypatch):
 # --------------------------------------------------------------------------- #
 # The plan-07 invariant on the transferred set (gate 1)
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("example", ["atr42_100.project.json",
+@pytest.mark.parametrize("example", ["atr42_300.project.json",
                                      "concept_regional_jet.project.json"])
 def test_the_transferred_set_has_the_balanced_decks_resultant(example):
     """Every case, all six components, about one reference point: the LRA
@@ -304,7 +304,7 @@ def test_an_exported_model_reimports_with_every_family_mapped():
 def test_the_imported_loads_reproduce_the_exported_resultant():
     """Export -> import -> transfer lands the same load sets: identical
     resultant per case, under the imported (here: the exported) GIDs."""
-    project = _project("atr42_100.project.json")
+    project = _project("atr42_300.project.json")
     deck = lra_model_bdf(project)
     imported = read_lra_model(deck)
     cards = lra_loads_on_imported_model(project, imported)
@@ -324,7 +324,7 @@ def test_a_divergent_tagged_node_fails_loudly():
     """An import whose tagged SOB sits beyond LRA_IMPORT_TOL_IN of the
     geometry-derived position raises, naming both points -- the T1 validator
     pattern; loads must never be exported onto the wrong structure."""
-    project = _project("atr42_100.project.json")
+    project = _project("atr42_300.project.json")
     deck = lra_model_bdf(project)
     # Found by its BM-5 tag, not by a literal id: the gid moved once already
     # (note 56 D-56.3 renumbered the LRA onto its own run) and the tag is the
@@ -359,7 +359,7 @@ def test_every_cbar_references_its_family_section_and_the_four_pairs_are_identic
     invented stiffness), and every ``CBAR`` carries the PID of the chain it is
     in -- so a sizing tool overwrites one card per family and nothing else."""
     from sloads.export.lra_model import SECTION_FAMILIES, section_id
-    project = _project("atr42_100.project.json")
+    project = _project("atr42_300.project.json")
     model = build_lra_model(project)
     assert len(model.cbar_families) == len(model.cbars)
     assert set(model.cbar_families) == set(SECTION_FAMILIES)
@@ -391,7 +391,7 @@ def test_every_cbar_references_its_family_section_and_the_four_pairs_are_identic
 # Solvability (design note 55) -- the skeleton a solver will actually factor
 # --------------------------------------------------------------------------- #
 _SOLVE_FIXTURES = ("ga6_normal", "baron_58",
-                   "atr42_100", "concept_regional_jet")
+                   "atr42_300", "concept_regional_jet")
 
 
 @pytest.mark.parametrize("name", _SOLVE_FIXTURES)
@@ -660,7 +660,7 @@ def test_the_lra_run_is_contiguous_and_the_family_is_readable_off_the_id():
 
 @pytest.mark.parametrize("example", ("ga6_normal.project.json",
                                      "baron_58.project.json",
-                                     "atr42_100.project.json",
+                                     "atr42_300.project.json",
                                      "concept_regional_jet.project.json"))
 def test_every_lra_grid_comes_from_the_lra_s_own_band(example):
     """Note 56 gate 4, asserted from the emitted deck rather than the builder.
@@ -728,7 +728,7 @@ def test_no_gid_is_defined_at_two_positions_across_the_shipped_decks(example):
 # #293: a closure load lands on the member that carries its mass
 # --------------------------------------------------------------------------- #
 _BODY_GEAR = ("ga6_normal.project.json", "concept_regional_jet.project.json",
-              "atr42_100.project.json")
+              "atr42_300.project.json")
 
 
 @pytest.mark.parametrize("example", _BODY_GEAR)
@@ -805,7 +805,7 @@ def test_a_self_inertia_relief_names_its_carrier_without_a_mass_to_match():
 def test_the_case_header_states_what_its_closure_field_is():
     """**#293.** A ground case's header says the field is its inertia set; a
     flight case's states the residual fraction it spread and the ceiling."""
-    text = lra_model_bdf(_project("atr42_100.project.json"))
+    text = lra_model_bdf(_project("atr42_300.project.json"))
     assert "Closure field = the inertia set" in text
     assert "Closure field = the pre-closure residual" in text
     assert "% of n*W, spread over the masses" in text
@@ -833,7 +833,7 @@ def _skip_block_of(deck_text: str):
 
 # The four fixtures whose LRA deck exports: ``concept_heavy`` refuses on the
 # side of body (BM-1) and so has no deck to state anything in.
-@pytest.mark.parametrize("example", ["atr42_100.project.json",
+@pytest.mark.parametrize("example", ["atr42_300.project.json",
                                      "baron_58.project.json",
                                      "concept_regional_jet.project.json",
                                      "ga6_normal.project.json"])

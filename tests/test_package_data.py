@@ -39,7 +39,7 @@ from sloads.report.oracle_content import build_oracle_document  # noqa: E402
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _EXAMPLES = [
-    "ga6_normal", "baron_58", "atr42_100", "concept_regional_jet",
+    "ga6_normal", "baron_58", "atr42_300", "concept_regional_jet",
     "concept_heavy",
 ]
 
@@ -96,7 +96,7 @@ def test_every_retired_per_module_csv_is_in_the_package_byte_for_byte(example):
     assert checked, f"{example}: no module file checked -- the gate is vacuous"
 
 
-@pytest.mark.parametrize("example", ["baron_58", "atr42_100"])
+@pytest.mark.parametrize("example", ["baron_58", "atr42_300"])
 def test_the_yaw_transient_march_reaches_a_file(example):
     """The one thing the #245 inventory found that no channel carried.
 

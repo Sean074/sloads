@@ -1298,7 +1298,7 @@ iteration under rule 6.
   (G-OR-118's narrowing).
 - **`baron_58` carries the section** (OR-182); `ga6_normal` is single-engine,
   the concept jet's fan installation is refused on `PROPELLER_ONLY_NOTE`
-  grounds, and `atr42_100` joins the shipped set when note 51's T-tail lands.
+  grounds, and `atr42_300` joins the shipped set when note 51's T-tail lands.
 
 ## 3.12 Section 12: Landing Gear Loads
 

@@ -341,7 +341,7 @@ These are closure gates, not an oracle: Appendix A has no T-tail. They are the
 formula identity, the (b) roll at the deck's fin root, the deck fin root equal
 to the fin's own load plus `M_r`, and the AC's own 4–6× band
 (`tests/test_ttail_induced_roll.py`). The shipped T-tails are
-`concept_regional_jet` and `atr42_100`.
+`concept_regional_jet` and `atr42_300`.
 
 ### One engine out
 

@@ -299,7 +299,7 @@ def test_gear_angles_are_drawn_per_cg_case_and_the_governing_case_is_named():
     assert props["cg_station"] in (110.0, 95.0)                               # a case, never 130.0
 
 
-@pytest.mark.parametrize("name", ["atr42_100", "baron_58", "ga6_normal", "concept_regional_jet"])
+@pytest.mark.parametrize("name", ["atr42_300", "baron_58", "ga6_normal", "concept_regional_jet"])
 def test_every_fixtures_gear_rows_name_a_case(name):
     """G-70.5 on the shipped fixtures: every per-case value row names its case
     and no headline value is drawn at the ceiling."""

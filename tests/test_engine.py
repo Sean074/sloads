@@ -156,7 +156,7 @@ def test_a_mirrored_engine_publishes_the_exact_negative_stoppage():
 
     # Through the resolver: the fixtures' engine and propeller weights derive
     # from their weight rows since v80 (design note 71 D-71.3).
-    atr = resolved_engines(io.load_project(os.path.join(examples, "atr42_100.project.json")))[0]
+    atr = resolved_engines(io.load_project(os.path.join(examples, "atr42_300.project.json")))[0]
     rj = resolved_engines(io.load_project(os.path.join(examples, "concept_regional_jet.project.json")))
     for engine in (turboprop(), atr):
         a, b = _stoppages(engine), _stoppages(_mirrored(engine))
@@ -382,7 +382,7 @@ def test_atr_gyro_thrust_is_its_max_continuous_ideal_disc_bound():
     T = (2 x 0.002378 x 132.73 x 935,000^2)^(1/3) = 8202.5 lb. Power over VSF
     is 9239 lb, so the bound governs; before #408 the take-off torque at
     eta = 1 delivered 10,865 lb, labelled max continuous."""
-    eng = calc.resolved_engines(_example("atr42_100"))[0]
+    eng = calc.resolved_engines(_example("atr42_300"))[0]
     r = calc.condition_371_b(eng)
     assert math.isclose(value_of(r, "fx_thrust"), 8202.5, rel_tol=TOL)
     label = next(v.label for v in r.values if v.key == "fx_thrust")
@@ -401,7 +401,7 @@ def test_engloads_basis_is_labelled_and_flagged_above_the_bound():
 
 
 def test_gyro_thrust_has_one_owner_for_23_371_and_25_371():
-    for eng in (turboprop(), calc.resolved_engines(_example("atr42_100"))[0]):
+    for eng in (turboprop(), calc.resolved_engines(_example("atr42_300"))[0]):
         assert value_of(calc.condition_25_371(eng), "fx_thrust") == value_of(
             calc.condition_371_b(eng), "fx_thrust") == calc.gyro_thrust(eng)[0]
 

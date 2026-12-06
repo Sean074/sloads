@@ -177,7 +177,7 @@ def _distributed(p):
 
 
 def test_every_taildist_condition_states_its_state_or_the_reason():
-    for name in ("ga6_normal", "atr42_100"):
+    for name in ("ga6_normal", "atr42_300"):
         p = io.load_project(os.path.join(_EXAMPLES, f"{name}.project.json"))
         conds = _distributed(p)
         assert conds, name

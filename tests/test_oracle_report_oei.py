@@ -59,9 +59,9 @@ _EXAMPLES = os.path.join(
 #: Between them these cover every state section 11 has: a single-engine airplane
 #: that has no 23.367 condition at all (``ga6_normal``), a reciprocating twin
 #: that recovers at every speed (``baron_58``), and a turboprop twin whose VS
-#: case does **not** recover (``atr42_100``) -- the only place OR-174's
+#: case does **not** recover (``atr42_300``) -- the only place OR-174's
 #: exclusion can be exercised on shipped data.
-_TWINS = ("baron_58", "atr42_100")
+_TWINS = ("baron_58", "atr42_300")
 _NO_CONDITION = "ga6_normal"
 _PREFIX = "ONE ENGINE OUT"
 
@@ -231,7 +231,7 @@ def test_a_case_that_does_not_recover_is_printed_and_reaches_no_envelope():
     """
     from fixtures import unrecovered_turboprop
     saw_one = False
-    for name in ("atr42_100 (rudder 8 deg)",):
+    for name in ("atr42_300 (rudder 8 deg)",):
         project = unrecovered_turboprop()
         cases = _vtail_cases(project)
         stalled = [fc for fc in cases if not fc.recovered]

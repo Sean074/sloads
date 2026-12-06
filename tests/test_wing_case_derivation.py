@@ -191,7 +191,7 @@ def _atr42_project(phaa_speed_kt=None):
     filter (170 kt against SELECT's pick), for the tests of that ruling."""
     from sloads.models.inputs import WingLoadCase
 
-    project = io.load_project(os.path.join(_EXAMPLES, "atr42_100.project.json"))
+    project = io.load_project(os.path.join(_EXAMPLES, "atr42_300.project.json"))
     if phaa_speed_kt is not None:
         # The shipped table is empty since #260 (every slot derives, note 62
         # D-62.7), so the filter row is entered here: a PHAA that names the
@@ -250,7 +250,7 @@ def test_the_case_id_stays_selects_when_the_speed_is_the_cases_own():
 
 def test_the_atr42_phaa_divergence_is_pinned():
     """The measured instance behind the decision: the fixture enters PHAA at
-    170 kt, SELECT's PHAA point is 147.75 kt. The row now reads 170.
+    170 kt, SELECT's PHAA point is 153.53 kt. The row now reads 170.
 
     SELECT's pick moved from 185.85 kt with Pri 5 / D-26: PHAA is flown at
     ``CGmid``, whose station and waterline are now its loading's own rather than
@@ -267,16 +267,18 @@ def test_the_atr42_phaa_divergence_is_pinned():
     shipped table is now empty and the PHAA row is entered here. **147.75 kt
     since #424** (design note 75 D-75.8): PHAA flies at `mzfw aft`, which lost
     its 700 lb reserve and sits 2.2 in further forward, at 33,434 lb.
+    **153.53 kt since #444** (the one ATR fixture): PHAA flies at `mzfw fwd`,
+    33,510 lb on the forward corner, at n 2.61.
     """
     project = _atr42_project(phaa_speed_kt=170.0)
     cases = resolve_wing_cases(project, project.wing_mass)
     phaa = next(((i, c) for i, c in enumerate(cases) if c.name == "PHAA"), None)
-    assert phaa is not None, "atr42_100 no longer enters a PHAA wing case"
+    assert phaa is not None, "atr42_300 no longer enters a PHAA wing case"
     i, case = phaa
     select_ref = next(c.case_ref for c in project.envelope.critical.conditions
                       if c.component == "wing" and c.label == "PHAA")
     assert math.isclose(case.v_eas_kt, 170.0, rel_tol=1e-9)
-    assert math.isclose(select_ref.speed_kt, 147.75, rel_tol=1e-3), select_ref.speed_kt
+    assert math.isclose(select_ref.speed_kt, 153.53, rel_tol=1e-3), select_ref.speed_kt
     assert math.isclose(wing_case_ref(project, i, case).speed_kt, 170.0, rel_tol=1e-9)
 
 

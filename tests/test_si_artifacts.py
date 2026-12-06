@@ -167,7 +167,7 @@ def test_the_si_lra_deck_states_its_case_names_are_identifiers():
     """D3: said once, above the case map, in SI only."""
     from sloads.export.lra_model import CASE_NAME_IDENTIFIER_NOTE, lra_model_bdf
 
-    project = _project("atr42_100.project.json")
+    project = _project("atr42_300.project.json")
     words = CASE_NAME_IDENTIFIER_NOTE.split()[:6]
     si = re.sub(r"\s+", " ", _comments(lra_model_bdf(project, system=UnitSystem.SI)).replace("$", " "))
     imperial = re.sub(r"\s+", " ", _comments(lra_model_bdf(project)).replace("$", " "))

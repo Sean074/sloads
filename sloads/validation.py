@@ -2021,7 +2021,7 @@ def _check_flap_ng_fallback(project: Project) -> List[ConsistencyWarning]:
 
     ``flap.resolved_ng`` promised this check for as long as the fallback has
     existed, and none was written, so a project with a blank NG and no
-    flaps-down coefficient set (``atr42_100``) delivered the gust at VF
+    flaps-down coefficient set (the ATR fixture) delivered the gust at VF
     condition at NG = 0 in silence. On that airplane the 2g condition at VF
     governs either way; on another it need not.
     """

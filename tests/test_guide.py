@@ -254,7 +254,7 @@ def test_g_ug_7_worked_figures_match_the_printed_values():
 
 def test_g_ug_7_every_worked_example_links_its_figures():
     gen = _generator()
-    pages = {"ga6_normal": "A_worked_single.md", "atr42_100": "E_worked_concept.md"}
+    pages = {"ga6_normal": "A_worked_single.md", "atr42_300": "E_worked_concept.md"}
     assert set(pages) == set(gen.WORKED_EXAMPLES)
     for name, page in pages.items():
         with open(os.path.join(_GUIDE, page), encoding="utf-8") as fh:

@@ -38,7 +38,7 @@ _EXAMPLES = os.path.join(_ROOT, "examples")
 _STAMP_TIME = "2026-10-01 12:00"
 
 #: Every shipped airplane the exporter builds a model for.
-_BUILDS = ("atr42_100", "baron_58", "concept_regional_jet", "ga6_normal")
+_BUILDS = ("atr42_300", "baron_58", "concept_regional_jet", "ga6_normal")
 
 
 def _project(name: str) -> Project:
@@ -70,15 +70,15 @@ def test_the_page_and_the_cli_write_the_same_bytes(tmp_path, name, system):
 def test_the_page_names_its_files_after_the_saved_project():
     """D-67.8: the project file's stem, or the stated default when unsaved."""
     folder = os.path.join("some", "folder")
-    assert deliverables.page_prefix(folder, "/x/atr42_100.project.json") == \
-        os.path.join(folder, "atr42_100")
+    assert deliverables.page_prefix(folder, "/x/atr42_300.project.json") == \
+        os.path.join(folder, "atr42_300")
     assert deliverables.page_prefix(folder, None) == \
         os.path.join(folder, deliverables.UNSAVED_STEM)
 
 
 def test_a_refused_model_writes_nothing(tmp_path):
     """Gate 4: the deck's refusal propagates before any file is opened."""
-    project = _project("atr42_100")
+    project = _project("atr42_300")
     project.geometry.by_name("wing").ref_axis_pct = None
     with pytest.raises(LraRefusal):
         deliverables.render_page_set(project, os.path.join(str(tmp_path), "x"))
@@ -93,7 +93,7 @@ def test_a_project_with_no_operating_rows_still_gets_its_deck(tmp_path, monkeypa
         raise ValueError("Project has no empty or minimum-flight-weight rows")
 
     monkeypatch.setattr(mass_cards, "oew_fragment", refuse)
-    project = _project("atr42_100")
+    project = _project("atr42_300")
     rendered, absences = deliverables.render_page_set(
         project, os.path.join(str(tmp_path), "x"))
     assert list(rendered) == [os.path.join(str(tmp_path), "x.lra_model.bdf")]
@@ -144,7 +144,7 @@ def _render(project: Project, folder: str = "") -> AppTest:
 
 
 def test_the_page_renders_a_shipped_airplane(tmp_path):
-    at = _render(_project("atr42_100"), str(tmp_path))
+    at = _render(_project("atr42_300"), str(tmp_path))
     assert not at.error, [e.value for e in at.error]
     assert any("Loads reference axes" in h.value for h in at.subheader)
     assert any(b.label == "Write the deck and the OEW mass set" for b in at.button)
@@ -152,7 +152,7 @@ def test_the_page_renders_a_shipped_airplane(tmp_path):
 
 def test_the_page_states_a_refusal_verbatim_and_offers_no_write(tmp_path):
     """Gate 4 on the page: the exporter's words, and no write control."""
-    project = _project("atr42_100")
+    project = _project("atr42_300")
     project.geometry.by_name("wing").ref_axis_pct = None
     try:
         from sloads.export.lra_model import build_lra_model
@@ -171,7 +171,7 @@ def test_a_blank_project_renders_without_a_traceback():
 
 
 def test_the_write_button_writes_both_files(tmp_path):
-    at = _render(_project("atr42_100"), str(tmp_path))
+    at = _render(_project("atr42_300"), str(tmp_path))
     next(b for b in at.button if b.label == "Write the deck and the OEW mass set").click().run()
     assert not at.exception, [e.message for e in at.exception]
     assert sorted(os.listdir(str(tmp_path))) == ["sloads.lra_model.bdf",

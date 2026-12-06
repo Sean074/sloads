@@ -46,8 +46,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 #: fact rather than a silently vanished check. ``concept_heavy`` carries no tail
 #: slice at all — the same gap ``test_export_equilibrium`` already pins.
 _TAIL_COVERAGE = {
-    "atr42_100.project.json": (True, True),
-    "atr42_300_seed.project.json": (True, True),
+    "atr42_300.project.json": (True, True),
     "baron_58.project.json": (True, True),
     "concept_heavy.project.json": (False, False),
     "concept_regional_jet.project.json": (True, True),
@@ -119,8 +118,7 @@ def test_the_derived_planform_reproduces_taildist_average_chord(example):
 #: reproduces its own printed AREA/SIDE, MAC, YLE(MAC), XLE(MAC) and AR to
 #: within 0.084 %.
 _ENTERED_TAILS = frozenset({
-    "atr42_100.project.json",
-    "atr42_300_seed.project.json",
+    "atr42_300.project.json",
     "baron_58.project.json",
     "concept_regional_jet.project.json",
     "ga6_normal.project.json",
@@ -368,7 +366,7 @@ def test_every_fixture_still_loads_and_round_trips(example):
 #: The formula it replaced, ``root_waterline_z + fuselage_height/2``, read the
 #: WING root as the body centreline (the substitution D-1 refuses), and on
 #: these three high-wing types stacked half a body above the real top:
-#: ``atr42_100`` 223.15 -> 191.17, ``dhc8_dash8`` 232.95 -> 203.45,
+#: the ATR fixture of the day 223.15 -> 191.17, ``dhc8_dash8`` 232.95 -> 203.45,
 #: ``cessna_210`` 109.60 -> 100.24. That formula survives only as the
 #: no-outline fallback, which is what still places ``ga6_normal`` (no fuselage
 #: outline, ``fuselage_height`` 0, so it degrades to the wing root waterline
@@ -381,7 +379,7 @@ def test_every_fixture_still_loads_and_round_trips(example):
 #: ``wing_geometry`` went to closed-form integration (2026-08-30): the branch
 #: samples the body at the fin's own quarter-MAC station, which the strip sum
 #: had been reporting with its discretisation error. ``cessna_210``
-#: 100.2354943818504 -> 100.23507134905307, ``atr42_100`` 191.1672210589451 ->
+#: 100.2354943818504 -> 100.23507134905307, the ATR 191.1672210589451 ->
 #: 191.16490643871083, ``dhc8_dash8`` 203.4541778899263 -> 203.45108523980366 --
 #: 0.0004 %, 0.0012 % and 0.0015 %, all toward the exact planform. The entered
 #: and t-tail branches read no planform and do not move.
@@ -389,7 +387,7 @@ def test_every_fixture_still_loads_and_round_trips(example):
 #: entered polyline and the polyline leads the order (2026-09-06, #160). The
 #: values are the polylines' own lowest edge point, so the branch that produced
 #: them before is recorded here only as the thing they replaced:
-#: ``cessna_210`` 100.23507134905307 -> 100.2, ``atr42_100`` 191.16490643871083
+#: ``cessna_210`` 100.23507134905307 -> 100.2, the ATR 191.16490643871083
 #: -> 191.2 and ``dhc8_dash8`` 203.45108523980366 -> 203.5 were "fuselage-top"
 #: derivations sampled at the fin's quarter-MAC station, and the four fixtures'
 #: polylines were rebased onto them in the same change (they had been entered
@@ -411,8 +409,7 @@ def test_every_fixture_still_loads_and_round_trips(example):
 _FIN_ROOT = {
     "ga6_normal.project.json": (111.5, "geometry"),
     "concept_regional_jet.project.json": (87.0, "geometry"),
-    "atr42_100.project.json": (159.9, "geometry"),   # on the fuselage top since #389
-    "atr42_300_seed.project.json": (160.94, "geometry"),   # sconfig's fuselage top (#403)
+    "atr42_300.project.json": (160.94, "geometry"),   # sconfig's fuselage top (#403)
 }
 
 
@@ -537,7 +534,7 @@ def test_the_outline_branch_states_its_datum_and_a_pointed_cone_falls_through():
     order, so a fixture that has one never reaches a derivation branch at all --
     which is the point of that ordering and the reason these branches are now
     exercised on a fin that states nothing."""
-    project = _project("atr42_100.project.json")
+    project = _project("atr42_300.project.json")
     project.geometry.surfaces = [s for s in project.geometry.surfaces
                                  if s.name != VTAIL]
     project.geometry.parametric.h_tail_z = 0.0   # entered since #260; the T-tail branch would fire first
@@ -642,7 +639,7 @@ def test_the_htail_waterline_owner_assumes_the_wing_root_plane_last():
 
 
 def test_the_htail_waterline_owner_puts_a_t_tail_on_the_fin_tip():
-    project = _project("atr42_100.project.json")
+    project = _project("atr42_300.project.json")
     resolved = h_tail_waterline(project)
     fin = resolve_tail_planform(project, VTAIL)
     assert resolved.z == pytest.approx(fin.root_z + fin.span)
@@ -656,10 +653,10 @@ def test_a_t_tail_h_tail_z_that_contradicts_the_fin_is_named_not_used():
     different waterline is not silently outranked by branch order -- the fin
     tip wins and the note names the entered value NOT USED.
     """
-    project = copy.deepcopy(_project("atr42_100.project.json"))
-    project.geometry.parametric.h_tail_z = 60.0   # implies 230.0 vs fin tip 316.2
+    project = copy.deepcopy(_project("atr42_300.project.json"))
+    project.geometry.parametric.h_tail_z = 60.0   # implies 230.0 vs fin tip 328.85
     resolved = h_tail_waterline(project)
-    assert resolved.z == pytest.approx(316.2)
+    assert resolved.z == pytest.approx(328.85)
     assert resolved.basis == "fin-tip"
     assert "NOT USED" in _imp(resolved.note) and "h_tail_z" in _imp(resolved.note)
 
@@ -1134,7 +1131,7 @@ def test_a_present_outline_that_does_not_integrate_refuses(monkeypatch):
     from sloads.modules import wing_geometry
     from sloads.tail_geometry import boundary_derived_scalars
 
-    project = _project("atr42_100.project.json")
+    project = _project("atr42_300.project.json")
     assert boundary_derived_scalars(project, "htail")
 
     def refuse(_surf):
@@ -1145,29 +1142,37 @@ def test_a_present_outline_that_does_not_integrate_refuses(monkeypatch):
 
 
 def test_the_atr_fin_is_the_measured_airplane():
-    """#389: ``atr42_100``'s fin is the exposed part of the airplane's (125.5 sq ft
-    above the fuselage top line, [A] p. 4 side view via sconfig V1.4, +/-4 %;
-    AR 1.6 / taper 0.55 / LE sweep 37 deg to the centreline, owner 2026-10-19),
-    its root on the fuselage top line and its tip at the published height. A
+    """#389, #444: ``atr42_300``'s fin is the exposed part of the airplane's
+    (125.5 sq ft above the fuselage top line, [A] p. 4 side view via sconfig
+    V1.4, +/-4 %), its root on the fuselage top line. The planform on that
+    area is sconfig's: tip at waterline 328.85, 12.65 in above the published
+    overall height's 316.2, and a leading-edge sweep of 32.5 deg against the
+    owner's chart reading of 37 (`atr42_300.sources.md` states both). A
     statistical fin -- the 70 sq ft that sized every ATR fin load until #389,
     its root 33 in above the body -- cannot return silently."""
     import math
     from sloads.modules.select import effective_vtail_inputs
 
-    project = _project("atr42_100.project.json")
+    project = _project("atr42_300.project.json")
     fin = effective_vtail_inputs(project)
     assert fin.vtail_area_sqft == pytest.approx(125.5, rel=1e-3)
     surf = project.geometry.by_name(VTAIL)
     (le_r, z_r), (le_t, z_t) = surf.leading_edge[0], surf.leading_edge[-1]
-    assert z_t == pytest.approx(316.2)                    # the published overall height
+    assert z_t == pytest.approx(328.85)                   # sconfig's fin tip
     sweep = math.degrees(math.atan2(le_t - le_r, z_t - z_r))
-    assert sweep == pytest.approx(37.0, abs=1.0)
+    assert sweep == pytest.approx(32.5, abs=1.0)
     secs = sorted(project.geometry.fuselage.sections, key=lambda s: s.x)
-    x = le_r + 0.25 * (surf.trailing_edge[0][0] - le_r)
-    a, b = next((a, b) for a, b in zip(secs, secs[1:]) if a.x <= x <= b.x)
-    f = (x - a.x) / (b.x - a.x)
-    top = (a.z_centre + f * (b.z_centre - a.z_centre)) + 0.5 * (a.height + f * (b.height - a.height))
-    assert z_r == pytest.approx(top, abs=1.0)              # the root sits on the body
+
+    def top(x):
+        a, b = next((a, b) for a, b in zip(secs, secs[1:]) if a.x <= x <= b.x)
+        f = (x - a.x) / (b.x - a.x)
+        return (a.z_centre + f * (b.z_centre - a.z_centre)) + 0.5 * (a.height + f * (b.height - a.height))
+    # The root sits on the body: on the top line at the root leading edge,
+    # where sconfig places it. The tailcone top falls 7 in along the root
+    # chord, so at the root quarter chord (`CONVENTIONS.md` section 7's
+    # station) the top line is 1.76 in lower.
+    assert z_r == pytest.approx(top(le_r), abs=0.05)
+    assert z_r - top(le_r + 0.25 * (surf.trailing_edge[0][0] - le_r)) == pytest.approx(1.76, abs=0.05)
 
 
 if __name__ == "__main__":

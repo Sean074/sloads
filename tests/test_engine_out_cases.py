@@ -30,12 +30,12 @@ from sloads.rigid_body import radians_per_s2
 from sloads.units import UnitSystem
 
 _EXAMPLES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "examples")
-_TWINS = ("atr42_100", "baron_58")
+_TWINS = ("atr42_300", "baron_58")
 
 #: G-66.8, measured: (computed id, twin id) per assembled speed. The ATR's VS
 #: march does not recover on either engine (OR-174); the Baron's does.
 _EXPECTED = {
-    "atr42_100": [("VT-30", "VT-33"), ("VT-31", "VT-34"), ("VT-32", "VT-35")],   # VS recovers since #389
+    "atr42_300": [("VT-30", "VT-33"), ("VT-31", "VT-34"), ("VT-32", "VT-35")],   # VS recovers since #389
     "baron_58": [("VT-30", "VT-33"), ("VT-31", "VT-34"), ("VT-32", "VT-35")],
 }
 
@@ -238,7 +238,7 @@ def test_the_one_g_half_closes_inside_the_gate(name):
     # strips match the point's lift; the gap is the non-wing drag's normal
     # component (1.9 %) and the strip-vs-polar angle (0.4 %), parked under
     # rule 6 with the number that parks it.
-    known = {"atr42_100": {"ONE ENGINE OUT — VS (engine 1)": -0.0189,
+    known = {"atr42_300": {"ONE ENGINE OUT — VS (engine 1)": -0.0189,
                            "ONE ENGINE OUT — VS (engine 2)": -0.0189}}.get(name, {})
     assert set(over) == set(known), over
     for label, want in known.items():
@@ -318,19 +318,20 @@ def test_an_entered_coefficient_keeps_the_closure_yaw_onengouts(name):
     _assert_closure_yaw_is_the_marchs(_with_cd(_project(name), [0.25, 0.25]))
 
 
-@pytest.mark.parametrize("cd, want", [(None, 20_413.0), (0.25, 15_590.0), (0.10, 12_470.0)])
+@pytest.mark.parametrize("cd, want", [(None, 21_467.0), (0.25, 16_669.0), (0.10, 13_814.0)])
 def test_the_atr_vd_fin_load_follows_the_entered_coefficient(cd, want):
     """Note 66 §13's gate (D-66.12b): on a constructed ATR copy the VD peak fin
-    load, each engine, is the bound's 20,413 lb blank and 15,590 / 12,470 lb at
-    an entered C_D,disc of 0.25 / 0.10 -- re-measured 2026-12-07 on
-    ONENGOUT.BAS's own large-deflection chart (#453; 19,079 / 14,257 / 11,388
-    on SELECT.BAS's, 2026-11-02, with the
+    load, each engine, is the bound's 21,467 lb blank and 16,669 / 13,814 lb at
+    an entered C_D,disc of 0.25 / 0.10 -- re-measured 2026-12-07 on the one
+    ATR fixture (#444: VD 312.5, the sized fin; 20,413 / 15,590 / 12,470 on
+    the former build with ONENGOUT.BAS's own large-deflection chart, #453;
+    19,079 / 14,257 / 11,388 on SELECT.BAS's, 2026-11-02, with the
     fixture's pilot feather from 2 s over 1.0 s [E], design note 74 D-74.3,
     #405; 19,568 / 14,497 / 11,480 without it, 2026-11-01 on the certified CG
     limits, #420; 19,368 / 14,362 / 11,385 at #389 on the airplane's fin,
     16,040 / 11,196 / 8,314 on the statistical one), ±0.1 %. The shipped ATR
     enters no coefficient (owner: no cited value), so its own loads hold."""
-    project = _with_cd(_project("atr42_100"), [cd, cd])
+    project = _with_cd(_project("atr42_300"), [cd, cd])
     vd = [fc for fc in vtail_cases(project) if fc.load_case.label.startswith("VD")]
     assert len(vd) == 2
     for fc in vd:

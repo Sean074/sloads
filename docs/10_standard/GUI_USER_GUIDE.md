@@ -241,8 +241,8 @@ takes the four **LRA Mesh** counts (blank = the default, 2–200), draws the mod
 in four views — the same figures the report prints in Appendix G — and writes
 the solver deck and the operating empty weight's CONM2 mass set (no payload, no
 fuel) into a folder you choose. Both files are named after the saved project
-(`atr42_100.lra_model.bdf`, `atr42_100.oew_mass.bdf`) and are byte-identical to
-`python cli.py --export-sbeam <folder>/atr42_100 --export-target lra` (and
+(`atr42_300.lra_model.bdf`, `atr42_300.oew_mass.bdf`) and are byte-identical to
+`python cli.py --export-sbeam <folder>/atr42_300 --export-target lra` (and
 `oew`) on the same project. An existing file is replaced only after you tick
 the box that names it. Mark the fuel rows of the weight database **Usable
 fuel** (reserve included; unusable fuel and oil are not) — the OEW set leaves
@@ -360,8 +360,7 @@ Load any of these from the sidebar's **Project file → Open → New from exampl
 | `ga6_normal` | FAR 23 Normal (Appendix A) | full workflow, all four phases |
 | `baron_58` | FAR 23 Normal (light twin) | full workflow |
 | `concept_regional_jet` | concept jet (T-tail, Part 25 supplement on, **25.335(b) Mach-margin dive speed**) | full workflow |
-| `atr42_100` | concept twin-turboprop (one-engine-out) | full workflow |
-| `atr42_300_seed` | the same airplane re-sized by sconfig (T-tail on its fin, Part 25 supplement on; sources: `atr42_300_seed.sources.md`) | full workflow |
+| `atr42_300` | concept twin-turboprop sized by sconfig (one-engine-out, T-tail on its fin, Part 25 supplement on; sources: `atr42_300.sources.md`) | full workflow |
 | `concept_heavy` | **minimal concept core** | V-n → Flight Envelope only |
 
 `concept_heavy` is deliberately minimal — it carries just the weight / geometry /

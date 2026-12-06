@@ -63,11 +63,11 @@ _EXAMPLES = os.path.join(os.path.dirname(__file__), "..", "examples")
 #: Every shipped fixture that builds an LRA model -- the walk covers the
 #: whole set (the note 54 gate tables named six; two retired at #264).
 FIXTURES = ("ga6_normal", "baron_58",
-            "atr42_100", "concept_regional_jet")
+            "atr42_300", "concept_regional_jet")
 
 #: The three T-tails, whose tip joint is the arm note 51's transfer moments
 #: are computed across (note 54 §5).
-T_TAILS = ("atr42_100", "concept_regional_jet")
+T_TAILS = ("atr42_300", "concept_regional_jet")
 
 #: D-54.7's tolerance: "positions are copies of one owner, not measurements".
 #: Applied to the built model, where the copy is exact.
@@ -291,10 +291,9 @@ def test_the_register_states_the_note_54_gate_numbers():
     number is worth.
     """
     # Gate 1 -- the fin-root joint sits on the L-1 owner's resolution. The
-    # ATR's root moved 191.2 -> 159.9 at #389: the fin now sits on the
-    # fuselage top line (its tip stays at the note's 316.2).
+    # ATR's fin sits on the fuselage top line (160.94, sconfig's; #444).
     roots = {"ga6_normal": 111.5, "baron_58": 110.0,
-             "atr42_100": 159.9, "concept_regional_jet": 87.0}
+             "atr42_300": 160.94, "concept_regional_jet": 87.0}
     for name, z in roots.items():
         reg = joints(_project(name))
         joint = reg.one(JointName.VTAIL_ROOT)
@@ -311,9 +310,8 @@ def test_the_register_states_the_note_54_gate_numbers():
     # stated x-arm IS the measured LRA offset. The z member is zero by
     # construction (h_tail_waterline's fin-tip branch is that same sum), which
     # is the tell that both ends come from one owner pair.
-    # The ATR's x-arm closed -25.6 -> -4.5 at #389: the stabiliser's root
-    # leading edge now sits on the fin tip's, so the two LRAs nearly coincide.
-    tips = {"atr42_100": (316.2, -4.5),
+    # The ATR's (#444): sconfig's fin tip at 328.85, the two LRAs 13.9 in apart.
+    tips = {"atr42_300": (328.85, -13.9),
             "concept_regional_jet": (225.0, -26.7)}
     for name, (z, dx) in tips.items():
         reg = joints(_project(name))

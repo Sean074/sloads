@@ -15,7 +15,7 @@ Three outcomes, not two (decision 2026-08-22, #33):
 ``CLAMPED``
     The iteration reached a **fixed point outside** its acceptance band -- it has
     no lever left, so a further trip would reproduce the same iterate exactly.
-    This is not a solver failure: on the shipped ``atr42_100`` fixture it is the
+    This is not a solver failure: on the ATR fixture it is the
     Mach-capped stall-limited corner that decision **D-30** ruled ordinary flight
     (FAR **23.333(b)** applies the manoeuvring envelope "except where limited by
     maximum (static) lift coefficients"). A clamped solve returns its iterate, and

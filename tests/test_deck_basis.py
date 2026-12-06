@@ -72,7 +72,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 #: The same set the Imperial baseline freezes -- the GA single the oracle is
 #: locked to, the twins, and the two concept configurations.
 EXAMPLES = (
-    "atr42_100.project.json",
+    "atr42_300.project.json",
     "concept_heavy.project.json",
     "concept_regional_jet.project.json",
     "ga6_normal.project.json",

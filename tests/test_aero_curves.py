@@ -46,7 +46,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _GA6 = os.path.join(_ROOT, "examples", "ga6_normal.project.json")
 _CONCEPT = os.path.join(_ROOT, "examples", "concept_heavy.project.json")
 _RJ = os.path.join(_ROOT, "examples", "concept_regional_jet.project.json")
-_ATR = os.path.join(_ROOT, "examples", "atr42_100.project.json")
+_ATR = os.path.join(_ROOT, "examples", "atr42_300.project.json")
 _EXAMPLES = os.path.join(_ROOT, "examples")
 
 # Closure-carrying fixtures: the Appendix A GA oracle plus both concept airplanes

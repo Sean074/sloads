@@ -277,7 +277,7 @@ def test_g72_4_fleet_effect_and_the_drag_peaks_that_do_not_move():
       (design note 76 Q1 (a)) it sits on the forward limit, 77.96, with full
       fuel and the least payload: the nose peaks rise to VNP 6,667 / DNP
       2,508 lb (+4.4 %).
-    * ``atr42_100`` and ``concept_regional_jet`` (the entered 2.67 cleared at
+    * ``atr42_300`` and ``concept_regional_jet`` (the entered 2.67 cleared at
       #401, note 72 Q3): 3.0425 / 2.3755 governs.
 
     **Why the ATR-class drag peaks did not move when N was cleared** -- the
@@ -288,8 +288,12 @@ def test_g72_4_fleet_effect_and_the_drag_peaks_that_do_not_move():
     fixed fractions of the weight through the geometry. They stay the peaks
     until the level-landing drag ``K * VMP`` (case 4 main, case 2 nose), which
     does scale with NLG, overtakes them -- as it does on ``baron_58`` at NLG
-    3.36 and not on the ATR at 2.38. Not a defect: the governing drag case is
-    named here so the number can be trusted."""
+    3.36 and not on the jet at 2.38. On ``atr42_300`` (#444) the main peak is
+    still case 16, and the nose peak is the level landing's, case 2 (9,640 lb
+    against case 28's 8,894): its forward CG sits 46 in ahead of the main gear
+    on a 342.5 in wheelbase, so the static nose share that case 28 scales is
+    small. Not a defect: the governing drag case is named here so the number
+    can be trusted."""
     from sloads.modules.landing import governing_load_factors
 
     def peaks(rx):
@@ -320,7 +324,7 @@ def test_g72_4_fleet_effect_and_the_drag_peaks_that_do_not_move():
         assert math.isclose(pk[key][0], printed, rel_tol=REL), (key, pk[key])
         assert pk[key][1] == case, (key, pk[key])
 
-    for name in ("atr42_100", "concept_regional_jet"):
+    for name, nose_peak in (("atr42_300", 2), ("concept_regional_jet", 28)):
         p = load(name)
         assert p.landing.airplane_load_factor is None, (
             f"{name} enters an N again; note 72 Q3 cleared it so the energy value governs")
@@ -329,12 +333,13 @@ def test_g72_4_fleet_effect_and_the_drag_peaks_that_do_not_move():
         assert math.isclose(n, 3.0425, rel_tol=REL) and math.isclose(nlg, 2.3755, rel_tol=REL), (name, n, nlg)
         pk = peaks(rx)
         by = {c.case: c for c in rx}
-        assert pk["dmp"][1] == 16 and pk["dnp"][1] == 28, (name, pk)
+        assert pk["dmp"][1] == 16 and pk["dnp"][1] == nose_peak, (name, pk)
         # The NLG-independent peaks: fixed fractions of the weight.
         assert math.isclose(by[16].dmp, 0.8 * by[16].vmp, rel_tol=1e-9), name
         assert math.isclose(by[28].dnp, 0.8 * by[28].vnp, rel_tol=1e-9), name
         # ... and the NLG-scaled level-landing drag has not overtaken them.
-        assert by[4].dmp < by[16].dmp and by[2].dnp < by[28].dnp, name
+        assert by[4].dmp < by[16].dmp, name
+        assert (by[2].dnp < by[28].dnp) == (nose_peak == 28), name
 
 
 # --------------------------------------------------------------------------- #

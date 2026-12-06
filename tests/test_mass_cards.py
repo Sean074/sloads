@@ -172,17 +172,13 @@ def test_imperial_mass_is_deliberately_not_the_identity():
 #: construction); a seed coinciding with an earlier case is not written (the
 #: Baron's and the jet's third).
 _WTENV_FLIGHT = ["aft gross", "fwd gross", "fwd regardless", "min weight", "mid gross"]
-# #422 (design note 76): the ATR's one zero-fuel loading is every payload row
-# aboard, so `mzfw fwd` is `mzfw aft` and is not written; `full fuel fwd` is new.
-_MZFW_ATR = ["mzfw aft", "full fuel aft", "full fuel fwd"]
 _MZFW_BARON = ["mzfw aft", "mzfw fwd", "full fuel aft"]   # #337: note 75 adds full fuel aft
 _MZFW_JET = ["mzfw aft", "mzfw fwd", "full fuel aft"]   # #424: zero-fuel, mzfw fwd is its own point
 _DERIVABLE = {
     "ga6_normal.project.json": ["CG1", "CG2", "CG3", "CG4"],
-    "atr42_100.project.json": _WTENV_FLIGHT + _MZFW_ATR,
-    # #420: on the certified 38 % aft line the seed's full-fuel search lands on
+    # #420: on the certified 38 % aft line the full-fuel search lands on
     # the `aft gross` limit point itself, so D-63.5 writes no `full fuel aft`.
-    "atr42_300_seed.project.json": _WTENV_FLIGHT + ["mzfw aft", "mzfw fwd"],
+    "atr42_300.project.json": _WTENV_FLIGHT + ["mzfw aft", "mzfw fwd"],
     # #309 (2026-09-29): `fwd gross` is entered as the no-ballast loading two
     # part-filled rows give; `fwd regardless` is no loading of the airplane.
     "baron_58.project.json": ["aft gross", "fwd gross"] + _MZFW_BARON,
@@ -205,8 +201,7 @@ _DERIVABLE = {
 #: stays searched and underivable, flagged ``envelope_point_unreachable``.
 _ENTERED = {
     "concept_heavy.project.json": ["CGmax"],
-    "atr42_100.project.json": _WTENV_FLIGHT + _MZFW_ATR,
-    "atr42_300_seed.project.json": _WTENV_FLIGHT + ["mzfw aft", "mzfw fwd"],   # #403 re-entered as found; #420 no full fuel aft
+    "atr42_300.project.json": _WTENV_FLIGHT + ["mzfw aft", "mzfw fwd"],   # #403 re-entered as found; #420 no full fuel aft
     # #337 (design note 75): `aft gross` is entered too -- with the pilot aboard
     # the search needed 110 lb of ballast.
     "baron_58.project.json": ["aft gross", "fwd gross"] + _MZFW_BARON,
@@ -627,8 +622,7 @@ def test_a_project_with_no_derivable_case_refuses_a_check_deck():
 _USABLE_FUEL = {
     # #424 (note 75 D-75.8): the reserve folded into the tanks; only the
     # Appendix A airplane keeps a MINIMUM fuel row, its 23.25(b)(3) half hour.
-    "atr42_100.project.json": {"Wing fuel, left", "Wing fuel, right"},
-    "atr42_300_seed.project.json": {"Wing fuel, left", "Wing fuel, right"},
+    "atr42_300.project.json": {"Wing fuel, left", "Wing fuel, right"},
     "baron_58.project.json": {"Fuel, left wing", "Fuel, right wing"},
     "concept_heavy.project.json": {"Wing fuel, left", "Wing fuel, right"},
     "concept_regional_jet.project.json": {"Mission fuel"},

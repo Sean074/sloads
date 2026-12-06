@@ -9,7 +9,7 @@ hand-written name in ``app/views/``. ``adopt()`` replaced
 before** a load kept rendering its own retained state, and, because these
 widgets persist what they return, wrote that state back over the project that
 had just been loaded. Open the oracle GUI on the seed ``Project(name="")``,
-visit Weight & Mass Properties, load ``atr42_100``: the page showed ``0`` / ``""``
+visit Weight & Mass Properties, load ``atr42_300``: the page showed ``0`` / ``""``
 / 0 rows, the row-count widget held ``0``, and all 21 ``weight.items`` and all 8
 ``weight.cg_cases`` were popped out of the loaded project. Save from there and the file
 on disk goes too.
@@ -65,7 +65,7 @@ from sloads import workflow as wf  # noqa: E402
 from helpers import APPTEST_TIMEOUT_S  # noqa: E402
 
 _EXAMPLES = sorted(glob.glob(os.path.join(_ROOT, "examples", "*.project.json")))
-_ATR42 = os.path.join(_ROOT, "examples", "atr42_100.project.json")
+_ATR42 = os.path.join(_ROOT, "examples", "atr42_300.project.json")
 
 
 def _ids(paths):

@@ -60,7 +60,7 @@ pytestmark = pytest.mark.slow
 
 #: The Appendix A airplane, and a twin turboprop so One Engine Out has a case
 #: and the rotor divergence is exercised through the reduction.
-JOURNEYS = ("ga6_normal", "atr42_100")
+JOURNEYS = ("ga6_normal", "atr42_300")
 
 _SCRIPT = '''
 import streamlit as st
@@ -88,7 +88,7 @@ _WIDGET_KINDS = ("number_input", "text_input", "checkbox", "selectbox", "multise
 #: Reruns that type values. A #143 record add is a rerun too, but not one of
 #: these: the page bounds the adds itself (each button is clicked once and must
 #: go), and an entered loading or ballast per weight case is one add each, so a
-#: shared budget ran out on ``atr42_100``'s eleven cases (#311).
+#: shared budget ran out on ``atr42_300``'s eleven cases (#311).
 _MAX_ROUNDS = 16
 
 

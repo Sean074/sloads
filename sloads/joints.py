@@ -13,7 +13,7 @@ formula, and nothing compared them.
 What that cost, measured on the shipped fixtures before this module existed::
 
     T-tail R-6 tie      exported arm        the owners' arm      error
-    atr42_100           dx -23.228, dz 6.250   dx -25.600, dz 0   2.4 in, 6.2 in
+    ATR fixture         dx -23.228, dz 6.250   dx -25.600, dz 0   2.4 in, 6.2 in
     dhc8_dash8          dx -23.753, dz 6.500   dx -26.100, dz 0   2.4 in, 6.5 in
     concept_regional_jet dx -20.876, dz 6.900  dx -26.680, dz 0   5.8 in (-22 %)
 

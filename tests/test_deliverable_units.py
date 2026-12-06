@@ -451,7 +451,7 @@ def test_v38_adds_no_key_to_the_shipped_examples():
     """
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     paths = sorted(glob.glob(os.path.join(here, "examples", "*.project.json")))
-    assert len(paths) == 6, paths   # 7 before #264 retired two fixtures; +1 at #403
+    assert len(paths) == 5, paths   # one ATR fixture since #444
     for path in paths:
         with open(path) as fh:
             on_disk = json.load(fh)

@@ -77,7 +77,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 #: Fixtures with a modelled empennage. ``concept_heavy`` has no tail slice; the
 #: twins have one, so the sweep is the full set that can produce a tail deck.
-EXAMPLES = ("ga6_normal.project.json", "atr42_100.project.json",
+EXAMPLES = ("ga6_normal.project.json", "atr42_300.project.json",
             "concept_regional_jet.project.json")
 
 #: A tail mass held **fixed across every fixture**, so the analytic closures below
@@ -595,7 +595,7 @@ def test_the_ttail_htail_is_reacted_at_the_fin_tip_not_at_the_fuselage():
 def test_the_attachment_interpolates_the_body_at_the_htail_and_never_its_maximum():
     """T-8a: the h-tail reacts into the tail cone, not into the widest frame.
 
-    ``atr42_100`` is the sharpest statement of why the maximum is the wrong
+    ``atr42_300`` is the sharpest statement of why the maximum is the wrong
     number: 106.3 in of published max diameter against ~34 in of tail cone at
     the h-tail's own station (note 69 D-69.11's outline; the straight cone it
     replaced gave ~22 in). Taking the maximum would put the attachments three
@@ -603,7 +603,7 @@ def test_the_attachment_interpolates_the_body_at_the_htail_and_never_its_maximum
     T-tail since backlog Pri 1 (2026-08-16), so the conventional branch is
     exercised on it by resetting the layout — the outline is what is under test.
     """
-    project = _project("atr42_100.project.json", weight=0.0)
+    project = _project("atr42_300.project.json", weight=0.0)
     project.geometry.parametric.tail_type = TailType.CONVENTIONAL
     planform = resolve_tail_planform(project, HTAIL)
     attach = htail_attachment(project, planform)
@@ -1162,7 +1162,7 @@ def test_the_transferred_moment_is_the_two_lever_arms():
 #: "weighs nothing" and the code has to say which.
 _DERIVED_TAIL_WEIGHT = {
     "ga6_normal.project.json": (42.0, 23.0),
-    "atr42_100.project.json": (340.0, 420.0),   # re-entered at #260
+    "atr42_300.project.json": (485.0, 710.0),   # sconfig's areal weights (#403)
     "concept_regional_jet.project.json": (520.0, 640.0),
     "concept_heavy.project.json": (400.0, None),
 }

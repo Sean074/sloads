@@ -95,7 +95,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 #: on five should be able to see immediately that this is by construction.
 _GEAR_FIXTURES = {
     "ga6_normal.project.json": True,
-    "atr42_100.project.json": True,
+    "atr42_300.project.json": True,
     "concept_regional_jet.project.json": True,
     # No gear geometry and no landing slice -- backlog: giving it both is cheap
     # fixture data and buys a sixth fixture plus the only concept-mode exercise
@@ -424,13 +424,13 @@ def test_the_leg_weights_derive_from_the_tagged_rows_on_every_fixture():
     """#384: the leg weight is the data base's, through the ``gear`` tag --
     half the MAIN rows for a main leg, the NOSE rows for the nose -- and no
     fixture types it. The pin this replaces held ``2 x main + nose`` against a
-    hand-typed "database" number: the ATR's read 1,050 lb against a 1,250 lb
-    main-gear row, and the Baron's 150 lb was both legs typed as one. A pin
+    hand-typed "database" number: the ATR's then read 1,050 lb against a
+    1,250 lb main-gear row, and the Baron's 150 lb was both legs typed as one. A pin
     on a copy cannot see the copy drift; a derive has nothing to drift.
     """
     expected = {
         "ga6_normal.project.json": (77.5, 49.0),            # wheel 45 + structure 110, pair; 9 + 40
-        "atr42_100.project.json": (625.0, 280.0),           # 1,250 pair; 280 (typed 525 / 260 until #384)
+        "atr42_300.project.json": (481.0, 216.0),           # 962 pair; 216 (sconfig's rows)
         "baron_58.project.json": (75.0, 55.0),              # 75 L + 75 R; 55 (typed 150 was both legs)
         "concept_regional_jet.project.json": (575.0, 300.0),  # 575 L + 575 R; 300
     }
@@ -449,14 +449,14 @@ def test_the_leg_weights_derive_from_the_tagged_rows_on_every_fixture():
 def test_a_typed_leg_weight_overrides_the_rows_and_a_disagreement_warns():
     """OV-1 on the leg weight (#384): typed governs, blank derives, and a
     typed value that disagrees with the rows is warned on the Geometry page."""
-    project = _project("atr42_100.project.json")
+    project = _project("atr42_300.project.json")
     lg = project.geometry.landing_gear
-    lg.main_gear.weight_lb = 525.0                      # the value the fixture carried
+    lg.main_gear.weight_lb = 525.0                      # a typed value the rows do not give
     assert leg_weight(project, lg.main_gear, MAIN) == 525.0
     codes = {w.code: w for w in consistency_warnings(project)}
     assert "gear_mass_row_mismatch" in codes
-    assert "525" in codes["gear_mass_row_mismatch"].message.render(UnitSystem.IMPERIAL) and "625" in codes["gear_mass_row_mismatch"].message.render(UnitSystem.IMPERIAL)
-    lg.main_gear.weight_lb = 625.0                      # agreeing: no warning
+    assert "525" in codes["gear_mass_row_mismatch"].message.render(UnitSystem.IMPERIAL) and "481" in codes["gear_mass_row_mismatch"].message.render(UnitSystem.IMPERIAL)
+    lg.main_gear.weight_lb = 481.0                      # agreeing: no warning
     assert "gear_mass_row_mismatch" not in {w.code for w in consistency_warnings(project)}
     # No tagged rows, a row that names the gear: the unlinked warning, on the
     # page where the tag lives.

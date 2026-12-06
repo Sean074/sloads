@@ -36,7 +36,7 @@ from sloads.units import UnitSystem
 from sloads.validation import _wtenv_stations, wtenv_fwd_cg_limit_line
 
 _EXAMPLES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "examples")
-_MZFW_FIXTURES = ("atr42_100", "atr42_300_seed", "baron_58", "concept_regional_jet")
+_MZFW_FIXTURES = ("atr42_300", "baron_58", "concept_regional_jet")
 
 
 def _load(name):
@@ -188,7 +188,7 @@ def test_the_baron_aft_gross_vector_is_its_mzfw_payload_plus_fuel():
 def test_the_weight_cg_figure_draws_one_vector_per_fuelled_case(system):
     """G-76.7: one dotted series per case that carries fuel, in either unit
     system -- the figure the GUI page and both reports draw."""
-    project = _load("atr42_100")
+    project = _load("atr42_300")
     data = weight_cg_plot_data(project, Units(system))
     drawn = {s.name for s in data.series if s.name.startswith("Fuel vector, ")}
     fuelled = {f"Fuel vector, {c.name}" for c in project.weight.cg_cases

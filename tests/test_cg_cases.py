@@ -264,8 +264,7 @@ def test_ground_coverage_matches_what_the_plan_measured():
         "ga6_normal": (3, 3),
         "baron_58": (3, 3),
         "concept_regional_jet": (3, 3),
-        "atr42_100": (3, 3),
-        "atr42_300_seed": (3, 3),
+        "atr42_300": (3, 3),
     }, got
 
 
@@ -276,7 +275,7 @@ def test_ground_coverage_matches_what_the_plan_measured():
 #: (D-27). ``ga6_normal`` keeps Appendix A's own four (``CG1``..``CG4``) -- but
 #: the seed reproduces them, which is the check that the seed *is* FLTLOADS'
 #: definition; ``concept_heavy`` carries no envelope and one loading.
-_SEEDED = ("atr42_100", "concept_regional_jet")
+_SEEDED = ("atr42_300", "concept_regional_jet")
 
 
 @pytest.mark.parametrize("name", _SEEDED)

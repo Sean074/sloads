@@ -50,7 +50,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GA6 = os.path.join(_ROOT, "examples", "ga6_normal.project.json")
 # The LRA beam model refuses ga6 (no fuselage data, BM-1/BM-3) -- its headless
 # route is exercised on a fixture that carries a body.
-ATR42 = os.path.join(_ROOT, "examples", "atr42_100.project.json")
+ATR42 = os.path.join(_ROOT, "examples", "atr42_300.project.json")
 
 
 def _run(tmp_path, *argv) -> list:

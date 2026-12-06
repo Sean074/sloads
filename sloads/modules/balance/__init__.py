@@ -26,8 +26,8 @@ subtracting the two transfer accumulations back out.
 
 **2. The wing load must be at the balanced case's own flight condition.** The
 entered ``wing_mass.cases`` carry a hand-written ``cl``/``v_eas_kt`` that is a
-*different condition* from the V-n point SELECT pairs them with -- ``atr42_100``
-enters CL 1.55 at 170 kt against its V-n point's 1.7283 at 185.85 kt. Assembling
+*different condition* from the V-n point SELECT pairs them with -- the ATR fixture
+entered CL 1.55 at 170 kt against its V-n point's 1.7283 at 185.85 kt. Assembling
 the two halves then compares different flight conditions, and the force residual
 runs 10-37 % of ``n*W``. So the wing distribution is **recomputed at the V-n
 point's own** ``cl``/``v``/``nz`` (:func:`wing_sets`). The entered distributions
@@ -41,7 +41,7 @@ the ``WING``-tagged items of the case's derived loading (step B1/C1) -- read as
 its body share to :func:`body_inertia` -- spread over WINGINER's spanwise shape --
 decision B-2 and plan 11 §4. Taking it from
 ``wing_mass.panel_weight_lb + concentrated`` instead double-counts anything that
-is in both models: on ``atr42_100`` and ``dhc8_dash8`` the wing-tank fuel is, and
+is in both models: on the ATR fixture and ``dhc8_dash8`` the wing-tank fuel was, and
 the residual runs 12-13 % rather than 1.9 %.
 
 What the assembled case carries, and what it must not

@@ -219,7 +219,7 @@ def test_blank_wing_weight_derives_the_wing_groups_empty_weight():
     assert fr.external_value("select_input.wing_weight_lb", p) == group
     p.select_input.wing_weight_lb = 0.0
     assert resolved_wing_weight(p) == group
-    atr = io.load_project(os.path.join(os.path.dirname(_GA), "atr42_100.project.json"))
+    atr = io.load_project(os.path.join(os.path.dirname(_GA), "atr42_300.project.json"))
     assert atr.select_input.wing_weight_lb == 0.0
     stand_in = WING_WEIGHT_STAND_IN_FRACTION * atr.weight.max_takeoff_weight_lb
     assert resolved_wing_weight(atr) == derived_wing_weight(atr) > stand_in
@@ -416,7 +416,7 @@ def test_engine_mass_row_mismatch_warns():
 _EXAMPLES = os.path.dirname(_GA)
 
 
-@pytest.mark.parametrize("name", ("ga6_normal", "baron_58", "atr42_100",
+@pytest.mark.parametrize("name", ("ga6_normal", "baron_58", "atr42_300",
                                   "concept_regional_jet"))
 def test_engine_load_factor_mismatch_is_silent_on_every_engine_fixture(name):
     """#331: every shipped engine's LIMNZ is its airplane's n1 -- the Baron's

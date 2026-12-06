@@ -547,8 +547,8 @@ def wing_case_ref(project: Project, index: int, case: WingLoadCase,
     ``WingLoadCase`` states a ``v_eas_kt``, that speed is what the loads were
     computed at (``net_loads._air_cl_v``), so it is the speed the row states --
     even when SELECT named the same condition at a different V-n point. On
-    ``atr42_100`` the fixture enters ``PHAA`` at 170 kt while SELECT's ``PHAA``
-    point is 185.85 kt (``balance/applied.py`` records the same divergence), and before
+    the ATR fixture the wing case entered ``PHAA`` at 170 kt while SELECT's ``PHAA``
+    point was 185.85 kt (``balance/applied.py`` records the same divergence), and before
     this the case-index row read 185.9 kt beside loads built at 170. CG, altitude
     and the FAR reference stay SELECT's: the case states none of them, and they
     are properties of the physical condition the shared ``case_id`` names.
@@ -594,7 +594,7 @@ def resolve_mass_case(project: Project, case: WingLoadCase,
 
     In order: the case's own ``cg``; the CG case of the V-n point it references;
     the CG case of SELECT's wing condition of the same label (a hand-entered
-    case that restates a selected condition, ``atr42_100``'s ``PHAA``); else
+    case that restates a selected condition, as the ATR fixture's ``PHAA`` once did); else
     ``None`` -- the item database with every row aboard, which
     :func:`sloads.mass_distribution.wing_mass_state` labels as such and
     ``validation`` names (``wing_case_mass_state_unnamed``).

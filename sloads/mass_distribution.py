@@ -28,7 +28,7 @@ fixture                     item model  entered  shortfall  of beam
 ==========================  ==========  =======  =========  ========
 ``ga6_normal``                    3070     2578        492      16 %
 ``cessna_210``                    3450     3020        430      12 %
-``atr42_100``                    32751    25210       7541      23 %
+ATR fixture                      32751    25210       7541      23 %
 ``dhc8_dash8``                    28700    25890       2810      10 %
 ``concept_regional_jet``         30600     18000      12600      41 %
 ``concept_heavy``                 16200        0      16200     100 %
@@ -144,7 +144,7 @@ def infer_component(item: MassItem, project: Project) -> MassComponent:  # noqa:
     (``"Engines (2)"`` is both engines of a wing-mounted twin, entered at
     ``y = 0`` because that is where their combined CG is). Station ``x`` cannot
     separate a wing-mounted engine from a fuselage-mounted one — on
-    ``atr42_100`` the wing is at x = 395 and the engines at x = 370, inside the
+    ``atr42_300`` the wing is at x = 384 and the engines at x = 354, inside the
     fuselage's own x range either way — and a name-based rule would be a
     heuristic dressed as data.
 

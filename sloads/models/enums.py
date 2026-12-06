@@ -99,7 +99,7 @@ class GearLeg(str, Enum):
 
     The gear report's free body (G-12a) needs each leg's own mass. It was a
     typed number on the Geometry page with no link to the rows that carry the
-    same mass, and the fixtures drifted: ``atr42_100`` typed 525 lb a leg
+    same mass, and the fixtures drifted: the ATR fixture typed 525 lb a leg
     beside a 1,250 lb main-gear row, ``baron_58`` typed both legs' 150 lb as
     one. A typed tag rather than a name match (note 63 OV-1): ``MAIN`` rows
     are the pair -- a single centreline row or a left/right pair -- and a leg
@@ -120,7 +120,7 @@ class WingCarriage(str, Enum):
     parts only; a row the fuselage carries ignores it.
 
     A typed tag rather than a butt-line heuristic: the taper cannot tell an
-    engine from a spar by inspection (``atr42_100`` carried "Engines (2)" as
+    engine from a spar by inspection (the ATR fixture carried "Engines (2)" as
     one row at the centreline). The v67 migration stamped every off-centreline
     WING row ``POINT`` once, for rows that already existed; every row since is
     typed on entry.

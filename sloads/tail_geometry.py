@@ -959,7 +959,7 @@ def h_tail_waterline(project: Project,
     fin tip by more than :data:`PLANFORM_TOLERANCE` of the fin span, the fin
     tip wins **and the note names the entered value as NOT USED**, exactly as
     the fin-root owner treats its own two spellings. Silent precedence is what
-    let ``atr42_100`` declare ``t_tail`` with ``h_tail_z = 0.0`` and be right
+    let the ATR fixture declare ``t_tail`` with ``h_tail_z = 0.0`` and be right
     only by branch order.
 
     **The mass-item branch** (D-54.4, decided 2026-09-09): before falling back

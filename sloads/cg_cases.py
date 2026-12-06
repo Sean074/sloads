@@ -276,7 +276,7 @@ def database_total(project: Project) -> float:
 
     A database can hold full fuel *and* full payload at once, which no real
     loading can: measured 2026-08-14 this exceeds the entered design weight by
-    964 lb on ``atr42_100`` and 1,800 lb on ``concept_regional_jet``. It is the
+    964 lb on the ATR fixture and 1,800 lb on ``concept_regional_jet``. It is the
     top of the ordering chain ``OEW <= MLW <= MTOW <= sum(items)``.
     """
     w = _weight_slice(project)

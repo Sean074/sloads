@@ -45,7 +45,7 @@ from sloads.units import UnitSystem
 from sloads.validation import consistency_warnings
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_EXAMPLES = ("atr42_100", "baron_58", "concept_heavy", "concept_regional_jet",
+_EXAMPLES = ("atr42_300", "baron_58", "concept_heavy", "concept_regional_jet",
              "ga6_normal")
 
 
@@ -103,12 +103,18 @@ def test_appendix_a_is_reached_with_its_own_ballast():
         assert (r.ballast_fraction or 0.0) <= BALLAST_CREDIBLE_FRACTION
 
 
-#: The ATR point moved from `fwd light` to `fwd gross` at #420: on the
-#: certified 12 % forward line the light loading reaches its station with no
-#: ballast (fwd_x 383.53 against 383.54), and the gate needs a point that
-#: closes only with some (`fwd gross`, 280 lb).
+def test_the_atr_reaches_every_point_with_no_ballast():
+    """#444: on ``atr42_300`` each limit point and each CG case lies inside the
+    span its own rows reach, so none is closed with ballast."""
+    reach = envelope_point_reach(_project("atr42_300"))
+    assert reach and all(r.reachable and not r.ballast_lb for r in reach), reach
+
+
+
+#: No ATR point here since #444: every point of ``atr42_300`` closes on its
+#: own rows (``test_the_atr_reaches_every_point_with_no_ballast``), and the
+#: gate needs a point that closes only with some.
 @pytest.mark.parametrize("name,point", [("ga6_normal", "CG3"), ("ga6_normal", "CG2"),
-                                        ("atr42_100", "fwd gross"),
                                         ("concept_regional_jet", "aft gross")])
 def test_the_least_ballast_is_exact(name, point):
     """R-3: ``b`` closes the point with the ballast at the fuselage's end and

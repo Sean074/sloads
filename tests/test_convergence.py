@@ -158,7 +158,7 @@ _CLAMPED: dict = {
     },
 }
 _CLAMPED_BEFORE_260 = {
-    "atr42_100.project.json": {
+    "atr42_300.project.json": {
         ("MAN A", "aft gross", 25000.0), ("MAN C", "aft gross", 25000.0),
         ("AC ROLL", "aft gross", 25000.0),
         ("MAN A", "fwd gross", 25000.0), ("MAN C", "fwd gross", 25000.0),
@@ -175,17 +175,14 @@ _CLAMPED_BEFORE_260 = {
 
 def _clamped_atr():
     """The ATR balanced at 35,000 ft: the Mach cap pins the true airspeed
-    there and 45 of the 480 rows clamp (D-30's stall-limited flight; 41
-    before #420 put the fixture's cases on the certified CG limits, 39 before
-    #424 took the reserve out of `mzfw fwd`, 811 lb lighter, so its MAN A and
-    MAN C rows at 35,000 ft no longer clamp; #422 replaced `mzfw fwd`, now
-    `mzfw aft`'s own point, with `full fuel fwd` at MTOW, whose eight rows at
-    35,000 ft clamp as every gross case's do). The
+    there and 33 of the 420 rows clamp (D-30's stall-limited flight), every
+    one at 35,000 ft: eight on each of `fwd gross` and `mid gross`, six on
+    `aft gross`, four on each MZFW corner and three on `fwd regardless`. The
     shipped fixture stopped clamping at #260; this is the same physics on the
     same airplane, at an altitude it does not ship with. Power-off: its
     power-on twins (#226) clamp with their points and are pinned on the Baron
     above."""
-    project = _project("atr42_100.project.json")
+    project = _project("atr42_300.project.json")
     project.aero_coeffs.power_cases = "off"
     project.flight_loads.altitudes_ft = [0.0, 12000.0, 35000.0]
     project.speeds.mach_limit.max_operating_altitude_ft = 35000
@@ -206,8 +203,8 @@ def test_the_clamped_rows_are_the_mach_capped_corner_and_nothing_else():
     is a physics change, not a rounding difference, and #32's marker will publish
     exactly this set."""
     env = fe.build_envelope(_clamped_atr())
-    assert len(env.vn) == 480          # eight FLIGHT cases since #292
-    assert len(env.clamped_cases) == 45     # 41 before #420, 39 before #424, 37 before #422 (full fuel fwd)
+    assert len(env.vn) == 420          # seven FLIGHT cases
+    assert len(env.clamped_cases) == 33     # #444: the one ATR fixture (45 on the former build, eight cases)
     assert all(env.is_clamped(p) == (p.case in env.clamped_cases) for p in env.vn)
 
 
@@ -278,7 +275,7 @@ def test_a_clamped_row_carries_its_state_no_further_than_memory():
     assert project.envelope.clamped_cases
     reloaded = io.project_from_dict(io.project_to_dict(project))
     assert reloaded.envelope is not None
-    assert len(reloaded.envelope.vn) == 480
+    assert len(reloaded.envelope.vn) == 420
     assert reloaded.envelope.clamped_cases == []
 
 

@@ -233,7 +233,7 @@ def test_the_wing_mass_span_figure_names_each_curve_only_by_cases_that_carry_it(
     """A curve is one mass state -- panel weight AND point masses -- and every
     case named on it carries exactly that state (0.9.0 pre-release review).
 
-    Grouped on the panel alone, ``atr42_100``'s eight FLIGHT cases (one panel,
+    Grouped on the panel alone, ``atr42_300``'s eight FLIGHT cases (one panel,
     two point-mass sets) drew 4,587 lb of wing fuel under the zero-fuel and
     minimum-weight cases' names."""
     from sloads.cg_cases import flight_cases

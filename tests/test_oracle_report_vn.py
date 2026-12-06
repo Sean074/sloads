@@ -63,7 +63,7 @@ _EXAMPLES = os.path.join(_ROOT, "examples")
 #: The three shipped reports, plus the two shapes that stress the CG id map: a
 #: five-case project and a single-case one.
 _SHIPPED = ("ga6_normal", "baron_58", "concept_regional_jet")
-_ALL = _SHIPPED + ("atr42_100", "concept_heavy")
+_ALL = _SHIPPED + ("atr42_300", "concept_heavy")
 
 
 def _project(name):
@@ -533,7 +533,7 @@ def test_every_engine_condition_states_its_own_point():
     from sloads.report.render import (LOC_KEYS, _find, _running_locations,
                                       point_load_records)
 
-    for name in ("atr42_100", "concept_regional_jet"):
+    for name in ("atr42_300", "concept_regional_jet"):
         project = _project(name)
         assert len(project.engines) > 1, name
         conditions = get("engine")(project).conditions
@@ -585,7 +585,7 @@ def test_the_pointless_conditions_say_what_their_point_means():
     from sloads.modules.engine import (STOPPAGE_POINT_NOTE, gyro_point_note,
                                        resolved_engines, run_all)
 
-    project = _project("atr42_100")
+    project = _project("atr42_300")
     for eng in resolved_engines(project):
         by_ref = {c.far_reference: c for c in run_all(eng, include_far25=True)}
         assert STOPPAGE_POINT_NOTE in by_ref["23.361(b)(1)"].note

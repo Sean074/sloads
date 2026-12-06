@@ -184,13 +184,12 @@ def test_the_oracle_airplane_flags_only_what_the_regulation_prescribes():
 
 
 #: The non-prescribed flags per ATR, ``{condition: [first number of each flag]}``.
-#: ``atr42_300_seed``'s wing slots govern at the `mzfw fwd` corner since #422
+#: ``atr42_300``'s wing slots govern at the `mzfw fwd` corner since #422
 #: (design note 76: MZFW at the rows' forward extreme), where the stall-line
 #: PHAA and NHAA run the elevator past both stops; before, at `aft gross`,
 #: they sat inside them.
 _ATR_FLAGS = {
-    "atr42_100": {"htail BAL DN RETRACTED": [-27.90]},
-    "atr42_300_seed": {"wing PHAA": [-26.70], "wing NHAA": [16.68],
+    "atr42_300": {"wing PHAA": [-26.70], "wing NHAA": [16.68],
                        "htail BAL DN RETRACTED": [-27.54]},
 }
 
@@ -232,7 +231,7 @@ def test_a_movable_stabiliser_clears_the_atr_balancing_case_only_with_travel():
     -27.9 deg is inside the stop once the stabiliser takes the 1 g trim; with no
     travel beyond its incidence the flag stays. All-moving drops the elevator."""
     def bal_dn(stab, nu, nd):
-        project = _project("atr42_100")
+        project = _project("atr42_300")
         project.tail_loads = replace(project.tail_loads, stabiliser=stab,
                                      stabiliser_incidence_nu_deg=nu, stabiliser_incidence_nd_deg=nd)
         return next(c for c in default_critical(project).conditions if c.label == "BAL DN RETRACTED")

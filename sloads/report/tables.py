@@ -101,7 +101,7 @@ def case_index_rows_from(*groups: Sequence, assembled: Sequence = ()) -> List[di
     :func:`case_index_rows` does, and as the report's case index and the Imperial
     baseline do). One ``case_id`` can be named at two conditions -- an entered
     ``WingLoadCase`` may restate the CL/V of a condition SELECT already picked
-    (``atr42_100``'s ``PHAA``: 170 kt entered against SELECT's 185.85 kt V-n
+    (the ATR fixture's ``PHAA``: 170 kt entered against SELECT's 185.85 kt V-n
     point) -- and this table is what a consumer joins ``SUBCASE 103`` to, so the
     condition it states is the one **the cards under that id were computed at**
     (user decision 2026-08-13; the case-side half is

@@ -111,7 +111,7 @@ def test_design_weight_is_the_mtow_ssot_and_never_the_database_total():
 
     The database total is the *ceiling* of ``OEW <= MLW <= MTOW <= sum(items)``:
     a database can hold full fuel *and* full payload at once, which no loading
-    can, so it stands 964 lb above MTOW on ``atr42_100`` and 1,800 lb on
+    can, so it stands 964 lb above MTOW on ``atr42_300`` and 1,800 lb on
     ``concept_regional_jet``. It read that total whenever ``speeds.weight_lb``
     was unset until 2026-08-15 -- latent on every shipped fixture, live for any
     project caught mid-entry. Pinned as "never the total", not merely "the SSOT

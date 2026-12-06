@@ -9,7 +9,7 @@ User's Guide Ch 22 gives partial inputs and no output numbers). So C9 is locked 
 **refactor-parity** check that the shared v-tail helpers match SELECT's. The printed twin
 oracle stays a deferred item.
 
-The module was unrunnable on shipped data until 2026-08-13: ``atr42_100`` and
+The module was unrunnable on shipped data until 2026-08-13: ``atr42_300`` and
 ``dhc8_dash8`` entered the ``one_engine_out`` slice but no engine horsepower, so the whole
 simulation path was exercised only on constructed inputs (backlog "ONENGOUT fixture data";
 the ``tail_mass`` gap was the same class). Both fixtures now carry take-off and
@@ -345,7 +345,7 @@ def test_missing_slice_raises():
 #: rating a case runs at is the user's choice (``use_takeoff_power``), and a fallback
 #: makes that choice silently when only one field is present.
 _TURBOPROP_FIXTURES = {
-    "atr42_100.project.json": (2000.0, 1700.0),
+    "atr42_300.project.json": (2000.0, 1700.0),
 }
 
 
@@ -361,7 +361,7 @@ def test_no_propeller_disc_is_refused():
 
     from sloads.models import MissingInputError
 
-    p = io.load_project(os.path.join(_EXAMPLES, "atr42_100.project.json"))
+    p = io.load_project(os.path.join(_EXAMPLES, "atr42_300.project.json"))
     assert p.one_engine_out is not None
     p.engines[p.one_engine_out.failed_engine_index] = replace(
         p.engines[p.one_engine_out.failed_engine_index], prop_diameter_in=0.0)
@@ -493,7 +493,7 @@ def test_the_coverage_table_and_the_module_cannot_disagree():
 
     row = next(r for r in coverage.FAR23_SUBPART_C if r.far == "23.367")
     assert row.na_when is not None
-    for name in ("atr42_100.project.json",):
+    for name in ("atr42_300.project.json",):
         p = io.load_project(os.path.join(_EXAMPLES, name))
         assert engine_failure_not_applicable(p) is None, name
     for project in (_single(), _twin()):
@@ -570,7 +570,7 @@ def test_the_mass_basis_is_the_heaviest_flight_loading_aft_most_among_ties():
     17.6 % over MTOW."""
     from sloads.modules.weight_onecg import weights_and_inertia
 
-    p = io.load_project(os.path.join(_EXAMPLES, "atr42_100.project.json"))
+    p = io.load_project(os.path.join(_EXAMPLES, "atr42_300.project.json"))
     cg, loading = oeo.mass_basis(p)
     assert cg.name == "aft gross"
     v = {lv.key: lv.value for lv in weights_and_inertia(list(loading.items)).values}
@@ -588,7 +588,7 @@ def test_the_march_reads_its_mass_state_from_wtonecgs_one_owner():
     that has a FLIGHT basis."""
     from sloads.modules.weight_onecg import case_mass_properties
 
-    for name in ("atr42_100", "baron_58", "concept_regional_jet", "ga6_normal"):
+    for name in ("atr42_300", "baron_58", "concept_regional_jet", "ga6_normal"):
         p = io.load_project(os.path.join(_EXAMPLES, f"{name}.project.json"))
         basis = oeo.mass_basis(p)
         if basis is None:
@@ -606,7 +606,7 @@ def test_the_march_and_the_deck_parent_share_one_mass_basis():
     from sloads.mass_distribution import derive_case_loadings
     from sloads.modules.balance.engine_out_cases import _heaviest_derivable
 
-    for name in ("atr42_100", "baron_58"):
+    for name in ("atr42_300", "baron_58"):
         p = io.load_project(os.path.join(_EXAMPLES, f"{name}.project.json"))
         loadings = {ld.name: ld for ld in derive_case_loadings(p)}
         cgs = {c.name: c for c in flight_cases(p)}

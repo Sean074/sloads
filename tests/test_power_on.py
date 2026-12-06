@@ -38,7 +38,7 @@ from sloads.report.methods import methods_statement
 from sloads.validation import consistency_warnings
 
 _EXAMPLES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "examples")
-_POWERED = ("atr42_100", "atr42_300_seed", "baron_58")
+_POWERED = ("atr42_300", "baron_58")
 
 
 def _load(name, power=None):
@@ -147,7 +147,7 @@ def test_g10_2_one_thrust_moves_the_tail_load_by_its_moment_over_the_tail_arm():
 def test_the_rating_is_eta_p_over_v_capped_by_static_thrust():
     """P-14: ``0.85 P / V_TAS`` per engine, and at low speed the momentum-theory
     static thrust of ``0.85 P`` through the disc -- never the drag."""
-    p = _load("atr42_100")
+    p = _load("atr42_300")
     eng = p.engines[0]
     power = 0.85 * eng.max_cont_hp * 550.0
     fast = rated_thrusts(p, 250.0, 0.0)
@@ -161,7 +161,7 @@ def test_the_rating_is_eta_p_over_v_capped_by_static_thrust():
 # --------------------------------------------------------------------------- #
 # G10-3 -- the ATR pin
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("name, ratio", [("atr42_100", 1.0645), ("atr42_300_seed", 1.0310),
+@pytest.mark.parametrize("name, ratio", [("atr42_300", 1.0310),
                                          ("baron_58", 0.9933)])
 def test_g10_3_the_governing_balancing_tail_load_moves_by_the_measured_share(name, ratio):
     """G10-3: the power-on governing balancing tail load against the power-off
@@ -201,7 +201,7 @@ def test_a_twin_flies_its_points_speed_or_its_stall_line(name):
 # --------------------------------------------------------------------------- #
 # G10-4 -- the deck's power-on cases are trimmed
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("name", ("atr42_100", "baron_58"))
+@pytest.mark.parametrize("name", ("atr42_300", "baron_58"))
 def test_g10_4_a_power_on_deck_case_carries_its_rating_and_is_trimmed(name):
     """G10-4: each ``-P`` wing case applies the rated thrust its V-n point was
     balanced with, at the hubs, and its pitch closes with ``q_dot ~ 0`` -- the
@@ -225,7 +225,7 @@ def test_g10_4_a_power_on_deck_case_carries_its_rating_and_is_trimmed(name):
 # --------------------------------------------------------------------------- #
 # G10-5 -- the body beam carries the longitudinal inertia (P-16)
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("name", ("ga6_normal", "atr42_100"))
+@pytest.mark.parametrize("name", ("ga6_normal", "atr42_300"))
 def test_g10_5_the_body_axial_inertia_is_reacted_at_the_wing(name):
     """G10-5: the wing reaction's ``Rx`` is minus the body's whole axial
     inertia, the axial column is non-zero, and the free body closes."""
@@ -252,7 +252,7 @@ def test_g10_5_no_axial_inertia_reproduces_the_vertical_beam():
 # G10-6 -- the thrust follows the entered line (P-17)
 # --------------------------------------------------------------------------- #
 def test_g10_6_an_inclined_line_adds_t_sin_i_and_a_blank_line_is_the_x_axis():
-    p = _load("atr42_100")
+    p = _load("atr42_300")
     blank = rated_thrusts(p, 200.0, 0.0)
     i = math.radians(3.0)
     inclined = replace(p, engines=[
@@ -296,7 +296,7 @@ def test_g10_8_half_the_rated_thrust_lies_between_the_two_ends():
     """G10-8: 25.321(b)'s range is bounded by its ends -- on the ATR 42-100 a
     fixed-speed point flown at half its rated thrust has its balancing tail
     load between the power-off and power-on values (note 21 §10.2a)."""
-    p = _load("atr42_100")
+    p = _load("atr42_300")
     fl, wr = p.flight_loads, fe.require_wing_reference(p)
     di = fe.design_inputs(p)
     cruise = fe.balance_configs(p.aero_coeffs)[0]

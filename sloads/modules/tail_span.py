@@ -255,8 +255,8 @@ def htail_attachment(project: Project, planform: TailPlanform) -> HTailAttachmen
     so the width that matters is :func:`~sloads.derived_geometry.fuselage_width_at`
     evaluated at the h-tail *root LRA* station, the same axis the beam model puts
     the node on (F6). The outline's **maximum** width (``fuselage_summary``) is
-    deliberately not used: on ``atr42_100`` it is 106 in against 22 in at the
-    tail, which would put the attachments five times too far outboard.
+    deliberately not used: on ``atr42_300`` it is 106 in against 31 in at the
+    tail, which would put the attachments three times too far outboard.
 
     That branch is marked **assumed even for an entered outline**, and the reason
     is worth stating: a fuselage outline is a station-area table sized to describe

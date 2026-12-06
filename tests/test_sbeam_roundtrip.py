@@ -38,7 +38,7 @@ The strongest assertions here are the ones with two independent producers:
 
 Scope (S-2/S-3/S-4): ``ga6_normal`` + ``concept_regional_jet``, Imperial + SI,
 across the wing stick deck, test-only body/tail wrappers, and the assembled
-full-span deck; the wing leg adds ``atr42_100`` and ``concept_heavy`` for the
+full-span deck; the wing leg adds ``atr42_300`` and ``concept_heavy`` for the
 routes that pair cannot reach (see ``WING_MATRIX``). Control-surface decks are
 permanently out -- their chordwise
 ``x`` is a fraction of chord with no chord length on the result, so there is no
@@ -99,7 +99,7 @@ MATRIX = ("ga6_normal.project.json", "concept_regional_jet.project.json")
 
 #: The wing leg adds two fixtures, each for a route the MATRIX pair cannot reach.
 #:
-#: ``atr42_100`` is the only fixture whose wing hangs **concentrated** masses
+#: ``atr42_300`` is the only fixture whose wing hangs **concentrated** masses
 #: (engines, nacelles, wing fuel), and therefore the only one whose deck carries
 #: the offset-couple ``MOMENT`` cards that restore their lever arms. Both MATRIX
 #: fixtures are mass-free, so before this the solver leg could not tell whether
@@ -117,7 +117,7 @@ MATRIX = ("ga6_normal.project.json", "concept_regional_jet.project.json")
 #:
 #: Wing-only, both of them: neither fixture assembles a balanced case, so
 #: neither has any business in the other legs.
-WING_MATRIX = MATRIX + ("atr42_100.project.json", "concept_heavy.project.json")
+WING_MATRIX = MATRIX + ("atr42_300.project.json", "concept_heavy.project.json")
 
 #: Varying the unit system is what makes a *solve* catch a
 #: ``moment.factor != force.factor x length.factor`` slip (plan 07's G2), which a
@@ -195,7 +195,7 @@ def _bulk_of(text):
 #: sees both a clean wing and one whose offset couples must carry lever arms
 #: across the cut. ``concept_heavy`` has no body data and ships no SOB node,
 #: by design.
-SOB_MATRIX = ("concept_regional_jet.project.json", "atr42_100.project.json")
+SOB_MATRIX = ("concept_regional_jet.project.json", "atr42_300.project.json")
 
 #: **Every fixture the CLI will export an LRA deck for** (design note 55
 #: D-55.4). The mission claim is that the exported deck *solves*; until this
@@ -208,7 +208,7 @@ SOB_MATRIX = ("concept_regional_jet.project.json", "atr42_100.project.json")
 LRA_SOLVE_MATRIX = (
     "ga6_normal.project.json",
     "baron_58.project.json",
-    "atr42_100.project.json",
+    "atr42_300.project.json",
     "concept_regional_jet.project.json",
 )
 
@@ -251,7 +251,7 @@ LRA_SOLVE_MATRIX = (
 # SI decks of ``ga6_normal`` and ``concept_regional_jet`` -- sbeam's dense-path
 # condition heuristic, see that test's docstring -- so those two fixtures lose
 # their SI free-free solve, which the wrapped assembled deck did carry. SI is
-# still solved on ``baron_58`` and ``atr42_100``. (2) "Every assembled case
+# still solved on ``baron_58`` and ``atr42_300``. (2) "Every assembled case
 # reaches the deck, and the lateral ones carry real side load" was asserted
 # inside that solve; it is a property of the deck's text, so it is asserted on
 # the deck's text below, where no solver is needed and every fixture is covered.
@@ -406,7 +406,7 @@ def test_a_flipped_fin_load_breaks_the_free_free_solve(sbeam, system):
     balanced the *original* load -- left untouched. The airplane is then carrying
     twice the fin load with nothing to react it, and the support must say so.
 
-    Run against the **beam deck** since note 56 D-56.8, and on ``atr42_100``:
+    Run against the **beam deck** since note 56 D-56.8, and on ``atr42_300``:
     the mutation is a property of the assembly, not of a fixture, and this is
     the fixture whose beam deck solves in both unit systems (``ga6_normal``, the
     old subject, xfails in SI on sbeam's condition heuristic -- see the free-free
@@ -414,7 +414,7 @@ def test_a_flipped_fin_load_breaks_the_free_free_solve(sbeam, system):
     reversed load then travels the whole delivery path, so the gate calibrates
     the transfer as well as the solve.
     """
-    example = "atr42_100.project.json"
+    example = "atr42_300.project.json"
     project = io.load_project(os.path.join(_ROOT, "examples", example))
     cases = build_balanced_cases(project)
     case = next(c for c in cases if is_lateral(c) and c.hand == "R")
@@ -462,10 +462,10 @@ def _loadings(project):
 
 
 #: Fixtures with at least one derivable payload case *and* a place in the
-#: matrix. ``atr42_100`` joins for the same reason it joins the wing leg: it is
+#: matrix. ``atr42_300`` joins for the same reason it joins the wing leg: it is
 #: the fixture whose wing carries concentrated mass, so its CONM2 set is the one
 #: where the wing items hung on the fuselage beam actually weigh something.
-MASS_MATRIX = MATRIX + ("atr42_100.project.json",)
+MASS_MATRIX = MATRIX + ("atr42_300.project.json",)
 
 
 # --------------------------------------------------------------------------- #
@@ -643,7 +643,7 @@ def test_swapped_subcase_load_ids_break_the_per_case_assertions(sbeam):
     where it is observable -- a subcase selects its own case's ``LOAD`` set, in
     the deck's own text. Read off the **shipped** deck since D-56.8.
     """
-    _, text = _lra_deck("atr42_100.project.json")
+    _, text = _lra_deck("atr42_300.project.json")
     pairs = re.findall(r"SUBCASE (\d+)\n(?:.*\n)*?  LOAD = (\d+)", text)
     assert len(pairs) >= 2, "the deck must carry several subcases"
     for subcase, load in pairs:
@@ -667,10 +667,10 @@ def test_a_displaced_grid_breaks_the_free_free_reaction(sbeam):
     one. That is where it belongs, and it is stronger there: the deck a reader
     is handed is the one whose header claims its support does nothing, and its
     ``GRID`` cards are the coordinates a sizing run would build its own model
-    from. ``atr42_100`` is the subject because its deck solves in both unit
+    from. ``atr42_300`` is the subject because its deck solves in both unit
     systems.
     """
-    example = "atr42_100.project.json"
+    example = "atr42_300.project.json"
     _, text = _lra_deck(example)
     # Displace a loaded node well away from the support: moving a support node
     # would change the support geometry rather than a load's lever arm.

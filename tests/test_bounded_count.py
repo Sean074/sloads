@@ -104,7 +104,7 @@ def test_the_counter_re_seeds_when_the_model_moves_underneath_it():
 
 
 def test_a_mesh_count_is_bounded_by_the_exporters_own_range():
-    at = _with_mesh(_run(_BEAM, _project("atr42_100")))
+    at = _with_mesh(_run(_BEAM, _project("atr42_300")))
     floor, cap = LRA_GRID_BOUNDS
     for path, rule in fr.COUNT_RULES.items():
         assert (rule.floor, rule.cap) == (floor, cap), path
@@ -114,7 +114,7 @@ def test_a_mesh_count_is_bounded_by_the_exporters_own_range():
 
 def test_a_large_mesh_jump_from_blank_waits_for_the_named_click():
     """Blank means the default (20 on the wing), and the jump is measured from it."""
-    at = _with_mesh(_run(_BEAM, _project("atr42_100")))
+    at = _with_mesh(_run(_BEAM, _project("atr42_300")))
     _wing(at).set_value(150).run()
     mesh = at.session_state["project"].lra_mesh
     assert mesh is None or mesh.wing_grids is None
@@ -125,7 +125,7 @@ def test_a_large_mesh_jump_from_blank_waits_for_the_named_click():
 
 @pytest.mark.parametrize("count", [1, 4501])
 def test_the_exporter_refuses_a_file_count_outside_the_range_by_name(count):
-    project = _project("atr42_100")
+    project = _project("atr42_300")
     project.lra_mesh = LraMeshInput(wing_grids=count)
     with pytest.raises(LraRefusal, match="lra_mesh.wing_grids"):
         build_lra_model(project)

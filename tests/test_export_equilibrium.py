@@ -144,8 +144,7 @@ _COUPLE_NODES = {
     # engine/prop/nacelle at BL 161, fuel at BL 250 (#260). Since #424 (note 75
     # D-75.8) no reserve rides in every loading, so a zero-fuel case (`mzfw`,
     # `min weight`) brackets the engine strip alone: both counts occur.
-    "atr42_100.project.json": {1, 2},
-    "atr42_300_seed.project.json": {1, 2},  # the same layout, re-sized (#403)
+    "atr42_300.project.json": {1, 2},
     "baron_58.project.json": {4},       # engine/gear/fuel/systems, four strips
     "concept_heavy.project.json": {1},  # engine + fuel, one strip
 }
@@ -153,7 +152,7 @@ _COUPLE_NODES = {
 
 def _has_concentrated_wing_mass(example: str) -> bool:
     """True if the fixture hangs point masses (engine, gear, fuel, store) on the
-    wing -- ``atr42_100``, ``baron_58`` and ``concept_heavy`` do; the rest
+    wing -- ``atr42_300``, ``baron_58`` and ``concept_heavy`` do; the rest
     do not. Since design note 63 a point mass is a WING item row of carriage
     POINT (D-63.3), read off the database rather than a second list."""
     from sloads import mass_distribution as md
@@ -172,7 +171,7 @@ def test_wing_deck_reproduces_the_station_table_at_every_node(example, system):
 
     A force split between the bracketing nodes (the fix as originally filed)
     would also close at the root, but only by moving load outboard, which
-    corrupts the shear at that node by 22 % on ``atr42_100``. This test is what
+    corrupts the shear at that node by 22 % on ``atr42_300``. This test is what
     separates the two: it re-derives, from the deck's own text, the shear and
     bending carried by everything outboard of each station and compares with
     that station's published cumulative values. Design note 14 D-1.
@@ -467,8 +466,7 @@ def test_every_example_has_decks():
     """
     coverage = {ex: tuple(bool(c) for c in _cached(ex)) for ex in EXAMPLES}
     assert coverage == {
-        "atr42_100.project.json": (True, True, True, True, True, True),
-        "atr42_300_seed.project.json": (True, True, True, True, True, True),
+        "atr42_300.project.json": (True, True, True, True, True, True),
         "baron_58.project.json": (True, True, True, True, True, True),
         "concept_heavy.project.json": (True, True, False, False, False, False),
         "concept_regional_jet.project.json": (True, True, True, True, True, True),
