@@ -7,7 +7,7 @@ then reported as a *different* fact:
 1. a present-but-unintegrable wing raised the absent wing's "add the surface"
    (``derived_geometry.require_wing_reference``);
 2. FLAPLOAD's gust factor fell back to NG = 0 with no warning, although
-   ``flap.resolved_ng`` promised one -- live on ``atr42_100``, which enters no
+   ``flap.resolved_ng`` promised one -- live on ``atr42_300``, which enters no
    NG and has no flaps-down coefficient set;
 3. the tail, control-surface and Appendix A sections said "not entered" for
    inputs that were entered and refused;
@@ -91,7 +91,7 @@ def test_an_absent_wing_is_still_missing():
 # --- 2. the flap gust factor's fallback is stated ---------------------------
 
 def test_the_atr_flap_ng_fallback_is_warned_and_stated_in_band():
-    project = _example("atr42_100")
+    project = _example("atr42_300")
     reason = flap_module.ng_fallback_reason(project)
     assert reason is not None and "no flaps-down aerodynamic coefficient set" in reason
     warned = [w for w in consistency_warnings(project) if w.code == "flap_ng_fallback"]
@@ -105,7 +105,7 @@ def test_a_typed_or_derived_ng_is_not_a_fallback():
         project = _example(name)
         assert flap_module.ng_fallback_reason(project) is None, name
         assert not [w for w in consistency_warnings(project) if w.code == "flap_ng_fallback"], name
-    project = copy.deepcopy(_example("atr42_100"))
+    project = copy.deepcopy(_example("atr42_300"))
     project.flap_loads.gust_load_factor = 1.6
     assert flap_module.ng_fallback_reason(project) is None
 
@@ -115,7 +115,7 @@ def test_the_atr_flap_load_does_not_move_with_the_fallback():
     governs at NG = 0 and at the flaps-up-slope estimate alike, so the
     fallback is a statement, not a load."""
     key = "critical_flap_load_23_345_a"
-    project = copy.deepcopy(_example("atr42_100"))
+    project = copy.deepcopy(_example("atr42_300"))
     at_zero = {v.key: v.value for v in flap_module.run(project).conditions[0].values}
     project.flap_loads.gust_load_factor = 1.6422
     at_est = {v.key: v.value for v in flap_module.run(project).conditions[0].values}

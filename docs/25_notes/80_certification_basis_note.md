@@ -59,6 +59,8 @@ cross-cutting convention gets a single-source owner and a drift guard).
 | **G-80.7** | **Over-limit statement.** A Part 23-basis project over `FAR23_MAX_WEIGHT_LB` or the seat limit carries D-80.10's sentence in each deliverable; one inside the limits, and any Part 25 project, does not. | `atr42_100` (36,817 lb): present. `ga6_normal`, `baron_58`: absent. |
 | **G-80.8** | **Schema.** The published schema equals the generated one; the released-schema fixtures load through the chain. | `tests/test_migrations.py` green with the new hop. |
 
+*Amended 2026-12-07 (#444).* `atr42_100` is deleted: the one ATR fixture is `atr42_300`, with `include_far25` set, so under G-80.2 it migrates to Part 25. In G-80.1 and G-80.7 the Part 23 project over the weight limit is `concept_heavy` (18,000 lb, flag absent).
+
 ## 4. Questions
 
 | # | Question | Recommendation |

@@ -757,7 +757,7 @@ def build_lra_model(project: Project) -> LraModel:
     j_sob = reg.one(JointName.WING_SOB, "R")
     # **The beam runs to the tip.** It used to stop at the outermost strip
     # *midpoint*, half a strip inboard of the surface -- 5.0 in on
-    # ``ga6_normal`` (2.5 % of semispan), 12.1 in on ``atr42_100``. That is the
+    # ``ga6_normal`` (2.5 % of semispan), 12.1 in on ``atr42_300``. That is the
     # same omission design note 54 D-54.5 fixed for the fin, where it only got
     # fixed because the T-tail tie made the tip a joint; here there is no tie to
     # force the issue, which is exactly why it survived. A member's end is its
@@ -1109,7 +1109,7 @@ def build_lra_model(project: Project) -> LraModel:
     # proof either way, but clamping beside the wing keeps every flexible path
     # short, and the difference is not cosmetic -- clamped at the nose the SI
     # (mm) stiffness conditions at 1.6e15, over sbeam's 1e15 singularity
-    # refusal; here it is 2.8e14. Measured on atr42_100, 2026-08-16.
+    # refusal; here it is 2.8e14. Measured on the ATR fixture, 2026-08-16.
     # **The support node is in NO RBE2 -- neither end** (design note 55 D-55.6).
     # ``roundtrip._supportable`` has always applied both exclusions and records
     # why the second is load-bearing: sbeam's ``recover_reactions`` subtracts

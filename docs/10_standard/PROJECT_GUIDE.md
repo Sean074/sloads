@@ -328,10 +328,8 @@ FAR23LOADS/
 ├── examples/
 │   ├── ga6_normal.project.json   # Appendix A — 6-place GA single (category N); the oracle fixture
 │   ├── baron_58.project.json     # light twin (category N); the twin closure lock
-│   ├── atr42_100.project.json    # ATR 42-300 turboprop twin (concept mode, category C); sources: atr42_100.sources.md
-│   ├── atr42_100.sources.md      # its data-sources register (published values cited, estimates tagged)
-│   ├── atr42_300_seed.project.json  # the ATR re-sized by sconfig (the sconfig → sloads seed path, #403); sources: atr42_300_seed.sources.md
-│   ├── atr42_300_seed.sources.md    # what sconfig set, what it carried over, and the #403 corrections
+│   ├── atr42_300.project.json    # ATR 42-300 turboprop twin, sized by sconfig (concept mode, category C, Part 25 supplement on)
+│   ├── atr42_300.sources.md      # its data-sources register (published values cited, sized and estimated values tagged)
 │   ├── concept_heavy.project.json     # 18,000 lb concept commuter twin (concept mode, category C)
 │   └── concept_regional_jet.project.json  # concept regional jet — the T-tail / lateral fixture
 │   # (cessna_210 and dhc8_dash8 retired to unmaintained parking at #264,

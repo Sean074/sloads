@@ -130,22 +130,18 @@ _FROZEN_PICKS = {
         # NNZ is delivered at this point under its own id (#294).
         "NNZ": ("GUST -C", -2.35, 195.0, "fwd regardless", 10000.0, 9844),
     },
-    # atr42_100 re-pinned 2026-09-21 (#260): the fixture reconciled to the
-    # type's wing area, CLmax and mass model, its cases re-seeded, so every
-    # air pick moved (the delivered runs re-point to `mzfw aft`, D-63.7).
-    "atr42_100": {
-    # Re-pinned 2026-11-01 (#420, the certified 12-38 % limits): `fwd gross`
-    # moved 3 % MAC forward, so NHAA's STALL -N point is the 12,000 ft one and
-    # NMAA's narrowing pick moves to the 25,000 ft MAN -C; the `min weight`
-    # picks stand.
-    # #424 (note 75 D-75.8): `min weight` carries no reserve fuel, 700 lb
-    # lighter, so its gust load factors grow (NLAA -0.61, PNZ +3.41, NNZ -1.41
-    # before; resultants 14276.8, 80493.7, 32061.3).
-        "NHAA": ("STALL -N", -1.00, 153.98, "fwd gross", 12000.0, 36964.8),
-        "NMAA": ("MAN -C", -1.00, 183.28, "fwd gross", 25000.0, 36932.1),
-        "NLAA": ("GUST -D", -0.656, 300.0, "min weight", 12000.0, 14898.6),
-        "PNZ": ("GUST +C", +3.471, 240.0, "min weight", 12000.0, 79579.9),
-        "NNZ": ("GUST -C", -1.47, 240.0, "min weight", 12000.0, 32546.6),
+    # atr42_300 measured 2026-12-07 (#444, the one ATR fixture): VC 250 and
+    # VD 312.5, `min weight` 23,550 lb. The picks' conditions and CG cases are
+    # the former build's; NHAA's STALL -N tie goes to the sea-level point
+    # (12,000 ft before), and the gust slots fly the higher speeds (before:
+    # NHAA 153.98 kt R 36964.8; NMAA 183.28 kt R 36932.1; NLAA -0.656 g at 300
+    # R 14898.6; PNZ +3.471 g at 240 R 79579.9; NNZ -1.47 g R 32546.6).
+    "atr42_300": {
+        "NHAA": ("STALL -N", -1.00, 154.51, "fwd gross", 0.0, 37106.7),
+        "NMAA": ("MAN -C", -1.00, 190.92, "fwd gross", 25000.0, 36832.2),
+        "NLAA": ("GUST -D", -0.694, 312.5, "min weight", 12000.0, 16258.9),
+        "PNZ": ("GUST +C", +3.51, 250.0, "min weight", 12000.0, 82780.2),
+        "NNZ": ("GUST -C", -1.51, 250.0, "min weight", 12000.0, 34480.0),
     },
     "concept_regional_jet": {
         # #424 (note 75 D-75.8): `min weight` carries no reserve fuel, 1,500 lb
@@ -681,7 +677,7 @@ def test_aft_up_bending_closes_on_the_page_with_the_programs_dynamic_pressure(mo
 _FUSELAGE_KEYS = {"fuselage_load_on_wing", "load_factor_nz", "tail_load"}
 
 
-@pytest.mark.parametrize("name", ["ga6_normal", "atr42_100", "baron_58",
+@pytest.mark.parametrize("name", ["ga6_normal", "atr42_300", "baron_58",
                                   "concept_regional_jet", "concept_heavy"])
 def test_one_quantity_one_key_across_the_critical_set(name):
     """**#222** -- within a component, a ``LoadValue`` label names one key and a
@@ -876,7 +872,7 @@ def test_the_one_engine_out_rudder_is_selects_rudder():
     from sloads.modules.one_engine_out import _case_inputs
 
     # A twin -- 23.367 does not apply to the single-engine ga6.
-    p = io.load_project(os.path.join(_EXAMPLES, "atr42_100.project.json"))
+    p = io.load_project(os.path.join(_EXAMPLES, "atr42_300.project.json"))
     vt = p.geometry.empennage.vtail
     vt.rudder_area_sqft = 0.0
     ci = _case_inputs(p, 180.0)

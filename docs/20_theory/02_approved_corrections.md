@@ -528,7 +528,7 @@ the surface:
 
 - **The one-engine-out march uses ONENGOUT's own curves.** This is the listing
   and the figure; it is not a deviation. Before #453 the march ran on SELECT's
-  curves, which understated the governing fin load: `atr42_100` VD (limit)
+  curves, which understated the governing fin load: the ATR fixture then shipped, VD (limit)
   19,079 → 20,413 lb (+7.0 %), `baron_58` 2,109 → 2,164 lb (+2.6 %).
 - **SELECT's elevator keeps SELECT's own curves**, although they follow the
   figure less well. The printed Appendix A unchecked-manoeuvre loads were
@@ -642,7 +642,7 @@ PDF (the p231–233 wheel-load table is OCR-garbled), so the case rests on a
 geometry argument rather than on a figure or an authoritative external reference
 of the kind AC 23-19A supplied above; the affected quantity is an intermediate,
 not a regulation being encoded wrongly; and the exposure is narrow — `GRA(2)` is
-zero on `concept_regional_jet`, `atr42_100` and `dhc8_dash8`, leaving
+zero on `concept_regional_jet`, the ATR fixture and `dhc8_dash8`, leaving
 `ga6_normal` and `cessna_210` as the only fixtures where the question exists.
 
 **What held the decision in place** (while it stood — this entry is superseded,

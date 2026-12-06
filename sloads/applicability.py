@@ -75,7 +75,7 @@ def design_weight_lb(project: Project) -> float:
     **This read the itemized database *total* until 2026-08-15**, whenever
     ``speeds.weight_lb`` was unset -- an upper bound wearing the name of a design
     limit, since a database can hold full fuel *and* full payload at once (964 lb
-    high on ``atr42_100``, 1,800 lb on ``concept_regional_jet``). Latent on every
+    high on the ATR fixture, 1,800 lb on ``concept_regional_jet``). Latent on every
     shipped fixture, which all set ``speeds.weight_lb``, but a project caught
     mid-entry took the certification gate off the wrong number. The database total
     is the *ceiling* of ``empty weight <= MLW <= MTOW <= sum(items)``, owned by

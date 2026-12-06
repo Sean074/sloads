@@ -636,7 +636,7 @@ GA6_FIGURES = (
                  "Landing load factor (LGFACTOR)", "governing_airplane_load_factor_n", 3),
 )
 
-#: The concept twin (`atr42_100`): no printed oracle exists, so no `book`
+#: The concept twin (`atr42_300`): no printed oracle exists, so no `book`
 #: column -- its check is the closure block below the table.
 ATR42_FIGURES = (
     WorkedFigure("weight_mass", "Aft-gross weight (MTOW)", "weight_onecg",
@@ -664,7 +664,7 @@ ATR42_FIGURES = (
                  "one_engine_out", "One engine out — VC (ultimate) (engine 1)", "fy_side", 0),
 )
 
-WORKED_EXAMPLES = {"ga6_normal": GA6_FIGURES, "atr42_100": ATR42_FIGURES}
+WORKED_EXAMPLES = {"ga6_normal": GA6_FIGURES, "atr42_300": ATR42_FIGURES}
 
 
 def _load_example(name):

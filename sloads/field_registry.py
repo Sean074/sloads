@@ -1086,7 +1086,7 @@ REGISTRY: Tuple[FieldEntry, ...] = (
        "control-surface aerodynamic hinge axis, note 54 D-54.1 (#25 step 2): the boundary "
        "line the blank hinge-area scalars (SEFWDHL/SEAFTHL, SRFWDHL/SRAFTHL, SAFWD/SAAFT) "
        "derive from (tail_geometry.control_hinge_areas); empty = not entered, the scalars "
-       "stay typed. Load-bearing (G5, design note 69 D-69.17, 2026-10-16): atr42_100, "
+       "stay typed. Load-bearing (G5, design note 69 D-69.17, 2026-10-16): atr42_300, "
        "baron_58 and concept_regional_jet enter their elevator and rudder with it and "
        "type no scalar, so omitting it leaves every tail hinge area at 0",
        supplied=True),
@@ -1208,7 +1208,7 @@ REGISTRY: Tuple[FieldEntry, ...] = (
        "(tail_span T7 tip transfer) and whether the report publishes the "
        "vertical tail's spanwise loads (note 44 OR-133/OR-134). G5-demonstrated "
        "2026-09-07: unsupplied it reset to CONVENTIONAL before the report read "
-       "it, and atr42_100's Appendix E printed 40 rows of loads OR-133 "
+       "it, and the ATR's Appendix E printed 40 rows of loads OR-133 "
        "withholds -- the reduction moved a deliverable, not a sketch",
        supplied=True),
 
@@ -2275,12 +2275,12 @@ KEPT_BY_REDUCTION: Dict[str, str] = {
     "weight.items[].consumable":
         "the fuel flag: reset, every tank reads as payload, the per-case fuel "
         "falls to zero and no loading has a zero-fuel state (#221: 9,874 lb -> 0 "
-        "at MTOW on atr42_100)",
+        "at MTOW on the ATR fixture)",
     "weight.cg_cases[].loading":
         "the entered loading, the authoritative mass state of its case (D-25a, "
         "design note 63 D-63.1): dropped, the case is searched instead and the "
         "search adds ballast the airplane does not carry (#221: 1,669 lb on "
-        "atr42_100's full fuel aft)",
+        "the ATR fixture's full fuel aft)",
 }
 
 

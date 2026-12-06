@@ -127,7 +127,7 @@ _SYSTEMS = (UnitSystem.IMPERIAL, UnitSystem.SI)
 #:
 #: A condition is assembled only when the whole chain exists: SELECT named it, it
 #: has a V-n point, and its CG case resolves to a **derivable** payload loading
-#: (step C1). ``cessna_210``, ``atr42_100``, ``dhc8_dash8`` and ``concept_heavy``
+#: (step C1). ``cessna_210``, ``atr42_300``, ``dhc8_dash8`` and ``concept_heavy``
 #: produce none, because none of their payload cases is a loading their weight
 #: database can actually produce -- a case needing 12-31 % of the airplane as
 #: ballast has no honest inertia set, and inventing one would put fictitious mass
@@ -175,8 +175,7 @@ _WING_CASES = [("PHAA", ""), ("PLAA", ""), ("PMAA", ""), ("NMAA", "")]
 #: zero-fuel case, and the coincidence rule runs on the delivered set.
 _NOTE_62_CASES = {
     "ga6_normal.project.json": [("NHAA", ""), ("NLAA", ""), ("PNZ", ""), ("NNZ", "")],
-    "atr42_100.project.json": [("NHAA", ""), ("NLAA", ""), ("PNZ", ""), ("NNZ", "")],
-    "atr42_300_seed.project.json": [("NHAA", ""), ("NLAA", ""), ("PNZ", ""), ("NNZ", "")],
+    "atr42_300.project.json": [("NHAA", ""), ("NLAA", ""), ("PNZ", ""), ("NNZ", "")],
     # baron_58 since #292 (note 63 D-63.7, 2026-09-18): NHAA and NLAA are
     # delivered at the seeded `mzfw aft` / `mzfw fwd` loadings and assemble;
     # PNZ stays on the non-derivable `fwd regardless` and is the record's.
@@ -200,14 +199,9 @@ _EXPECTED_CASES = {
         ("ACRL", "R"), ("ACRL", "L"), ("TORS", ""),
     ] + _NOTE_62_CASES["ga6_normal.project.json"]
       + _UNSYMMETRICAL_CASES + _LATERAL_CASES,
-    "atr42_100.project.json": _WING_CASES + [
+    "atr42_300.project.json": _WING_CASES + [
         ("ACRL", "R"), ("ACRL", "L"), ("TORS", ""),
-    ] + _NOTE_62_CASES["atr42_100.project.json"]
-      + _UNSYMMETRICAL_CASES + _LATERAL_CASES,
-    # the sconfig re-sizing of the ATR (#403): the same case set as its baseline
-    "atr42_300_seed.project.json": _WING_CASES + [
-        ("ACRL", "R"), ("ACRL", "L"), ("TORS", ""),
-    ] + _NOTE_62_CASES["atr42_300_seed.project.json"]
+    ] + _NOTE_62_CASES["atr42_300.project.json"]
       + _UNSYMMETRICAL_CASES + _LATERAL_CASES,
     # baron_58 entered the walk 2026-09-11 (#271, EXAMPLES made structural):
     # one derivable loading ("aft gross"), so the wing families and the
@@ -235,8 +229,7 @@ def _power_on_twins(cases):
     return [(power_label(label), hand) for label, hand in cases if label not in lateral]
 
 
-for _example in ("atr42_100.project.json", "atr42_300_seed.project.json",
-                 "baron_58.project.json"):
+for _example in ("atr42_300.project.json", "baron_58.project.json"):
     _EXPECTED_CASES[_example] = (_EXPECTED_CASES[_example]
                                  + _power_on_twins(_EXPECTED_CASES[_example]))
 
@@ -273,8 +266,7 @@ _GROUND_FULL = (_GROUND_SYMMETRIC[:9] + _GROUND_ONE_WHEEL
                 + _GROUND_SYMMETRIC[9:] + _GROUND_SIDE)
 _EXPECTED_GROUND_CASES = {
     "ga6_normal.project.json": _GROUND_FULL,
-    "atr42_100.project.json": _GROUND_FULL,
-    "atr42_300_seed.project.json": _GROUND_FULL,
+    "atr42_300.project.json": _GROUND_FULL,
     "baron_58.project.json": _GROUND_FULL,
     "concept_heavy.project.json": [],
     "concept_regional_jet.project.json": _GROUND_FULL,
@@ -307,13 +299,11 @@ _PITCH_RESIDUAL_RATCHET = {
     # ga6 symmetric re-pinned 2026-09-17 (#288): NLAA 0.134 %.
     "ga6_normal.project.json": {"symmetric": 0.0015, "lateral": 0.0005,
                                 "unsymmetrical": 0.0005},
-    "atr42_100.project.json": {"symmetric": 0.0025, "lateral": 0.0010,
-                               "unsymmetrical": 0.0065},
-    # atr42_300_seed measured 2026-11-01 (#403, the sconfig re-sizing): symmetric
+    # atr42_300 measured 2026-11-01 (#403, the sconfig re-sizing): symmetric
     # 0.177 % (PHAA at `mzfw aft`), lateral 0.042 %, trim half 0.030 %.
     # Re-measured 2026-11-01 (#420, the certified 12-38 % limits): symmetric
     # 0.282 % (PHAA at `aft gross`), lateral 0.066 %.
-    "atr42_300_seed.project.json": {"symmetric": 0.0030, "lateral": 0.0010,
+    "atr42_300.project.json": {"symmetric": 0.0030, "lateral": 0.0010,
                                     "unsymmetrical": 0.0005},
     # baron_58 measured 2026-09-11 (#271): symmetric (TORS) 0.542 %, lateral
     # 0.528 % -- above the other type fixtures, the documented fixture-data
@@ -347,7 +337,7 @@ _PITCH_RESIDUAL_RATCHET = {
 #: ``cessna_210``             1.190 %      0.404 %
 #: ``concept_regional_jet``   1.506 %      0.349 %
 #: ``dhc8_dash8``             1.626 %      0.523 %
-#: ``atr42_100``              1.929 %      0.520 %
+#: ``atr42_300``              1.929 %      0.520 %
 #: ``concept_heavy``          1.214 %      --
 #: =========================  ===========  =========
 #:
@@ -367,7 +357,7 @@ _PITCH_RESIDUAL_RATCHET = {
 #: (aft/fwd gross at MTOW, fwd regardless, min weight, mid gross), so the
 #: heaviest cases sit at the aft limit at full gross weight and the worst
 #: symmetric force residual moved with them -- ``cessna_210`` 1.209 %,
-#: ``dhc8_dash8`` 1.818 %, ``atr42_100`` 2.360 % (the same fixture-lift-model
+#: ``dhc8_dash8`` 1.818 %, ``atr42_300`` 2.360 % (the same fixture-lift-model
 #: reading as before, now under a heavier aft-CG case; still under the 2.5 %
 #: hard stop), while the regional jet's re-spaced cabin took its unclamped worst
 #: *down* to 0.481 % (its clamped ``PHAA`` reads 1.04 %, and the relief gate
@@ -389,16 +379,11 @@ _PITCH_RESIDUAL_RATCHET = {
 _FORCE_RESIDUAL_RATCHET = {
     "ga6_normal.project.json": {"symmetric": 0.0120, "lateral": 0.0030,
                                 "unsymmetrical": 0.0030},
-    # atr42_100 re-measured 2026-09-21 (#260, the fixture reconciled): its
-    # PHAA sits at CLmax 1.8 on the true wing, symmetric 2.14 %, lateral
-    # 0.55 %; ratchets re-pinned to those.
-    "atr42_100.project.json": {"symmetric": 0.0220, "lateral": 0.0060,
-                               "unsymmetrical": 0.0140},
-    # atr42_300_seed measured 2026-11-01 (#403): PHAA at `mzfw aft` 2.321 %
-    # (n 2.61 where the baseline flies 2.5), lateral 0.520 %, trim half 0.159 %.
+    # atr42_300 measured 2026-11-01 (#403): PHAA at `mzfw aft` 2.321 %
+    # (n 2.61), lateral 0.520 %, trim half 0.159 %.
     # #226 (design note 21 §10): PHAA-P at `mzfw fwd` 2.419 %, the rated thrust
     # adding to the same fixture-lift reading (under the 2.5 % hard stop).
-    "atr42_300_seed.project.json": {"symmetric": 0.0245, "lateral": 0.0060,
+    "atr42_300.project.json": {"symmetric": 0.0245, "lateral": 0.0060,
                                     "unsymmetrical": 0.0020},
     # baron_58 measured 2026-09-11 (#271): symmetric 0.191 %, lateral 0.117 %.
     # Re-measured 2026-09-18 (#292): the eight wing slots now assemble at the
@@ -459,15 +444,12 @@ FORCE_RESIDUAL_CEILING = FORCE_RESIDUAL_ACCEPTANCE
 #: 0.65 % (0.54 % / 2.09 % before -- the same defect, smaller by the linear
 #: term).
 _CLAMPED_BODY_AXIAL = {
-    # atr42_100 re-measured 2026-09-21 (#260): NMAA no longer clamps.
-    # #226 (design note 21 §10): NHAA-P clamps with its point, 0.023 % / 0.862 %.
-    "atr42_100.project.json": {"NHAA": (0.0020, 0.0150), "NHAA-P": (0.0020, 0.0150)},
-    # atr42_300_seed measured 2026-11-01 (#403): its NHAA clamps at 0.024 % / 0.813 %.
+    # atr42_300 measured 2026-11-01 (#403): its NHAA clamps at 0.024 % / 0.813 %.
     # #422 (design note 76): NHAA re-points to the new `mzfw fwd` corner
     # (33,510 lb at the rows' forward extreme), 16.7 deg past the elevator
     # stop -- re-measured 0.190 % / 1.46 % (0.024 % / 0.813 % at `aft gross`).
     # #226: NHAA-P clamps with its point, 0.010 % / 0.818 %.
-    "atr42_300_seed.project.json": {"NHAA": (0.0020, 0.0150), "NHAA-P": (0.0020, 0.0150)},
+    "atr42_300.project.json": {"NHAA": (0.0020, 0.0150), "NHAA-P": (0.0020, 0.0150)},
     # baron_58 dropped 2026-10-03 (#331): at the POH's 4.2 its NHAA moved to
     # STALL -1G at 20,000 ft, alpha -11.8 deg, aft (dCD -0.0011), unclamped.
     "concept_heavy.project.json": {"NHAA": (0.0030, 0.0070)},
@@ -684,7 +666,7 @@ def test_which_ground_cases_assemble_is_pinned(example):
     Two fixtures reach the assembled ground cases and four do not, and the
     asymmetry is the already-pinned Pri 9 fixture-data finding rather than
     anything about this step: a ground case needs a **derivable mass loading**,
-    and ``cessna_210`` / ``atr42_100`` / ``dhc8_dash8`` produce none for the same
+    and ``cessna_210`` / ``atr42_300`` / ``dhc8_dash8`` produce none for the same
     reason they produce no flight balanced case. ``concept_heavy`` has no gear
     geometry at all. Every one of them is *recorded*, not silently absent.
 
@@ -1219,13 +1201,10 @@ _DELTA_CD_BAND = {
     # at sea level); the upper edge is SIDE GUST at 12,000 ft, -0.0163.
     'ga6_normal.project.json': (-0.0223, -0.0163),
     'cessna_210.project.json': (-0.0822, -0.0030),
-    # atr42_100 re-pinned 2026-09-21 (#260): PHAA -0.1248 at `mzfw aft` on
-    # the reconciled wing, CLmax 1.8 and CD0 0.032; NHAA +0.0209.
-    'atr42_100.project.json': (-0.1260, +0.0215),
-    # atr42_300_seed measured 2026-11-01 (#403): PHAA -0.1379 at `mzfw aft`, the
+    # atr42_300 measured 2026-11-01 (#403): PHAA -0.1379 at `mzfw aft`, the
     # clamped NHAA +0.0120. #422: the clamped NHAA at `mzfw fwd`, +0.0208.
     # #226: PHAA-P -0.1392 (the twin's higher CL at the same point).
-    'atr42_300_seed.project.json': (-0.1395, +0.0210),
+    'atr42_300.project.json': (-0.1395, +0.0210),
     # baron_58 re-pinned 2026-09-18 (#292): the eight wing slots assemble at
     # the seeded MZFW loadings (PHAA -0.0726 at `mzfw aft`, NMAA -0.0086 at
     # `mzfw fwd`; the clamped NHAA -0.0002); before, only TORS and the
@@ -1250,7 +1229,7 @@ _DELTA_CD_BAND = {
 #: forward non-wing force is clamped and this file decides where one is a
 #: defect, and they must be the same window (rule 3). Until 2026-08-17 the test
 #: kept its own ``|alpha| <= 15`` and a table of three excused ``NMAA`` points
-#: (``atr42_100``, ``dhc8_dash8``, ``concept_heavy``, alpha -12.9 to -14.3 deg)
+#: (``atr42_300``, ``dhc8_dash8``, ``concept_heavy``, alpha -12.9 to -14.3 deg)
 #: whose forward force the deck nevertheless carried; the window is now
 #: one-sided (-10, +15) and those points are outside it and **not applied**
 #: (:data:`_CLAMPED_BODY_AXIAL`), so there is nothing left to excuse: inside the
@@ -1858,12 +1837,9 @@ _WING_SPAN_ROLL_SHARE = {
     # Design note 52 (#306): these three roll for the first time -- their
     # ``ACRL`` couple is derived from condition A where none was entered.
     # Measured; the shape half of the gate holds to 1e-15 on each.
-    # #424 (note 75 D-75.8): ACRL closes at `mzfw aft`, which no longer carries
-    # 700 lb of reserve at BL +-250, so the wing span reacts more: 0.622080 before.
-    "atr42_100.project.json": 0.696103,
     # #403: the T-tail is 12.65 in higher and the wing 50 lb lighter; #420: ACRL
     # closes at `aft gross` on the certified lines.
-    "atr42_300_seed.project.json": 0.670623,   # #422: ACRL re-points to `mzfw fwd`, no fuel (0.596809)
+    "atr42_300.project.json": 0.670623,   # #422: ACRL re-points to `mzfw fwd`, no fuel (0.596809)
     "baron_58.project.json": 0.529093,   # #337: ACRL closes at the rebuilt `mzfw fwd`
     # #424: the 300 lb centreline reserve folded into the BL +-120 tanks (0.383907 before).
     "concept_heavy.project.json": 0.371732,
@@ -1966,7 +1942,7 @@ def _oeo_history(project):
     ``None`` when the project enters no such case at all. **Every number here is
     now the fixture's own.** Until 2026-08-13 this supplied a synthetic 2000 hp,
     because no shipped fixture entered engine horsepower and ONENGOUT could not
-    execute on any of them; ``atr42_100`` and ``dhc8_dash8`` carry their
+    execute on any of them; ``atr42_300`` and ``dhc8_dash8`` carry their
     certificated ratings since, so the injection is gone and G1 reads a history
     built entirely from fixture data. (The identity under test never depended on
     it -- ``psi_2dot = Mz / Izz`` is about the operator and holds at every step of
@@ -1996,8 +1972,7 @@ def _oeo_history(project):
 #: case -- the two producers do not meet on any single fixture, and a gate
 #: parametrised over the balanced-case fixtures would have skipped itself into
 #: vacuity on every run.
-_WITH_ONE_ENGINE_OUT = ("atr42_100.project.json", "atr42_300_seed.project.json",
-                        "baron_58.project.json")
+_WITH_ONE_ENGINE_OUT = ("atr42_300.project.json", "baron_58.project.json")
 
 
 def test_g1_has_a_producer_to_check_against():
@@ -2075,16 +2050,13 @@ _CLOSURE_IZZ = {
     # line's station and no lateral case assembles there.
     # #424 (note 75 D-75.8): no reserve fuel in `min weight` or `mzfw aft`
     # (139455.1 and 155699.7 before); the gross cases carry the same pounds.
-    'atr42_100.project.json': {'fwd gross': 326709.4, 'aft gross': 282485.7,
-                               'min weight': 129998.5, 'mzfw aft': 148216.4},
-    # atr42_300_seed measured 2026-11-01 (#403): the seed's cases close on
-    # `mzfw fwd` where the baseline's close on `fwd regardless`.
+    # atr42_300 measured 2026-11-01 (#403): the cases close on `mzfw fwd`.
     # Re-measured 2026-11-01 (#420): on the certified lines the lateral cases
     # close at the three limit points alone.
     # #424: no reserve fuel in `min weight` (158270.0 before).
     # #422 (design note 76): the limit points carry full fuel and no ballast, and the
     # lateral cases assemble at the new `mzfw fwd` corner.
-    'atr42_300_seed.project.json': {'fwd gross': 299026.9, 'aft gross': 298290.2,
+    'atr42_300.project.json': {'fwd gross': 299026.9, 'aft gross': 298290.2,
                                     'min weight': 148822.3, 'mzfw fwd': 180208.7},
     # The Baron's two MZFW loadings first assemble at #292 (note 63 D-63.5/
     # D-63.7), measured 2026-09-18; the RJ's `fwd regardless` likewise (NMAA).
@@ -2203,9 +2175,7 @@ def test_a_symmetric_case_reduces_to_three_dof(example):
 #: The RJ enters its couple and keeps it.
 _ACRL_LATERAL = {
     'ga6_normal.project.json': {"companion_fy_lb": 77.83, "r_dot_deg_s2": 16.402},
-    # #424 (note 75 D-75.8): `mzfw aft` lost its 700 lb reserve at BL +-250 (455.59 / 6.255 before).
-    'atr42_100.project.json': {"companion_fy_lb": 502.77, "r_dot_deg_s2": 7.704},
-    'atr42_300_seed.project.json': {"companion_fy_lb": 547.01, "r_dot_deg_s2": 13.304},   # #403; #420; #422: ACRL at `mzfw fwd` (511.65 / 9.507)
+    'atr42_300.project.json': {"companion_fy_lb": 547.01, "r_dot_deg_s2": 13.304},   # #403; #420; #422: ACRL at `mzfw fwd` (511.65 / 9.507)
     # #331: ACRL flies at VA, 161.0 -> 172.8 KEAS with the POH's 4.2 (x1.151).
     # #337: ACRL closes at the rebuilt `mzfw fwd`.
     'baron_58.project.json': {"companion_fy_lb": 31.38, "r_dot_deg_s2": 5.248},
@@ -2447,17 +2417,11 @@ _LATERAL_CASE_NUMBERS = {
     # Re-pinned 2026-11-01 (#420, the certified 12-38 % limits): the fin loads
     # and delta_ny hold to the fourth figure (the fin arm barely moves); the
     # yaw and roll accelerations follow the closing loading's inertias.
-    'atr42_100.project.json': {
-        'SIDE GUST': (6720.2454, +0.182531, +37.571951, -18.559629),
-        'SUDDEN RUDDER': (6387.4268, +0.173491, +42.041565, -15.633409),
-        'YAW 15 NEUTRAL': (-7256.7905, -0.197104, -44.141266, +17.918751),
-        'YAW TO SIDESLIP': (-3046.4009, -0.082744, -15.342081, +7.660967),
-    },
-    # atr42_300_seed measured 2026-11-01 (#403): VC 250 and the taller fin
-    # (span 167.9 in) raise every fin load 13 % over the baseline's.
+    # atr42_300 measured 2026-11-01 (#403): VC 250 and the taller fin
+    # (span 167.9 in) set the fin loads.
     # Re-pinned 2026-11-01 (#420): the fin loads hold; the accelerations moved
     # with the loadings that now close the certified limit points.
-    'atr42_300_seed.project.json': {
+    'atr42_300.project.json': {
         # #422 (design note 76): fin loads and Ny hold; the accelerations move
         # with the no-ballast loadings at the limit points.
         'SIDE GUST': (7609.7147, +0.206690, +49.011102, -18.317466),
@@ -2624,8 +2588,7 @@ def test_the_symmetric_half_of_a_lateral_case_still_closes(example):
 _UNSYMMETRICAL_SPLIT = {
     'ga6_normal.project.json': (-700.2880318468195, -504.20738292971004, 72.0),
     'cessna_210.project.json': (-687.2978354106667, -494.85444149568, 72.0),
-    'atr42_100.project.json': (-4532.627636356502, -3626.102109085202, 80.0),   # #404: IT -1.0 (note 73 D-73.8)   # #420: the certified 12 % forward line   # #260; re-pinned at #389 (the stabiliser is the airplane's, 125.0 sq ft)
-    'atr42_300_seed.project.json': (-4791.917492396811, -3833.533993917449, 80.0),   # #403: Sh 127.0 sq ft, n 2.61; #420: the 12 % forward line; #404: IT -1.0; #422: the governing tail load's CG case re-entered (-0.009 %)
+    'atr42_300.project.json': (-4791.917492396811, -3833.533993917449, 80.0),   # #403: Sh 127.0 sq ft, n 2.61; #420: the 12 % forward line; #404: IT -1.0; #422: the governing tail load's CG case re-entered (-0.009 %)
     'dhc8_dash8.project.json': (-3302.095528143376, -2641.6764225147012, 80.0),
     # D-69.17: the RJ's elevator is now an entered polyline whose integrated
     # hinge areas land on the former typed 4.0/30.0 within the construction
@@ -3071,7 +3034,7 @@ if __name__ == "__main__":
 # --------------------------------------------------------------------------- #
 # The high-alpha force residual is the two resolution terms, and nothing else (#391)
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("example", ["atr42_100.project.json", "baron_58.project.json",
+@pytest.mark.parametrize("example", ["atr42_300.project.json", "baron_58.project.json",
                                      "ga6_normal.project.json",
                                      "concept_regional_jet.project.json"])
 def test_the_high_alpha_lift_shortfall_is_the_two_resolution_terms(example):

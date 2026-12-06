@@ -423,7 +423,7 @@ def fields_hash() -> str:
 #: (moved from ``LayoutInput``) and ``airplane_length_in`` (SELECT LF, moved
 #: from ``EmpennageInput``, now a collapsed override of the outline length).
 #: ``_hop_76`` moves the two values and drops the five keys. The digests move on
-#: ``atr42_100``, ``baron_58`` and ``concept_regional_jet`` by D-69.17's data
+#: ``atr42_300``, ``baron_58`` and ``concept_regional_jet`` by D-69.17's data
 #: (elevator and rudder polylines entered, the six SELECT scalars blanked), not
 #: by the hop.
 #: v81 (design note 73, #404): ``TailLoadsInput`` gains ``stabiliser``, the

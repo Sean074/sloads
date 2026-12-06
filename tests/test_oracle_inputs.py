@@ -90,7 +90,7 @@ TOL = 1e-3
 EXACT: Tuple[str, ...] = (
     "ga6_normal.project.json",       # the Appendix A GA-6 airplane; G5 as worded
     "baron_58.project.json",         # the guide's light twin (note 34 UG-9)
-    "atr42_100.project.json",
+    "atr42_300.project.json",
     "concept_heavy.project.json",
 )
 
@@ -105,12 +105,6 @@ RUNS_ONLY: Dict[str, str] = {
         "(speeds.vd_basis, F25-2) and turbofan engine data have no counterpart "
         "in the original suite, so the reduced project falls back to the speed-"
         "ratio route and the recip/turboprop branch and diverges by design.",
-    "atr42_300_seed.project.json":
-        "the ATR sized by sconfig with the Part 25 supplement on (#403): the "
-        "25.361 torque-with-1g and 25.371 gyroscopic engine-mount cases exist "
-        "only with include_far25, which the original suite never had, so the "
-        "reduced project loses those cases by design (atr42_100 is the same "
-        "airplane with the supplement off and stays EXACT).",
 }
 
 #: Values the full project produces and the reduced one does not, with the
@@ -126,6 +120,23 @@ DECLARED_DROPS: Dict[str, str] = {
                    "(engines[].rotors[]), a record the oracle GUI never creates; "
                    "see DECLARED_DIVERGENCES for the values it moves.",
     "ixx_rotor_2": "as ixx_rotor_1.",
+}
+
+#: Whole conditions the full project produces and the reduced one does not:
+#: example -> (module, the title fragments, the reason). The 25.361
+#: torque-with-1g and 25.371 gyroscopic engine-mount cases exist only with
+#: ``Project.include_far25``, a supplement the original suite never had, so the
+#: oracle GUI never sets it and the reduced project runs the Part 23 engine
+#: cases alone. Every other number on the airplane still has to be identical.
+DECLARED_CASE_DROPS: Dict[str, Tuple[str, Tuple[str, ...], str]] = {
+    "atr42_300.project.json": (
+        "engine",
+        ("Gyroscopic loads on engine mount at max continuous RPM — Case",
+         "Maximum engine acceleration torque with 1g level flight loads",
+         "Sudden engine deceleration (stoppage) torque with 1g level flight loads"),
+        "the FAR 25 supplement (Project.include_far25): 25.361 and 25.371 "
+        "engine-mount cases, sloads capability the original suite never had",
+    ),
 }
 
 
@@ -178,7 +189,7 @@ PILOT_FEATHER = (
 #: Example -> the divergences it is allowed. Every entry must be exercised (the
 #: reduction really moves a value it names) or the declaration is stale.
 DECLARED_DIVERGENCES: Dict[str, Tuple[Divergence, ...]] = {
-    "atr42_100.project.json": (ROTOR_MODEL, *PILOT_FEATHER),
+    "atr42_300.project.json": (ROTOR_MODEL, *PILOT_FEATHER),
     "baron_58.project.json": PILOT_FEATHER,
 }
 
@@ -329,7 +340,14 @@ def test_what_the_reduction_drops_is_declared(example):
     number moving: nothing compares values that are not there.
     """
     (_, full), (_, reduced) = _both(example)
-    dropped = {key[2] for key in set(full) - set(reduced)}
+    missing = set(full) - set(reduced)
+    module, fragments, _reason = DECLARED_CASE_DROPS.get(example, ("", (), ""))
+    whole = {key for key in missing
+             if key[0] == module and any(f in key[1] for f in fragments)}
+    for fragment in fragments:
+        assert any(fragment in key[1] for key in whole), (
+            f"{example}: the reduction no longer drops {fragment!r} -- retire the declaration")
+    dropped = {key[2] for key in missing - whole}
     assert not (dropped - set(DECLARED_DROPS)), sorted(dropped - set(DECLARED_DROPS))
     assert not set(reduced) - set(full), sorted(set(reduced) - set(full))[:10]
 
@@ -465,6 +483,8 @@ def test_every_excused_example_states_a_reason():
         assert len(reason) > 40, f"{example}: excused with no real reason"
     for key, reason in DECLARED_DROPS.items():
         assert len(reason) > 40 or reason.startswith("as "), f"{key}: dropped with no real reason"
+    for example, (_module, _fragments, reason) in DECLARED_CASE_DROPS.items():
+        assert example in EXACT and len(reason) > 40, example
     for example, divergences in DECLARED_DIVERGENCES.items():
         assert example in EXACT, f"{example}: a divergence is declared on an excused example"
         for d in divergences:
@@ -475,7 +495,7 @@ def test_the_reduction_drops_the_stored_slices_and_rederives_the_mass():
     """PB-3's mechanism: ``mass`` goes and comes back from the items; a rotor
     row goes and stays gone; the CG-case ``loading`` records are **kept**
     (#221, ``KEPT_BY_REDUCTION``) -- until then this asserted they went."""
-    full = _load("atr42_100.project.json")
+    full = _load("atr42_300.project.json")
     assert full.weight.cg_cases[0].loading is not None
     reduced = reduce_to_oracle_inputs(full)
     assert reduced.envelope is None and reduced.loads == type(full.loads)()
@@ -502,7 +522,7 @@ def test_the_reduction_keeps_every_case_mass_state(example):
     the full one -- the same fuel, payload and ballast, and an entered loading
     still entered. The oracle report and its fingerprint are built from the
     reduction, so a field it resets here makes the document describe a loading
-    the analysis did not fly. Measured before the fix on ``atr42_100``: every
+    the analysis did not fly. Measured before the fix on ``atr42_300``: every
     case's fuel 0 (9,874 lb at MTOW) and 8 entered loadings searched instead.
     The module comparison above cannot see this -- fuel reclassified as
     payload moves no oracle-page value -- which is how it stayed open."""

@@ -451,7 +451,7 @@ class WeightInput:
         **The first element is not MTOW** (decision G-14). It is the sum of every
         row, and a database can hold full fuel *and* full payload at once, which no
         real loading can: measured 2026-08-14 it exceeds the entered design weight
-        by 964 lb on ``atr42_100`` and 1,800 lb on ``concept_regional_jet``. It is
+        by 964 lb on the ATR fixture and 1,800 lb on ``concept_regional_jet``. It is
         an upper bound, and the ordering chain treats it as the **ceiling** of
         ``empty weight <= MLW <= MTOW <= sum(items)``. For the design take-off
         weight read :func:`sloads.cg_cases.max_takeoff_weight`.
@@ -2197,7 +2197,7 @@ class LayoutInput:
     # on the T-tail induced roll moment at 6 deg; DATCOM carryover is note
     # 51's stated method). The field exists so note 51's dihedral guard has
     # something to read. The shipped ATR enters 0, owner-supplied (#336,
-    # ``atr42_100.sources.md``), so the guard is gated on a constructed
+    # ``atr42_300.sources.md``), so the guard is gated on a constructed
     # project (G-51.10).
     htail_dihedral_deg: float = 0.0  # declared stabilizer dihedral, deg (physics deferred, D-54.8)
     # Landing-gear geometry moved to the single-source GeometryInput.landing_gear

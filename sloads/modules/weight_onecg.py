@@ -14,8 +14,8 @@ symmetric airplane.
 **Which loading (design note 70, #382).** WTONECG.BAS reports *one* loading --
 the operator keys in which rows are aboard. The port's one output was the sum
 of every database row, which on every bundled airplane but the Appendix A one
-is the database ceiling (G-14), not a loading: 43,308 lb against an MTOW of
-36,817 on ``atr42_100``. Since note 70 the module reports every CG case's
+is the database ceiling (G-14), not a loading: 44,184 lb against an MTOW of
+36,817 on ``atr42_300``. Since note 70 the module reports every CG case's
 loading of record (:func:`case_mass_properties`) and keeps the all-rows sum as
 the labelled :data:`CEILING_TITLE` row, last. The equations are untouched.
 
@@ -174,7 +174,7 @@ def case_mass_properties(project: Project) -> CaseMassProperties:
     gets no row and one stated reason (``baron_58``'s ``fwd regardless``);
     nothing is invented. The all-rows sum closes the list as the labelled
     ceiling, never first: until this note it was the module's *only* output,
-    18 % over MTOW on ``atr42_100`` with an Ixx that belongs to no case
+    18 % over MTOW on the ATR fixture with an Ixx that belongs to no case
     (160,600 slug-ft^2 with the wing fuel aboard, 34,600 without).
 
     ``gear_down`` is ``True`` on every row: the database carries no gear-up

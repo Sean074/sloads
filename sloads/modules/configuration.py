@@ -610,7 +610,7 @@ def _gear_condition(project: Project, layout: LayoutInput, geom: dict) -> Option
     overturn value, labelled by case, and the two headline values name the
     **governing** case: the minimum tip-back (the aft-most CG) and the maximum
     overturn. Until note 70 both were drawn at the all-items CG -- on
-    ``atr42_100`` a 43,308 lb loading that cannot fly. Without the rows the
+    the ATR fixture a 43,308 lb loading that cannot fly. Without the rows the
     headline pair is drawn at :func:`cg_estimate`'s fallback and says so. Prop
     clearance does not depend on the CG and is stated once.
     """

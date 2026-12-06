@@ -70,7 +70,7 @@ from sloads.units import UnitSystem
 
 _EXAMPLES = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "examples")
-_T_TAILS = ("concept_regional_jet", "atr42_100")
+_T_TAILS = ("concept_regional_jet", "atr42_300")
 
 #: Design note 51 §9.1: ``M_r`` per fin condition (lb-in, magnitude), the
 #: measured table the note agreed. The RJ reproduces §4's original figures to
@@ -79,26 +79,27 @@ _T_TAILS = ("concept_regional_jet", "atr42_100")
 #: #389, when its tails became the airplane's (stabiliser 125.0 sq ft on the
 #: measured span, fin 125.5 sq ft exposed): ``M_r`` carries ``S_H b_H``, so the
 #: four 23.441/23.443 rows rose about 1.9x, the engine-out rows 1.4x, and the VS
-#: engine-out case is delivered for the first time.
+#: engine-out case is delivered for the first time. Every ATR row re-measured
+#: at #444 on the one ATR fixture (VC 250 / VD 312.5, the sized tails: S_H
+#: 127.0 sq ft, the fin's aspect ratio 1.56): the four 23.441/23.443 rows rise
+#: 7 %, the engine-out rows move -8 to +1 % (the fin's steeper lift slope
+#: makes the same load a smaller angle).
 _M_R = {
     "concept_regional_jet": {
         "SUDDEN RUDDER": 266_727, "YAW TO SIDESLIP": 137_013,
         "YAW 15 NEUTRAL": 310_569, "SIDE GUST": 373_565,
     },
-    "atr42_100": {
-        "SUDDEN RUDDER": 214_395, "YAW TO SIDESLIP": 102_253,
-        "YAW 15 NEUTRAL": 243_576, "SIDE GUST": 308_431,
-        # The engine-out rows re-pinned at #420 (the certified 12-38 % limits
-        # move the mass basis, the heaviest aft case, to 38 % MAC) and at #405
-        # (design note 74: the pilot feather and the (a)(2) decay), and at #453
-        # (the march on ONENGOUT.BAS's own large-deflection chart: 444,561 /
-        # 640,396 / 210,728 before).
-        "ONE ENGINE OUT — VC (ultimate) (engine 1)": 475_120,
-        "ONE ENGINE OUT — VD (limit) (engine 1)": 685_156,
-        "ONE ENGINE OUT — VS (engine 1)": 216_948,
-        "ONE ENGINE OUT — VC (ultimate) (engine 2)": 475_120,
-        "ONE ENGINE OUT — VD (limit) (engine 2)": 685_156,
-        "ONE ENGINE OUT — VS (engine 2)": 216_948,
+    "atr42_300": {
+        "SUDDEN RUDDER": 230_232, "YAW TO SIDESLIP": 109_797,
+        "YAW 15 NEUTRAL": 261_561, "SIDE GUST": 330_465,
+        # (214,395 / 102,253 / 243,576 / 308,431 and 475,120 / 685,156 /
+        # 216,948 on the former build, #453.)
+        "ONE ENGINE OUT — VC (ultimate) (engine 1)": 478_873,
+        "ONE ENGINE OUT — VD (limit) (engine 1)": 682_025,
+        "ONE ENGINE OUT — VS (engine 1)": 200_123,
+        "ONE ENGINE OUT — VC (ultimate) (engine 2)": 478_873,
+        "ONE ENGINE OUT — VD (limit) (engine 2)": 682_025,
+        "ONE ENGINE OUT — VS (engine 2)": 200_123,
     },
 }
 
@@ -110,11 +111,14 @@ _ROOT_WITH_TIP = {
         "SUDDEN RUDDER": -706_830, "YAW TO SIDESLIP": +363_087,
         "YAW 15 NEUTRAL": +823_013, "SIDE GUST": -824_818,
     },
-    "atr42_100": {
-        "SUDDEN RUDDER": -667_817, "YAW TO SIDESLIP": +318_507,
-        "YAW 15 NEUTRAL": +758_711, "SIDE GUST": -785_479,
-        "ONE ENGINE OUT — VD (limit) (engine 1)": +2_150_904,   # #453 (ONENGOUT's own chart; 2,010,390 before)
-        "ONE ENGINE OUT — VD (limit) (engine 2)": -2_150_904,
+    "atr42_300": {
+        # #444, the one ATR fixture: +8 to +16 % (667,817 / 318,507 / 758,711 /
+        # 785,479 / 2,150,904 on the former build) -- higher loads on a fin
+        # 11.6 in taller.
+        "SUDDEN RUDDER": -776_117, "YAW TO SIDESLIP": +370_127,
+        "YAW 15 NEUTRAL": +881_726, "SIDE GUST": -903_702,
+        "ONE ENGINE OUT — VD (limit) (engine 1)": +2_330_918,
+        "ONE ENGINE OUT — VD (limit) (engine 2)": -2_330_918,
     },
 }
 
@@ -127,20 +131,17 @@ _INDUCED_BENDING = {
         "SUDDEN RUDDER": 148_657, "YAW TO SIDESLIP": 83_801,
         "YAW 15 NEUTRAL": 170_579, "SIDE GUST": 290_655,   # #422: `fwd gross` loading (291,033)
     },
-    # Re-measured at #420 (the certified 12-38 % limits): every ATR row rose
-    # 1-12 %, the induced set now bending a stabiliser whose cases close at
-    # the 38 % mass basis.
-    "atr42_100": {
-        "SUDDEN RUDDER": 129_582, "YAW TO SIDESLIP": 73_511,
-        "YAW 15 NEUTRAL": 144_172, "SIDE GUST": 202_202,
-        # Engine-out rows re-measured at #405 (note 74) and at #453 (ONENGOUT's
-        # own large-deflection chart: 242,159 / 332,206 / 109,971 before).
-        "ONE ENGINE OUT — VC (ultimate) (engine 1)": 257_439,
-        "ONE ENGINE OUT — VD (limit) (engine 1)": 354_586,
-        "ONE ENGINE OUT — VS (engine 1)": 113_082,
-        "ONE ENGINE OUT — VC (ultimate) (engine 2)": 257_439,
-        "ONE ENGINE OUT — VD (limit) (engine 2)": 354_586,
-        "ONE ENGINE OUT — VS (engine 2)": 113_082,
+    # Re-measured at #444 on the one ATR fixture (129,582 / 73,511 / 144,172 /
+    # 202,202 and 257,439 / 354,586 / 113,082 on the former build).
+    "atr42_300": {
+        "SUDDEN RUDDER": 130_452, "YAW TO SIDESLIP": 70_234,
+        "YAW 15 NEUTRAL": 146_116, "SIDE GUST": 216_355,
+        "ONE ENGINE OUT — VC (ultimate) (engine 1)": 250_571,
+        "ONE ENGINE OUT — VD (limit) (engine 1)": 343_366,
+        "ONE ENGINE OUT — VS (engine 1)": 100_138,
+        "ONE ENGINE OUT — VC (ultimate) (engine 2)": 250_571,
+        "ONE ENGINE OUT — VD (limit) (engine 2)": 343_366,
+        "ONE ENGINE OUT — VS (engine 2)": 100_138,
     },
 }
 
@@ -149,12 +150,12 @@ _INDUCED_BENDING = {
 #: re-pinned at #389: 233,122 -> 329,026 on the airplane's tails.
 _GOVERNING = {
     "concept_regional_jet": ("GUST DN RETRACTED", 349_563),   # #422: limit-point loadings (349,920)
-    "atr42_100": (f"{INDUCED_ROLL_LABEL} — ONE ENGINE OUT — VD (limit) (engine 1)", 354_586),   # #453
+    "atr42_300": (f"{INDUCED_ROLL_LABEL} — ONE ENGINE OUT — VD (limit) (engine 1)", 343_366),   # #444
 }
 
 #: G-51.1 / G-51.2: the 23.427(a) case's net roll about the centreline. The
 #: ATR's re-pinned at #389 (-30,622 -> -57,894 on the 125.0 sq ft stabiliser).
-_UNSYM_ROLL = {"concept_regional_jet": 72_547, "atr42_100": -59_973}   # ATR re-pinned at #420 (certified limits), #404 (IT -1.0, note 73 D-73.8)
+_UNSYM_ROLL = {"concept_regional_jet": 72_547, "atr42_300": -62_982}   # #444: the one ATR fixture (-59,973 on the former build)
 
 
 def _project(name):
@@ -243,7 +244,7 @@ def test_an_engine_out_fin_result_pairs_with_the_decks_parent():
     """G-51.1a: one owner (``oei_parent_point``), so one flight state."""
     from sloads.mass_distribution import tail_surface_weight
 
-    project = _project("atr42_100")
+    project = _project("atr42_300")
     points = {p.case: p for p in vn_points(project)}
     weight = tail_surface_weight(project, "htail")
     deck = {c.label: c for c in build_balanced_cases(project) if is_engine_out(c)}
@@ -425,11 +426,9 @@ def test_each_induced_roll_condition_bends_the_htail_as_measured(name):
 @pytest.mark.parametrize("name", _T_TAILS)
 def test_the_governing_htail_bending_moves_on_the_atr_alone(name):
     """G-51.14 (replaces G-51.9): the ATR's governing per-side h-tail root
-    bending is ONE ENGINE OUT VD's 354,586 lb-in (+14.0 % on UNSYMMETRICAL's
-    311,137; 332,206 before #453 put the march on ONENGOUT's own chart;
-    340,403 before note 74's pilot feather, #405; 329,026 on 300,684
-    before #420 put the fixture on the certified CG limits, 233,122 on 161,404
-    before #389 rebuilt the tails);
+    bending is ONE ENGINE OUT VD's 343,366 lb-in, +3.8 % on UNSYMMETRICAL's
+    330,797 (#444, the one ATR fixture; 354,586 on 311,137 on the former
+    build);
     the RJ's stays GUST DN RETRACTED's 349,920."""
     spans = build_tail_span(_project(name))
     label, want = _GOVERNING[name]
@@ -536,7 +535,7 @@ def test_a_refused_build_is_stated_and_the_dihedral_still_warns():
     from unittest import mock
 
     from sloads.models import MissingInputError
-    tilted = copy.deepcopy(_project("atr42_100"))
+    tilted = copy.deepcopy(_project("atr42_300"))
     tilted.geometry.parametric.htail_dihedral_deg = 3.0
 
     def codes(side_effect=None, value=None):

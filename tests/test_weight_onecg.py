@@ -195,7 +195,7 @@ def test_the_baron_fwd_regardless_case_derives_no_row_and_says_why():
 
 def test_the_basis_row_is_the_mass_basis_flight_case_then_a_case_then_the_ceiling():
     """D-70.4/D-70.5: the one representative row every single-CG reader takes."""
-    project = io.load_project(os.path.join(os.path.dirname(_EXAMPLE), "atr42_100.project.json"))
+    project = io.load_project(os.path.join(os.path.dirname(_EXAMPLE), "atr42_300.project.json"))
     mass = calc.build_mass(project)
     row = calc.basis_row(mass, project)
     assert row is not None and row.name == "aft gross" and not row.ceiling

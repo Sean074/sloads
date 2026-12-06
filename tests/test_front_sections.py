@@ -38,7 +38,7 @@ from sloads.report.oracle_latex import render_oracle_document
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _EXAMPLES = [
-    "ga6_normal", "baron_58", "atr42_100", "concept_regional_jet",
+    "ga6_normal", "baron_58", "atr42_300", "concept_regional_jet",
     "concept_heavy",
 ]
 

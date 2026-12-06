@@ -30,10 +30,10 @@ oracle -- is **absent** from the available copy of Reference 1 (it carries only 
 Appendix A GA single; the FAA User's Guide Ch 22 gives partial inputs and no output
 numbers). C9 is therefore locked at the sub-formula level (each step exact to
 ONENGOUT.BAS) plus integration/physics closure; the printed twin oracle stays a
-deferred item. The two shipped twin-turboprop fixtures (``atr42_100``,
-``dhc8_dash8``) execute this module end to end -- they carry take-off and
-max-continuous shaft power from EASA TCDS IM.E.041 -- and
-``tests/test_one_engine_out.py`` gates that they keep doing so.
+deferred item. The shipped twin-turboprop fixture (``atr42_300``) executes
+this module end to end -- it carries take-off and max-continuous shaft power
+from EASA TCDS IM.E.041 -- and ``tests/test_one_engine_out.py`` gates that it
+keeps doing so.
 
 **Coverage limitation:** :data:`PROPELLER_ONLY_NOTE` -- the model is propeller-only.
 """
@@ -1000,7 +1000,7 @@ def vtail_conditions(project: Project) -> List[CriticalCondition]:
     **Why this exists** (note 44 OR-172). Measured 2026-09-07, LIMIT against
     LIMIT: the one-engine-out case is the *governing* fin load on every twin in
     the fixture set -- 1.6x ``baron_58``'s largest SELECT case, 2.6x
-    ``atr42_100``'s, 3.3x ``dhc8_dash8``'s -- and until this function existed the
+    the ATR's, 3.3x ``dhc8_dash8``'s -- and until this function existed the
     fin was sized without it in Section 6, the chordwise and spanwise
     distributions, Appendix E and the exported deck. The march already publishes
     the ``LT25``/``LT50`` split at the same ``xv25``/``xv50`` stations SELECT

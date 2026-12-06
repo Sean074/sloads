@@ -95,7 +95,7 @@ def test_the_engine_caption_describes_an_assumed_arrow_as_drawn():
 
 
 # R19 ----------------------------------------------------------------------- #
-@pytest.mark.parametrize("name, ttail", [("ga6_normal", False), ("atr42_100", True)])
+@pytest.mark.parametrize("name, ttail", [("ga6_normal", False), ("atr42_300", True)])
 def test_the_tail_appendix_promises_no_row_it_does_not_print(name, ttail):
     text = _text(name)
     assert "followed by any discrete control-surface node" not in text
@@ -127,7 +127,7 @@ def test_the_horizontal_tail_pitch_inertia_states_its_basis():
 
 
 # R22 ----------------------------------------------------------------------- #
-@pytest.mark.parametrize("name", ["ga6_normal", "atr42_100"])
+@pytest.mark.parametrize("name", ["ga6_normal", "atr42_300"])
 def test_every_numbered_reference_the_document_cites_is_listed(name):
     tex = render_oracle_document(_doc(name))
     listed = set(re.findall(r"\\noindent (Reference \d+):", tex))

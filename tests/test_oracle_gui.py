@@ -901,7 +901,7 @@ _OPTIONAL_BLOCKS = _optional_record_blocks()
 #: A GA single has no engine-out condition, so its One Engine Out page collects
 #: nothing at all (#84, C210-43) and has no blocks to add or remove. The twin is
 #: the airplane that page exists for.
-_TWIN = os.path.join(_EXAMPLES, "atr42_100.project.json")
+_TWIN = os.path.join(_EXAMPLES, "atr42_300.project.json")
 
 
 def _applicable(key):
@@ -1355,7 +1355,7 @@ _STAMP = "# BASIS: All loads reported here are LIMIT"
 #: over an empty list -- and IMPERIAL alone never exercised the SI conversion
 #: the download applies. The pair is a single and a twin, one system each; the
 #: completeness test below is what stops it thinning back out.
-_G7_FIXTURES = (("ga6_normal", UnitSystem.IMPERIAL), ("atr42_100", UnitSystem.SI))
+_G7_FIXTURES = (("ga6_normal", UnitSystem.IMPERIAL), ("atr42_300", UnitSystem.SI))
 _G7_IDS = [f"{example}-{system.name.lower()}" for example, system in _G7_FIXTURES]
 
 
@@ -2421,7 +2421,7 @@ def test_the_ballast_record_states_its_fixed_tags_and_the_cases_table_leads():
     assert set(fixed) <= rendered, "the registry still carries the rows"
     assert "weight.cg_cases[]" in GROUP_TABLE_FIRST
     assert "weight.cg_cases[]" in fr.TABLE_SEEDS
-    project = io.load_project(os.path.join(_EXAMPLES, "atr42_100.project.json"))
+    project = io.load_project(os.path.join(_EXAMPLES, "atr42_300.project.json"))
     case = next(c for c in project.weight.cg_cases if c.loading is not None and c.loading.ballast is not None)
     index = project.weight.cg_cases.index(case)
     from app_shell.widget_keys import unstamped

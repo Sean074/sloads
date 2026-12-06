@@ -70,7 +70,7 @@ _TWIN = os.path.join(_EXAMPLES, "baron_58.project.json")
 #: A shipped T-tail. Since design note 51 D-51.11 a T-tail publishes its fin
 #: loads; ``V_TAIL`` and ``CRUCIFORM``, which withhold, are run on constructed
 #: projects.
-_T_TAIL = os.path.join(_EXAMPLES, "atr42_100.project.json")
+_T_TAIL = os.path.join(_EXAMPLES, "atr42_300.project.json")
 
 
 def _project(path=_GA):
@@ -307,7 +307,7 @@ def test_the_shipped_t_tails_publish_the_fin_and_state_its_tip_sets():
     51 D-51.1a) -- and the published section says what rides the fin and states
     each condition's induced moment, from the results' own records.
     """
-    for name in ("atr42_100", "concept_regional_jet"):
+    for name in ("atr42_300", "concept_regional_jet"):
         project = _project(os.path.join(_EXAMPLES, f"{name}.project.json"))
         assert tail_layout(project) is TailType.T_TAIL
         results = build_tail_span(project)["vtail"]
@@ -393,7 +393,7 @@ def test_the_withholding_stays_inside_the_report():
     ``sum(Fy) = 0`` against, and withholding them in the calc would stop those
     cases assembling on the shipped T-tails to document a limitation in them.
     """
-    for name in ("atr42_100", "concept_regional_jet"):
+    for name in ("atr42_300", "concept_regional_jet"):
         project = _project(os.path.join(_EXAMPLES, f"{name}.project.json"))
         assert not is_conventional_tail(project), name
         results = build_tail_span(project).get("vtail", [])
@@ -474,7 +474,7 @@ def test_the_tail_arrangement_survives_the_oracle_reduction():
 
     assert "geometry.parametric.tail_type" in oracle_input_paths()
     for name, want in (("ga6_normal", TailType.CONVENTIONAL),
-                       ("atr42_100", TailType.T_TAIL)):
+                       ("atr42_300", TailType.T_TAIL)):
         project = _project(os.path.join(_EXAMPLES, f"{name}.project.json"))
         assert tail_layout(reduce_to_oracle_inputs(project)) is want, name
 
@@ -734,7 +734,7 @@ def test_every_case_keyed_table_in_the_section_names_the_same_conditions():
     23.367 fin conditions, and ``build_critical``, which is the search that runs
     underneath it and does not. On the twins the admitted cases are the
     *governing* ones -- 1.6x ``baron_58``'s largest SELECT fin case, 2.6x
-    ``atr42_100``'s -- so a table built from the wrong route does not merely
+    ``atr42_300``'s -- so a table built from the wrong route does not merely
     disagree, it omits the row the reader came for.
 
     Asserted across the tables rather than at the call sites on purpose. The
@@ -744,7 +744,7 @@ def test_every_case_keyed_table_in_the_section_names_the_same_conditions():
     persisted set filtered somewhere, a cached list, a second search -- is caught
     by its effect rather than by its name.
     """
-    for name in ("ga6_normal", "baron_58", "atr42_100", "concept_regional_jet"):
+    for name in ("ga6_normal", "baron_58", "atr42_300", "concept_regional_jet"):
         doc = _doc(_project(os.path.join(_EXAMPLES, f"{name}.project.json")))
         for step, appendix in (("htail_loads", oc.HTAIL_LOAD_STATIONS),
                                ("vtail_loads", oc.VTAIL_LOAD_STATIONS)):
@@ -773,7 +773,7 @@ def test_the_engine_failure_conditions_reach_every_table_on_the_twins():
     set-agreement gate that ran only on single-engine fixtures would pass while
     agreeing on the wrong set.
     """
-    for name, expected in (("baron_58", 6), ("atr42_100", 6)):   # the ATR VS pair recovers since #389
+    for name, expected in (("baron_58", 6), ("atr42_300", 6)):   # the ATR VS pair recovers since #389
         project = _project(os.path.join(_EXAMPLES, f"{name}.project.json"))
         admitted = {c.case_ref.case_id
                     for c in default_critical(project).conditions

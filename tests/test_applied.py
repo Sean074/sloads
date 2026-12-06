@@ -656,7 +656,7 @@ def test_run_copies_the_built_results_factor():
 # Side-of-body node + internal loads (step 13, note 24 R-3)
 # --------------------------------------------------------------------------- #
 _RJ = os.path.join(_EXAMPLES, "concept_regional_jet.project.json")
-_ATR = os.path.join(_EXAMPLES, "atr42_100.project.json")
+_ATR = os.path.join(_EXAMPLES, "atr42_300.project.json")
 
 
 def _project_and_wing(path):
@@ -905,7 +905,7 @@ def test_the_shared_basis_owner_is_asked_by_both_deliverables():
 #: Every shipped fixture. The gates below are about a rule that must hold for
 #: any airplane, not about one airplane's numbers, so they run on the set.
 _EVERY_FIXTURE = ("ga6_normal.project.json", "baron_58.project.json",
-                  "atr42_100.project.json", "concept_regional_jet.project.json",
+                  "atr42_300.project.json", "concept_regional_jet.project.json",
                   "concept_heavy.project.json")
 
 

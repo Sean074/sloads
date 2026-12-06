@@ -148,7 +148,7 @@ def test_the_cg_case_seed_adds_the_envelope_cases_and_never_rewrites_an_entered_
     from sloads.cg_cases import seed_plan as cg_seed_plan
     from sloads.models import AnalysisKind, same_name
 
-    atr = _io.load_project(os.path.join(_ROOT, "examples", "atr42_100.project.json"))
+    atr = _io.load_project(os.path.join(_ROOT, "examples", "atr42_300.project.json"))
     full = cg_seed_plan(atr)
     assert isinstance(full, CgSeedPlan) and not full.offers
     assert "Nothing to seed" in full.caption() and "already entered" in full.caption()

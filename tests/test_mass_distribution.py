@@ -115,7 +115,7 @@ def test_an_explicit_tag_beats_the_fallback():
 def test_the_component_tag_round_trips_through_json():
     """``component`` must survive save/load, or the SSOT is one file-write from
     reverting to inference."""
-    p = _project("atr42_100.project.json")
+    p = _project("atr42_300.project.json")
     before = [(it.name, it.component) for it in p.weight.items]
     after = io.project_from_dict(io.project_to_dict(p))
     assert [(it.name, it.component) for it in after.weight.items] == before
@@ -174,8 +174,7 @@ def test_stations_at_the_same_x_merge_into_one_node():
 #: items (D-63.2) -- the value ``wing_mass.panel_weight_lb`` entered before v67,
 #: to the pound, so no fixture carries an override (G-63.4).
 _DERIVED_PANEL = {
-    "atr42_100.project.json": 1750.0,   # 3,500 lb wing since #260
-    "atr42_300_seed.project.json": 1725.0,   # 3,450 lb wing, sconfig-sized (#403)
+    "atr42_300.project.json": 1725.0,   # 3,450 lb wing, sconfig-sized (#403)
     "baron_58.project.json": 280.0,
     "concept_heavy.project.json": 900.0,
     "concept_regional_jet.project.json": 2100.0,

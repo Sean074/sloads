@@ -39,7 +39,7 @@ _CONCEPT_HEAVY = os.path.join(_EXAMPLES, "concept_heavy.project.json")
 #: caveat is conditional rather than merely present. ``baron_58`` is category N,
 #: which is what the test needs (``cessna_210`` held this slot until #264).
 _GA_2 = os.path.join(_EXAMPLES, "baron_58.project.json")
-_TWIN = os.path.join(_EXAMPLES, "atr42_100.project.json")
+_TWIN = os.path.join(_EXAMPLES, "atr42_300.project.json")
 
 
 def _doc(path=_GA):

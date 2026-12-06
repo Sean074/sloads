@@ -107,7 +107,7 @@ def test_every_registry_field_has_one_class_and_a_unit():
 
 
 def test_a_stale_mass_slice_is_replaced_on_load():
-    data = _read(os.path.join(_ROOT, "examples", "atr42_100.project.json"))
+    data = _read(os.path.join(_ROOT, "examples", "atr42_300.project.json"))
     entered = data["mass"]["cases"][0]["cg_x"]
     data["mass"]["cases"][0]["cg_x"] = entered + 16.0
     project = io.project_from_dict(data)

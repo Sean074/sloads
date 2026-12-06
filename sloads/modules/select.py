@@ -297,7 +297,7 @@ def _with_engine_failure(project: Project, critical: CriticalLoadSet) -> Critica
 
     **Why this is here.** The one-engine-out case is the *governing* fin load on
     every twin in the fixture set -- measured 2026-09-07, LIMIT against LIMIT:
-    1.6x ``baron_58``'s largest SELECT case, 2.6x ``atr42_100``'s, 3.3x
+    1.6x ``baron_58``'s largest SELECT case, 2.6x the ATR's, 3.3x
     ``dhc8_dash8``'s -- and it reached no envelope, no distribution, no appendix
     and no deck. Every consumer of the critical set already comes through this
     function (M2R-8, review F-C6), so admitting the conditions here is what lets
@@ -1651,7 +1651,7 @@ def derived_wing_weight(project: Project) -> Optional[float]:
     gear -- at each row's wing fraction), **not** the fuel and payload the wing
     may carry in a loading: Ch 9's ``WW`` is the wing's own weight, the term
     that relieves the fuselage reaction ``LZW - NZ*WW`` in every loading
-    alike. On ``atr42_100`` this is 6,540 lb where the stand-in gives 3,314.
+    alike. On the ATR fixture this was 6,540 lb where the stand-in gave 3,314.
     """
     from ..mass_distribution import wing_parts
     from ..models import MassItemKind

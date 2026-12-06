@@ -319,7 +319,7 @@ def derived_leg_weight(project: Project, leg_name: str) -> Optional[float]:
     ``None`` when no row is tagged for that leg.
 
     ``MAIN`` rows are the pair, whether entered as one centreline row
-    (``atr42_100``: "Main gear" 1,250 lb) or as a left/right pair
+    (``atr42_300``: "Main gear" 962 lb) or as a left/right pair
     (``baron_58``: 75 lb each) or as parts (``ga6_normal``: wheel 45 + structure
     110), so a main leg is **half their total**; ``NOSE`` rows are the one leg.
     The rule is the tag's, not the name's (note 63 OV-1).

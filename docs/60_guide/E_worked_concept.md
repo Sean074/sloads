@@ -1,4 +1,4 @@
-# Appendix E — Worked example: the concept twin (`atr42_100`)
+# Appendix E — Worked example: the concept twin (`atr42_300`)
 
 The third end-to-end pass, and the first outside the FAR 23 band: an
 **ATR 42-300**, a 48-seat twin turboprop well above the 12,500-lb and 9-seat
@@ -8,7 +8,7 @@ limits the FAR 23 core is calibrated to
 full-span load set written as a solver deck whose equilibrium is checked.
 
 **The figures.** Every number this pass refers to is in
-[`_generated/worked_atr42_100.md`](_generated/worked_atr42_100.md), written
+[`_generated/worked_atr42_300.md`](_generated/worked_atr42_300.md), written
 from a run of the bundled example. There is no printed oracle for this
 airplane, so that table ends with the **closure checks** that stand in for one
 (`CLAUDE.md` rule 2): what you verify here is that the airplane balances, not
@@ -16,9 +16,9 @@ that it matches a book.
 
 **The data.** The published values (span, area, weights, CG limits, engines,
 speeds) are cited one by one in
-[`examples/atr42_100.sources.md`](../../examples/atr42_100.sources.md).
+[`examples/atr42_300.sources.md`](../../examples/atr42_300.sources.md).
 Everything else (chords, tail and control areas, the mass breakdown, the aero
-coefficients) is **estimated**, marked **[E]** there, and never presented as
+coefficients) is **estimated** or sized by sconfig, tagged **[E]** or **[S]** there, and never presented as
 the airplane's certified value. Read the register beside this pass.
 
 ## 1. What concept mode changes
@@ -42,7 +42,7 @@ exactly to that core:
 
 ## 2. The pass
 
-Load it (**New from example → `atr42_100`**). The pages are the same fourteen
+Load it (**New from example → `atr42_300`**). The pages are the same fourteen
 as the single's; what differs is what they hold.
 
 1. **[Geometry](01_configuration_layout.md).** The published span and area on
@@ -84,7 +84,7 @@ deck and the operating-empty mass set into a folder you choose. Headless, the
 same deck:
 
 ```bash
-.venv/bin/sloads --export-sbeam out --export-target lra examples/atr42_100.project.json
+.venv/bin/sloads --export-sbeam out --export-target lra examples/atr42_300.project.json
 ```
 
 What to check, all of it in the closure block of the figures table:

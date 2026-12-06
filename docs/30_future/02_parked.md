@@ -60,7 +60,7 @@ omitted from the flap corner set and undocumented.
 FLAPLOAD's E stays a typed input while SF (D-69.8) and the aileron halves
 (D-69.7) derive from their polylines. The drawn flap's chord fraction at
 mid-span gives **0.245–0.252 on the Appendix A airplane against the printed
-0.27** (7–9 % off) and 0.279–0.286 against `atr42_100`'s 0.30: the polylines do
+0.27** (7–9 % off) and 0.279–0.286 against `atr42_300`'s 0.30: the polylines do
 not carry E as Abbott & von Doenhoff Fig 98 uses it (the reference chord, or the
 extended chord of a slotted or Fowler flap), so a derived E would contradict the
 oracle's own input by more than the method's sensitivity. It stays typed, with
@@ -383,7 +383,7 @@ assemble (the 1 % gate applies); pair torque reacted by an aileron-trim couple;
 V-n and design speeds stay power-off; h-tail `-P` families under the same table;
 v-tail terms deferred to L-7; user-defined thrust line (hub + incidence + toe);
 `AeroCoeffSet.power_state` provenance flag. Sequencing in the note §8:
-**the `atr42_100`/`dhc8_dash8` prerequisite is discharged** (Pri 5 / D-26,
+**the ATR/`dhc8_dash8` prerequisite is discharged** (Pri 5 / D-26,
 2026-08-15, gave both their flight balanced cases; the note was written when
 neither assembled one on HEAD) and the pre-Amdt-64 CFR pull. Rule basis pre-Amdt-64
 FAR 23. Tier L. Effort: L (7 steps). Next artefact: the code implementation plan.

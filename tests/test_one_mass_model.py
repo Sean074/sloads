@@ -217,11 +217,8 @@ def test_a_hand_entered_wing_case_resolves_its_mass_state_in_the_stated_order():
 #: rows (+6,074 lb: the 41 % ``wing_fraction`` slice was 3,800); the heavy's
 #: 5,500 lb fuel row into per-side tank rows (+4,300 lb: the slice was 1,200).
 _WING_ITEM_WEIGHT = {
-    # The ATR re-entered at #260 (2026-09-21): wing 3,500 lb, engines,
-    # propellers and nacelles per side, the same 9,874 lb of fuel.
-    "atr42_100.project.json": 3500.0 + 1780.0 + 620.0 + 640.0 + 9174.0 + 700.0,
-    # sconfig-sized (#403): wing 3,450, engines 2 x 1,026, props 2 x 310, nacelles 2 x 404, the same fuel
-    "atr42_300_seed.project.json": 3450.0 + 2052.0 + 620.0 + 808.0 + 9174.0 + 700.0,
+    # sconfig-sized (#403): wing 3,450, engines 2 x 1,026, props 2 x 310, nacelles 2 x 404, 9,874 lb of fuel
+    "atr42_300.project.json": 3450.0 + 2052.0 + 620.0 + 808.0 + 9174.0 + 700.0,
     "baron_58.project.json": 2941.0,
     # #424 (note 75 D-75.8): the 300 lb fuselage reserve folded into the wing tanks
     "concept_heavy.project.json": 1800.0 + 5800.0,
@@ -234,8 +231,7 @@ _WING_ITEM_WEIGHT = {
 #: is exactly the 1,190.5 lb its four lumped ``concentrated`` entries summed to.
 _POINT_ROWS = {
     # #424: the reserve row folded into the tank row, so one point fewer, same pounds
-    "atr42_100.project.json": (4, 890.0 + 310.0 + 320.0 + 4937.0),
-    "atr42_300_seed.project.json": (4, 1026.0 + 310.0 + 404.0 + 4937.0),
+    "atr42_300.project.json": (4, 1026.0 + 310.0 + 404.0 + 4937.0),
     "baron_58.project.json": (9, 1190.5),
     "concept_heavy.project.json": (1, 2900.0),
     "concept_regional_jet.project.json": (0, 0.0),
@@ -299,7 +295,7 @@ def _variants(p):
     return envelope, wing_variant_table(p, envelope)
 
 
-@pytest.mark.parametrize("example", ["atr42_100.project.json", "baron_58.project.json"])
+@pytest.mark.parametrize("example", ["atr42_300.project.json", "baron_58.project.json"])
 def test_zero_fuel_removes_the_relief_and_the_sign_is_right(example):
     """**G-63.2.** On the two wing-fuel fixtures, for the PHAA slot, net root
     bending at the zero-fuel state exceeds net root bending at the full-fuel
@@ -307,7 +303,7 @@ def test_zero_fuel_removes_the_relief_and_the_sign_is_right(example):
     the variant table's inertia half, so the comparison is the relief alone."""
     p = _project(example)
     _, table = _variants(p)
-    full = "full fuel aft" if example.startswith("atr42") else "aft gross"
+    full = "aft gross"          # each fixture's limit point carries full fuel
     for slot, sign in (("PHAA", +1.0), ("NHAA", -1.0)):
         rows = {v.cg: v for v in table.by_slot(slot)}
         zero, fuel = rows["mzfw aft"], rows[full]
@@ -526,29 +522,31 @@ def test_the_mzfw_seeds_on_the_appendix_a_airplane():
     assert nearest.cg_x > aft
 
 
-def test_the_atr_mzfw_aft_seed_is_note_63s_row_and_is_entered_from_birth():
-    """Design note 76 D-76.1 on the #260 fixture, with zero usable fuel (#424):
-    the payload rows sum to 10,760 lb, 76 lb short of MZFW - OEW, so the only
-    zero-fuel loading at the rows' weight is every payload row aboard, 33,434
-    lb at 401.50 in -- the rows' extreme both ways, inside both lines, nothing
-    trimmed. ``mzfw fwd`` is the same point, so the skip rule writes it once.
-    The seeded case is an entered loading, so D-25a's echo reads it."""
+def test_the_atr_mzfw_corners_are_note_76s_and_are_entered_from_birth():
+    """Design note 76 D-76.1 on the ATR, with zero usable fuel (#424): the
+    payload rows sum to 10,760 lb, 800 lb more than MZFW - OEW, so MZFW is held
+    and each corner trims one row -- ``mzfw aft`` takes 60 % of the forward
+    hold, ``mzfw fwd`` leaves the aft hold out and takes 95 % of the aft cabin.
+    Two distinct points, both written. Each seeded case is an entered loading,
+    so D-25a's echo reads it."""
     from sloads.cg_cases import seed_flight_cases
     from sloads.mass_distribution import derive_case_loadings
 
-    p = _project("atr42_100.project.json")
+    p = _project("atr42_300.project.json")
     seeded, missing = seed_flight_cases(p)
     assert not missing
-    aft = next(c for c in seeded if c.name == "mzfw aft")
-    assert "mzfw fwd" not in {c.name for c in seeded}
-    assert aft.weight_lb == pytest.approx(33434.0, abs=0.05)
-    assert not aft.loading.fractions                            # nothing trimmed
-    assert not any(it.usable_fuel for it in p.weight.items if it.name in aft.loading.aboard)
-    assert aft.xcg == pytest.approx(401.50, abs=0.01)
-    ld = derive_case_loadings(p, [aft])[0]
-    assert ld.entered and ld.derivable and ld.weight_lb == pytest.approx(aft.weight_lb, abs=0.05)
+    corners = {c.name: c for c in seeded if c.name in ("mzfw aft", "mzfw fwd")}
+    for name, xcg, trimmed in (("mzfw aft", 381.82, "Cargo, fwd hold"),
+                               ("mzfw fwd", 372.21, "Passengers, aft cabin (24)")):
+        case = corners[name]
+        assert case.weight_lb == pytest.approx(33510.0, abs=0.05)
+        assert list(case.loading.fractions) == [trimmed]             # one row trimmed
+        assert not any(it.usable_fuel for it in p.weight.items if it.name in case.loading.aboard)
+        assert case.xcg == pytest.approx(xcg, abs=0.01)
+        ld = derive_case_loadings(p, [case])[0]
+        assert ld.entered and ld.derivable and ld.weight_lb == pytest.approx(case.weight_lb, abs=0.05)
     # The fixture carries exactly the seed (its own drift guard is test_cg_cases).
-    assert [c.name for c in flight_cases(p)][-3:] == ["mzfw aft", "full fuel aft", "full fuel fwd"]
+    assert [c.name for c in flight_cases(p)][-2:] == ["mzfw aft", "mzfw fwd"]
 
 def test_mzfw_is_a_design_weight_in_the_mlw_shape():
     """``0`` = not entered and refuses when required; the ordering chain

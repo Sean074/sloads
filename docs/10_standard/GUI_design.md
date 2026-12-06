@@ -219,7 +219,7 @@ consistent:
   page **visited before** a load kept rendering its own retained state and, since
   these widgets persist what they return, wrote that state back over the project
   that had just been loaded: opening the oracle GUI on the seed project, visiting
-  Weight & Mass Properties and loading `atr42_100` showed zeros and popped all 21
+  Weight & Mass Properties and loading the ATR fixture showed zeros and popped all 21
   weight items and 8 CG cases out of the loaded project — with no Apply step in
   that GUI, on the load's own rerun. Every widget seeded from the project
   therefore keys itself through `app_shell/widget_keys.py:widget_key`, which

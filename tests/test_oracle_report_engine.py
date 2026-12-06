@@ -466,7 +466,7 @@ def test_each_twin_s_legend_names_its_engines_apart_and_fits_the_text():
     and the side view's coincident application points are one marker."""
     from sloads.report.plots_tex import _LEGEND_TWO_COLUMN_CHARS
 
-    for name in ("atr42_100", "baron_58", "concept_regional_jet"):
+    for name in ("atr42_300", "baron_58", "concept_regional_jet"):
         project = _project(name)
         section = _section(_doc(project=project))
         figures = {f.key: f for sub in section.subsections for f in sub.figures}

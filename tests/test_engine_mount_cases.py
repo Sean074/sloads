@@ -41,23 +41,23 @@ from sloads.report.render import load_cases_to_rows
 from sloads.units import format_value
 
 _EXAMPLES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "examples")
-_ENGINE_FIXTURES = ("ga6_normal", "baron_58", "atr42_100", "concept_regional_jet")
+_ENGINE_FIXTURES = ("ga6_normal", "baron_58", "atr42_300", "concept_regional_jet")
 
 #: G-66.2, measured: the EM cases each fixture assembles and the ENGLOADS
 #: conditions it records as mount-local. ga6 and the Baron are reciprocating
 #: (23.361(a)(1)/(a)(2) assemble, 23.363 is local); the ATR is a turboprop
-#: (+(a)(3) and 23.371(b)'s four sign cases; 23.361(b)(1) local); the RJ adds
-#: FAR 25.361(a)(3)(i)/(ii) and 25.371's four.
+#: (+(a)(3) and 23.371(b)'s four sign cases; 23.361(b)(1) local); the ATR and
+#: the RJ carry the FAR 25 supplement, which adds 25.361(a)(3)(i)/(ii) and
+#: 25.371's four (fifteen conditions an engine).
+_FAR25_TWIN = (
+    [f"EM-{i:02d}" for i in (1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+                             16, 17, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30)],
+    ["EM-03", "EM-05", "EM-18", "EM-20"])
 _EXPECTED = {
     "ga6_normal": (["EM-01", "EM-02"], ["EM-03"]),
     "baron_58": (["EM-01", "EM-02", "EM-04", "EM-05"], ["EM-03", "EM-06"]),
-    "atr42_100": (["EM-01", "EM-02", "EM-04", "EM-06", "EM-07", "EM-08", "EM-09",
-                   "EM-10", "EM-11", "EM-13", "EM-15", "EM-16", "EM-17", "EM-18"],
-                  ["EM-03", "EM-05", "EM-12", "EM-14"]),
-    "concept_regional_jet": (
-        [f"EM-{i:02d}" for i in (1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
-                                 16, 17, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30)],
-        ["EM-03", "EM-05", "EM-18", "EM-20"]),
+    "atr42_300": _FAR25_TWIN,
+    "concept_regional_jet": _FAR25_TWIN,
 }
 
 
@@ -179,7 +179,7 @@ def test_the_case_flies_at_the_load_factor_engloads_states(name):
                     and ld.source != ENGINE_MOUNT_THRUST_SOURCE]
 
 
-@pytest.mark.parametrize("name", ("ga6_normal", "baron_58", "atr42_100"))
+@pytest.mark.parametrize("name", ("ga6_normal", "baron_58", "atr42_300"))
 def test_the_itemised_engine_weighs_what_englods_weighs(name):
     """**G-66.3**'s second half, where the database itemises the engine: its
     engine and propeller rows equal ENGLOADS's ``PPWT`` to the pound, so the
@@ -344,13 +344,13 @@ def test_the_far_25_gyro_carries_its_a2_vertical():
 def test_each_gyroscopic_sign_case_has_its_own_id():
     """Note 66 Q7: each sign combination is a condition of its own with its
     own EM id, four per gyroscopic condition, consecutive, no suffix."""
-    conds = engine.run(_project("atr42_100")).conditions
+    conds = engine.run(_project("atr42_300")).conditions
     gyro = [c.case_ref.case_id for c in conds if c.far_reference == "23.371(b)"]
-    assert gyro == ["EM-06", "EM-07", "EM-08", "EM-09", "EM-15", "EM-16", "EM-17", "EM-18"]
+    assert gyro == ["EM-06", "EM-07", "EM-08", "EM-09", "EM-21", "EM-22", "EM-23", "EM-24"]
     assert all(c.case_ref.case_id[-1].isdigit() for c in conds)
 
 
-@pytest.mark.parametrize("name", ("atr42_100", "concept_regional_jet"))
+@pytest.mark.parametrize("name", ("atr42_300", "concept_regional_jet"))
 def test_a_gyroscopic_case_thrusts_every_engine_and_yaws_on_none(name):
     """**G-66.17** (D-66.4a, #319): each 23.371(b)/25.371 case carries every
     engine's gyro thrust, so on a symmetric installation the thrusts'
@@ -382,7 +382,7 @@ def test_a_sub_case_is_the_airplanes_rates_on_every_engine():
     cw = engine.resolved_engines(ga6)[0]
     ccw = replace(cw, prop_direction=type(cw.prop_direction).COUNTERCLOCKWISE)
     assert engine.spin_sense(cw) == 1.0 and engine.spin_sense(ccw) == -1.0
-    atr = engine.resolved_engines(_project("atr42_100"))[0]
+    atr = engine.resolved_engines(_project("atr42_300"))[0]
     flipped = replace(atr, prop_direction=type(atr.prop_direction).COUNTERCLOCKWISE,
                       rotors=[replace(r, max_rpm=-r.max_rpm) for r in atr.rotors])
     assert engine.angular_momentum(flipped) == pytest.approx(-engine.angular_momentum(atr))
@@ -390,7 +390,7 @@ def test_a_sub_case_is_the_airplanes_rates_on_every_engine():
                     strict=True):
         if parse_gyro_key(a.key):
             assert b.value == pytest.approx(-a.value), a.key
-    for name, spin_note in (("atr42_100", "spins the same way"),
+    for name, spin_note in (("atr42_300", "spins the same way"),
                             ("concept_regional_jet", "do not all spin the same way")):
         project, cases, _ = _built(name)
         for c in _em(cases):
@@ -423,7 +423,7 @@ def test_a_refused_engine_family_is_recorded_not_swallowed():
     engine-mount family with nothing said, so the deck shipped without it. It
     is now one ``family-refused`` entry in the record of conditions not
     assembled, quoting the refusal; a project that runs records none."""
-    project = _project("atr42_100")
+    project = _project("atr42_300")
     bad = replace(project, engines=[replace(project.engines[0], stop_time_s=-1.0),
                                     *project.engines[1:]])
     skipped = []

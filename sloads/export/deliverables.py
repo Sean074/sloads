@@ -102,7 +102,7 @@ def write_set(rendered: Dict[str, str]) -> List[str]:
 
 def page_prefix(folder: str, project_path: Optional[str]) -> str:
     """The prefix the Beam Model page writes under: the chosen folder, and the
-    saved project file's own stem (``atr42_100`` for ``atr42_100.project.json``)
+    saved project file's own stem (``atr42_300`` for ``atr42_300.project.json``)
     -- or :data:`UNSAVED_STEM` for a project that has no file yet. The page may
     not build a path itself (gate G1), so it asks here."""
     stem = UNSAVED_STEM

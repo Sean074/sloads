@@ -160,7 +160,7 @@ def test_the_v74_hop_reads_a_v73_one_engine_out_slice_as_vs_at_sea_level():
     """#333: a v73 ``one_engine_out`` slice loads with no VMC (VS stands in,
     stated) and the low end at sea level -- the hop adds nothing, the
     dataclass defaults are the meaning."""
-    path = os.path.join(os.path.dirname(_CURRENT), "atr42_100.project.json")
+    path = os.path.join(os.path.dirname(_CURRENT), "atr42_300.project.json")
     d = _load(path)
     d["schema_version"] = 73
     d["one_engine_out"].pop("vmc_kt", None)

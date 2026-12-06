@@ -112,7 +112,6 @@ tier-S commit and states its reasoning in the milestone description.
 | 8 | **An abs_tol wider than print resolution needs no reason: #304's guard reads rel_tol only** (#449) | The guard extended to absolute tolerances and helper allowances; each flagged site tightened to half a printed digit or its reason stated | V | M / M | — |
 | 9 | **One full CI run per release, not two** (#434) | The release workflow runs the suite once; the tag job reuses the result | V | S / S | — |
 | 10 | **One independent benchmark for concept-mode loads** (#443) | A sourced comparison on the ATR fixture as a CI gate; the validation matrix distinguishes verification from validation | V | M / M | #413 |
-| 11 | **One ATR 42 fixture: the two shipped ones disagree** (#444) | The corrected fixture in every gate and the worked example; the duplicate removed | V | M / M | — |
 | 12 | **Collector: 2026-11-26 status review findings below the rule 6 bar** (#446) | Each listed finding closed or filed as its own item | V | S / S | — |
 | **B14 — 0.13.0: the ATR on its Part 25 basis (re-cut 2026-11-21, #435)** ||||||
 | 13 | **Certification basis as one project field (split from #410)** (#441) | Design note 80 (AGREED 2026-11-26), then the basis field with one owner and a drift guard; `include_far25` folded into it | E | L / S | note 80 (AGREED 2026-11-26) |

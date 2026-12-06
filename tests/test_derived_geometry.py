@@ -941,7 +941,7 @@ def test_a_waterline_outside_its_own_body_says_so():
     project's statement, and being overridden silently is the defect this whole
     owner exists to end.
     """
-    project = _example("atr42_100.project.json")
+    project = _example("atr42_300.project.json")
     # Above the crown: the outline spans WL 57.1-163.4 since note 69 D-69.11.
     # (The pre-D-69.11 ATR sat its body at WL 126-233, which 100.0 was below.)
     project.geometry.fuselage.beam_waterline_z = 179.6
@@ -952,7 +952,7 @@ def test_a_waterline_outside_its_own_body_says_so():
 
     # Inside the body, and away from its centre, is a legitimate axis -- stated,
     # not warned about.
-    centre = fuselage_lra(_example("atr42_100.project.json")).z_at(0.0)
+    centre = fuselage_lra(_example("atr42_300.project.json")).z_at(0.0)
     project.geometry.fuselage.beam_waterline_z = centre - 20.0
     inside = fuselage_lra(project)
     assert "OUTSIDE" not in _imp(inside.note) and "below the body centre" in _imp(inside.note)
@@ -960,7 +960,7 @@ def test_a_waterline_outside_its_own_body_says_so():
 
 @pytest.mark.parametrize("example", [
     "ga6_normal.project.json", "baron_58.project.json",
-    "atr42_100.project.json", "concept_regional_jet.project.json"])
+    "atr42_300.project.json", "concept_regional_jet.project.json"])
 def test_no_fixture_places_its_body_beam_outside_its_body(example):
     """The drift guard for the fixture data itself, checked by its effect."""
     lra = fuselage_lra(_example(example))

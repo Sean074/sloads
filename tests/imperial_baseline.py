@@ -47,8 +47,7 @@ FIXTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 #: ``test_deliverable_units.py::test_the_baseline_pins_every_bundled_example``
 #: fails when a fixture is added or removed without a deliberate regeneration.)
 EXAMPLES = (
-    "atr42_100.project.json",
-    "atr42_300_seed.project.json",
+    "atr42_300.project.json",
     "baron_58.project.json",
     "concept_heavy.project.json",
     "concept_regional_jet.project.json",

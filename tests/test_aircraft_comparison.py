@@ -53,7 +53,7 @@ def test_area_priority_surface_over_speeds():
     # WINGGEOM wing surface and a scalar speeds.wing_area_sqft (and no parametric),
     # the computed planform wins.
     from sloads import io
-    project = io.load_project(os.path.join(_ROOT, "examples", "atr42_100.project.json"))
+    project = io.load_project(os.path.join(_ROOT, "examples", "atr42_300.project.json"))
     assert project.speeds.wing_area_sqft  # the fixture carries a scalar area
     # Since #268 the planform is read through ``derived_geometry``'s resolvers
     # -- the single owner of *what area the analysis actually uses* (#70) --

@@ -266,7 +266,7 @@ def planform_area_sqft(project: Project, surface_name: str = "wing") -> Optional
     ``structural_speeds._wing_area_sqft``, ``validation._wing_geometry_area_sqft``
     and this module's own :func:`wing_reference` -- and the oracle GUI showed a
     fourth number entirely (``geometry.parametric.wing_area_sqft``, 18 % adrift
-    on ``atr42_100``) beside a widget claiming to be the one STRSPEED reads.
+    on the ATR fixture) beside a widget claiming to be the one STRSPEED reads.
     A displayed number that is not the governing number is worse than no number,
     so the resolution lives in one place and both the calc and the widget read it.
 

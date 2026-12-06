@@ -68,8 +68,7 @@ def test_landloads_reactions_unchanged_bit_for_bit():
 #: register publishes no track (``ga6_normal``, ``concept_regional_jet``: [E]
 #: placements) has no row here and is not pinned.
 _PUBLISHED_TRACK_IN = {
-    "atr42_100.project.json": (161.4, 4.10),        # atr42_100.sources.md "Wheel track" [A]
-    "atr42_300_seed.project.json": (161.4, 4.10),   # atr42_300_seed.sources.md "Main gear track" [D]
+    "atr42_300.project.json": (161.4, 4.10),   # atr42_300.sources.md "Wheel track" [A]
     "baron_58.project.json": (115.0, None),         # baron_58.sources.md "Main gear track" [B]
 }
 

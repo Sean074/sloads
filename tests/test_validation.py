@@ -427,7 +427,7 @@ def test_the_gear_carrier_mass_guard_still_fires_on_a_mistagged_leg():
     retired at #264; constructed from the ATR by moving the leg's carrier
     instead, the mass items already being fuselage-tagged.)"""
     from sloads.models import GearCarrier
-    project = sloads_io.load_project(os.path.join(_EXAMPLES, "atr42_100.project.json"))
+    project = sloads_io.load_project(os.path.join(_EXAMPLES, "atr42_300.project.json"))
     gear = next(it for it in project.weight.items if it.name == "Main gear")
     assert gear.component is MassComponent.FUSELAGE
     project.geometry.landing_gear.main_gear.carrier = GearCarrier.WING
@@ -464,8 +464,7 @@ def test_no_one_model_warning_fires_on_a_shipped_fixture_but_the_barons_one():
             w.message.render(UnitSystem.IMPERIAL).split("'")[1] for w in warnings
             if w.code == "wing_case_loading_not_derivable")
     assert fired == {
-        "atr42_100.project.json": [],
-        "atr42_300_seed.project.json": [],
+        "atr42_300.project.json": [],
         "baron_58.project.json": ["fwd regardless"],
         "concept_heavy.project.json": [],
         "concept_regional_jet.project.json": [],
@@ -514,7 +513,7 @@ def test_a_searched_loading_never_takes_one_tank_of_a_pair():
     both tanks down together instead of leaving one behind."""
     from sloads import mass_distribution as md
     from sloads.cg_cases import ground_cases
-    project = sloads_io.load_project(os.path.join(_EXAMPLES, "atr42_100.project.json"))
+    project = sloads_io.load_project(os.path.join(_EXAMPLES, "atr42_300.project.json"))
     fuelled = 0
     for ld in md.derive_case_loadings(project, ground_cases(project)):
         assert ld.derivable, ld.name
@@ -700,7 +699,7 @@ def test_every_warning_targets_a_real_page():
     # too.
     emitted = set()
     for name in ("ga6_normal", "concept_regional_jet", "concept_heavy",
-                 "atr42_100"):
+                 "atr42_300"):
         project = sloads_io.load_project(
             os.path.join(_EXAMPLES, f"{name}.project.json"))
         emitted |= {w.page for w in consistency_warnings(project)}

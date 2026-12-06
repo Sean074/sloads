@@ -364,7 +364,7 @@ def test_the_beam_model_is_drawn_from_the_deck_it_ships():
     from sloads.export.lra_model import build_lra_model
     from sloads.report import oracle_sections as osx
 
-    project = _project("atr42_100.project.json")
+    project = _project("atr42_300.project.json")
     model = build_lra_model(project)
     figures = {f.key: f for f in osx.beam_model_figures(project,
                                                          system=UnitSystem.IMPERIAL)}
@@ -389,7 +389,7 @@ def test_a_refused_beam_model_is_stated_verbatim_and_drawn_nowhere():
     from sloads.export.lra_model import LraRefusal, build_lra_model
     from sloads.report import oracle_sections as osx
 
-    project = _project("atr42_100.project.json")
+    project = _project("atr42_300.project.json")
     for surface in project.geometry.surfaces:
         if surface.name == "wing":
             surface.ref_axis_pct = None
@@ -492,9 +492,9 @@ def test_every_row_is_one_bubble_sized_by_its_weight_and_shaped_by_its_kind():
     mark in the series of its loading kind -- the kinds told apart by marker
     **shape** (§4.3's greyscale rule) and the rows by **area** -- with its name
     and weight on the label, and the row placed on the frame's own axes."""
-    project = _project("atr42_100.project.json")
+    project = _project("atr42_300.project.json")
     rows = project.weight.items
-    for key, figure in _mass_views("atr42_100.project.json").items():
+    for key, figure in _mass_views("atr42_300.project.json").items():
         data = figure.data
         assert data is not None and data.to_scale, key
         bubbles = [s for s in data.series if s.sizes]
@@ -516,7 +516,7 @@ def test_every_row_is_one_bubble_sized_by_its_weight_and_shaped_by_its_kind():
     # front (butt line, waterline) -- the left engine's row lands accordingly.
     engine = next(r for r in rows if r.name == "Engine, left")
     placed = {}
-    for key, figure in _mass_views("atr42_100.project.json").items():
+    for key, figure in _mass_views("atr42_300.project.json").items():
         for s in figure.data.series:
             if s.sizes:
                 for label, x, y in zip(s.labels, s.x, s.y):
@@ -533,8 +533,8 @@ def test_the_views_carry_the_airframe_the_cg_of_every_loading_and_the_limits():
     with the ceiling flagged; the structural limits are reference lines in
     side view and a band in plan, and absent from the front view, whose axes
     carry no station."""
-    project = _project("atr42_100.project.json")
-    views = _mass_views("atr42_100.project.json")
+    project = _project("atr42_300.project.json")
+    views = _mass_views("atr42_300.project.json")
     cases = {c.name for c in project.mass.cases if not c.ceiling}
     for key, figure in views.items():
         names = {s.name for s in figure.data.series}
@@ -635,7 +635,7 @@ def test_g_69_10_the_atr_three_view_draws_every_owner_it_has():
     wing controls, both propeller discs and both gear legs, each as a named
     series read from its owner; the elevator and rudder are not asserted,
     since the example enters neither yet (D-69.17 adds them)."""
-    views = _airplane_views("atr42_100.project.json")
+    views = _airplane_views("atr42_300.project.json")
     names = {series.name for figure in views.values()
              for series in figure.data.series}
     for wanted in ("Fuselage", "Fuselage centre line", "Wing",
@@ -661,7 +661,7 @@ def test_g_69_10_the_atr_three_view_draws_every_owner_it_has():
     assert not side.closed
     assert math.isclose(max(side.y) - min(side.y), 156.0)
     # Q7: the main wheels sit at half the tread in front and plan view.
-    tread = _project("atr42_100.project.json").geometry.landing_gear.tread_in
+    tread = _project("atr42_300.project.json").geometry.landing_gear.tread_in
     main = [s for s in views["airplane_front_view"].data.series
             if s.name == "Main gear"]
     assert main and math.isclose(abs(main[0].x[-1]), tread / 2.0)

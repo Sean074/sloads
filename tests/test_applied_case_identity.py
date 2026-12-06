@@ -125,15 +125,15 @@ def test_a_twins_two_mounts_no_longer_share_one_case_string():
 
 
 def test_a_gyro_sub_case_is_a_case_the_index_lists():
-    """The four sign combinations are four rows **and four indexed cases**
+    """A gyroscopic condition's four sign combinations are four rows **and four indexed cases**
     (design note 66 Q7, #286): each is its own condition with its own ``EM``
     id, so the applied file and the index join on the id itself -- there is no
     suffix to strip any more, and no id the index does not list."""
-    applied, index = _bundle("atr42_100.project.json")
+    applied, index = _bundle("atr42_300.project.json")
     rows = applied["sbeam/engine_applied"]
     gyro = [r["Case ID"] for r in rows if "Gyroscopic" in r["Case"]]
     assert gyro, "no gyro rows -- has the 23.371(b) condition moved?"
-    assert len(gyro) == len(set(gyro)) == 8, gyro      # 4 per engine, distinct
+    assert len(gyro) == len(set(gyro)) == 16, gyro     # 23.371(b) and 25.371: 4 each per engine, distinct
     for case_id in gyro:
         assert case_id in index
     assert index_case_id("W-05R") == "W-05"

@@ -1,7 +1,7 @@
 """Design note 69 D-69.17 / gate G-69.11: the elevator and rudder entered on
 three examples, their SELECT scalars blank and derived.
 
-``atr42_100``, ``baron_58`` and ``concept_regional_jet`` enter ``elevator`` and
+``atr42_300``, ``baron_58`` and ``concept_regional_jet`` enter ``elevator`` and
 ``rudder`` surfaces with a ``hinge_line``, constructed to integrate to the
 scalars the files used to type (``examples/*.sources.md``), and the six SELECT
 scalars are blank. Two things follow and are held here:
@@ -30,12 +30,11 @@ _EXAMPLES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 #: The scalars each file typed until D-69.17 (both-sides SE halves, the fin's
 #: SR halves), from its sources register.
 FORMER = {
-    # The ATR's controls were re-cut with its tails at #389 (the same chord
-    # fractions on the measured surfaces): the halves are the polylines' own,
-    # elevator 4.399 / 33.855 and rudder 4.509 / 35.048, where the statistical
-    # tails had 3.0 / 23.0 and 2.5 / 19.5.
-    "atr42_100": {"elevator_fwd_hinge_sqft": 4.399, "elevator_aft_hinge_sqft": 33.855,
-                  "rudder_fwd_hinge_sqft": 4.509, "rudder_aft_hinge_sqft": 35.048},
+    # The ATR's controls keep their chord fractions on the tails sconfig sized
+    # (#389, #444): the halves are the polylines' own, elevator 4.469 / 34.398
+    # and rudder 4.509 / 35.042.
+    "atr42_300": {"elevator_fwd_hinge_sqft": 4.469, "elevator_aft_hinge_sqft": 34.398,
+                  "rudder_fwd_hinge_sqft": 4.509, "rudder_aft_hinge_sqft": 35.042},
     "baron_58": {"elevator_fwd_hinge_sqft": 2.1, "elevator_aft_hinge_sqft": 18.9,
                  "rudder_fwd_hinge_sqft": 0.9, "rudder_aft_hinge_sqft": 8.1},
     "concept_regional_jet": {"elevator_fwd_hinge_sqft": 4.0, "elevator_aft_hinge_sqft": 30.0,

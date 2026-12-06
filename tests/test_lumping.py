@@ -39,13 +39,13 @@ from sloads.units import UnitSystem
 _EXAMPLES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                          "examples")
 
-_EVERY_FIXTURE = ("ga6_normal", "baron_58", "atr42_100",
+_EVERY_FIXTURE = ("ga6_normal", "baron_58", "atr42_300",
                   "concept_regional_jet", "concept_heavy")
 
 #: The four that produce distributed loads on every surface. ``concept_heavy``
 #: is not among them by design -- it is the fixture with no distributions, and
 #: it is carried in :data:`_EVERY_FIXTURE` to gate the *absence* path.
-_LOADED_FIXTURES = ("ga6_normal", "baron_58", "atr42_100",
+_LOADED_FIXTURES = ("ga6_normal", "baron_58", "atr42_300",
                     "concept_regional_jet")
 
 
@@ -234,7 +234,7 @@ def test_every_surface_states_what_its_lumping_cost(example):
     Every one it *may* state: OR-133 withholds the fin's spanwise loads on a
     V-tail or a cruciform, and this appendix must not publish sideways a set
     section 6 declined to publish. A T-tail publishes them since design note 51
-    D-51.11, so ``atr42_100`` and ``concept_regional_jet`` state all four; the
+    D-51.11, so ``atr42_300`` and ``concept_regional_jet`` state all four; the
     withholding direction is gated on constructed layouts in
     ``test_oracle_report_vtail.py``.
     """

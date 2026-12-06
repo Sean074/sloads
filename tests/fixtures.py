@@ -80,7 +80,7 @@ def unrecovered_turboprop():
     from dataclasses import replace
     from sloads import io
     examples = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "examples")
-    project = io.load_project(os.path.join(examples, "atr42_100.project.json"))
+    project = io.load_project(os.path.join(examples, "atr42_300.project.json"))
     emp = project.geometry.empennage
     project.geometry.empennage = replace(emp, vtail=replace(emp.vtail, rudder_deflection_deg=8.0))
     project.engines = [replace(e, feather_travel_time_s=None) for e in project.engines]
