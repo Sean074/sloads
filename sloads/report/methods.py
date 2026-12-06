@@ -163,6 +163,14 @@ APPROVED_CORRECTIONS = (
      "gear factor, subtracting the wing lift twice; Appendix A p236's "
      "printed N is locked as NLG, and the gear reactions rise wherever the "
      "energy value governs."),
+    ("Subroutine 10000: two fits of one figure, one per surface",
+     "23.367 / 23.423",
+     "Large-deflection control effectiveness: the source lists two fits "
+     "of the same published chart. The one-engine-out rudder uses "
+     "ONENGOUT's, which follows the chart; the elevator keeps SELECT's, "
+     "which the printed unchecked-manoeuvre loads were computed from and "
+     "which gives the larger load. The static rudder conditions take no "
+     "large-deflection reduction."),
 )
 
 #: Limitations that hold for every run, regardless of project content, as

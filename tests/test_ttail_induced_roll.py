@@ -90,13 +90,15 @@ _M_R = {
         "YAW 15 NEUTRAL": 243_576, "SIDE GUST": 308_431,
         # The engine-out rows re-pinned at #420 (the certified 12-38 % limits
         # move the mass basis, the heaviest aft case, to 38 % MAC) and at #405
-        # (design note 74: the pilot feather and the (a)(2) decay).
-        "ONE ENGINE OUT — VC (ultimate) (engine 1)": 444_561,
-        "ONE ENGINE OUT — VD (limit) (engine 1)": 640_396,
-        "ONE ENGINE OUT — VS (engine 1)": 210_728,
-        "ONE ENGINE OUT — VC (ultimate) (engine 2)": 444_561,
-        "ONE ENGINE OUT — VD (limit) (engine 2)": 640_396,
-        "ONE ENGINE OUT — VS (engine 2)": 210_728,
+        # (design note 74: the pilot feather and the (a)(2) decay), and at #453
+        # (the march on ONENGOUT.BAS's own large-deflection chart: 444,561 /
+        # 640,396 / 210,728 before).
+        "ONE ENGINE OUT — VC (ultimate) (engine 1)": 475_120,
+        "ONE ENGINE OUT — VD (limit) (engine 1)": 685_156,
+        "ONE ENGINE OUT — VS (engine 1)": 216_948,
+        "ONE ENGINE OUT — VC (ultimate) (engine 2)": 475_120,
+        "ONE ENGINE OUT — VD (limit) (engine 2)": 685_156,
+        "ONE ENGINE OUT — VS (engine 2)": 216_948,
     },
 }
 
@@ -111,8 +113,8 @@ _ROOT_WITH_TIP = {
     "atr42_100": {
         "SUDDEN RUDDER": -667_817, "YAW TO SIDESLIP": +318_507,
         "YAW 15 NEUTRAL": +758_711, "SIDE GUST": -785_479,
-        "ONE ENGINE OUT — VD (limit) (engine 1)": +2_010_390,   # #405 (note 74's pilot feather)
-        "ONE ENGINE OUT — VD (limit) (engine 2)": -2_010_390,
+        "ONE ENGINE OUT — VD (limit) (engine 1)": +2_150_904,   # #453 (ONENGOUT's own chart; 2,010,390 before)
+        "ONE ENGINE OUT — VD (limit) (engine 2)": -2_150_904,
     },
 }
 
@@ -131,13 +133,14 @@ _INDUCED_BENDING = {
     "atr42_100": {
         "SUDDEN RUDDER": 129_582, "YAW TO SIDESLIP": 73_511,
         "YAW 15 NEUTRAL": 144_172, "SIDE GUST": 202_202,
-        # Engine-out rows re-measured at #405 (note 74).
-        "ONE ENGINE OUT — VC (ultimate) (engine 1)": 242_159,
-        "ONE ENGINE OUT — VD (limit) (engine 1)": 332_206,
-        "ONE ENGINE OUT — VS (engine 1)": 109_971,
-        "ONE ENGINE OUT — VC (ultimate) (engine 2)": 242_159,
-        "ONE ENGINE OUT — VD (limit) (engine 2)": 332_206,
-        "ONE ENGINE OUT — VS (engine 2)": 109_971,
+        # Engine-out rows re-measured at #405 (note 74) and at #453 (ONENGOUT's
+        # own large-deflection chart: 242,159 / 332,206 / 109,971 before).
+        "ONE ENGINE OUT — VC (ultimate) (engine 1)": 257_439,
+        "ONE ENGINE OUT — VD (limit) (engine 1)": 354_586,
+        "ONE ENGINE OUT — VS (engine 1)": 113_082,
+        "ONE ENGINE OUT — VC (ultimate) (engine 2)": 257_439,
+        "ONE ENGINE OUT — VD (limit) (engine 2)": 354_586,
+        "ONE ENGINE OUT — VS (engine 2)": 113_082,
     },
 }
 
@@ -146,7 +149,7 @@ _INDUCED_BENDING = {
 #: re-pinned at #389: 233,122 -> 329,026 on the airplane's tails.
 _GOVERNING = {
     "concept_regional_jet": ("GUST DN RETRACTED", 349_563),   # #422: limit-point loadings (349,920)
-    "atr42_100": (f"{INDUCED_ROLL_LABEL} — ONE ENGINE OUT — VD (limit) (engine 1)", 332_206),   # #405
+    "atr42_100": (f"{INDUCED_ROLL_LABEL} — ONE ENGINE OUT — VD (limit) (engine 1)", 354_586),   # #453
 }
 
 #: G-51.1 / G-51.2: the 23.427(a) case's net roll about the centreline. The
@@ -422,8 +425,9 @@ def test_each_induced_roll_condition_bends_the_htail_as_measured(name):
 @pytest.mark.parametrize("name", _T_TAILS)
 def test_the_governing_htail_bending_moves_on_the_atr_alone(name):
     """G-51.14 (replaces G-51.9): the ATR's governing per-side h-tail root
-    bending is ONE ENGINE OUT VD's 332,206 lb-in (+6.8 % on UNSYMMETRICAL's
-    311,137; 340,403 before note 74's pilot feather, #405; 329,026 on 300,684
+    bending is ONE ENGINE OUT VD's 354,586 lb-in (+14.0 % on UNSYMMETRICAL's
+    311,137; 332,206 before #453 put the march on ONENGOUT's own chart;
+    340,403 before note 74's pilot feather, #405; 329,026 on 300,684
     before #420 put the fixture on the certified CG limits, 233,122 on 161,404
     before #389 rebuilt the tails);
     the RJ's stays GUST DN RETRACTED's 349,920."""

@@ -224,7 +224,7 @@ def simulate(c: CaseInputs) -> Tuple[List[HistoryRow], CaseSummary]:
         if (time >= CORRECTIVE_DELAY_S and theta_dot < theta_dot_max
                 and time < time_rud_max and time >= time_init_rud):
             defl_rud = c.defl_rud_max * (time - time_init_rud) / c.inctimerud
-        ef = large_deflection_factor(defl_rud, sr_over_sv)
+        ef = large_deflection_factor(defl_rud, sr_over_sv, surface="rudder")
         vdamp_fps = theta_dot / DEG_PER_RAD * (c.xt25 - c.xcg) / IN_PER_FT
         vdamp_kt = vdamp_fps / KT_TO_FPS
         damp_angle = DEG_PER_RAD * math.atan(vdamp_kt / c.v_kt)

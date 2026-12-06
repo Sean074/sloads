@@ -1083,9 +1083,9 @@ def _htail_condition(label: str, far: str, p: VnPoint, total_lt: float,
 
 
 def _ef(defl: float, se2st: float) -> float:
-    """Large-deflection effectiveness factor EF (SELECT.BAS subroutine 10000); see
-    :func:`sloads.modules._vtail.large_deflection_factor`."""
-    return large_deflection_factor(defl, se2st)
+    """The elevator's large-deflection effectiveness factor EF (SELECT.BAS
+    subroutine 10000); see :func:`sloads.modules._vtail.large_deflection_factor`."""
+    return large_deflection_factor(defl, se2st, surface="elevator")
 
 
 def elevator_load_parts(lt50: float, lt25: float,

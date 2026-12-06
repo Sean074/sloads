@@ -106,6 +106,111 @@ engine-mount chapter (7) only cross-references it.
 
   The method and its limits are design note 51 §9.
 
+## Control-surface effectiveness
+
+A tail surface carries two loads: one from its angle of attack and one from
+the deflection of its control. Both use the surface's own lift-curve slope
+`a = 2π/(1 + 2/AR)` per radian; the control's load is that slope applied to an
+*equivalent* angle of attack, the deflection scaled by two factors:
+
+```
+L25 = a · α        · q · S         angle-of-attack load, at 25 % chord
+L50 = a · τ · EF · δ · q · S       camber (deflection) load, at 50 % chord
+```
+
+- **`τ = dα/dδ`** is the small-deflection effectiveness: the angle of attack
+  that one degree of control is worth. It depends on how much of the surface
+  the control is.
+- **`EF(δ, ratio)`** is the large-deflection factor: the fraction of that
+  linear effectiveness still delivered at deflection `δ`. It is 1 for small
+  deflections and falls as the flow over the deflected control separates.
+
+Both come from the same test data — Dommasch, Sherby & Connolly, *Airplane
+Aerodynamics*, §12:3 (pp. 382–386): section lift of an NACA 0009 with a plain,
+unsealed flap of chord ratio 0.15 to 0.40. The programs enter the charts with
+the control-to-surface **area** ratio in place of the book's chord ratio, which
+is the same number only for a full-span control of constant chord fraction.
+
+### Small deflections: `τ`
+
+The book's fig 12:4 gives the flap effectiveness parameter `dC_L/dδ` against
+chord ratio; dividing by the section lift slope `dC_L/dα` gives `τ` (the book's
+Eq. 12:1). Each surface gets its `τ` differently:
+
+| Surface | `τ` | Owner |
+|---|---|---|
+| Rudder | `EFFECTV`, a cubic in `S_R/S_V` that both SELECT.BAS and ONENGOUT.BAS list | `_vtail.rudder_effectiveness` |
+| Elevator | entered (`EFFECT` in the manual, "dependent on `S_e/S_t`") | `tail_loads.elevator_effectiveness` |
+
+![Small-deflection effectiveness: the EFFECTV cubic against Dommasch fig 12:4](figures/control_effectiveness.svg)
+
+The listings name no source for the cubic. Against fig 12:4 it agrees within
+5 % at area ratios 0.30 to 0.38, and sits above the figure at smaller ratios —
+by a quarter at 0.15 — which is the larger-load direction. Fig 12:4 is itself
+the secant slope to 15°, a little below the initial slope.
+
+### Large deflections: `EF`
+
+The book's fig 12:3 plots the lift change `ΔC_L` against deflection for the
+four chord ratios. The curves are near linear to about 15° and flatten beyond.
+Dividing a curve by its own small-deflection slope `k` gives the factor:
+
+```
+EF(δ) = ΔC_L(δ) / (k · δ)
+```
+
+Subroutine 10000 of the programs is a polynomial fit of `EF` in `δ` at each of
+the four ratios. Between ratios it interpolates linearly; below 0.15 it
+interpolates towards `EF = 1` at ratio 0; above 0.40 it extrapolates on the
+0.30–0.40 slope.
+
+**The two listings carry different fits.** The 0.20 and 0.40 curves are the
+same; the 0.15 and 0.30 curves are not. ONENGOUT.BAS's follow the figure;
+SELECT.BAS's 0.30 curve sits about 15 % below it:
+
+![Subroutine 10000's two listings against Dommasch fig 12:3](figures/ef_chart_fits.svg)
+
+`_vtail.large_deflection_factor` therefore holds both sets and its caller names
+the surface. The families each surface actually uses:
+
+![EF against deflection for a family of area ratios, per surface](figures/ef_family.svg)
+
+### Where each load applies them
+
+| Load | `τ` | `EF` |
+|---|---|---|
+| SELECT unchecked elevator manoeuvre (23.423) | entered | chart, SELECT.BAS's curves, at the full elevator deflection |
+| SELECT sudden rudder and yaw to sideslip (23.441) | `EFFECTV` | **entered**, `rudder_large_deflection_factor`, 1.0 |
+| One engine out (23.367) | `EFFECTV` | chart, ONENGOUT.BAS's curves, at the rudder deflection of each time step |
+
+The second row is deliberately linear. SELECT.BAS as listed calls the chart for
+the rudder without setting the deflection, and the printed Appendix A fin loads
+correspond to a factor of 1.009 — no large-deflection reduction. At 1.0 the
+static fin manoeuvre loads are within 1 % of the page and conservative against
+the chart, which at 30° and area ratio 0.35 delivers about 0.6 of the linear
+load:
+
+![Rudder camber load against deflection, linear and with EF](figures/rudder_camber_load.svg)
+
+### Limits of the method
+
+- **Section data for one aerofoil and one flap type.** NACA 0009, plain flap,
+  unsealed 0.005c gap. Sealing the gap or adding aerodynamic balance raises the
+  effectiveness (the book, p386); a horn or a tab changes it either way.
+- **Area ratio stands in for chord ratio.** A part-span control has a smaller
+  area ratio than its local chord ratio.
+- **Above ratio 0.40 `EF` is extrapolated**, with no data behind either fit. On
+  SELECT.BAS's curves the extrapolation exceeds 1 near 5° at ratio 0.50.
+- **The elevator stays on SELECT.BAS's curves** although they follow the figure
+  less well: the Appendix A unchecked-manoeuvre loads were printed from them,
+  and above 0.40 they give the larger load. The ruling and its numbers are in
+  [`02_approved_corrections.md`](02_approved_corrections.md) (§Subroutine 10000).
+
+The digitised figures are one data file, `tests/data/dommasch_fig_12.json`,
+read by the closure tests in `tests/test_one_engine_out.py` and by
+`scripts/render_theory_figures.py`, which draws the four figures above from the
+calc package's own chart functions.
+
 ## Assumptions & limitations
 
 - **The spanwise shape is chord-proportional** (decision T-2) — not a
@@ -241,7 +346,9 @@ to the fin's own load plus `M_r`, and the AC's own 4–6× band
 ### One engine out
 
 Closure-locked: each step exact to `ONENGOUT.BAS` (thrust, windmill drag, the
-two tail-load terms, the moment equation and the integration), plus the two
+two tail-load terms, the moment equation and the integration), the
+large-deflection chart closed against the published figure it fits
+(§Control-surface effectiveness), plus the two
 twin-turboprop fixtures executing the module end to end in
 `tests/test_one_engine_out.py`. The printed twin oracle remains a deferred
 item, recorded as such in the hub's provenance table.
@@ -251,5 +358,8 @@ item, recorded as such in the hub's provenance table.
 - Reference 1 Ch 9 (SELECT — tail criticals), Ch 10 (TAILDIST), Ch 11
   (ONENGOUT); Appendix A oracle pages per the hub's per-module rows.
 - FAR 23.367, 23.421–23.427, 23.441–23.445; AC 23-9 (T-tail method, note 51).
+- Dommasch, Sherby & Connolly, *Airplane Aerodynamics* (Pitman), §12:3 Control
+  Effectiveness, figs 12:3 and 12:4 — the source of the control-effectiveness
+  charts.
 - `docs/25_notes/51_ttail_asymmetric_transfer_note.md` — the T-tail
   asymmetric transfer design note.

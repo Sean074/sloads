@@ -539,7 +539,7 @@ approved-corrections register [`../20_theory/02_approved_corrections.md`](../20_
   per row in its `SF` cell; only an all-ultimate file carries `-ULT`. The owner
   of that rule is `safety_factors.shared_basis_factor`, read by both the document
   and the export.
-- **Notes:** First module to exercise the first-class multi-engine `Project`. The recovered EF chart (ONENGOUT.BAS subr 10000) is now in `_vtail.large_deflection_factor`; wiring it into SELECT's static v-tail loads (replacing `rudder_large_deflection_factor=1.0`) is a deferred mini-step.
+- **Notes:** First module to exercise the first-class multi-engine `Project`. The large-deflection chart EF (subr 10000, a fit of Dommasch fig 12:3) is owned by `_vtail.large_deflection_factor`, whose caller names the surface: the march uses ONENGOUT.BAS's own rudder curves, SELECT's elevator uses SELECT.BAS's (the two listings differ; register entry in `02_approved_corrections.md`). SELECT's static v-tail loads do not read the chart: their `rudder_large_deflection_factor` is entered.
 
 ### LGFACTOR — Landing load factor ✅ (Step C10)
 - **FAR §:** 23.473 (ground load conditions), 23.725 (drop test).

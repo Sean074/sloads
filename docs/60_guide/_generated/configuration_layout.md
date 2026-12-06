@@ -65,7 +65,7 @@ Generated from `sloads/field_registry.py` — the registry of record for where e
 | `geometry.empennage.vtail.rudder_aft_hinge_sqft` | `float` | [D] SRAFTHL | `0.0` | original | SELECT SRAFTHL |
 | `geometry.empennage.vtail.rudder_fwd_hinge_sqft` | `float` | [D] SRFWDHL | `0.0` | original | SELECT SRFWDHL |
 | `geometry.empennage.vtail.rudder_deflection_deg` | `float` | RD (full rudder) | `0.0` | original | SELECT RD |
-| `geometry.empennage.vtail.rudder_large_deflection_factor` | `float` | EFV (subr 10000 chart; ~1.0) | `1.0` | original | SELECT EFV (subr 10000) |
+| `geometry.empennage.vtail.rudder_large_deflection_factor` | `float` | EFV, entered (not the chart; #453) | `1.0` | original | SELECT EFV (subr 10000) |
 | `geometry.empennage.vtail.vtail_stall_alpha_deg` | `Optional[float]` | \|alpha_vtail\| limit, deg | `None` | sloads | the fin stalling angle, as a magnitude, entered only (D-73.6, owner ruling Q3): blank -> the fin is not checked and the report says so; #353 found a delivered 23.367 case past a plausible stall |
 | `geometry.empennage.vtail.wing_span_in` | `float` | [D] B (inches; IZZ uses B_ft = B_in/12; from the wing planform) | `0.0` | original | SELECT B; blank derives from the WINGGEOM wing planform's own span (#95, C210-3 -- the C210 build typed 440 in against the integrator's 441); quantity: *wing planform span*; override of `external: the wing planform span (derived_geometry.wing_span_in, the WINGGEOM strip integral's span; select.effective_vtail_inputs)` |
 | `geometry.empennage.vtail.xv25` | `float` | [D] fuselage station of 25% vtail MAC | `0.0` | original | SELECT 25% v-tail MAC station |
