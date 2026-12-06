@@ -16,6 +16,7 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING, Dict, List, Optional, Sequence, Tuple
 
+from ..resolution import scoped
 from ..units import UnitSystem
 
 if TYPE_CHECKING:
@@ -58,6 +59,7 @@ BEAM_PAGE_ARTIFACTS = ("lra", "oew")
 UNSAVED_STEM = "sloads"
 
 
+@scoped
 def render(project: "Project", artifact: str, *,
            system: UnitSystem = UnitSystem.IMPERIAL,
            header_comment: str = "") -> str:
@@ -80,6 +82,7 @@ def render(project: "Project", artifact: str, *,
     raise KeyError(f"no single-file renderer for artifact {artifact!r}")
 
 
+@scoped
 def render_set(project: "Project", prefix: str, artifacts: Sequence[str], *,
                system: UnitSystem = UnitSystem.IMPERIAL,
                header_comment: str = "") -> Dict[str, str]:

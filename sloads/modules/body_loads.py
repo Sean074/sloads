@@ -282,7 +282,9 @@ def _critical_fuselage(project: Project) -> List[CriticalCondition]:
         if cached:
             return cached
     conditions = select_fuselage_all(project)
-    _stamp_case_refs(project, conditions)
+    # A part of the selection: the ids are minted, the shared matrix is not
+    # re-stamped with the fuselage conditions alone.
+    _stamp_case_refs(project, conditions, onto_points=False)
     return conditions
 
 

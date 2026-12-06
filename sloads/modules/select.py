@@ -127,6 +127,7 @@ from ..models import (
 from ..picks import extreme
 from ..power import STATE_ON, base_label, is_power_on, power_label
 from ..registry import register
+from ..resolution import held, resolved
 from ..selectors import keyed
 from ..units import format_value
 from ._vtail import large_deflection_factor, lift_curve_slope, rudder_effectiveness
@@ -218,6 +219,10 @@ def default_envelope(project: Project) -> EnvelopeResult:
     if project.envelope is not None and project.envelope.vn:
         _check_envelope_cg_cases(project, project.envelope)
         return project.envelope
+    return resolved(project, "envelope", lambda: _built_envelope(project))
+
+
+def _built_envelope(project: Project) -> EnvelopeResult:
     env = build_envelope(project)
     if not env.vn:
         raise MissingInputError("select needs a V-n matrix (Project.envelope or flight_loads)")
@@ -260,6 +265,17 @@ def default_critical(project: Project,
 
     Raises :class:`MissingInputError` when no V-n matrix can be obtained at all.
     """
+    if envelope is None or envelope is held(project, "envelope"):
+        # The common call, and the one a build repeats: one answer per
+        # resolution scope (#452) -- the scope's own matrix handed back
+        # (``wing_inertia.wing_case_sources`` threads it) is the same question.
+        # A caller that hands in any other matrix is answered fresh.
+        return resolved(project, "critical", lambda: _resolved_critical(project, None))
+    return _resolved_critical(project, envelope)
+
+
+def _resolved_critical(project: Project,
+                       envelope: Optional[EnvelopeResult]) -> CriticalLoadSet:
     if project.envelope is not None and project.envelope.critical is not None:
         critical = _with_engine_failure(project, project.envelope.critical)
     else:
@@ -1728,7 +1744,8 @@ def select_fuselage(project: Project, envelope: Optional[EnvelopeResult] = None)
 
 
 def _stamp_case_refs(project: Project, conditions: List[CriticalCondition],
-                     envelope: Optional[EnvelopeResult] = None) -> None:
+                     envelope: Optional[EnvelopeResult] = None, *,
+                     onto_points: bool = True) -> None:
     """Mint a :class:`CaseRef` per condition, in this list's fixed emission order
     (wing, then htail, then vtail, then fuselage -- ``build_critical``'s own call
     order), and **append** it to the originating :class:`VnPoint` in
@@ -1746,6 +1763,13 @@ def _stamp_case_refs(project: Project, conditions: List[CriticalCondition],
     the envelope selected, and WINGINER/NETLOADS reach the *same* ID for the same
     condition (decision 1 -- one ID per physical condition, no separate SELECT
     wing band). A wing label outside the table falls back to the extra band.
+
+    ``onto_points=False`` mints the conditions' refs and leaves the matrix
+    alone. It is for a caller that stamps **part** of the selection
+    (``body_loads``, the fuselage conditions only): clearing the points and
+    appending a part would strip every other component's ids from a matrix that
+    is shared -- a persisted ``Project.envelope``, or the one a resolution
+    scope holds (#452).
     """
     allocator = CaseIdAllocator()
     allocator.seed("wing", WING_BAND_EXTRA)
@@ -1761,8 +1785,9 @@ def _stamp_case_refs(project: Project, conditions: List[CriticalCondition],
     # as stamping it once. Assignment gave that for free; appending does not, and
     # ``build_critical`` is reachable more than once per envelope instance (the
     # report's Appendix A resolves the matrix and then asks for the selection).
-    for point in points:
-        point.case_refs.clear()
+    if onto_points:
+        for point in points:
+            point.case_refs.clear()
     vn_by_case = {p.case: p for p in points}
     for c in conditions:
         p = vn_by_case.get(c.case) if c.case is not None else None
@@ -1787,7 +1812,7 @@ def _stamp_case_refs(project: Project, conditions: List[CriticalCondition],
             config=p.config if p else "",
         )
         c.case_ref = ref
-        if p is not None:
+        if p is not None and onto_points:
             p.case_refs.append(ref)
 
 

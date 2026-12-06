@@ -9644,7 +9644,10 @@ def vn_conditions_csv(project: Project, header_comment: str = "", *,
     # Found by G-OR-136 before this shipped, which is the gate working.
     from ..field_registry import reduce_to_oracle_inputs
 
-    project = reduce_to_oracle_inputs(project)
+    reduced = reduce_to_oracle_inputs(project)
+    # An already-reduced project (the document's own) is kept as the object it
+    # is, so the build's resolution scope answers for it (#452).
+    project = project if reduced == project else reduced
     env = _vn_envelope(project)
     if env is None:
         return ""

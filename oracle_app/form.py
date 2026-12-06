@@ -98,6 +98,7 @@ from sloads.models import MassComponent, MassItem, MassItemKind, Project, same_n
 from sloads.modules.landing import below_energy_caution, energy_load_factor_estimate
 from sloads.report.content import Units
 from sloads.report.render import format_value
+from sloads.resolution import resolution_scope
 from sloads.selectors import duplicate_selectors, seed_name
 from sloads.units import (
     FieldUnit,
@@ -2598,16 +2599,20 @@ def render_step(key: str) -> None:
     # deliberately: the pre-run tier exists so a planform, a CG envelope or a
     # control surface on its host can be checked *before* the analysis is run,
     # and a figure of what was typed belongs with the form it was typed into.
-    render_input_figures(ctx.project, key, ctx.system)
+    # Everything below reads the project and edits nothing, so the three
+    # blocks share one resolution of the V-n matrix and the critical set (#452).
+    # The scope starts here and not at the top: the form above commits edits.
+    with resolution_scope(ctx.project):
+        render_input_figures(ctx.project, key, ctx.system)
 
-    # A page that takes no input still runs its programs -- Tail Loads reads
-    # entirely upstream and is all output (OG-E).
-    render_results(ctx.project, key, ctx.system)
+        # A page that takes no input still runs its programs -- Tail Loads reads
+        # entirely upstream and is all output (OG-E).
+        render_results(ctx.project, key, ctx.system)
 
-    # ...and what they produced, drawn. Below the tables rather than above
-    # them: the figure is how the numbers are read, not a substitute for them,
-    # and the oracle's own printout is what this GUI leads with.
-    render_result_figures(ctx.project, key, ctx.system)
+        # ...and what they produced, drawn. Below the tables rather than above
+        # them: the figure is how the numbers are read, not a substitute for
+        # them, and the oracle's own printout is what this GUI leads with.
+        render_result_figures(ctx.project, key, ctx.system)
 
 
 def _step_caption(step: wf.WorkflowStep) -> str:
