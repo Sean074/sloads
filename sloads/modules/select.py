@@ -62,9 +62,12 @@ When ``Project.vtail_loads`` is present it also computes the four critical
 (FAR 23.441(a)(2)), a 15 deg yaw with the rudder neutral (FAR 23.441(a)(3)) and the
 lateral gust at VC (FAR 23.443(b)).
 
-The remaining horizontal-tail conditions (unchecked/checked maneuver, gust,
-unsymmetrical), the flaps-extended balancing (which needs the flapped V-n envelope,
-not yet built) and the fuselage net loads are later C6 increments.
+The other horizontal-tail conditions are searched here too: the unchecked and
+checked maneuvers (:func:`select_htail_maneuver`), the gust
+(:func:`select_htail_gust`), the unsymmetrical split
+(:func:`select_htail_unsymmetrical`) and, when the flapped V-n envelope is
+present, the flaps-extended balancing. :func:`select_fuselage` picks the critical
+fuselage conditions.
 
 Validation: Appendix A "Critical Wing Loads" (loads report) -- PHAA case 22
 STALL +N (CL +1.519, V 117.40, CG2, 0 ft), PLAA MAN D (+0.472, 212.40, CG2,
@@ -788,8 +791,7 @@ def htail_balance(p: VnPoint, cg: CgCase, xw: float, zw: float,
 
     Tail angle of attack ``AT = alpha_wl + IT - E`` with downwash
     ``E = 114.6*CL/(pi*ARW)`` (the wing zero-lift incidence IW cancels out of AT for
-    flaps-retracted; the flaps-extended balancing, a later increment, reintroduces
-    it). Tail lift slope ``AHT = 2*pi/(1 + 2/ARHT)``, ``LT25 = (AT*AHT/57.3)*Q*ST``
+    flaps-retracted). Tail lift slope ``AHT = 2*pi/(1 + 2/ARHT)``, ``LT25 = (AT*AHT/57.3)*Q*ST``
     with ``Q = V^2/295``; the elevator deflection balances the pitching moment about
     the CG and gives the camber load ``LT50``; ``LT = LT25 + LT50``. ``cp`` is the
     load centre of pressure in percent tail MAC.
@@ -1195,6 +1197,10 @@ def select_htail_maneuver(project: Project,
     # Checked: pitch-acceleration increment T = Iyy*theta_ddot/(arm) at VC/VD.
     def iyy(p: VnPoint) -> float:
         # Slender rod I = m*L^2/12 (the 12 is geometric, not in/ft), x0.44.
+        # Oracle-locked: the manual's own estimate, "Iyy=.44*W*L^2/32/12 rather
+        # than the precise Iyy calculated by the program WTONECG.BAS", which it
+        # calls slightly conservative (Ref 1 p75). The mass model's Iyy is not
+        # read here (#446).
         return cg_map[p.cg].weight_lb * (lf_in / IN_PER_FT) ** 2 / G / 12.0 * 0.44
 
     def theta_ddot(p: VnPoint) -> float:
@@ -1431,6 +1437,8 @@ def _default_izz(vt: VTailLoadsInput, gw: float, lf_in: float) -> float:
     LF comes from :func:`derived_geometry.airplane_length_in`, #52)."""
     w_wing = WING_WEIGHT_STAND_IN_FRACTION * gw
     # Two slender rods, I = m*L^2/12 each (the 12 is geometric, not in/ft).
+    # Oracle-locked: the listing's own default (SELECT.BAS 8884). An entered
+    # ``izz_slugft2`` replaces it (#446).
     return ((w_wing / G) * (vt.wing_span_in / IN_PER_FT) ** 2 / 12.0
             + ((0.62 * gw - w_wing) / G) * (lf_in / IN_PER_FT) ** 2 / 12.0)
 

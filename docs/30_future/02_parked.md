@@ -32,8 +32,8 @@ rewritten against the direct path or deleted with the properties.
 
 ## Phase F25 deferrals
 
-(F25-1 and F25-4 are filed as #410 and #411 on 0.11.0, 2026-11-01; L-4's VB and
-66 fps line activated into #410. F25-0/2 remain in the backlog; details and the full gap table in
+(F25-1 and F25-4 are not parked: they are issues #410 and #411, which carry
+their scope, and L-4's VB and 66 fps line went into #410. Details and the full gap table in
 [`04_far25_gap_analysis.md`](04_far25_gap_analysis.md).)
 
 - **F25-3 — Maneuver & tail surrogates (M).** Checked-maneuver 25.331(c)(2)
@@ -336,28 +336,6 @@ reproducing the F25-2 dive-speed defect. Needs a verified reference and a
 recorded decision **before** any change — the 1.2 factor is oracle-locked to
 Appendix A p160 (MFC 0.4836), so a change must be an opt-in variant, not an edit
 to the GA path. Effort: S (study + decision) then S (variant).
-
-### [V] F25-1 — Transport category "T" envelope pack (M)
-25.337 floor 2.5 / negative −1.0; **VB per 25.335(d)** (F25-2 accepts VB as an
-input and checks the 25.335(a) ordering; **computing** it, and the full
-`VC ≥ VB + 1.32·U_ref` margin, both land here with the U_ref schedule — the VB
-formula is the Pratt K_g already in the gust engine, so it is cheap once U_ref
-exists); transport gust corner set —
-Pratt engine with the 25.341 U_ref schedule + F_g. (MZFW as a design weight
-left this pack at #292 — note 63 D-63.5, `weight.max_zero_fuel_weight_lb`,
-the seeded `mzfw aft`/`mzfw fwd` cases; 25.321 reads **A** in
-[`04_far25_gap_analysis.md`](04_far25_gap_analysis.md).)
-Identity test: "T" with FAR 23 parameters reproduces the FAR 23 envelope. The
-dive-speed machinery is already built (F25-2): "T" inherits
-`structural_speeds.resolve_mach_margin` and the `vd_basis` enum unchanged — only
-the category gate widens.
-(Pattern: opt-in supplement per module, FAR 23 path untouched, "static
-surrogate — not certification" banner. Full gap table:
-[`04_far25_gap_analysis.md`](04_far25_gap_analysis.md).)
-
-### [V] F25-4 — Ground-loads parameter variant (M)
-LGFACTOR at 10/6 fps, lift = W, LDW/MTOW pairing; LANDLOAD tables documented as
-surrogate. Coordinates with M4-6.
 
 ### [V] Power effects on the wing — propeller-wake loads *(new 2026-08-15, user; design note agreed; the **hub thrust card** carved out and shipped 2026-08-17, #10 — the wake stays parked)*
 Every wing case in the suite **was** exactly zero-thrust when this was parked

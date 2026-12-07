@@ -115,8 +115,9 @@ MATRIX = ("ga6_normal.project.json", "concept_regional_jet.project.json")
 #: carries a second, differently-shaped concentrated item (a 600 lb store per
 #: side, offset in ``z`` as well as ``x``).
 #:
-#: Wing-only, both of them: neither fixture assembles a balanced case, so
-#: neither has any business in the other legs.
+#: Both are in the wing leg only. Each assembles balanced cases: ``atr42_300``'s
+#: whole-airplane solve runs in ``LRA_SOLVE_MATRIX`` below, and ``concept_heavy``
+#: is refused by the LRA exporter (no body data).
 WING_MATRIX = MATRIX + ("atr42_300.project.json", "concept_heavy.project.json")
 
 #: Varying the unit system is what makes a *solve* catch a

@@ -10,8 +10,8 @@ in the same words. When they disagree, the standard doc wins and the other is fi
 
 A Python replication of the FAR 23 LOADS suite (McMaster) whose FAR23 core is
 **oracle-locked** to the manual's printed worked examples (±0.1 %), extended
-into a concept-loads → beam-solver loop whose deliverable is a balanced
-free-free airplane model exported as bulk-data cards. Read the mission in
+into a concept-loads tool whose deliverable is a balanced free-free airplane
+model exported as bulk-data cards for a beam solver; the flow is one-way. Read the mission in
 [`docs/30_future/00_backlog.md`](docs/30_future/00_backlog.md) §Mission first;
 never derive a load equation from memory — cite the reference page in the test.
 

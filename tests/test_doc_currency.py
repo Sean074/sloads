@@ -411,5 +411,18 @@ def test_the_citation_guard_would_catch_a_renamed_test():
     assert not _TEST_CITE_SHORT.findall("`::build_report`")
 
 
+def test_every_example_fixture_states_where_its_values_come_from():
+    """A shipped fixture with no sources register reads as an airplane's data
+    (review D-13, #446). Each ``examples/<name>.project.json`` has a
+    ``<name>.sources.md`` beside it: the published sources, or the statement
+    that the fixture is constructed."""
+    examples = os.path.join(_ROOT, "examples")
+    missing = [name for name in sorted(os.listdir(examples))
+               if name.endswith(".project.json")
+               and not os.path.exists(os.path.join(
+                   examples, name[:-len(".project.json")] + ".sources.md"))]
+    assert not missing, f"no sources register beside: {missing}"
+
+
 if __name__ == "__main__":  # zero-dependency self-runner
     sys.exit(pytest.main([__file__, "-n", "0", "-q"]))

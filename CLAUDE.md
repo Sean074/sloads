@@ -10,15 +10,16 @@ A modern Python + Streamlit **replication** of the **FAR 23 LOADS** suite (Hal C
 McMaster): 22 GW/QBasic programs computing the structural design loads of a small
 aircraft under FAR Part 23 Subpart C, ported into one shared calc package + a UI.
 
-**Mission (Phase C):** a demonstrated **concept-loads → sbeam sizing loop** — a
-concept configuration goes in, per-component distributed **LIMIT** loads come out as
+**Mission:** **early structural loads for FAR 23 and FAR 25 airplanes, delivered to a
+stress team as a documented report and a standard NASTRAN deck** (#435). The flow is
+one-way: a project file goes in, per-component distributed **LIMIT** loads come out as
 `FORCE`/`MOMENT` bulk-data cards with the 14 CFR 23.303 factor **stated per subcase and
 applied nowhere** (note 49), and the exported deck solves in sbeam with verified global
-equilibrium, continuously in CI. The primary deliverable is the **LRA beam model of the
-full-span free-free airplane** (note 56). The FAR23 core stays **oracle-locked**
-(Appendix A ±0.1%); concept mode is a superset that reduces exactly to it on GA inputs.
-Plan of record: `docs/30_future/01_concept_loads_plan.md`; order of work:
-`docs/30_future/00_backlog.md` (a generated view of the open issues).
+equilibrium, continuously in CI. sloads sizes nothing. The primary deliverable is the
+**LRA beam model of the full-span free-free airplane** (note 56). The FAR23 core stays
+**oracle-locked** (Appendix A ±0.1%); concept mode is a superset that reduces exactly to
+it on GA inputs. Mission and order of work: `docs/30_future/00_backlog.md` (a generated
+view of the open issues); the Phase C record: `docs/30_future/01_concept_loads_plan.md`.
 
 **Reference sources — never derive a load equation from memory; cite the page in the
 test:** `reference/FAR23Loads_Code.pdf` (McMaster's manual; Appendix A p131 is the
