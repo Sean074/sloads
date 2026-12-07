@@ -57,7 +57,13 @@ from app_shell.widget_keys import widget_key
 from sloads import Project, UnitSystem
 from sloads import io as sloads_io
 from sloads._urls import BOOK_URL
-from sloads.constants import convert_airspeed, eas_from_airspeed
+from sloads.constants import (
+    convert_airspeed,
+    eas_from_airspeed,
+    eas_to_mach,
+    mach_to_eas,
+    standard_atmosphere,
+)
 from sloads.derived_geometry import (
     mac_reference,
     pct_mac_to_station,
@@ -65,6 +71,8 @@ from sloads.derived_geometry import (
 )
 from sloads.report.render import format_value
 from sloads.units import (
+    FieldUnit,
+    display_format,
     labels_for,
     to_display,
     unit_system_from,
@@ -264,6 +272,9 @@ def _render_project_file(project: Project, examples_dir: str) -> None:
 #: The airspeed measures the converter offers, in the order a POH quotes them.
 _SPEED_UNITS = ("KCAS", "KEAS", "KTAS")
 
+#: The fourth measure: a Mach number, entered or answered beside the three.
+_MACH = "Mach"
+
 #: The two directions of the %MAC <-> fuselage-station conversion.
 _PCT_TO_STATION = "% MAC → station"
 _STATION_TO_PCT = "station → % MAC"
@@ -280,10 +291,11 @@ def _render_tools(project: Project) -> None:
     governs analysis and data capability, not inert display utilities.
 
     Both conversions delegate their arithmetic to the ``sloads`` owners
-    (:func:`sloads.constants.eas_from_airspeed` / ``convert_airspeed`` over the
-    suite's own atmosphere; :func:`sloads.derived_geometry.mac_reference` and the
-    two %MAC functions), so a tool cannot answer a question differently from the
-    modules -- the no-dual-path rule (G1) applies to a sidebar as much as a page.
+    (:func:`sloads.constants.eas_from_airspeed` / ``convert_airspeed`` and
+    ``eas_to_mach`` / ``mach_to_eas`` over the suite's own atmosphere;
+    :func:`sloads.derived_geometry.mac_reference` and the two %MAC functions),
+    so a tool cannot answer a question differently from the modules -- the
+    no-dual-path rule (G1) applies to a sidebar as much as a page.
     """
     system = unit_system_from(project.unit_system)
     st.divider()
@@ -295,17 +307,29 @@ def _render_tools(project: Project) -> None:
 
 def _render_speed_converter() -> None:
     st.markdown("**Airspeed converter**")
-    speed = st.number_input(
-        "Speed (kt)", min_value=0.0, value=100.0, step=1.0,
-        key=widget_key("_tool_speed"),
-        help="A speed off a POH, a placard or a page of this app. Airspeeds are "
-             "knots in both unit systems (aviation standard).",
-    )
+    # The selector is drawn below the number it qualifies, so its choice is read
+    # from the session to decide which number box this run draws.
+    chosen = st.session_state.get(widget_key("_tool_speed_unit"), _SPEED_UNITS[0])
+    if chosen == _MACH:
+        speed = st.number_input(
+            "Mach number", min_value=0.0, max_value=0.99, value=0.3, step=0.01,
+            format=display_format(FieldUnit()), key=widget_key("_tool_mach"),
+            help="A Mach number off a limitation or the Mach-limit page. The "
+                 "conversion is subsonic.",
+        )
+    else:
+        speed = st.number_input(
+            "Speed (kt)", min_value=0.0, value=100.0, step=1.0,
+            key=widget_key("_tool_speed"),
+            help="A speed off a POH, a placard or a page of this app. Airspeeds are "
+                 "knots in both unit systems (aviation standard).",
+        )
     measure = st.selectbox(
-        "is", _SPEED_UNITS, index=0, key=widget_key("_tool_speed_unit"),
-        help="Which airspeed the number above is. **KCAS** is what a POH and a "
+        "is", _SPEED_UNITS + (_MACH,), index=0, key=widget_key("_tool_speed_unit"),
+        help="Which measure the number above is. **KCAS** is what a POH and a "
              "placard quote; **KEAS** is what every speed in this app and in the "
-             "FAR 23 LOADS manual is; **KTAS** is true airspeed.",
+             "FAR 23 LOADS manual is; **KTAS** is true airspeed; **Mach** is "
+             "true airspeed over the speed of sound at the altitude.",
     )
     altitude = st.number_input(
         "at altitude (ft)", min_value=0.0, value=0.0, step=500.0,
@@ -314,18 +338,29 @@ def _render_speed_converter() -> None:
              "it takes no account of a non-standard temperature.",
     )
     if speed <= 0.0:
-        st.caption("Enter a speed above zero.")
+        st.caption("Enter a value above zero.")
         return
-    eas = eas_from_airspeed(float(speed), float(altitude), str(measure))
+    a, sigma = standard_atmosphere(float(altitude))
+    if measure == _MACH:
+        eas = mach_to_eas(float(speed), a, sigma)
+    else:
+        eas = eas_from_airspeed(float(speed), float(altitude), str(measure))
+    mach = eas_to_mach(eas, a, sigma)
     st.dataframe(
-        {"Measure": list(_SPEED_UNITS),
-         "kt": [float(format_value(convert_airspeed(eas, float(altitude), u), "kt(EAS)"))
-                for u in _SPEED_UNITS]},
+        {"Measure": [f"{u} (kt)" for u in _SPEED_UNITS] + [_MACH],
+         "Value": [float(format_value(convert_airspeed(eas, float(altitude), u), "kt(EAS)"))
+                   for u in _SPEED_UNITS] + [float(format_value(mach, "Mach"))]},
         hide_index=True, width="stretch",
     )
+    if mach >= 1.0:
+        st.caption(
+            f"Mach {format_value(mach, 'Mach')} is not subsonic: the calibrated-airspeed relation "
+            "used here does not hold, so the KCAS figure is not valid."
+        )
     st.caption(
-        "ISA standard day, subsonic. The three are equal at sea level and part "
-        "with altitude and Mach."
+        "ISA standard day, subsonic. The three airspeeds are equal at sea level "
+        "and part with altitude and Mach. Above 35,000 ft the atmosphere is the "
+        "suite's own fit, which reads density slightly below the 1976 standard."
     )
 
 

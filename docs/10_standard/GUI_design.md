@@ -183,10 +183,12 @@ superseded Phase-D six-section grouping is in
   `st.stop()`.
 - **Tools** (#80, C210 build review 2026-08-23) — a collapsed expander holding
   the two conversions the C210 build did by hand at the envelope and speeds
-  pages: an **airspeed converter** (a speed in any of KCAS/KEAS/KTAS plus a
-  pressure altitude, the three out; ISA-only, subsonic) and a **% MAC ↔ fuselage
+  pages: an **airspeed converter** (a speed in any of KCAS/KEAS/KTAS, or a
+  Mach number, plus a pressure altitude; the three airspeeds and the Mach number
+  out; ISA-only, subsonic) and a **% MAC ↔ fuselage
   station** converter. Both delegate their arithmetic to the `sloads` owners
-  (`constants.convert_airspeed` / `eas_from_airspeed`; `derived_geometry`'s
+  (`constants.convert_airspeed` / `eas_from_airspeed` / `eas_to_mach` /
+  `mach_to_eas`; `derived_geometry`'s
   `mac_reference` and the two %MAC functions), so a Tool cannot answer a
   question differently from a page — G1's no-dual-path rule applies to a sidebar
   as much as to a view. It is **display-only**: it reads the project and writes
