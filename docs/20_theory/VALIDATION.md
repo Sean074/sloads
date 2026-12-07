@@ -12,18 +12,18 @@ Reproduce: `.venv/bin/python scripts/build_validation.py`.
 
 | Module | Evidence | Source | Figures | Largest \|Δ\| % | Allowed wider than ±0.1 % | Closure | Gate | Validation |
 |---|---|---|---:|---:|---:|---|---|---|
-| [`weight_estimate`](#weight-estimate) | oracle | p134 | 12 | 0.000 | 0 | none (stated) | passed | — |
-| [`weight_onecg`](#weight-onecg) | oracle | p137 | 7 | 0.015 | 0 | yes | passed | — |
-| [`weight_envelope`](#weight-envelope) | oracle | p139 | 51 | 0.022 | 0 | yes | passed | — |
-| [`wing_geometry`](#wing-geometry) | oracle | p141 | 6 | 0.051 | 0 | yes | passed | — |
-| [`structural_speeds`](#structural-speeds) | oracle | Appendix A | 6 | 0.034 | 0 | yes | passed | — |
-| [`mach_limit`](#mach-limit) | oracle | p160 | 4 | 0.094 | 0 | yes | passed | — |
+| [`weight_estimate`](#weight_estimate) | oracle | p134 | 12 | 0.000 | 0 | none (stated) | passed | — |
+| [`weight_onecg`](#weight_onecg) | oracle | p137 | 7 | 0.015 | 0 | yes | passed | — |
+| [`weight_envelope`](#weight_envelope) | oracle | p139 | 51 | 0.022 | 0 | yes | passed | — |
+| [`wing_geometry`](#wing_geometry) | oracle | p141 | 6 | 0.051 | 0 | yes | passed | — |
+| [`structural_speeds`](#structural_speeds) | oracle | Appendix A | 6 | 0.034 | 0 | yes | passed | — |
+| [`mach_limit`](#mach_limit) | oracle | p160 | 4 | 0.094 | 0 | yes | passed | — |
 | [`airloads`](#airloads) | oracle | p161 | 9 | 0.000 | 0 | yes | passed | yes |
-| [`flight_envelope`](#flight-envelope) | oracle | p179 | 20 | 0.685 | 12 | yes | passed | — |
+| [`flight_envelope`](#flight_envelope) | oracle | p179 | 20 | 0.685 | 12 | yes | passed | — |
 | [`select`](#select) | oracle | Appendix A | 14 | 0.341 | 8 | yes | passed | — |
 | [`balloads`](#balloads) | oracle | Ch 9 | 7 | 2.362 | 4 | yes | passed | — |
-| [`wing_inertia`](#wing-inertia) | oracle | p217 | 7 | 0.182 | 2 | yes | passed | — |
-| [`net_loads`](#net-loads) | oracle | p222 | 24 | 1.468 | 14 | yes | passed | — |
+| [`wing_inertia`](#wing_inertia) | oracle | p217 | 7 | 0.182 | 2 | yes | passed | — |
+| [`net_loads`](#net_loads) | oracle | p222 | 24 | 1.468 | 14 | yes | passed | — |
 | [`taildist`](#taildist) | oracle | p237 | 84 | 1.645 | 56 | yes | passed | — |
 | [`aileron`](#aileron) | oracle | p200 | 5 | 0.167 | 1 | yes | passed | — |
 | [`flap`](#flap) | oracle | p201 | 10 | 0.149 | 5 | yes | passed | — |
@@ -31,9 +31,9 @@ Reproduce: `.venv/bin/python scripts/build_validation.py`.
 | [`engine`](#engine) | oracle | p229 | 12 | 0.000 | 0 | yes | passed | — |
 | [`landing`](#landing) | oracle | p231 | 525 | 0.102 | 10 | yes | passed | — |
 | [`configuration`](#configuration) | closure | — | — | — | — | the gate | passed | — |
-| [`body_loads`](#body-loads) | closure | — | — | — | — | the gate | passed | — |
-| [`one_engine_out`](#one-engine-out) | closure | — | — | — | — | the gate | passed | — |
-| [`tail_span`](#tail-span) | closure | — | — | — | — | the gate | passed | — |
+| [`body_loads`](#body_loads) | closure | — | — | — | — | the gate | passed | — |
+| [`one_engine_out`](#one_engine_out) | closure | — | — | — | — | the gate | passed | — |
+| [`tail_span`](#tail_span) | closure | — | — | — | — | the gate | passed | — |
 | [`balance`](#balance) | closure | — | — | — | — | the gate | passed | — |
 
 ## weight_estimate
