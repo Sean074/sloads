@@ -136,6 +136,9 @@ as several seconds" (p. 42). Recorded as an input gap (D-74.11).
   - VD (a)(1): 19,568 → **19,079 lb** (−2.5 %);
   - VC (a)(2): 14,075 → **13,245 lb** (−5.9 %);
   - VS: 6,330 → **6,278 lb**.
+  - *2026-12-07: these are the figures of this note's date. #453 moved the
+    one-engine-out fin loads onto ONENGOUT's own chart, and the fixture is now
+    `atr42_300` (#444); the tests hold the current values.*
 
   The fin load peaks at 2.15–2.5 s on every twin, just after the feather starts,
   so the feather trims it rather than removing it. The (a)(2) fall is the model's,

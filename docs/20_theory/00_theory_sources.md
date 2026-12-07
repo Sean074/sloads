@@ -51,6 +51,28 @@ report cites the sources by these names, never by path (`methods.REFERENCES`).
 | **sstandards Rev B** | `../sstandards/CONVENTIONS.md` (sibling repository; vectors vendored as `tests/data/sstandards_rev_B.json`) | The shared frames/signs/units standard for sconfig → sloads → sbeam, issued 2026-10-04. It is the cited authority for frame A (§1), the constants (§5.7: exact SI definitions, apart from the recorded deviations D-SL1/D-SL2), MAC and %MAC (§4.1/§4.2), and the sloads → sbeam deck boundary (§6). sloads states compliance in `CONVENTIONS.md` and gates it in `tests/test_sstandards.py` (design note 68, #354). |
 | **Factor of safety** | `reference/14CFR_factor_of_safety.md` | Limit vs. ultimate: 14 CFR 23.303 / 25.303 (FS = 1.5); 23.302 / 25.302 / Appendix K (case-dependent factor for failure conditions, future). The factor sloads **states** against every case and applies to none — all rendered and exported output is LIMIT (note 49 OR-116). |
 
+### Checking a citation without the local copies <a id="reference-access"></a>
+
+`reference/` is not in the repository, so a reader checks a page citation in
+one of two ways.
+
+- **From the tests.** Every oracle test carries the printed figure and its page
+  beside the assertion (§How to cite), so the number a page prints can be read
+  without the page.
+- **From the source documents.**
+  - *FAA User's Guide*, DOT/FAA/AR-96/46: a public FAA report, available
+    through NTIS under that number.
+  - *Reference 1*, McMaster's "FAR 23 Loads" manual (1996): published by Aero
+    Science Software, the program's supplier. Page numbers cited as `pN` are
+    the manual's printed page numbers, not the page index of a PDF copy.
+  - *14 CFR* sections and FAA *Advisory Circulars* (AC 23-9, AC 23-19A): public,
+    from the FAA and the Electronic Code of Federal Regulations. The `.md`
+    files in `reference/` are local transcriptions of these.
+  - *USAF Digital DATCOM*: public domain; `reference/datcom/PROVENANCE.md`
+    records where the copy came from.
+  - Textbooks cited by a chapter (for example Dommasch, Sherby and Connolly)
+    are copyrighted and are cited by figure and page only.
+
 ## Oracle status (canonical) <a id="oracle-status"></a>
 
 **This is the single authoritative statement of how each module is validated; the
@@ -398,6 +420,14 @@ about 3 % inboard of 95 % semi-span, on a planform that suits Schrenk. There
 the band's two ends *are* the test's gates, because a validation has no printed
 figure to hold. Model, input file, plots and limits:
 [Chapter 4 §The span-load benchmark](ch04_wing_loads.md#span-load-benchmark).
+
+**The atmosphere above 35,000 ft (#450).** The suite's atmosphere is
+McMaster's fit, whose tropopause is 35,332 ft where the 1976 standard's is
+36,089 ft. Above 35,000 ft the density ratio reads up to 0.7 % low and a
+Mach-limited dynamic pressure about 0.2 % low, far inside the band above, so
+the fit is kept; below 35,000 ft a closure gate holds it to the standard.
+Measurement and the condition that re-opens it:
+[`02_parked.md` P-5](../30_future/02_parked.md).
 
 **Worked application (D-31, 2026-08-18).** The gust cases reuse the manoeuvre
 **spanwise** shape rather than a gust-specific one, and that is a recorded
