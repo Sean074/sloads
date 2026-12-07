@@ -109,7 +109,6 @@ tier-S commit and states its reasoning in the milestone description.
 | Pri | Item (detail below / in its plan) | What ships | Tag | Tier / effort | Depends on |
 |---|---|---|---|---|---|
 | **B13 — 0.12.0: the two contracts and the validation record (re-cut 2026-11-21, #435; no physics)** ||||||
-| 8 | **An abs_tol wider than print resolution needs no reason: #304's guard reads rel_tol only** (#449) | The guard extended to absolute tolerances and helper allowances; each flagged site tightened to half a printed digit or its reason stated | V | M / M | — |
 | 10 | **One independent benchmark for concept-mode loads** (#443) | A sourced comparison on the ATR fixture as a CI gate; the validation matrix distinguishes verification from validation | V | M / M | #413 |
 | 12 | **Collector: 2026-11-26 status review findings below the rule 6 bar** (#446) | Each listed finding closed or filed as its own item | V | S / S | — |
 | **B14 — 0.13.0: the ATR on its Part 25 basis (re-cut 2026-11-21, #435)** ||||||

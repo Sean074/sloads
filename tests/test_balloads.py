@@ -53,9 +53,9 @@ def test_case_202_up_balancing_load():
     assert math.isclose(up["LT"], 519.845, rel_tol=4e-3), up["LT"]  # band: +0.34 %; wing MAC +0.22 (approved); the rest is FLTLOADS' stall band on the STALL +N point (test_select.test_case_202_closes_on_the_manuals_own_inputs)
     assert math.isclose(up["LT25"], 907.62, rel_tol=1e-3), up["LT25"]
     assert math.isclose(up["LT50"], -387.78, rel_tol=5e-3), up["LT50"]  # band: -0.46 %; wing MAC -0.33 (approved); the rest is FLTLOADS' stall band on the STALL +N point (test_select.test_case_202_closes_on_the_manuals_own_inputs)
-    assert math.isclose(up["DELTA"], -5.39, abs_tol=0.03), up["DELTA"]
+    assert math.isclose(up["DELTA"], -5.39, abs_tol=0.01), up["DELTA"]  # band: the exact dynamic-pressure constant (295.237 against the listing's 295): on Ch 9's own inputs with V^2/295 this is -5.3876 (test_select.test_case_202_closes_on_the_manuals_own_inputs)
     # Same registered deviation: CP moves 6.35 -> 6.50 % of tail MAC.
-    assert math.isclose(up["CP"], 6.35, abs_tol=0.16), up["CP"]
+    assert math.isclose(up["CP"], 6.35, abs_tol=0.16), up["CP"]  # band: +0.15 points: CP is (25 LT25 + 50 LT50)/LT, two terms that nearly cancel; 6.360 on Ch 9's own inputs with V^2/295, +0.03 the exact q constant, +0.11 the STALL +N point and the approved wing MAC
 
 
 def test_matches_select_balancing():

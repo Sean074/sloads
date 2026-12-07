@@ -96,11 +96,11 @@ the guide enters and reads this example in **SI** (UG-12).
   - `mzfw fwd`: 5,270 lb at **79.61**, the most forward 5,270 lb the rows
     reach (station-order fill: nose hold, front seat, mid seats, then the
     rear hold at 0.475). The forward limit there is 77.54, so the corner is
-    **2.07 in short** of it. It is kept at the extreme and not ballasted.
+    **2.08 in short** of it (unrounded). It is kept at the extreme and not ballasted.
   - `fwd gross` (below) is the full-fuel forward corner.
   - `full fuel aft`: 5,500 lb at **85.37**, the most aft that full fuel and
     510 lb of payload reach (aft seats, rear hold at 0.425). The aft limit is
-    86.0, so the corner is **0.63 in short**.
+    86.0, so the corner is **0.64 in short** (unrounded).
   - `aft max landing` and `fwd max landing`: on the limits at the 5,400 lb
     landing weight since #422 (design note 76 Q1 (a)). Aft, 86.0: the MZFW
     payload plus 130 lb of fuel, re-split onto the line. Forward, 77.96: the

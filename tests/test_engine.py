@@ -74,7 +74,7 @@ def test_reciprocating_runs_three_conditions():
 def test_prop_inertia_matches_manual():
     # Manual hand calc (Ref 1 Ch 19 p119): IProp = 50/32.174*(50.5/12)^2/3 = 9.174 slug-ft^2
     inp = turboprop()
-    assert math.isclose(calc._prop_inertia(inp), 9.174, abs_tol=1e-2)
+    assert math.isclose(calc._prop_inertia(inp), 9.174, abs_tol=5e-4)
 
 
 # --------------------------------------------------------------------------- #

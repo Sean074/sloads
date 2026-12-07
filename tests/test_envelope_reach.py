@@ -97,7 +97,7 @@ def test_appendix_a_is_reached_with_its_own_ballast():
     cg1 = _reach(p, "CG1")
     assert cg1.fwd_x is None                                   # above every loading
     assert cg1.ballast_lb == pytest.approx(3400.0 - w_max, abs=1e-6)
-    assert cg1.ballast_lb == pytest.approx(78.0, abs=0.5)
+    assert cg1.ballast_lb == pytest.approx(78.0, abs=0.05)
     for r in envelope_point_reach(p):
         assert r.reachable, r
         assert (r.ballast_fraction or 0.0) <= BALLAST_CREDIBLE_FRACTION

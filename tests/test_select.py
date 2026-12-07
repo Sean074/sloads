@@ -382,7 +382,7 @@ def test_phaa_is_positive_high_aoa_at_limit_n():
     # factor (Appendix A: NZ +3.8).
     p = _ga6_three_altitudes()
     by_label, _ = _by_label(p)
-    assert math.isclose(_vals(by_label["PHAA"])["Load factor NZ"], 3.80, abs_tol=0.01)
+    assert math.isclose(_vals(by_label["PHAA"])["Load factor NZ"], 3.80, abs_tol=0.005)
     assert _vals(by_label["NMAA"])["Load factor NZ"] < 0      # down load
     assert _vals(by_label["PMAA"])["CL"] > 0
 
@@ -457,8 +457,8 @@ def test_rational_balancing_tail_load_hand_calc():
     b = select.htail_balance(pt, cg1, wr.xw, wr.zw, _TAIL)
     assert math.isclose(b.lt25, 907.62, rel_tol=1e-3), b.lt25
     assert math.isclose(b.lt50, -387.78, rel_tol=5e-3), b.lt50  # band: -0.46 %; wing MAC -0.33 (approved); the rest is the STALL +N point: FLTLOADS stops with CL within 0.005 of stall (1.5705 here, 1.5668 on the page); the balance closes on Ch 9's own inputs (test_case_202_closes_on_the_manuals_own_inputs)
-    assert math.isclose(b.at, 7.747, abs_tol=0.05), b.at   # alpha carries FLTLOADS noise
-    assert math.isclose(b.delta, -5.39, abs_tol=0.03), b.delta
+    assert math.isclose(b.at, 7.747, abs_tol=0.03), b.at  # band: the STALL +N point: FLTLOADS stops with CL within 0.005 of stall, alpha 15.170 here against the page's 15.121; on Ch 9's own inputs this is 7.7447
+    assert math.isclose(b.delta, -5.39, abs_tol=0.01), b.delta  # band: the exact dynamic-pressure constant (295.237 against the listing's 295): on Ch 9's own inputs with V^2/295 this is -5.3876 (test_case_202_closes_on_the_manuals_own_inputs)
     # DEVIATION, registered: 02_approved_corrections.md, closed-form planform
     # integration (2026-08-30). WINGGEOM's printed figures are its own 20-strip
     # sum; integrating the piecewise-linear planform exactly moves the wing MAC
@@ -467,7 +467,7 @@ def test_rational_balancing_tail_load_hand_calc():
     assert math.isclose(b.lt, 519.845, rel_tol=4e-3), b.lt  # band: +0.34 %; wing MAC +0.22 (approved); the rest is the STALL +N point: FLTLOADS stops with CL within 0.005 of stall (1.5705 here, 1.5668 on the page); the balance closes on Ch 9's own inputs (test_case_202_closes_on_the_manuals_own_inputs)
     # Same registered deviation as the total above: the centre of pressure of
     # case 202 moves 6.35 -> 6.50 % of tail MAC, 0.15 points.
-    assert math.isclose(b.cp, 6.35, abs_tol=0.16), b.cp
+    assert math.isclose(b.cp, 6.35, abs_tol=0.16), b.cp  # band: +0.15 points: CP is (25 LT25 + 50 LT50)/LT, two terms that nearly cancel; 6.360 on Ch 9's own inputs with V^2/295, +0.03 the exact q constant, +0.11 the STALL +N point and the approved wing MAC
 
 
 def test_case_202_closes_on_the_manuals_own_inputs():
@@ -594,13 +594,13 @@ def test_htail_gust_and_unsymmetrical_match_appendix_a():
     assert math.isclose(u["Total tail load"], -1204.7, rel_tol=1e-3)   # was -1111.8 (stale sample output)
     assert math.isclose(u["RH side load"], -700.4, rel_tol=1e-3)       # was -646.4
     assert math.isclose(u["LH side load"], -504.3, rel_tol=1e-3)       # was -465.4
-    assert math.isclose(u["Other-side percent"], 72.0, abs_tol=0.1)
+    assert math.isclose(u["Other-side percent"], 72.0, abs_tol=0.05)
 
 
 def test_ef_large_deflection_chart():
     # SELECT.BAS subr 10000 reproduces the back-solved oracle factors.
-    assert math.isclose(select._ef(30.0, 16.403 / 36.944), 0.5419, abs_tol=2e-3)
-    assert math.isclose(select._ef(20.0, 16.403 / 36.944), 0.7011, abs_tol=2e-3)
+    assert math.isclose(select._ef(30.0, 16.403 / 36.944), 0.5419, abs_tol=5e-5)
+    assert math.isclose(select._ef(20.0, 16.403 / 36.944), 0.7011, abs_tol=5e-5)
     assert select._ef(0.0, 0.0) == 1.0
 
 

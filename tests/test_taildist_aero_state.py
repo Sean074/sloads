@@ -76,14 +76,14 @@ def _loads(cond):
 def test_up_balancing_publishes_the_oracle_checked_state():
     """The structured fields are the loose ``LoadValue``s' own locals (AS-6),
     and the balancing delta is Appendix A's -5.39 deg (Ch 9 case 202; the same
-    FLTLOADS +-0.005-NZ noise tolerance as the standing case-202 oracle)."""
+    causes as the standing case-202 oracle, stated on each line)."""
     p = _ga6_appendix_a()
     up = next(c for c in _tail_conditions(p) if c.label == "BAL UP RETRACTED")
     loads = _loads(up)
     assert up.alpha_tail_deg == loads["tail_angle_of_attack_at"]     # bit-for-bit
     assert up.delta_deg == loads["elevator_deflection_te_dn"]        # bit-for-bit
-    assert math.isclose(up.delta_deg, -5.39, abs_tol=0.03), up.delta_deg
-    assert math.isclose(up.alpha_tail_deg, 7.747, abs_tol=0.05), up.alpha_tail_deg
+    assert math.isclose(up.delta_deg, -5.39, abs_tol=0.01), up.delta_deg  # band: the exact dynamic-pressure constant (295.237 against the listing's 295): on Ch 9's own inputs with V^2/295 this is -5.3876 (test_select.test_case_202_closes_on_the_manuals_own_inputs)
+    assert math.isclose(up.alpha_tail_deg, 7.747, abs_tol=0.03), up.alpha_tail_deg  # band: the STALL +N point: FLTLOADS stops with CL within 0.005 of stall, alpha 15.170 here against the page's 15.121; on Ch 9's own inputs this is 7.7447
     assert up.q_psf is not None and up.q_psf > 0.0
 
 
