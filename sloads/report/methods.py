@@ -240,9 +240,11 @@ def _standing_limitations() -> tuple:
          "Pressurization is OUT OF SCOPE for this tool — a permanent exclusion, "
          "not a gap awaiting work. No cabin differential-pressure case (14 CFR "
          "23.365 / 25.365) is computed, and no pressure load is combined with any "
-         "flight or ground case. A pressurized fuselage must have that assessment "
-         "from another source, and the loads in this deliverable must not be read "
-         "as the complete set for one. (The unrelated `pressurized` flag on the "
+         "flight or ground case. For a pressurized fuselage the stress team adds "
+         "the pressurization cases (the operating differential and the relief-"
+         "valve over- and under-pressure conditions) and their combination with "
+         "these loads; the loads in this deliverable must not be read as the "
+         "complete set for one. (The unrelated `pressurized` flag on the "
          "weight estimate is a structural-weight allowance in the WTESTIMA "
          "regression, not a load case.)"),
         ("lateral-aero",
