@@ -147,6 +147,9 @@ line is the single owner of that question; a row here never repeats it (#187).
 | [`80_certification_basis_note.md`](25_notes/80_certification_basis_note.md) | The certification basis is one project field, with one owner (design note 80; #441) |
 | [`81_standard_nastran_deck_note.md`](25_notes/81_standard_nastran_deck_note.md) | The exported decks are standard NASTRAN bulk data (design note 81; #436) |
 | [`82_project_schema_note.md`](25_notes/82_project_schema_note.md) | The project file has a generated JSON Schema, and every field a class (design note 82; #348) |
+| [`83_control_surface_system_loads_note.md`](25_notes/83_control_surface_system_loads_note.md) | Control-surface and control-system loads for a powered, irreversible flight-control system, with its failure conditions (design note 83; #375) |
+| [`84_aileron_loads_release_note.md`](25_notes/84_aileron_loads_release_note.md) | The aileron loads release: a separate document for stress, citing wing cases by the airplane release's identifiers (design note 84; #461) |
+| [`85_wing_cases_for_aileron_failures_note.md`](25_notes/85_wing_cases_for_aileron_failures_note.md) | Wing cases for the aileron failure states: 1 g level flight, hardover, recovery and float, each at its 25.302 factor (design note 85; #462) |
 
 ## 30_future — Future development
 
