@@ -108,7 +108,6 @@ tier-S commit and states its reasoning in the milestone description.
 
 | Pri | Item (detail below / in its plan) | What ships | Tag | Tier / effort | Depends on |
 |---|---|---|---|---|---|
-| **B13 — 0.12.0: the two contracts and the validation record (re-cut 2026-11-21, #435; no physics)** ||||||
 | **B14 — 0.13.0: the ATR on its Part 25 basis (re-cut 2026-11-21, #435)** ||||||
 | 12 | **Six coverage rows no module cites: every report lists them as gaps no input can close (found by #468)** (#469) | The six paragraphs captured in `reference/`, each row ruled, and the guard's pending list emptied | V | M / S | #467 (rule text in `reference/`) |
 | 13 | **Certification basis as one project field (split from #410)** (#441) | Design note 80 (AGREED 2026-11-26), then the basis field with one owner and a drift guard; `include_far25` folded into it | E | L / S | note 80 (AGREED 2026-11-26) |
