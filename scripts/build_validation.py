@@ -78,6 +78,8 @@ class ModuleRecord:
     closures: Tuple[str, ...] = ()
     invariant: str = ""
     no_closure: str = ""
+    validations: Tuple[str, ...] = ()
+    validated_against: str = ""
     outcomes: Dict[str, str] = field(default_factory=dict)
     rows: List[Row] = field(default_factory=list)
 
@@ -305,7 +307,8 @@ def measure() -> List[ModuleRecord]:
     import pytest
 
     gates = _gates()
-    ids = [f"tests/test_{m}.py::{t}" for m, g in gates.items() for t in g.tests + g.closures]
+    ids = [f"tests/test_{m}.py::{t}" for m, g in gates.items()
+           for t in g.tests + g.closures + g.validations]
     recorder = _Recorder()
     undo = _patched(recorder)
     try:
@@ -319,10 +322,11 @@ def measure() -> List[ModuleRecord]:
     records = []
     for module, gate in gates.items():
         rec = ModuleRecord(module, gate.kind, gate.cites, gate.tests,
-                           gate.closures, gate.invariant, gate.no_closure)
+                           gate.closures, gate.invariant, gate.no_closure,
+                           gate.validations, gate.validated_against)
         src = _Source(TESTS / f"test_{module}.py")
         fallback = (_PAGE.findall(gate.cites) or [""])[0]
-        for test in gate.tests + gate.closures:
+        for test in gate.tests + gate.closures + gate.validations:
             prefix = f"tests/test_{module}.py::{test}"
             nodes = sorted(n for n in recorder.outcomes if n == prefix or n.startswith(prefix + "["))
             outcomes = [recorder.outcomes[n] for n in nodes]
@@ -335,7 +339,7 @@ def measure() -> List[ModuleRecord]:
             else:
                 state = "skipped"
             rec.outcomes[test] = state
-            if gate.kind != "oracle" or test in gate.closures:
+            if gate.kind != "oracle" or test not in gate.tests:
                 continue
             passed = state == "passed"
             for node in nodes:
@@ -431,25 +435,33 @@ def render(records: List[ModuleRecord], version: str, when: str) -> str:
       "exist. A closure-locked module has no printed figure: its invariant and its "
       "tests' outcome are listed.")
     w("")
+    w("**Verification and validation.** An oracle and a closure are both "
+      "*verification*: the method is implemented as stated, and its loads balance. "
+      "*Validation* is a comparison with a source sloads does not contain. The "
+      "summary's last column names the modules that have one; every other row is "
+      "verification only.")
+    w("")
     w("Reproduce: `.venv/bin/python scripts/build_validation.py`.")
     w("")
     w("## Summary")
     w("")
-    w("| Module | Evidence | Source | Figures | Largest \\|Δ\\| % | Allowed wider than ±0.1 % | Closure | Gate |")
-    w("|---|---|---|---:|---:|---:|---|---|")
+    w("| Module | Evidence | Source | Figures | Largest \\|Δ\\| % | Allowed wider than ±0.1 % | "
+      "Closure | Gate | Validation |")
+    w("|---|---|---|---:|---:|---:|---|---|---|")
     for rec in records:
         states = set(rec.outcomes.values())
         gate = "passed" if states == {"passed"} else ", ".join(sorted(states))
         link = f"[`{rec.name}`](#{_anchor(rec.name)})"
+        valid = "yes" if rec.validations else "—"
         if rec.kind == "oracle":
             deltas = [abs(d) for d in map(_delta, rec.rows) if d is not None]
             largest = f"{max(deltas):.3f}" if deltas else "—"
             wide = sum(1 for r in rec.rows if _wide(r))
             source = (_PAGE.findall(rec.cites) or ["Appendix A"])[0]
             closure = "none (stated)" if rec.no_closure else "yes"
-            w(f"| {link} | oracle | {source} | {len(rec.rows)} | {largest} | {wide} | {closure} | {gate} |")
+            w(f"| {link} | oracle | {source} | {len(rec.rows)} | {largest} | {wide} | {closure} | {gate} | {valid} |")
         else:
-            w(f"| {link} | closure | — | — | — | — | the gate | {gate} |")
+            w(f"| {link} | closure | — | — | — | — | the gate | {gate} | {valid} |")
     w("")
     for rec in records:
         w(f"## {rec.name}")
@@ -467,6 +479,12 @@ def render(records: List[ModuleRecord], version: str, when: str) -> str:
             w("")
         elif rec.no_closure:
             w(f"**No independent closure.** {rec.no_closure[0].upper()}{rec.no_closure[1:]}.")
+            w("")
+        if rec.validations:
+            w(f"**Validation.** {rec.validated_against[0].upper()}{rec.validated_against[1:]}.")
+            w("")
+            for test in rec.validations:
+                w(f"- `tests/test_{rec.name}.py::{test}` — {rec.outcomes.get(test, 'not run')}")
             w("")
         if rec.kind != "oracle":
             continue

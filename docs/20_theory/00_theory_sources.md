@@ -61,7 +61,8 @@ do not restate it elsewhere.**
 (#186, review R-16): one row per registered module naming that module's gate —
 `ORACLE` or `CLOSURE`, the gate test functions, and the printed source or the
 invariant — and, for an `ORACLE`, the independent physics closure beside the
-printed figure, or why none can exist (#406). The reasoning stays here in prose;
+printed figure, or why none can exist (#406) — and, where one exists, the
+validation against a source outside sloads (#443). The reasoning stays here in prose;
 the mapping lives there, where `tests/test_module_gates.py` walks
 `registry.available()` and fails if a module registers without a gate, if a named
 gate test has been renamed away, if an oracle's page citation leaves its test
@@ -389,6 +390,14 @@ close to ±0.1 % by construction). A fidelity item whose stated effect on a
 delivered load is below that band buys nothing a consumer can see; one above it
 is real. The number is an order of magnitude, not a tolerance — it ranks work, it
 does not gate a test.
+
+**The one place the band is measured (#443).** On the `atr42_300` wing the
+Schrenk span load is compared with OpenVSP's VSPAERO, a vortex-lattice solver:
+the spanwise centre of lift agrees within 1 % and the local loading within
+about 3 % inboard of 95 % semi-span, on a planform that suits Schrenk. There
+the band's two ends *are* the test's gates, because a validation has no printed
+figure to hold. Model, input file, plots and limits:
+[Chapter 4 §The span-load benchmark](ch04_wing_loads.md#span-load-benchmark).
 
 **Worked application (D-31, 2026-08-18).** The gust cases reuse the manoeuvre
 **spanwise** shape rather than a gust-specific one, and that is a recorded

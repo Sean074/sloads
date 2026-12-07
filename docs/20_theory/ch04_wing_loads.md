@@ -228,6 +228,100 @@ page citations. The AIRLOAD4 swept branch, with no printed swept oracle, is
 gated by its reduction invariant (Λ = 0 lands on the locked unswept oracle)
 plus the swept-CL renormalization closure.
 
+### The span-load benchmark: Schrenk against VSPAERO on the ATR 42 wing <a id="span-load-benchmark"></a>
+
+**This is the one comparison of a sloads load with a solver sloads does not
+contain (#443).** Every other gate is verification: a printed figure repeated,
+or a load that closes on `n·W`. Neither can see a span load that sums correctly
+and has the wrong shape, and the shape sets the root bending moment the wing
+box is sized on. Here the Schrenk span load of `airloads` is compared with
+OpenVSP's VSPAERO, a vortex-lattice solver, on the `atr42_300` wing.
+
+**The model.** The wing alone, taken from the fixture with nothing added.
+
+| | |
+|---|---|
+| Planform | 101 in chord to station 161, tapering to 60 in at station 483.66; span 967.32 in, aspect ratio 11.1 |
+| Leading-edge sweep, outer panel | 4.9° (the trailing edge sweeps forward) |
+| Twist | +2° at the centreline to −1° at the tip, linear |
+| Section | symmetric, so the entered twist is the zero-lift angle `airloads` reads |
+| Flow | Mach 0, rigid, attached; angles of attack 0° and 5° |
+| Solver | OpenVSP 3.46.0, VSPAERO 7.2.2, vortex lattice |
+
+The solver is linear, so one model at two angles of attack gives both of
+Schrenk's parts: the difference of the two loadings is the **additive**
+distribution, and their combination at the fixture's lift coefficient of 1.1
+is the **operating** distribution, twist included.
+
+**The input file is recorded:**
+[`tests/data/vspaero_atr42_300_wing.vspscript`](../../tests/data/vspaero_atr42_300_wing.vspscript),
+an OpenVSP script that builds the wing and runs the solver. The span load it
+returned is
+[`tests/data/vspaero_atr42_300_wing.json`](../../tests/data/vspaero_atr42_300_wing.json).
+Both are written by
+[`scripts/vspaero_span_load.py`](../../scripts/vspaero_span_load.py), which
+reads the planform and twist from the fixture. To reproduce:
+`.venv/bin/python scripts/vspaero_span_load.py --openvsp <OpenVSP folder>`.
+CI has no OpenVSP and reads the checked-in table; a test fails if the fixture's
+wing or the script's output no longer matches the two files.
+
+**Result.**
+
+![Schrenk span load against VSPAERO on the ATR 42-300 wing](figures/span_load_benchmark.svg)
+
+| Quantity | VSPAERO | sloads | Difference | Gate |
+|---|---:|---:|---:|---:|
+| Centre of lift, additive, `y/(b/2)` | 0.4423 | 0.4409 | −0.3 % | ±5 % |
+| Centre of lift, operating | 0.4309 | 0.4294 | −0.4 % | ±5 % |
+| Local loading inboard of 95 % semi-span, additive | | | +1.6 % to −3.1 % | ±10 % |
+| Local loading inboard of 95 % semi-span, operating | | | +1.5 % to −2.7 % | ±10 % |
+| Local loading at 97.5 % semi-span | | | +12 % to +15 % | not gated |
+
+The centre of lift is the root bending moment per unit lift. sloads carries
+slightly more load inboard of 45 % semi-span and slightly less outboard, so
+its root bending at a given lift is about 0.4 % below VSPAERO's. The two gates
+are the ends of the base method's stated accuracy on a distributed load, 5 to
+10 % ([§Base-method uncertainty](00_theory_sources.md#base-method-uncertainty)),
+and were fixed before the comparison was run. The measured differences are a
+third of that or less.
+
+**How firm the reference is.** The comparison was repeated on four meshes.
+
+![VSPAERO's centre of lift as the mesh refines](figures/span_load_mesh_study.svg)
+
+| Mesh | Spanwise strips a side | Centre of lift, additive | Centre of lift, operating | Lift-curve slope, per degree |
+|---|---:|---:|---:|---:|
+| coarse | 24 | 0.4513 | 0.4390 | 0.0913 |
+| middle | 48 | 0.4454 | 0.4336 | 0.0899 |
+| fine (the checked-in reference) | 96 | 0.4423 | 0.4309 | 0.0880 |
+| finest | 192 | 0.4406 | 0.4294 | 0.0862 |
+| sloads | | 0.4409 | 0.4294 | 0.0907 |
+
+- **The centre of lift converges,** each step about half the one before, toward
+  a value within 0.5 % of sloads'. The reference's own mesh uncertainty is of
+  the same size as the difference it measures, so the comparison shows
+  agreement to about 1 %, not to 0.3 %.
+- **The tip strip does not converge.** The outermost station moves from −27 %
+  to +15 % with the mesh, so the local gate stops at 95 % semi-span. Schrenk's
+  mean of the chord and an ellipse is known to carry more load at the tip than
+  a lifting-surface solution; the strip holds under 2 % of the lift.
+- **The lift-curve slope does not converge** over these meshes: it falls about
+  2 % at each refinement. It is recorded and not gated, and no conclusion is
+  drawn from it.
+
+**What this validates, and what it does not.**
+
+- *Validated:* the spanwise shape of the wing airload, and so the root bending
+  per unit lift, on a high-aspect-ratio, lightly tapered, nearly unswept wing.
+  That is the planform Schrenk suits best.
+- *Not validated:* a swept or low-aspect-ratio wing (the AIRLOAD4 branch stays
+  closure-locked); compressibility; the body's carry-over; a flexible wing;
+  the gust factor; the tail load. Each of these stays verification only.
+- *Not measured data.* VSPAERO is another method, a higher-fidelity one, not a
+  wind-tunnel or flight result.
+
+Gate: `tests/test_airloads.py::test_the_span_load_matches_vspaero_on_the_atr_wing`.
+
 ### The rolling case's roll closure (moved from the hub; step B7, 2026-08-08)
 
 The balanced-case residual gate (chapter 9) is a *smallness* gate: the

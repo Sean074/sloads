@@ -93,7 +93,7 @@ def test_every_gate_names_tests_that_exist():
         assert os.path.isfile(path), f"{module}: no {os.path.relpath(path, _TESTS)}"
         assert gate.tests, f"{module}: gate names no test"
         defined = _defined_test_names(path)
-        missing = [t for t in gate.tests + gate.closures if t not in defined]
+        missing = [t for t in gate.tests + gate.closures + gate.validations if t not in defined]
         assert not missing, (
             f"{module}: tests/module_gates.py names gate tests that "
             f"tests/test_{module}.py does not define: {missing}")
@@ -202,6 +202,20 @@ def test_no_printed_figure_stands_alone():
             f"{module}: state the invariant its closures hold, got {gate.invariant!r}")
         assert not set(gate.closures) & set(gate.tests), (
             f"{module}: a closure is not the oracle test again")
+
+
+def test_every_validation_names_its_independent_source():
+    """A validation is a comparison with a source outside sloads (#443), so a row
+    that names validation tests says what that source is and what was compared,
+    and a row that names a source has the tests. They are a third list: a
+    validation is neither the module's gate nor its closure."""
+    for module, gate in sorted(GATES.items()):
+        assert bool(gate.validations) == bool(gate.validated_against), module
+        if gate.validations:
+            assert len(gate.validated_against) > 60, (
+                f"{module}: say what was compared and with what, got {gate.validated_against!r}")
+            assert not set(gate.validations) & set(gate.tests + gate.closures), module
+    assert any(g.validations for g in GATES.values()), "no module is validated (#443)"
 
 
 def test_every_gate_declares_a_known_kind():

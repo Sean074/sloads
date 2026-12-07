@@ -39,6 +39,16 @@ module is stated once, in
 The split records *what the evidence is*; it is not a quality ranking. An
 analytic closure is often stronger evidence than a three-figure page match.
 
+**Both kinds are verification; validation is a third thing.** An oracle shows
+the method is implemented as the manual states it, and a closure shows its
+loads balance. Neither shows the method is right for the airplane. That takes a
+comparison with a source sloads does not contain, and the manifest names such a
+comparison separately from the gate. There is one: the wing's Schrenk span load
+against OpenVSP's VSPAERO on the ATR 42 wing
+([Chapter 4 §The span-load benchmark](ch04_wing_loads.md#span-load-benchmark)).
+The validation matrix marks the modules that have one; every other row is
+verification only.
+
 **No module ships without a gate.** The mapping from each registered module to
 its gate tests and its printed source or invariant is
 [`tests/module_gates.py`](../../tests/module_gates.py), and the suite fails if
@@ -113,4 +123,9 @@ each theory chapter lists its own assumptions and limitations.
 
 Concept mode extends the method to airplanes larger than the printed example.
 It reduces exactly to the validated core on GA inputs and is closure-locked
-above it; it has no printed reference of its own.
+above it; it has no printed reference of its own. Its one independent
+comparison is the wing span-load shape on the ATR 42 wing
+([Chapter 4](ch04_wing_loads.md#span-load-benchmark)). The gust factor, the
+tail load, the body loads and a swept wing's span load have none: for those the
+record shows that the loads balance and survive export, not that they are right
+for a transport.
