@@ -6,6 +6,11 @@
 > loop this plan describes is demonstrated and in CI. The open capability items
 > that grew out of it live in [`00_backlog.md`](00_backlog.md) — this document
 > is kept as the phase narrative and the decisions of record.
+>
+> **2026-11-21 (#435):** the mission is restated in
+> [`00_backlog.md`](00_backlog.md) §Mission. The flow is one-way, loads out to
+> a stress team; "sizing loop" below is this phase's wording and is not the
+> present mission.
 
 The active development plan that grows sloads from a faithful ≤12,500 lb
 **FAR Part 23 Subpart C** replication into an **initial-concept distributed-loads

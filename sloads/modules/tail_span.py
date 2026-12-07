@@ -171,10 +171,10 @@ from .select import default_critical, vn_points
 
 MODULE_NAME = "tail_span"
 
-#: The control-surface load modes (decision T-4). ``"smeared"`` is phase 1 and the
-#: only one implemented; ``"discrete"`` is T6 and raises until it exists, because
-#: a silent fallback would report a localized hinge/actuator load path that the
-#: deck does not contain.
+#: The control-surface load modes (decision T-4). ``"smeared"`` is the default;
+#: ``"discrete"`` (T6) needs hinge and actuator span stations and raises
+#: ``MissingInputError`` without them, because a silent fallback would report a
+#: localized hinge/actuator load path that the deck does not contain.
 CONTROL_MODES = ("smeared", "discrete")
 DEFAULT_CONTROL_MODE = "smeared"
 

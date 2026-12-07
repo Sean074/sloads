@@ -595,15 +595,15 @@ conventions"** section (`SUMMARY_REPORT.md` §4.2.1), single-sourced in
   so any such comparison keys on `safety_factors.ultimate_basis`
   (`|value| × SF`; on a uniform set this is the raw ranking, so nothing moves
   where factors agree), and a pointwise *value* envelope is a same-basis
-  construct: `safety_factors.uniform_factor` decides, and
-  `report.envelope_extremes` **refuses a mixed-factor selection by name** —
-  there is no honest mixed value to publish, and an ultimate-scaled trace
-  would deliver a factored load (the G-OR-71 class). The comparison basis is
+  construct: `safety_factors.uniform_factor` decides, and a mixed-factor
+  selection is **refused by name** — there is no honest mixed value to
+  publish, and an ultimate-scaled trace would deliver a factored load (the
+  G-OR-71 class). No output draws such an envelope; one that does asks
+  `uniform_factor` first. The comparison basis is
   a key, never a delivered value: note 49 OR-116 stands by explicit ruling
   (#193 closed decided-not-done). Guards:
   `tests/test_safety_factors.py::test_the_ultimate_basis_is_magnitude_times_the_prescribed_factor`
   + `::test_uniform_factor_names_the_shared_factor_or_refuses`,
-  `tests/test_report.py::test_envelope_extremes_refuses_a_mixed_factor_selection`,
   and G-OR-113 re-keyed with the no-flip pin
   (`tests/test_oracle_report_oei.py`).
 - `ConditionResult.safety_factor` is the **carrier** (`Optional[float]`, default
