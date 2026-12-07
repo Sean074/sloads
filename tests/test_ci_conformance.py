@@ -115,9 +115,8 @@ def test_the_ci_matrix_is_parsed_at_all():
 def test_a_pull_request_runs_every_interpreter_the_push_to_main_runs():
     """#327. The push to `main` used to add 3.10/3.11 legs no PR ran, so a
     3.11-only regex (#325) was found only after the milestone merge. One
-    interpreter everywhere: whatever the merge push runs, a PR ran first. Only
-    coverage stays merge-push-only (``ci.yml``'s ``include``), and it is not an
-    interpreter."""
+    interpreter everywhere: whatever the merge push runs, a PR ran first, and
+    since #434 that includes the coverage leg."""
     split = {name: v for name, v in _ci_jobs().items() if v[0] != v[1]}
     assert not split, (
         f"ci.yml runs different interpreters on a PR and on the push to main: {split}. "
@@ -681,9 +680,8 @@ def test_the_declared_streamlit_reaches_are_not_stale():
 # The tag precondition and its script cannot drift apart (#184)
 # --------------------------------------------------------------------------- #
 def test_the_tag_step_names_the_green_main_check_and_the_script_offers_it():
-    """§4 step 4 tags after the merge, but coverage runs only on that push to
-    `main`, "fixed forward", and the rebased tree is not the PR's -- and 0.8.0
-    was tagged while that run was red at install (#132). The precondition is a
+    """§4 step 4 tags after the merge, and 0.8.0 was tagged while the merge
+    push's run was red at install (#132). The precondition is a
     scripted check (`--check-main-run`), kept beside `--check` because both
     need the `gh` credential CI does not have; this test is the credential-free
     hop: the doc must name the check, and the script must actually offer it,
@@ -717,6 +715,15 @@ def _snapshot_script():
     return mod
 
 
+def _tree_match_script():
+    import importlib.util
+    path = os.path.join(_ROOT, "scripts", "ci_tree_match.py")
+    spec = importlib.util.spec_from_file_location("ci_tree_match", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 _MAIN_TIP = "a" * 40
 
 
@@ -725,28 +732,54 @@ def _main_run(sha=_MAIN_TIP, status="completed", conclusion="success", run_id=1)
             "display_title": "Changelog for X.Y.Z"}
 
 
-@pytest.mark.parametrize("runs, code", [
-    ([_main_run()], 0),
-    ([_main_run(conclusion="failure")], 1),
-    ([_main_run(status="in_progress", conclusion=None)], 1),
-    ([_main_run(status="queued", conclusion=None)], 1),
-    ([], 1),
+def _tree_match(matched=True):
+    return _tree_match_script().Match(matched, "the stated evidence.", 433, 7)
+
+
+@pytest.mark.parametrize("runs, suite, match, code", [
+    ([_main_run()], "success", None, 0),
+    ([_main_run(conclusion="failure")], "failure", None, 1),
+    ([_main_run(status="in_progress", conclusion=None)], None, None, 1),
+    ([_main_run(status="queued", conclusion=None)], None, None, 1),
+    ([], None, None, 1),
     # CI's newest run on `main` is an older commit's green: the tip's own run
     # has not been listed yet, so there is nothing to tag against
-    ([_main_run(sha="f" * 40)], 1),
+    ([_main_run(sha="f" * 40)], "success", None, 1),
+    # #434: a green run that skipped the suite clears only on a tree match the
+    # tag gate read for itself; a green run whose suite job is absent, or was
+    # skipped with no match, does not.
+    ([_main_run()], "skipped", "match", 0),
+    ([_main_run()], "skipped", "no_match", 1),
+    ([_main_run()], "skipped", None, 1),
+    ([_main_run()], None, "match", 1),
 ], ids=["tip_green", "tip_red", "tip_in_progress", "tip_queued", "no_ci_run",
-        "older_commit_green"])
-def test_the_tag_gate_judges_ci_on_the_tip_and_nothing_else(runs, code):
+        "older_commit_green", "skipped_on_a_tree_match", "skipped_trees_differ",
+        "skipped_match_unread", "suite_job_absent"])
+def test_the_tag_gate_judges_ci_on_the_tip_and_nothing_else(runs, suite, match, code):
     """At the 0.8.9 tag `--check-main-run` answered "run (`sbeam drift`)
     completed green -- clear to tag": it read the newest run of *any* workflow
     on `main`, so a red or still-running CI could have passed behind any later
     green run of another workflow (#370, the #184 precondition open by the
     route it was written to close). The verdict is `judge_main_run`, fed the
     CI workflow's newest run and the branch tip: only a completed, green run
-    **of the tip** clears it."""
-    code_got, message = _snapshot_script().judge_main_run(runs, _MAIN_TIP, "main")
+    **of the tip** clears it -- and since #434, only when that run ran the
+    suite or skipped it on a tree match."""
+    verdict = {None: None, "match": _tree_match(True), "no_match": _tree_match(False)}[match]
+    code_got, message = _snapshot_script().judge_main_run(runs, _MAIN_TIP, "main", suite, verdict)
     assert code_got == code, message
     assert "#184" in message or code == 0
+
+
+def test_the_tag_gate_finds_the_suite_job_under_either_name():
+    """A matrix job skipped by its job-level ``if`` reports as ``test``; one
+    that ran reports as ``test (3.12)``. The tag gate reads both, and the
+    expanded name is one `ci.yml` really reports."""
+    mod = _snapshot_script()
+    assert mod.SUITE_JOB in _check_names(1)
+    assert mod.suite_conclusion([{"name": "typecheck", "conclusion": "success"},
+                                 {"name": "test (3.12)", "conclusion": "success"}]) == "success"
+    assert mod.suite_conclusion([{"name": "test", "conclusion": "skipped"}]) == "skipped"
+    assert mod.suite_conclusion([{"name": "typecheck", "conclusion": "success"}]) is None
 
 
 def test_the_tag_gate_reads_the_ci_workflow_not_every_workflow():
@@ -762,6 +795,103 @@ def test_the_tag_gate_reads_the_ci_workflow_not_every_workflow():
         "check_main_run reads the newest run of ANY workflow again (#370)")
     assert "branches/{branch}" in src, "check_main_run no longer reads the branch tip (#370)"
 
+
+
+# --- #434: one full run per release ----------------------------------------
+
+_HEAD = "b" * 40
+
+
+def _pull(head_tree="t1", runs=None, number=433):
+    green = {"id": 7, "event": "pull_request", "head_sha": _HEAD,
+             "status": "completed", "conclusion": "success"}
+    return {"number": number, "head_sha": _HEAD, "head_tree": head_tree,
+            "runs": [green] if runs is None else runs}
+
+
+@pytest.mark.parametrize("tip_tree, candidates, matched", [
+    ("t1", [_pull()], True),
+    ("t2", [_pull()], False),                     # `main` moved: the rebase changed content
+    ("t1", [], False),                            # a direct push, no merged pull request
+    ("", [_pull(head_tree="")], False),           # nothing could be read
+    ("t1", [_pull(runs=[])], False),              # same tree, never tested
+    ("t1", [_pull(runs=[{"id": 7, "event": "pull_request", "head_sha": _HEAD,
+                         "status": "completed", "conclusion": "failure"}])], False),
+    ("t1", [_pull(runs=[{"id": 7, "event": "pull_request", "head_sha": _HEAD,
+                         "status": "in_progress", "conclusion": None}])], False),
+    # a green push run of the head is the dev/** fast gate, not the full run
+    ("t1", [_pull(runs=[{"id": 7, "event": "push", "head_sha": _HEAD,
+                         "status": "completed", "conclusion": "success"}])], False),
+    # a green pull-request run of another commit is not this head's
+    ("t1", [_pull(runs=[{"id": 7, "event": "pull_request", "head_sha": "c" * 40,
+                         "status": "completed", "conclusion": "success"}])], False),
+], ids=["same_tree_tested_green", "trees_differ", "no_pull_request", "unreadable",
+        "untested", "tested_red", "still_running", "fast_gate_only", "another_commit"])
+def test_the_merge_push_skips_the_suite_only_on_a_tested_identical_tree(
+        tip_tree, candidates, matched):
+    """#434. The push to `main` may skip the suite only when its tree is the
+    tree of the merged pull request's head **and** that head has a completed,
+    green pull-request CI run. Every other state runs the suite, and the
+    message says which clause failed."""
+    verdict = _tree_match_script().judge(_MAIN_TIP, tip_tree, candidates)
+    assert verdict.matched is matched, verdict.message
+    assert ("does not run again" in verdict.message) is matched
+    assert matched or verdict.message.endswith("the suite runs.")
+
+
+def test_a_tree_match_error_never_skips_the_suite(monkeypatch):
+    """An unreadable GitHub answer is "no match": ``gh`` failing on every call
+    leaves ``skip=false`` and exit 0, so the job passes and the suite runs."""
+    mod = _tree_match_script()
+    monkeypatch.setattr(mod, "_gh", lambda path: None)
+    assert mod.find_match(_MAIN_TIP, "main").matched is False
+
+
+_SKIP_IF = "if: ${{ !cancelled() && needs.tree-match.outputs.skip != 'true' }}"
+
+
+def test_only_the_tree_match_can_skip_a_ci_job():
+    """The structural half of #434. Every job but ``tree-match`` waits for it
+    and carries the one skip condition, whose ``!cancelled()`` keeps the job
+    running when ``tree-match`` itself fails. The ``skip`` output comes from
+    one step, which runs ``scripts/ci_tree_match.py`` and only on the push to
+    ``main``; no job-level ``if`` of any other spelling exists."""
+    text = _read(_CI)
+    text = text[text.index("\njobs:\n"):]
+    starts = [(m.group("name"), m.start()) for m in _JOB.finditer(text)]
+    bodies = {name: text[start:(starts[i + 1][1] if i + 1 < len(starts) else len(text))]
+              for i, (name, start) in enumerate(starts)}
+    assert {"tree-match", "test", "typecheck", "sbeam-roundtrip"} <= set(bodies)
+    for name, body in bodies.items():
+        job_ifs = re.findall(r"^    if:.*$", body, re.M)
+        if name == "tree-match":
+            assert not job_ifs, "the tree-match job must always run"
+            continue
+        assert "    needs: tree-match\n" in body, f"job `{name}` does not wait for tree-match"
+        assert job_ifs == ["    " + _SKIP_IF], (
+            f"job `{name}` is skipped by something other than the tree match: {job_ifs}")
+    gate = bodies["tree-match"]
+    assert "skip: ${{ steps.match.outputs.skip }}" in gate
+    assert gate.count("id: match") == 1
+    assert "if: github.event_name == 'push' && github.ref == 'refs/heads/main'" in gate
+    assert "scripts/ci_tree_match.py" in gate and "--github-output" in gate
+    assert text.count("outputs.skip") == len(bodies), (
+        "`skip` is written or read somewhere this guard does not know")
+
+
+_COVERAGE_ON = ("(github.event_name == 'pull_request' || "
+                "(github.event_name == 'push' && github.ref == 'refs/heads/main'))")
+
+
+def test_coverage_is_enforced_on_the_pull_request():
+    """#434: the milestone pull request is the one full, instrumented run, so
+    the 80 % floor is enforced there (and on the push to `main`, for the case
+    where its tree differs). Both arms name their event, so a `dev/**` push
+    takes neither and stays uninstrumented."""
+    text = _read(_CI)
+    include = next(ln for ln in text.splitlines() if ln.strip().startswith("include:"))
+    assert _COVERAGE_ON in include and "--cov-fail-under=80" in include, include
+    assert "dev/" not in include
 
 
 def _ci_pytest_commands():

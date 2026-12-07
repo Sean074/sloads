@@ -116,20 +116,36 @@ def diff(snap: dict, now: dict) -> list:
 CI_WORKFLOW = "ci.yml"
 
 
-def judge_main_run(runs: list, tip: str, branch: str) -> tuple[int, str]:
+#: The job whose result says the suite ran. `ci.yml` reports it under this name
+#: on a pull request and on the push to `main` (tests/test_ci_conformance.py).
+SUITE_JOB = "test (3.12)"
+
+
+def judge_main_run(runs: list, tip: str, branch: str,
+                   suite: str | None = None, match=None) -> tuple[int, str]:
     """The ``--check-main-run`` verdict, credential-free: ``(exit code, message)``.
 
     ``runs`` is the newest run of **the CI workflow** on ``branch`` (one
-    element, or empty) and ``tip`` is the branch's current head sha. Clear to
-    tag only when that run exists, is **the tip's own**, has completed, and
-    concluded ``success``.
+    element, or empty) and ``tip`` is the branch's current head sha. ``suite``
+    is the conclusion of that run's :data:`SUITE_JOB` (``"success"``,
+    ``"skipped"``, ...), and ``match`` is ``ci_tree_match.find_match``'s
+    verdict for the tip, read only when the suite was skipped.
+
+    Clear to tag only when that run exists, is **the tip's own**, has completed
+    and concluded ``success``, and then one of two things holds (#434):
+
+    * the run's suite job itself concluded ``success``; or
+    * the suite job was skipped **and** the tip's tree is the tree of the merged
+      pull request's head, which has its own green pull-request CI run.
 
     Why each clause (#370, found at the 0.8.9 tag): the check used to read the
     newest run of *any* workflow and answered "``sbeam drift`` completed green
     — clear to tag"; a red or still-running CI could pass the gate behind any
     later green run of another workflow. And a green CI run of an older commit
     is not the rebased tree's: the tip must match, or a tag could sit on a
-    commit CI never ran.
+    commit CI never ran. Since #434 a green run may have skipped the suite, so
+    "green" alone no longer says the tree was tested: the second pair of
+    clauses is what does.
     """
     if not runs:
         return 1, (f"no {CI_WORKFLOW} run found on `{branch}` — nothing to tag against; "
@@ -146,28 +162,65 @@ def judge_main_run(runs: list, tip: str, branch: str) -> tuple[int, str]:
         return 1, f"{label} is still {status} — wait for the full matrix before tagging (#184)."
     if conclusion != "success":
         return 1, f"{label} completed with {conclusion!r} — fix `{branch}` before tagging (#184)."
-    return 0, f"{label} completed green — clear to tag."
+    if suite == "success":
+        return 0, f"{label} completed green with the suite run — clear to tag."
+    if suite != "skipped":
+        return 1, (f"{label} completed green but its `{SUITE_JOB}` job reports {suite!r} — "
+                   "the suite did not run and was not skipped by the tree match; "
+                   "do not tag (#184, #434).")
+    if match is None or not match.matched:
+        why = match.message if match is not None else "no tree match was read"
+        return 1, (f"{label} skipped the suite, and the tree match does not hold: {why} "
+                   "Do not tag; re-run CI on the tip (#184, #434).")
+    return 0, f"{label} skipped the suite on a tree match: {match.message} Clear to tag."
 
 
 def check_main_run(branch: str) -> int:
-    """Exit status for ``--check-main-run``: 0 iff the tip's CI run is green.
+    """Exit status for ``--check-main-run``: 0 iff the tip's tree has a green full run.
 
-    The tag precondition of ``RELEASE_PROCESS.md`` §4 step 4 (#184): the push
-    to ``main`` that the milestone merge makes runs the suite on the rebased
-    tree with coverage — the gate of record for the whole milestone — and
-    coverage runs *only* there, "fixed forward". 0.8.0 was tagged while that run was red at
-    install (#132); the classifier half was fixed then, this is the
-    tag-on-red half. An **in-progress** run also refuses: tagging before the
-    matrix finishes is the same hole with better luck. The verdict itself is
-    :func:`judge_main_run`; this reads the two facts it needs.
+    The tag precondition of ``RELEASE_PROCESS.md`` §4 step 4 (#184). The
+    milestone pull request is the full, coverage-instrumented run; the push to
+    ``main`` that its merge makes runs the suite again only when its tree
+    differs from the tree the pull request tested (#434). 0.8.0 was tagged
+    while the merge push's run was red at install (#132); the classifier half
+    was fixed then, this is the tag-on-red half. An **in-progress** run also
+    refuses: tagging before the matrix finishes is the same hole with better
+    luck. The verdict itself is :func:`judge_main_run`; this reads the facts it
+    needs, and when the suite was skipped it repeats the tree comparison here
+    (``ci_tree_match.find_match``) instead of trusting the workflow's own
+    record of it.
     """
     runs = _gh_json(
         f"repos/:owner/:repo/actions/workflows/{CI_WORKFLOW}/runs?branch={branch}&per_page=1"
     ).get("workflow_runs", [])
     tip = str(_gh_json(f"repos/:owner/:repo/branches/{branch}").get("commit", {}).get("sha", ""))
-    code, message = judge_main_run(runs, tip, branch)
+    suite, match = None, None
+    if runs and runs[0].get("head_sha") == tip and runs[0].get("conclusion") == "success":
+        jobs = _gh_json(
+            f"repos/:owner/:repo/actions/runs/{runs[0]['id']}/jobs?per_page=100"
+        ).get("jobs", [])
+        suite = suite_conclusion(jobs)
+        if suite == "skipped":
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import ci_tree_match
+            match = ci_tree_match.find_match(tip, branch)
+    code, message = judge_main_run(runs, tip, branch, suite, match)
     print(message)
     return code
+
+
+def suite_conclusion(jobs: list) -> str | None:
+    """The conclusion of the suite job among a run's ``jobs``, or ``None``.
+
+    A matrix job skipped by its job-level ``if`` reports under the bare job
+    name (``test``), not the expanded one (``test (3.12)``): both spellings are
+    the suite job.
+    """
+    bare = SUITE_JOB.split(" (")[0]
+    for job in jobs:
+        if job.get("name") in (SUITE_JOB, bare):
+            return job.get("conclusion")
+    return None
 
 
 def main(argv=None) -> int:

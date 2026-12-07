@@ -111,8 +111,9 @@ paragraph had said *merge commit* since 2026-08-22 and the setting had said
 otherwise all along). Rebase satisfies both: linear history for the protection
 rule, one commit per item for the record. It rewrites the branch's SHAs onto
 `main`'s tip, so delete `dev/vX.Y.Z` after the merge rather than reusing it, and
-it drops any merge commit the branch itself picked up. That push to `main` runs the
-suite on the rebased tree with coverage — the gate of record for the whole milestone. Step 4
+it drops any merge commit the branch itself picked up. The pull request's own CI run is the full,
+coverage-instrumented run — the gate of record for the whole milestone. The push to `main`
+runs the suite again only if the rebased tree differs from the tree that run tested (#434). Step 4
 tags `main` after the merge, unchanged. The issues of this milestone are
 already closed, each in its own commit, so the PR body carries **no**
 `Closes #N`.
@@ -120,13 +121,18 @@ already closed, each in its own commit, so the PR body carries **no**
 1. **Bump the version** in `sloads/_version.py` (`__version__`). `pyproject.toml` reads it and needs no edit. Commit: `Bump version to X.Y.Z`.
 2. **Build the changelog** — `.venv/bin/python scripts/build_changelog.py X.Y.Z --date YYYY-MM-DD` assembles the `changes/` fragments into `## [X.Y.Z] — YYYY-MM-DD` (Breaking / Added / Changed / Fixed / Removed), opens a fresh empty `[Unreleased]`, and deletes the consumed fragments. Run `scripts/backlog_issues.py check` (every row names an open issue on its band's milestone, and vice versa) and `scripts/backlog_issues.py render --dry-run` (the table already matches the issues). **Record the schema the release ships** (#310): add `"X.Y.Z": <SCHEMA_VERSION>` to `RELEASED_SCHEMAS` in `sloads/migrations.py` and copy `examples/ga6_normal.project.json` to `tests/fixtures_schema/release_X.Y.Z.json`, which is then never edited — the new changelog header turns `tests/test_migrations.py` red until both exist. **Measure the validation matrix** (#413): `.venv/bin/python scripts/build_validation.py` runs every gate test `tests/module_gates.py` names and rewrites [`../20_theory/VALIDATION.md`](../20_theory/VALIDATION.md) — printed against computed, with the tolerance and its reason, per figure; it refuses to write while a gate fails. The new changelog header turns `tests/test_validation_matrix.py` red until the matrix states X.Y.Z. Never hand-edit `[Unreleased]`; fix a fragment and re-run instead. Commit: `Changelog for X.Y.Z`.
 3. **Roll the changelog when it is long (mechanical — note 61 CV-5):** no note moves (note 61 CV-3), and nothing is written to `docs/90_record/00_completed_development.md` — it is frozen (#359). If [`../90_record/CHANGELOG.md`](../90_record/CHANGELOG.md) exceeds `build_changelog.LIVE_LINE_THRESHOLD`, re-run step 2 with `--roll`: release blocks older than the previous one are frozen verbatim into `docs/90_record/CHANGELOG_to_<version>.md`. Then `.venv/bin/python scripts/build_index.py --write` for the new archive's row. Line counts are the only input.
-4. **Tag — only on a green `main`.** The merge's push to `main` runs the suite
-   on the rebased tree with coverage, the gate of record for the whole
-   milestone, and coverage runs only there — so the tag waits for it: run
+4. **Tag — only on a green `main`.** The merge's push to `main` starts a CI
+   run. Its `tree-match` job compares `main`'s tree with the tree the pull
+   request tested: when they are the same, the run skips the suite and finishes
+   in about a minute; when they differ (`main` moved and the rebase changed
+   content), it runs everything with coverage (#434). Either way the tag waits
+   for that run: run
    `.venv/bin/python scripts/branch_protection_snapshot.py --check-main-run`
-   and proceed only on exit 0 (it refuses a red **or still-running** CI run on
-   `main`'s tip, and a CI run of any older commit; the `sbeam drift` workflow's
-   runs on `main` do not count — #370). 0.8.0 was tagged while that run was red
+   and proceed only on exit 0. It refuses a red **or still-running** CI run on
+   `main`'s tip and a CI run of any older commit; the `sbeam drift` workflow's
+   runs on `main` do not count (#370). When the run skipped the suite, it
+   repeats the tree comparison itself and names the pull-request run that
+   tested the tree; a skipped suite with no match is refused. 0.8.0 was tagged while that run was red
    at install (#132); this precondition is the tag-on-red half of that finding
    (#184). Then
    `git tag -a vX.Y.Z -m "Release vX.Y.Z"` and `git push origin vX.Y.Z`.
