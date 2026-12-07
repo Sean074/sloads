@@ -129,7 +129,7 @@ by either opens in the one that remains (OG-13), so no saved work was stranded.
 
 ## 1.6 The validation vocabulary used throughout
 
-Three terms recur in every "How it is validated" section, defined once in
+Four terms recur in every "How it is validated" section, defined once in
 [`00_theory_sources.md`](00_theory_sources.md) §Oracle status and §Oracle
 provenance:
 
@@ -139,6 +139,9 @@ provenance:
   concept mode is above the printed airplane); the gate is sub-formula
   exactness against the `.BAS` source plus a stated physics closure or an
   independent producer.
+- **Validated** — compared with a source sloads does not contain. The two
+  above are verification; a module's validation, where it has one, is named
+  beside its gate.
 - **Provenance** — every oracle cell states where its number came from
   (transcription / OCR / absent / back-solved), and no gate re-derives the
   rule it checks (rules P-1/P-2).

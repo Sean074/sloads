@@ -69,6 +69,13 @@ class Gate:
     #: Why an ORACLE module has no closure, stated instead of one -- the only
     #: way a printed figure may stand alone.
     no_closure: str = ""
+    #: **Validation** (#443): tests that compare the module with a source sloads
+    #: does not contain, and that source in words. An oracle or a closure is
+    #: verification -- the method is implemented as stated, and its loads
+    #: balance. Neither shows the method is right for the airplane; this does,
+    #: for the quantity it names and no other.
+    validations: Tuple[str, ...] = ()
+    validated_against: str = ""
 
 
 #: Module name -> its gate. Keys must match ``registry.available()`` exactly.
@@ -117,7 +124,12 @@ GATES: Dict[str, Gate] = {
                   "test_concept_closure_recovers_target_cl",
                   "test_swept_closure_recovers_target_cl"),
         invariant=("the span load integrates back to the wing CL, and an untwisted wing "
-                   "carries no basic lift")),
+                   "carries no basic lift"),
+        validations=("test_the_span_load_matches_vspaero_on_the_atr_wing",),
+        validated_against=("the span-load shape on the atr42_300 wing against OpenVSP's "
+                           "VSPAERO, a vortex-lattice solver: centre of lift within 5 %, "
+                           "local loading within 10 % (wing alone, Mach 0; "
+                           "ch04_wing_loads.md)")),
     "flight_envelope": Gate(
         ORACLE, ("test_design_speeds_match_appendix_a", "test_cg1_corner_speeds_and_load_factors"),
         "Appendix A p179-180 — the cruise balanced V-n matrix per CG case",

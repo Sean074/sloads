@@ -243,6 +243,69 @@ def test_swept_deliverable_recovers_case_cl():
     assert checked >= 1, "an in-window case must carry the check"
 
 
+
+# --------------------------------------------------------------------------- #
+# Validation: the Schrenk span load against VSPAERO (#443)
+# --------------------------------------------------------------------------- #
+#: The base method's stated accuracy on a distributed load is 5-10 %
+#: (``00_theory_sources.md``, Base-method uncertainty). The two ends of that
+#: band are the gates, fixed before the comparison was run.
+_CENTRE_REL = 0.05  # band: a validation against VSPAERO, not an oracle: the lower end of the base method's stated 5-10 % (#443)
+_LOCAL_REL = 0.10  # band: a validation against VSPAERO, not an oracle: the upper end of the base method's stated 5-10 % (#443)
+#: Outboard of this the reference is not mesh-converged (the tip strip moves
+#: from -27 % to +15 % with the mesh), so the local gate stops here.
+_ETA_GATED = 0.95
+
+
+def _vspaero():
+    sys.path.insert(0, os.path.join(os.path.dirname(_EXAMPLES), "scripts"))
+    import vspaero_span_load
+
+    return vspaero_span_load
+
+
+def test_the_span_load_matches_vspaero_on_the_atr_wing():
+    """**The one comparison with a solver sloads does not contain (#443).**
+
+    OpenVSP's VSPAERO (vortex lattice) solved the ``atr42_300`` wing alone, at
+    Mach 0; ``tests/data/vspaero_atr42_300_wing.json`` is its span load and
+    ``.vspscript`` beside it the input. Schrenk's additive distribution and the
+    operating one at the fixture's lift coefficient are each held to it: the
+    spanwise centre of lift (root bending per unit lift) within 5 %, the local
+    loading within 10 % inboard of 95 % semi-span. Measured: centre of lift
+    -0.3 % and -0.4 %, local loading +1.6 % to -3.1 %.
+    """
+    v = _vspaero()
+    ref = v.reference()
+    _, aero = v._fixture()
+    for operating in (False, True):
+        ours = v.sloads_loading(operating)
+        theirs = v.vspaero_loading(ref, aero.target_cl if operating else None)
+        assert math.isclose(v.centre_of_lift(ours), v.centre_of_lift(theirs),
+                            rel_tol=_CENTRE_REL), operating
+        gated = [(eta, g) for eta, g in zip(ours[0], ours[1]) if eta < _ETA_GATED]
+        assert len(gated) >= 15
+        for eta, g in gated:
+            assert math.isclose(g, v.at(theirs, eta), rel_tol=_LOCAL_REL), (operating, eta)
+
+
+def test_the_vspaero_reference_is_this_fixtures_wing():
+    """The reference cannot outlive its wing: the table records the planform and
+    twist it was solved on, the input file is the script's own output for the
+    fixture, and the table is from the mesh the script names."""
+    v = _vspaero()
+    ref = v.reference()
+    assert ref["wing"] == v.wing_definition(), (
+        "the atr42_300 wing moved: re-run scripts/vspaero_span_load.py --openvsp <folder>")
+    assert v.INPUT_FILE.read_text(encoding="utf-8") == v.vspscript_text(ref["wing"])
+    assert ref["mesh"] == v.REFERENCE_MESH and ref["alphas_deg"] == list(v.ALPHAS_DEG)
+    assert [row["mesh"] for row in ref["mesh_study"]] == list(v.MESHES)
+    # The strips cover the semi-span, and their lift is the solver's own CL.
+    strips = ref["strips"]
+    assert math.isclose(sum(strips["dspan"]), 0.5 * ref["wing"]["bref"], rel_tol=1e-4)
+    assert len(strips["cl"]) == 2 and len(strips["cl"][0]) == len(strips["y"])
+
+
 if __name__ == "__main__":
     import traceback
 

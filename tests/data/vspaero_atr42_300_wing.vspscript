@@ -1,0 +1,53 @@
+// atr42_300 wing, alone: built from examples/atr42_300.project.json by
+// scripts/vspaero_span_load.py (#443). Inches and degrees. Do not edit: re-run the script.
+// Mesh 'fine': 96 spanwise strips a side, 49 points round the section.
+void main()
+{
+  string w = AddGeom("WING");
+  SetParmVal(w, "Sym_Planar_Flag", "Sym", SYM_XZ);
+  InsertXSec(w, 1, XS_FOUR_SERIES);
+  Update();
+  SetParmVal(w, "Twist", "XSec_0", 2);
+  SetDriverGroup(w, 1, SPAN_WSECT_DRIVER, ROOTC_WSECT_DRIVER, TIPC_WSECT_DRIVER);
+  SetParmVal(w, "Span", "XSec_1", 161);
+  SetParmVal(w, "Root_Chord", "XSec_1", 101);
+  SetParmVal(w, "Tip_Chord", "XSec_1", 101);
+  SetParmVal(w, "Sweep", "XSec_1", 0);
+  SetParmVal(w, "Sweep_Location", "XSec_1", 0.0);
+  SetParmVal(w, "Dihedral", "XSec_1", 0.0);
+  SetParmVal(w, "Twist", "XSec_1", 1.00136);
+  SetParmVal(w, "SectTess_U", "XSec_1", 33);
+  Update();
+  SetDriverGroup(w, 2, SPAN_WSECT_DRIVER, ROOTC_WSECT_DRIVER, TIPC_WSECT_DRIVER);
+  SetParmVal(w, "Span", "XSec_2", 322.66);
+  SetParmVal(w, "Root_Chord", "XSec_2", 101);
+  SetParmVal(w, "Tip_Chord", "XSec_2", 60);
+  SetParmVal(w, "Sweep", "XSec_2", 4.91027);
+  SetParmVal(w, "Sweep_Location", "XSec_2", 0.0);
+  SetParmVal(w, "Dihedral", "XSec_2", 0.0);
+  SetParmVal(w, "Twist", "XSec_2", -1);
+  SetParmVal(w, "SectTess_U", "XSec_2", 65);
+  Update();
+  SetParmVal(w, "Tess_W", "Shape", 49);
+  Update();
+  WriteVSPFile("wing.vsp3", SET_ALL);
+  ClearVSPModel();
+  ReadVSPFile("wing.vsp3");
+
+  string cg = "VSPAEROComputeGeometry";
+  SetAnalysisInputDefaults(cg);
+  ExecAnalysis(cg);
+
+  string an = "VSPAEROSweep";
+  SetAnalysisInputDefaults(an);
+  array<double> sref(1, 84470.26);  SetDoubleAnalysisInput(an, "Sref", sref);
+  array<double> bref(1, 967.32);  SetDoubleAnalysisInput(an, "bref", bref);
+  array<double> cref(1, 87.324);  SetDoubleAnalysisInput(an, "cref", cref);
+  array<double> a0(1, 0);  SetDoubleAnalysisInput(an, "AlphaStart", a0);
+  array<double> a1(1, 5);  SetDoubleAnalysisInput(an, "AlphaEnd", a1);
+  array<int> na(1, 2);  SetIntAnalysisInput(an, "AlphaNpts", na);
+  array<double> m(1, 0.0);  SetDoubleAnalysisInput(an, "MachStart", m);
+  array<int> nm(1, 1);  SetIntAnalysisInput(an, "MachNpts", nm);
+  ExecAnalysis(an);
+  while (GetNumTotalErrors() > 0) { ErrorObj err = PopLastError(); Print(err.GetErrorString()); }
+}

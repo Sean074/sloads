@@ -13,6 +13,8 @@ illustrative numbers labelled as such in the chapter, not Appendix A's. The
 control-effectiveness figures plot the calc package's own chart functions
 (``sloads.modules._vtail``) against the digitised book figure they fit
 (``tests/data/dommasch_fig_12.json``, the one owner the closure tests read).
+The span-load benchmark figure of ``ch04_wing_loads.md`` plots the two loadings
+``scripts/vspaero_span_load.py`` returns, the ones its test compares (#443).
 
 Usage::
 
@@ -29,6 +31,7 @@ import argparse
 import json
 import math
 import os
+import sys
 from typing import Callable, Dict
 
 import matplotlib
@@ -43,6 +46,8 @@ OUT_DIR = os.path.join(
     "20_theory",
     "figures",
 )
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 AX_KW = dict(color="0.15", lw=1.6)
 
@@ -489,7 +494,78 @@ def fig_rudder_camber_load() -> None:
     plt.close(fig)
 
 
+def fig_span_load_benchmark() -> None:
+    """Schrenk against VSPAERO on the ATR 42 wing: the loading, and the difference."""
+    import vspaero_span_load as v
+
+    ref = v.reference()
+    _, aero = v._fixture()
+    fig, (top, low) = plt.subplots(2, 1, figsize=(7.6, 7.2), sharex=True,
+                                   gridspec_kw={"height_ratios": [3, 2]})
+    for operating, color, name in ((False, "C0", "additive (per unit CL)"),
+                                   (True, "C3", f"operating, CL {aero.target_cl:g}, twisted")):
+        ours = v.sloads_loading(operating)
+        theirs = v.vspaero_loading(ref, aero.target_cl if operating else None)
+        top.plot(theirs[0], theirs[1], color=color, lw=1.6, label=f"VSPAERO, {name}")
+        top.plot(ours[0], ours[1], "o", color=color, ms=4.5, mfc="white",
+                 label=f"sloads (Schrenk), {name}")
+        low.plot(ours[0], [100.0 * (g / v.at(theirs, e) - 1.0) for e, g in zip(ours[0], ours[1])],
+                 "o-", color=color, ms=4, lw=1.0, mfc="white", label=name)
+    top.set_ylabel("span loading  c·cl / (mean chord · CL)")
+    top.set_ylim(0, 1.4)
+    top.legend(frameon=False, fontsize=9, loc="lower left")
+    top.set_title("ATR 42-300 wing alone: Schrenk span load against VSPAERO (vortex lattice)",
+                  fontsize=11)
+    low.axhspan(-10, 10, color="0.94", zorder=0)
+    low.axvspan(0.95, 1.0, color="0.80", zorder=1)
+    low.text(0.02, 7.2, "gate: local loading within ±10 %", fontsize=9, color="0.4")
+    low.text(0.945, -17.5, "not gated:\nreference not\nmesh-converged", fontsize=8, color="0.3",
+             ha="right")
+    low.axhline(0, color="0.5", lw=0.8)
+    low.set_ylabel("sloads − VSPAERO, %")
+    low.set_xlabel("spanwise station  y / (b/2)")
+    low.set_xlim(0, 1)
+    low.set_ylim(-20, 20)
+    for ax in (top, low):
+        _clean(ax)
+    fig.tight_layout()
+    fig.savefig(os.path.join(OUT_DIR, "span_load_benchmark.svg"))
+
+
+def fig_span_load_mesh() -> None:
+    """The reference's own mesh study: VSPAERO's centre of lift as the mesh refines."""
+    import vspaero_span_load as v
+
+    ref = v.reference()
+    study = ref["mesh_study"]
+    strips = [row["spanwise_strips"] for row in study]
+    fig, ax = plt.subplots(figsize=(7.6, 4.4))
+    for key, operating, color, name in (
+            ("centre_of_lift_additive", False, "C0", "additive"),
+            ("centre_of_lift_operating", True, "C3", "operating")):
+        ours = v.centre_of_lift(v.sloads_loading(operating))
+        ax.plot(strips, [row[key] for row in study], "s-", color=color, lw=1.4, ms=5,
+                label=f"VSPAERO, {name}")
+        ax.axhline(ours, color=color, lw=1.2, ls="--", label=f"sloads (Schrenk), {name}")
+    gated = next(row for row in study if row["mesh"] == ref["mesh"])
+    ax.axvline(gated["spanwise_strips"], color="0.6", lw=0.8, ls=":")
+    ax.text(gated["spanwise_strips"] * 0.97, 0.4258, "the checked-in reference", fontsize=9,
+            color="0.4", va="bottom", ha="right")
+    ax.set_xscale("log", base=2)
+    ax.set_xticks(strips, [f"{row['mesh']}\n{n} strips" for row, n in zip(study, strips)])
+    ax.set_ylabel("centre of lift  y / (b/2)")
+    ax.set_ylim(0.425, 0.455)
+    _clean(ax)
+    ax.legend(frameon=False, fontsize=9, loc="upper right")
+    ax.set_title("Mesh study: VSPAERO's spanwise centre of lift on the ATR 42-300 wing",
+                 fontsize=11)
+    fig.tight_layout()
+    fig.savefig(os.path.join(OUT_DIR, "span_load_mesh_study.svg"))
+
+
 FIGURES: Dict[str, Callable[[], None]] = {
+    "span_load": fig_span_load_benchmark,
+    "span_load_mesh": fig_span_load_mesh,
     "axes": fig_axes_signs,
     "camber_load": fig_rudder_camber_load,
     "effectiveness": fig_control_effectiveness,
