@@ -816,8 +816,18 @@ def test_the_tools_section_writes_nothing_to_the_project():
     assert at.session_state["_before"] == at.session_state["_after"]
 
 
+def _speed_table(at):
+    frame = at.sidebar.dataframe[0].value
+    return {m: v for m, v in zip(frame["Measure"], frame["Value"])}
+
+
 def test_the_speed_converter_answers_with_the_shared_atmosphere():
-    from sloads.constants import convert_airspeed, eas_from_airspeed
+    from sloads.constants import (
+        convert_airspeed,
+        eas_from_airspeed,
+        eas_to_mach,
+        standard_atmosphere,
+    )
 
     at = _tools_app()
     next(w for w in at.sidebar.number_input if w.label == "Speed (kt)").set_value(180.0).run()
@@ -825,12 +835,37 @@ def test_the_speed_converter_answers_with_the_shared_atmosphere():
          if w.label == "at altitude (ft)").set_value(20000.0).run()
     assert not at.exception, [e.message for e in at.exception]
     eas = eas_from_airspeed(180.0, 20000.0, "KCAS")
-    frame = at.sidebar.dataframe[0].value
-    shown = {m: v for m, v in zip(frame["Measure"], frame["kt"])}
-    for measure, want in (("KEAS", eas), ("KTAS", convert_airspeed(eas, 20000.0, "KTAS")),
-                          ("KCAS", 180.0)):
+    shown = _speed_table(at)
+    for measure, want in (("KEAS (kt)", eas),
+                          ("KTAS (kt)", convert_airspeed(eas, 20000.0, "KTAS")),
+                          ("KCAS (kt)", 180.0)):
         # a speed shows to 0.1 kt (note 65, #302): within half the last digit
         assert abs(shown[measure] - want) <= 0.05 + 1e-9, (measure, shown[measure], want)
+    # the Mach row is the owner's Mach of that speed, the Mach-limit page's own
+    want_mach = eas_to_mach(eas, *standard_atmosphere(20000.0))
+    assert abs(shown["Mach"] - want_mach) <= 0.00005 + 1e-9, (shown["Mach"], want_mach)
+
+
+def test_the_speed_converter_takes_a_mach_number():
+    """Mach in gives the three airspeeds of the owner's ``mach_to_eas``, and the
+    Mach row returns the number entered."""
+    from sloads.constants import convert_airspeed, mach_to_eas, standard_atmosphere
+
+    at = _tools_app()
+    next(w for w in at.sidebar.selectbox if w.label == "is").set_value("Mach").run()
+    assert not at.exception, [e.message for e in at.exception]
+    labels = [w.label for w in at.sidebar.number_input]
+    assert "Mach number" in labels and "Speed (kt)" not in labels, labels
+    next(w for w in at.sidebar.number_input if w.label == "Mach number").set_value(0.45).run()
+    next(w for w in at.sidebar.number_input
+         if w.label == "at altitude (ft)").set_value(25000.0).run()
+    assert not at.exception, [e.message for e in at.exception]
+    eas = mach_to_eas(0.45, *standard_atmosphere(25000.0))
+    shown = _speed_table(at)
+    assert abs(shown["Mach"] - 0.45) <= 1e-9, shown
+    for unit in ("KCAS", "KEAS", "KTAS"):
+        want = convert_airspeed(eas, 25000.0, unit)
+        assert abs(shown[f"{unit} (kt)"] - want) <= 0.05 + 1e-9, (unit, shown, want)
 
 
 def test_the_mac_tool_names_the_reference_it_measured_from():
