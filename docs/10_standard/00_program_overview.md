@@ -370,9 +370,9 @@ floor against the layout parameter the front-end passes).
   its authority** (guard: `tests/test_ci_conformance.py`): every pull request, every
   push to a `dev/**` milestone branch and the push to `main` run ruff + pytest on
   3.12, with `mypy` and `sbeam-roundtrip (3.12)` in their own jobs — that trio is the
-  required-check set on `main`. The **coverage-instrumented run is the one thing the
-  push to `main` adds**, i.e. the milestone merge, and it is fixed forward
-  (`DEVELOPMENT_PROCESS.md` §0). The same guard refuses to run the suite on any
+  required-check set on `main`. The **pull request is the full, coverage-instrumented
+  run**; the push to `main` runs the suite again only when its tree differs
+  from the one the pull request tested (`DEVELOPMENT_PROCESS.md` §0, #434). The same guard refuses to run the suite on any
   interpreter `ci.yml` does not, so the local gate is CI's gate (#324, #327). See
   §Static typing & lint below for what each checks.
 - **Parallel by default (CH-1).** `addopts` in `pyproject.toml` carries
@@ -383,11 +383,9 @@ floor against the layout parameter the front-end passes).
 - **Coverage floor.** Coverage is **CI's concern**: the `test` job passes
   `--cov=sloads --cov-report=term-missing --cov-fail-under=80` explicitly
   (`.github/workflows/ci.yml`), so coverage cannot silently regress while local
-  runs skip the instrumentation cost. **On one leg, on the push to `main` only**
-  (the 3.12 leg, via the matrix `include`; item 8, 2026-08-16; moved off the PR
-  leg 2026-08-22, where instrumentation had grown the run past 27 minutes): the floor is one number and needs
-  measuring once, and branch instrumentation was what made every leg a
-  ten-minute job. Opt in locally with `--cov=sloads`; the `[tool.coverage.*]`
+  runs skip the instrumentation cost. **On the pull request and on the push to
+  `main`, never on `dev/**`** (the 3.12 leg, via the matrix `include`; #434):
+  the floor is one number, enforced before the merge. Opt in locally with `--cov=sloads`; the `[tool.coverage.*]`
   tables in `pyproject.toml` still configure branch mode and reporting. This
   floor is a **ratchet**: raise it toward 85% as `report.py` and `constants.py`
   gain tests, and tighten to a per-module gate on `sloads/modules/` (the load

@@ -6,8 +6,9 @@ on:
     # of a milestone commits straight onto it, and each push runs the fast gate
     # below as an **advisory** signal (the branch is unprotected — nothing waits
     # on it, and it runs while the next item is already being worked). The
-    # milestone lands on `main` as one pull request, and that merge push is
-    # where the full matrix runs.
+    # milestone lands on `main` as one pull request, which is the one full,
+    # coverage-instrumented run; the merge push runs the suite again only when
+    # its tree is not the tree that pull request tested (#434, `tree-match`).
     branches: [main, "dev/**"]
   pull_request:
     branches: [main]
@@ -25,7 +26,41 @@ concurrency:
 # Moving the image is a deliberate edit; tests/test_ci_conformance.py refuses a
 # floating label and an action below its runtime floor in every workflow.
 jobs:
+  # One full run per release, not two (#434). The milestone pull request runs
+  # everything, instrumented. Its rebase-merge then pushes to `main`: when
+  # `main` has not moved since the pull request was tested, that push carries
+  # the same tree under new commit ids, and a second run would measure nothing
+  # new. This job compares the pushed commit's tree with the tree of the merged
+  # pull request's head and looks for that head's green pull-request CI run
+  # (scripts/ci_tree_match.py). On a match it sets `skip` and states the
+  # evidence in the job summary; every other job below reads `skip`. On any
+  # other event, on a tree that differs, or on anything the script cannot
+  # read, `skip` stays false and the suite runs; `!cancelled()` on each job
+  # keeps it running when this job itself fails.
+  # `branch_protection_snapshot.py --check-main-run` repeats the comparison
+  # itself before a tag (RELEASE_PROCESS §4 step 4).
+  tree-match:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      skip: ${{ steps.match.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Compare this tree with the tested pull request's
+        id: match
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 scripts/ci_tree_match.py "${{ github.sha }}" --branch main --github-output
+
   test:
+    needs: tree-match
+    if: ${{ !cancelled() && needs.tree-match.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -39,18 +74,16 @@ jobs:
         # Required checks on `main` are `test (3.12)`, `typecheck`,
         # `sbeam-roundtrip (3.12)`.
         python-version: ["3.12"]
-        # Coverage on ONE leg, and on PUSH TO MAIN only (2026-08-16 item 8;
-        # moved off the PR leg 2026-08-22): coverage instrumentation was the
-        # wall-clock multiplier — the instrumented PR leg had grown past 27
-        # minutes against ~2.5 uninstrumented local minutes. The 80 % floor is
-        # one number a single item almost never moves; it is the one thing the
-        # merge push measures that a PR does not, and it is fixed forward
-        # (DEVELOPMENT_PROCESS §0). Keeping it off `dev/**` keeps the advisory
-        # gate uninstrumented: it measured ~7.3 min against ~27 instrumented
-        # when this split was made (2026-08-22), and 36–68 min a run on the
-        # 0.8.9/0.9.0 branches (2026-10) as the suite grew — the instrumented
-        # leg would be longer still.
-        include: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && fromJSON('[{"python-version":"3.12","coverage":"--cov=sloads --cov-report=term-missing --cov-fail-under=80"}]') || fromJSON('[]') }}
+        # Coverage on the pull request and on the push to `main` (#434): the
+        # milestone pull request is the one full, instrumented run, and the
+        # 80 % floor is enforced there. The push to `main` is instrumented too,
+        # for the case where its tree differs and the suite runs again. It was
+        # on the push to `main` alone from 2026-08-22, when instrumentation was
+        # the wall-clock multiplier (27 minutes against 2.5 uninstrumented);
+        # the leg now measures with `sys.monitoring` (see `COVERAGE_CORE`
+        # below). `dev/**` stays uninstrumented: both arms of the condition
+        # name their event, so a `dev/**` push takes neither.
+        include: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && fromJSON('[{"python-version":"3.12","coverage":"--cov=sloads --cov-report=term-missing --cov-fail-under=80"}]') || fromJSON('[]') }}
 
     steps:
       - uses: actions/checkout@v5
@@ -80,8 +113,8 @@ jobs:
           COVERAGE_CORE: "sysmon"
         # Coverage lives here, not in `addopts` (CH-1): CI is the enforcement
         # point; local runs stay uninstrumented and fast. `matrix.coverage` is
-        # set on the 3.12 leg only (see the matrix `include` above); on the
-        # other legs it expands to nothing.
+        # set by the matrix `include` above; on a `dev/**` push it expands to
+        # nothing.
         #
         # The advisory run on a `dev/**` push is the local pre-push gate, the
         # suite less its `slow` lane (#417, 2026-11-01): the full run took
@@ -99,6 +132,8 @@ jobs:
   # default mode is the gate; the per-package strictness ratchet lives in
   # pyproject.toml [[tool.mypy.overrides]].
   typecheck:
+    needs: tree-match
+    if: ${{ !cancelled() && needs.tree-match.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -124,6 +159,8 @@ jobs:
   # scipy` off the three existing legs, and names the failure ("sbeam round
   # trip") in the PR check list instead of burying it in a 1000-test run.
   sbeam-roundtrip:
+    needs: tree-match
+    if: ${{ !cancelled() && needs.tree-match.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -160,6 +197,8 @@ jobs:
   # deck and what it read is compared with the model sloads wrote from. Its own
   # job because pyNastran needs numpy below 2, pinned in requirements-nastran.txt.
   nastran-read:
+    needs: tree-match
+    if: ${{ !cancelled() && needs.tree-match.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false

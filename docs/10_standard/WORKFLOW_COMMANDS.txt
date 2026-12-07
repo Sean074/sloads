@@ -95,9 +95,11 @@ gh pr create --base main --head dev/v<X.Y.Z> --title "Release <X.Y.Z>" --body "�
 gh pr checks --watch
 gh pr merge --rebase
 
-# 4. The merge push to main runs 3.12 on the rebased tree, coverage-
-#    instrumented (#327). This is the gate of record for the milestone; it is
-#    fixed forward — red means the fix is the next item, not a revert.
+# 4. The pull request's CI run is the full, coverage-instrumented run, the
+#    gate of record for the milestone. The merge push to main runs the suite
+#    again only if its tree differs from the one that run tested (#434);
+#    otherwise its CI run finishes in about a minute. A red run on main is
+#    fixed forward — the fix is the next item, not a revert.
 git checkout main && git pull
 gh run list --branch main --limit 3
 
