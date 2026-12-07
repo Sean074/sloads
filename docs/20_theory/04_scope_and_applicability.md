@@ -60,7 +60,7 @@ delivers a load that is too low.
 | **Tailwheel gear** (23.497) and multiple-wheel units (23.511) | Not delivered | `sloads/modules/landing.py`; coverage table |
 | **Engine failure on a turbofan or turbojet** (23.367): thrust and windmilling drag are propeller models | Unconservative; the module refuses when the failed engine has no propeller | `PROPELLER_ONLY_NOTE`, `sloads/modules/one_engine_out.py` |
 | **Engine layouts other than 1N/2W/4W** (aft-fuselage, centreline push-pull) | Not delivered; refused | `EngineLayout`, `sloads/models/enums.py` |
-| **Pressurisation**: no cabin differential-pressure case, none combined with flight or ground cases | Not delivered; a permanent exclusion | `pressurization` limitation, `sloads/report/methods.py` |
+| **Pressurisation**: no cabin differential-pressure case, none combined with flight or ground cases | Not delivered; a permanent exclusion. The stress team adds the pressure cases and their combination with these loads | `pressurization` limitation, `sloads/report/methods.py` |
 | **Flight and ground cases enveloped together** | Not delivered; the consumer takes the worse family per station | `ground-flight-separate-families`, same file |
 | **Gust**: the Part 23 gust load-factor formula (23.341) only; no Part 25 tuned discrete gust or continuous turbulence (25.341) | Not established for a transport | not tracked yet |
 | **T-tail induced rolling moment above Mach 0.6** | Not established; warned per subcase | design note 51 D-51.8 |
