@@ -58,3 +58,16 @@ def test_the_matrix_covers_every_gate_in_order():
 if __name__ == "__main__":
     import pytest
     raise SystemExit(pytest.main([os.path.abspath(__file__), "-q", "-n", "0"]))
+
+
+def test_every_in_page_link_of_the_matrix_names_a_heading():
+    """The summary table links each module to its section. The first matrix wrote
+    the anchors with hyphens where the headings keep underscores, and only the
+    book's strict site build, on the release pull request, saw it (0.12.0 cut).
+    GitHub and the site generator both keep an underscore in a heading anchor."""
+    text = _MATRIX.read_text(encoding="utf-8")
+    anchors = {re.sub(r"[^a-z0-9_ -]", "", h.lower()).strip().replace(" ", "-")
+               for h in re.findall(r"^#{1,6} (.+)$", text, flags=re.M)}
+    links = set(re.findall(r"\]\(#([^)]+)\)", text))
+    assert links, "the summary table links to no section"
+    assert not links - anchors, sorted(links - anchors)

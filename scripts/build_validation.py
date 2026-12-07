@@ -408,7 +408,7 @@ def _tol(r: Row) -> str:
 
 
 def _anchor(name: str) -> str:
-    return name.replace("_", "-")
+    return name.lower()
 
 
 def render(records: List[ModuleRecord], version: str, when: str) -> str:
