@@ -92,6 +92,37 @@ def test_out_of_scope_rows_are_never_reported_as_gaps():
     assert {"23.521", "23.507", "23.509", "23.562"} <= fars
 
 
+#: In-suite rows that no module cites on any shipped fixture, so every report
+#: lists them as a gap no input can close (found by #468's sweep). Whether each
+#: is credited through another paragraph or leaves the suite needs the Part 23
+#: text, which is not captured in ``reference/`` (#469). The list may only shrink.
+_NEVER_CITED_PENDING = {"23.347", "23.351", "23.391", "23.407", "23.471", "23.477"}
+
+
+def test_every_in_suite_row_is_cited_by_some_shipped_fixture():
+    """A row credited to a module that never cites it states a rule as addressed
+    that is not (#468: 23.393 was credited to ``taildist``, which computes no
+    load parallel to the hinge line)."""
+    import glob
+
+    cited = set()
+    for path in sorted(glob.glob(os.path.join(_EXAMPLES, "*.project.json"))):
+        _, _, rows = _run(path)
+        cited |= {r.far for r in rows if r.status == COVERED}
+    never = {reg.far for reg in FAR23_SUBPART_C if reg.in_suite} - cited
+    assert never == _NEVER_CITED_PENDING, (
+        "in-suite rows no fixture cites, against the pending list: "
+        f"new {sorted(never - _NEVER_CITED_PENDING)}, "
+        f"now cited (remove from the list) {sorted(_NEVER_CITED_PENDING - never)}")
+
+
+def test_the_hinge_line_load_is_out_of_scope_with_its_reason():
+    _, _, rows = _run(_GA)
+    row = next(r for r in rows if r.far == "23.393")
+    assert row.status == OUT_OF_SCOPE and not row.module
+    assert "hinge line" in row.reason
+
+
 def test_gap_list_is_short_enough_to_be_read():
     """The section fails at its job if the gap list is 25 rows of noise."""
     _, _, rows = _run(_GA)

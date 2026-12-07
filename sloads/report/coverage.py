@@ -65,6 +65,9 @@ class Regulation(NamedTuple):
     #: never be a *gap* for a given run -- it is a permanent boundary of the tool,
     #: and reporting it as "not analysed" would drown the real gaps.
     in_suite: bool = True
+    #: Why an out-of-suite row is outside, where the generic sentence would not
+    #: tell a reviewer what is missing.
+    out_reason: str = ""
 
 
 def _no_flaps(project: Project) -> Optional[str]:
@@ -133,7 +136,9 @@ FAR23_SUBPART_C: Sequence[Regulation] = (
                na_when=_not_turboprop),
     Regulation("23.373", "Speed control devices", ("23.373",), "", in_suite=False),
     Regulation("23.391", "Control-surface loads — general", ("23.391",), "taildist"),
-    Regulation("23.393", "Loads parallel to hinge line", ("23.393",), "taildist"),
+    Regulation("23.393", "Loads parallel to hinge line", ("23.393",), "", in_suite=False,
+               out_reason="no module computes a control-surface load parallel to the "
+                          "hinge line — cover by other means"),
     Regulation("23.395", "Control-system loads", ("23.395",), "", in_suite=False),
     Regulation("23.397", "Limit control forces and torques", ("23.397",), "", in_suite=False),
     Regulation("23.399", "Dual-control system", ("23.399",), "", in_suite=False),
@@ -218,7 +223,7 @@ def coverage_matrix(project: Project, far_references: Sequence[str]) -> List[Cov
         if not reg.in_suite:
             rows.append(CoverageRow(
                 reg.far, reg.title, reg.module, OUT_OF_SCOPE, 0,
-                "not implemented by this tool — cover by other means",
+                reg.out_reason or "not implemented by this tool — cover by other means",
             ))
             continue
         reason = reg.na_when(project) if reg.na_when is not None else None

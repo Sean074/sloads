@@ -1,0 +1,1 @@
+- **The coverage table no longer credits 23.393 to `taildist` (#468, tier S, 2026-12-08).** Loads parallel to the hinge line are out of scope, with that reason printed. A guard requires every in-suite row to be cited by a shipped fixture; six rows that none cites are held as a pending list (#469).
