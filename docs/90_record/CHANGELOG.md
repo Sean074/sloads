@@ -17,6 +17,126 @@ it in [`CHANGELOG_to_0.8.2.md`](CHANGELOG_to_0.8.2.md).
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-08
+
+### Added
+
+- **The sidebar airspeed converter takes and gives a Mach number (#80, tier S, 2026-12-07).** "Mach" joins KCAS, KEAS and KTAS in the "is" selector, and the result table gains a Mach row. Both directions use `constants.eas_to_mach` and `mach_to_eas` on the suite's atmosphere, so the tool agrees with the Mach-limit page. Display only.
+
+- **Design notes 83, 84 and 85 at PROPOSED, and band B15 opened for 0.14.0 (tier S, 2026-12-08).**
+  Control surface and control system loads for powered controls: the method, the aileron loads release, and the wing cases its failure states need. Thirteen rows (#375, #14, #457 to #467); #468 joins B13; later rows renumber.
+
+- **Design note 77 agreed: the 25.349(a) zero-g rolling condition gets its own wing slot (#437, tier S, 2026-11-25).**
+  No code. The note sets the labels, slot `ZROL` (`W-11`), the Part 25 deflection at VD and three pass-through guards; the up-going aileron side is split out as #438 with its backlog row.
+
+- **Design note 78 agreed: the up-going aileron side of the steady roll gets wing slot `TORU` (#438, tier S, 2026-11-25).**
+  No code. Part 25 basis only, a nose-up increment of 0.01 per degree of up deflection, a lift tie-break, and note 77's pass-through guards.
+
+- **Design note 79 agreed: unsymmetrical wing cases are two wing loads reacted by the whole airplane (#439, #440, tier S, 2026-11-26).**
+  No code. The 25.349(b) 100/80 gust and the 100/75 accelerated roll get per-side air loads, a whole-airplane roll acceleration, a load factor solved for lift, both hands and stated interface loads.
+
+- **Design note 80 agreed: the certification basis is one project field with one owner (#441, tier S, 2026-11-26).**
+  No code. `Project.certification_basis` (Part 23 or Part 25) replaces `include_far25`, stays separate from the category, and is stated in every deliverable with the Part 25 rows built; #437, #438 and #411 now depend on it.
+
+- **Design note 81 agreed: the exported decks become standard NASTRAN bulk data (#436, tier S, 2026-12-04).**
+  No code. Payload cases become MSC mass combinations, `SUBCASE` ids ascend, `CONM2` inertias move to their continuation line, pyNastran reads every deck in CI, and the sbeam pin moves to v0.4.2.
+
+- **Design note 82 agreed: the project file gets a generated JSON Schema (#351, tier S, 2026-12-04).**
+  No code. #348 is cut to a generated schema, unit and class columns in the data dictionary, mass results rebuilt on load and a warning naming dropped keys. #351 folds into it.
+
+- **The project file has a generated JSON Schema, `schema/project.schema.json` (#348, tier L, 2026-12-05).**
+  It states every field's type, unit, default and class, and the data dictionary shows the same. Loading now names any key it drops and rebuilds stored mass results from the weight rows. No load changes.
+
+- **Concept-mode loads have one independent benchmark (#443, tier M, 2026-12-07).** The Schrenk
+  span load is held to OpenVSP's VSPAERO on the ATR 42 wing: centre of lift within 5 %, local
+  loading within 10 %; measured 0.4 % and 3 %. Chapter 4 records the model, input file and
+  plots, and the validation matrix separates verification from validation.
+
+- **A generated validation matrix, measured at each release cut (#413, tier M, 2026-12-05).**
+  `docs/20_theory/VALIDATION.md` lists every printed figure each oracle gate
+  asserts: page, printed, computed, Δ, tolerance and its reason.
+  `scripts/build_validation.py` writes it; a guard keeps it on the latest
+  release, so the tagged tree is the release's verification baseline.
+
+### Changed
+
+- **An absolute test tolerance wider than print resolution needs a reason (#449, tier S, 2026-12-07).**
+  The tolerance guard reads `abs_tol` and helper allowances as it reads `rel_tol`: half the
+  last written digit or ±0.1 %, else `# band:`. 27 sites tightened; case 202's deflection,
+  tail angle and centre of pressure state their causes.
+
+- **Backlog gains the 25.349(a) zero-g rolling condition in band B14 (#437, tier S, 2026-11-25).**
+  A new row at priority 12 for the zero-g steady roll on the Part 25 basis and its release through SELECT to the wing cases; later rows renumber by one.
+
+- **Backlog gains the unsymmetrical wing cases in band B14 (#439, #440, tier S, 2026-11-26).**
+  Rows for the 25.349(b) 100/80 gust and for the accelerated roll as two wing loads reacted by the whole airplane; design note 79 is proposed for both; later rows renumber.
+
+- **Backlog gains the absolute-tolerance guard in band B13 (#449, tier S, 2026-12-06).**
+  A new row at priority 7, after the open oracle misses (#447): #304's guard extended to `abs_tol` and helper allowances; later rows renumber by one.
+
+- **Backlog gains the repeated-build cost of a report build in band B13 (#452, tier S, 2026-12-06).**
+  A new row at priority 6, ahead of the open oracle misses (#447), because it sets the time of the gate every close runs; later rows renumber by one.
+
+- **Backlog gains the control-effectiveness follow-ups to #453 in band B14 (#454, tier S, 2026-12-07).**
+  A new row at priority 23, after the tropopause item (#450): the small-deflection cubic at small area ratios and the elevator factor above 1 await a rule 6 ranking; later rows renumber by one.
+
+- **Backlog gains the VSPAERO tools in band B14 (#455, tier S, 2026-12-07).**
+  A new row at priority 24, after #454: a model generator and an importer in `scripts/`, and two optional inputs for the T-tail induced rolling moment that default to design note 51's values; later rows renumber by one.
+
+- **Backlog gains five rows from the 2026-11-26 status review (#441, #443–#446, tier S, 2026-11-26).**
+  B13: an independent concept-loads benchmark, one ATR fixture, the review collector. B14: the certification-basis field ahead of #410 and the fuselage decision; later rows renumber. `backlog_issues.py render --dry-run` prints each dropped row's issue number in full.
+
+- **Backlog gains the AppTest timeout margin and the tropopause altitude (#451, #450, tier S, 2026-12-06).**
+  #451 enters B13 at priority 6, ahead of the open oracle misses, because it fails the local gate at each close; #450 enters B14 after the unsymmetrical gust (#439); later rows renumber.
+
+- **Statements a reader meets during the hold are corrected (#450, tier M, 2026-12-07).**
+  The report's constants line points at the register for figures outside 0.1 %. The 35,332 ft tropopause is parked with its measured effect, 0.2 % on dynamic pressure above 35,000 ft. The theory sources say how to check a citation without the local references.
+
+- **One ATR 42 fixture, `atr42_300`, carries the corrected values (#444, tier M, 2026-12-07).**
+  It is the sconfig-sized build: n 2.61, VC 250, VD 312.5, the 25.361 and 25.371 engine cases on. `atr42_100` and `atr42_300_seed` are deleted. The solver gate and the worked example run on it, and its ATR pins move.
+
+- **A release runs the full suite once, on the milestone pull request (#434, tier S, 2026-12-07).**
+  Coverage and its 80 % floor move onto the pull request. The push to `main` skips the suite when its tree is the one that run tested, and `--check-main-run` verifies the match before a tag.
+
+- **A report build, a page and a run of every module resolve the V-n matrix and the critical set once (#452, tier M, 2026-12-06).**
+  `sloads/resolution.py` scopes one answer per build and refuses a project edited inside. An ATR report build falls from 11 s to 2 s and the gate from 19 to 11 minutes; no delivered number changes.
+
+- **Every printed oracle has an independent physics closure beside it (#406, tier M, 2026-12-06).**
+  Ten closures added (mass properties, envelope vertices, the 1976 standard
+  atmosphere, tail and control-surface profiles, wing statics, the tail
+  moment balance); `module_gates.py` names one per oracle module, or why none
+  exists, and a guard refuses a printed figure standing alone.
+
+- **Every Appendix A figure outside ±0.1 % now has a shown cause (#447, tier M, 2026-12-06).**
+  The programs' truncated constants, print rounding, the approved wing MAC and FLTLOADS' balance bands account for all but three fin loads, which match ONENGOUT's chart coefficients and move to #453. Two register entries are amended with the measured shares.
+
+- **The report says who adds the pressurization cases (#445, tier S, 2026-12-07).** The pressurization limitation now states that the stress team adds the operating-differential and relief-valve cases and their combination with these loads. Owner's rulings on #445: the ground-case fuselage distribution (#31) moves to 0.13.0, and the cabin differential will be stated per subcase, applied nowhere.
+
+- **Results that move in this release, in one place (#414 D-11, tier S, 2026-12-07).**
+  The one-engine-out fin load rises 7 % on the ATR 42 and 2.6 % on the Baron (#453). The ATR fixture is replaced by `atr42_300`, so every ATR number differs (#444). Deck formatting changes; no load, mass or case id does (#436). Nothing else moves.
+
+- **Exported decks are standard NASTRAN bulk data (#436, tier L, 2026-12-04).**
+  `SUBCASE` ids ascend, `CONM2` inertias sit in their own fields, payload cases are MSC mass combinations, and pyNastran reads every deck in CI. The sbeam pin moves to v0.4.2. No load, mass or case id changes.
+
+- **Nine status-review findings closed: stale statements and one dead helper (#446, tier S, 2026-12-07).**
+  `report.envelope_extremes` is removed; `safety_factors.uniform_factor` stays the same-basis owner. SELECT's rod inertias are cited as oracle-locked. Every example fixture has a sources register, with a guard. The mission wording, note 54's status and five comments match the code.
+
+- **No test tolerance is looser than ±0.1 % without a reason on its line (#304, tier M, 2026-12-05).**
+  75 loose tolerances are back at the band and three moved to print-resolution
+  `abs_tol`; each remaining one states an approved correction, a numerical
+  criterion or its open issue (#447). A guard refuses a new one with no
+  reason.
+
+### Fixed
+
+- **The ATR 42 pages no longer run near the AppTest timeout (#451, tier M, 2026-12-06).**
+  A wing, fuselage or tail page rebuilt the flight envelope per fin condition, built its post-run figures twice and the beam model per component; each is now built once, with no number changed. The timeout has one owner, `helpers.APPTEST_TIMEOUT_S`, with a guard.
+
+- **The coverage table no longer credits 23.393 to `taildist` (#468, tier S, 2026-12-08).** Loads parallel to the hinge line are out of scope, with that reason printed. A guard requires every in-suite row to be cited by a shipped fixture; six rows that none cites are held as a pending list (#469).
+
+- **The one-engine-out fin load runs on ONENGOUT's own large-deflection chart (#453, tier M, 2026-12-07).**
+  It used SELECT.BAS's coefficients, 15 % below Dommasch fig 12:3: the ATR 42 fin load rises 7 %, the Baron's 2.6 %. Theory chapter 5 gains a control-effectiveness section with four figures. Imperial digest wave: every example (methods statement), twins' engine-out channels.
+
 ## [0.11.0] — 2026-11-18
 
 ### Added

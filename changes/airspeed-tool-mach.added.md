@@ -1,1 +1,0 @@
-- **The sidebar airspeed converter takes and gives a Mach number (#80, tier S, 2026-12-07).** "Mach" joins KCAS, KEAS and KTAS in the "is" selector, and the result table gains a Mach row. Both directions use `constants.eas_to_mach` and `mach_to_eas` on the suite's atmosphere, so the tool agrees with the Mach-limit page. Display only.
