@@ -131,7 +131,7 @@ def test_the_atr_vd_feathered_drag():
     both scale with q, x 1.085.)"""
     c = _case(_project("atr42_300"), "VD").inputs
     assert oeo.windmill_drag(c) == pytest.approx(22_047.0, rel=1e-3)
-    assert oeo.feathered_drag(c) == pytest.approx(279.5, abs=0.5)   # half the stated last digit
+    assert oeo.feathered_drag(c) == pytest.approx(279.5, abs=0.05)
 
 
 def test_a_bad_feather_entry_is_refused_by_name():

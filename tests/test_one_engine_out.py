@@ -177,7 +177,7 @@ def test_the_small_deflection_cubic_sits_on_or_above_dommasch_fig_12_4():
         else:
             assert tau < cubic < 1.25 * tau, ratio
     # The digitisation itself, against the one value the book prints (p386).
-    assert math.isclose(f["dcl_ddelta_per_deg"][f["chord_ratio"].index(0.27)], 0.0405, abs_tol=5e-4)
+    assert math.isclose(f["dcl_ddelta_per_deg"][f["chord_ratio"].index(0.27)], 0.0405, abs_tol=1.5e-4)  # band: the digitised curve reads 0.0406, its own reading error
 
 
 # --------------------------------------------------------------------------- #

@@ -507,7 +507,7 @@ def test_the_mach_limit_warns_on_the_rjs_side_gust_alone():
         else:
             assert not codes, name
     i = _fins("concept_regional_jet")["SIDE GUST"].tip_transfer.induced
-    assert i.mach == pytest.approx(0.692, abs=1e-3) and i.mach > AC23_9_MACH_WARN
+    assert i.mach == pytest.approx(0.692, abs=5e-4) and i.mach > AC23_9_MACH_WARN
 
 
 def test_an_entered_dihedral_is_stated_and_warned_but_scales_nothing():

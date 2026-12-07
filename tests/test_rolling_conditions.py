@@ -226,7 +226,7 @@ def test_the_delivered_acrl_pick_and_its_numbers():
     crit = build_critical(_ga6())
     acrl = next(c for c in crit.conditions if c.component == "wing" and c.label == "ACRL")
     got = {lv.key: lv.value for lv in acrl.loads}
-    assert math.isclose(got["load_factor_nz"], 3.325, abs_tol=0.005 * 3.325)
+    assert math.isclose(got["load_factor_nz"], 3.325, abs_tol=0.0005)
     assert math.isclose(got["v_eas"], 117.45, rel_tol=1e-3)
     assert got["other_side_percent"] == 75.0
     assert math.isclose(got["condition_a_cl"], 1.519, rel_tol=1e-3)

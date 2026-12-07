@@ -200,8 +200,8 @@ def test_burn_down_reaches_the_landing_weight_by_burning_fuel():
     assert loading.ballast is None, "burn-down needs no ballast"
     fuel = [it for it in loading.items if it.consumable]
     assert len(fuel) == 1
-    assert fuel[0].weight_lb == pytest.approx(317.0, abs=0.5)   # plan G-5: 317 lb
-    assert abs(loading.cg_x - aft.xcg) == pytest.approx(0.12, abs=0.02)
+    assert fuel[0].weight_lb == pytest.approx(317.0, abs=0.05)   # plan G-5: 317 lb
+    assert abs(loading.cg_x - aft.xcg) == pytest.approx(0.12, abs=0.005)
 
 
 def test_burn_down_is_proportional_across_the_consumable_rows():

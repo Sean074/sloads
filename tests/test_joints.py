@@ -372,12 +372,12 @@ def test_the_walk_would_have_caught_the_tip_joint_arm():
     h_inner = min(spans[HTAIL][0].stations, key=lambda s: abs(s.y))
     old_centre = tail_station_to_airplane(h_inner.x, h_inner.y, HTAIL, h_inner.z)
 
-    assert old_tip[0] - joint.location[0] == pytest.approx(-3.17, abs=0.05)
+    assert old_tip[0] - joint.location[0] == pytest.approx(-3.17, abs=0.005)
     old_arm_x = old_centre[0] - old_tip[0]
     assert old_arm_x == pytest.approx(-20.876, abs=0.01)
     assert joint.arm[0] == pytest.approx(-26.680, abs=0.01)
     # 5.8 in of arm -- 22 % -- that the tie spanned and nothing measured.
-    assert abs(old_arm_x - joint.arm[0]) == pytest.approx(5.80, abs=0.01)
+    assert abs(old_arm_x - joint.arm[0]) == pytest.approx(5.80, abs=0.005)
     # ...and a vertical arm the airplane does not have.
     assert joint.location[2] - old_tip[2] == pytest.approx(6.9, abs=0.05)
     assert joint.arm[2] == pytest.approx(0.0, abs=ABS_TOL)

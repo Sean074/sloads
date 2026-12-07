@@ -36,7 +36,7 @@ from sloads.modules.taildist import (
 )
 
 REL = 1e-3  # ±0.1%
-ABS = 1e-3  # stations printed to 3 decimals; some oracle values are ~0
+ABS = 5e-4  # half the last digit: stations print to 3 decimals and some are ~0
 
 _EXAMPLES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "examples")
 _GA = os.path.join(_EXAMPLES, "ga6_normal.project.json")

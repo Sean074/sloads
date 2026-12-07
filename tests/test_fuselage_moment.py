@@ -122,7 +122,7 @@ def test_estimate_matches_closed_form():
     vol = math.pi / 4.0 * 20.0 ** 2 * 200.0
     assert math.isclose(est.volume_in3, vol, rel_tol=1e-9)
     assert math.isclose(est.fineness_ratio, 10.0, rel_tol=1e-9)
-    assert math.isclose(est.k2_minus_k1, 0.939, abs_tol=0.0025)
+    assert math.isclose(est.k2_minus_k1, 0.939, rel_tol=1e-3)
     assert est.k2_minus_k1 == fm.munk_k2_minus_k1(10.0)
 
     expected = est.k2_minus_k1 * vol / (s_sqft * 144.0 * mac_in) / (180.0 / math.pi)

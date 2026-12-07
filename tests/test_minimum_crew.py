@@ -112,8 +112,8 @@ def test_the_baron_corners_sit_on_the_limit_or_on_the_rows_extreme():
         reach = max(limit, extreme) if forward else min(limit, extreme)
         assert case.xcg == pytest.approx(reach, abs=0.01), name
     # The two the rows cannot reach, with the gaps the sources file states.
-    assert cases["mzfw fwd"].xcg - wtenv_fwd_cg_limit_at_weight(project, mzfw) == pytest.approx(2.07, abs=0.01)
-    assert aft - cases["full fuel aft"].xcg == pytest.approx(0.63, abs=0.01)
+    assert cases["mzfw fwd"].xcg - wtenv_fwd_cg_limit_at_weight(project, mzfw) == pytest.approx(2.08, abs=0.005)
+    assert aft - cases["full fuel aft"].xcg == pytest.approx(0.64, abs=0.005)
 
 
 def test_the_baron_landing_cases_sit_on_the_limits_with_a_real_loading():

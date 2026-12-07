@@ -931,7 +931,7 @@ def test_the_aileron_end_closure_is_why_an_entered_control_te_survives():
     entered = area(aileron)
     clipped = area(replace(aileron, trailing_edge=derived_control_trailing_edge(
         wing, aileron)))
-    assert (clipped - entered) / entered == pytest.approx(0.0100, abs=0.0015)
+    assert (clipped - entered) / entered == pytest.approx(0.0100, abs=5e-5)
 
 
 def test_an_entered_tail_control_te_off_the_parent_is_refused():
@@ -1160,7 +1160,7 @@ def test_the_atr_fin_is_the_measured_airplane():
     (le_r, z_r), (le_t, z_t) = surf.leading_edge[0], surf.leading_edge[-1]
     assert z_t == pytest.approx(328.85)                   # sconfig's fin tip
     sweep = math.degrees(math.atan2(le_t - le_r, z_t - z_r))
-    assert sweep == pytest.approx(32.5, abs=1.0)
+    assert sweep == pytest.approx(32.5, abs=0.05)
     secs = sorted(project.geometry.fuselage.sections, key=lambda s: s.x)
 
     def top(x):
@@ -1172,7 +1172,7 @@ def test_the_atr_fin_is_the_measured_airplane():
     # chord, so at the root quarter chord (`CONVENTIONS.md` section 7's
     # station) the top line is 1.76 in lower.
     assert z_r == pytest.approx(top(le_r), abs=0.05)
-    assert z_r - top(le_r + 0.25 * (surf.trailing_edge[0][0] - le_r)) == pytest.approx(1.76, abs=0.05)
+    assert z_r - top(le_r + 0.25 * (surf.trailing_edge[0][0] - le_r)) == pytest.approx(1.76, abs=0.005)
 
 
 if __name__ == "__main__":

@@ -265,8 +265,8 @@ def test_the_strut_state_follows_landload_per_attitude():
     cases = {c.case: c for c in gear_case_loads(_project("ga6_normal.project.json"))}
     level = next(leg for leg in cases[1].legs if leg.leg == MAIN)
     roll = next(leg for leg in cases[16].legs if leg.leg == MAIN)
-    assert math.isclose(roll.patch[0] - level.patch[0], 0.49, abs_tol=0.01)
-    assert math.isclose(roll.patch[2] - level.patch[2], 3.71, abs_tol=0.01)
+    assert math.isclose(roll.patch[0] - level.patch[0], 0.49, abs_tol=0.005)
+    assert math.isclose(roll.patch[2] - level.patch[2], 3.71, abs_tol=0.005)
     # The application node does NOT move: a trunnion is fixed to the airframe, so
     # the attitude difference lands in the lever arm, where the physics puts it.
     assert level.node == roll.node
@@ -283,10 +283,10 @@ def test_the_stroke_is_recovered_from_the_three_axle_states():
     cases = {c.case: c for c in gear_case_loads(_project("ga6_normal.project.json"))}
     level = next(leg for leg in cases[1].legs if leg.leg == MAIN)
     roll = next(leg for leg in cases[16].legs if leg.leg == MAIN)
-    assert math.isclose(level.stroke_in, 1.70, abs_tol=0.01)
-    assert math.isclose(level.stroke_fraction, 0.243, abs_tol=0.005)
-    assert math.isclose(roll.stroke_in, 5.42, abs_tol=0.01)
-    assert math.isclose(roll.stroke_fraction, 0.775, abs_tol=0.005)
+    assert math.isclose(level.stroke_in, 1.70, abs_tol=0.005)
+    assert math.isclose(level.stroke_fraction, 0.243, abs_tol=0.0005)
+    assert math.isclose(roll.stroke_in, 5.42, abs_tol=0.005)
+    assert math.isclose(roll.stroke_fraction, 0.775, abs_tol=0.0005)
 
 
 @pytest.mark.parametrize("example", _WITH_GEAR)
@@ -336,7 +336,7 @@ def test_the_frames_differ_by_the_amounts_the_design_note_measured():
     assert math.isclose(level.airplane[0], 795.2, abs_tol=0.5)
     side = next(leg for leg in cases[19].legs if leg.leg == MAIN)
     assert side.ground_line[1] == 0.0
-    assert math.isclose(side.airplane[0], -186.2, abs_tol=0.5)
+    assert math.isclose(side.airplane[0], -186.2, abs_tol=0.05)
 
 
 def test_the_leg_inertia_is_stated_or_blank_and_never_guessed():
@@ -352,7 +352,7 @@ def test_the_leg_inertia_is_stated_or_blank_and_never_guessed():
     leg = next(x for x in cases[4].legs if x.leg == MAIN)
     assert leg.leg_weight_lb == 77.5
     assert math.isclose(leg.inertia_fz, 77.5 * 3.167, rel_tol=1e-3)
-    assert math.isclose(leg.inertia_fz / leg.airplane[2], 0.0596, abs_tol=0.005)
+    assert math.isclose(leg.inertia_fz / leg.airplane[2], 0.0596, abs_tol=5e-5)
     # Closed: the reaction less the leg's own inertia is what the structure above
     # the trunnion sees. The deck applies the *reaction* at the node and carries
     # the leg's mass separately, which is why both are reported.
@@ -1325,7 +1325,7 @@ def test_the_worked_examples_contact_patch_is_where_the_prose_says():
                 if is_ground(c) and c.vn_case == 13)
     leg = next(lg for lg in gear.legs if lg.leg == MAIN)
     assert math.isclose(leg.patch[1], 57.25, abs_tol=5e-3)
-    assert math.isclose(case.cg_z - leg.patch[2], 41.0, abs_tol=0.5)
+    assert math.isclose(case.cg_z - leg.patch[2], 41, abs_tol=0.5)
     # ...and the per-wheel figures the same sentence quotes, read from the
     # **assembled** case rather than from ``applied_wheels`` directly: what the
     # sentence is about is the load the deck carries at each patch, and the

@@ -114,7 +114,7 @@ _PLANFORM_LT_ALLOW_LB = 1.8
 _PLANFORM_ALPHA_ALLOW_DEG = 0.005
 
 
-def _nz_tol():
+def _nz_tol():  # band: FLTLOADS stops with NZ within ±0.005 of its target (FLTLOADS.BAS 4130), added to the half digit
     """A load factor is converged to ±0.005 and printed to 2 dp: 0.005 + 0.005."""
     return _NZ_BAND + _print_res(2)
 
