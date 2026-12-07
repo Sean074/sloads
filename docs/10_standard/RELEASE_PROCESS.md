@@ -56,6 +56,10 @@ in `CLAUDE.md`, not re-audited at release time.
 
 - [ ] [`../30_future/00_backlog.md`](../30_future/00_backlog.md) — every item in this release is removed (**spot-check**, not an audit; closed items don't live in the backlog).
 - [ ] `changes/` — every closed item has its fragment; `.venv/bin/python scripts/build_changelog.py --dry-run` runs clean and reads as the release note (`changes/README.md`). There is no history entry at any tier (#359).
+- [ ] **One fragment names the release's results-affecting changes** (#414
+      D-11): every change that moves a delivered load, mass or case identity,
+      with its size, or the statement that none does. A reader comparing two
+      releases' output starts there.
 - [ ] **The band being cut is retired from the priority table** and the band that
       follows becomes the milestone in flight (§Where things stand says so). A band
       left in the table naming a released version is caught by

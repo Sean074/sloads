@@ -74,15 +74,32 @@ the chord E is a fraction of.
 down exactly what quantity the rudder EFV multiplies. The default-1.0
 pass-through matches the oracle and stays until then.
 
-### P-5 — Standard atmosphere above the tropopause *(parked 2026-11-01, physics review P-5)*
+### P-5 — Standard atmosphere above the tropopause *(parked 2026-11-01, physics review P-5; measured and re-parked 2026-12-07, #450)*
 
-`constants.py:357` puts the tropopause at 35,332 ft (ISA: 36,089 ft) and uses an
-isothermal decay of 4.778e-5/ft (ISA: 4.806e-5). **The number that parks it:**
-below 0.5 % on the speed of sound above FL350, against the 5–10 % base-method
-band (rule 6), and zero below 35,332 ft. The ATR's ceiling is 25,000 ft and no
-shipped fixture flies above 35,000 ft. Align it with ISA/sstandards in passing
-when `constants.standard_atmosphere` is next touched, or when a fixture flies
-above FL350.
+`constants.standard_atmosphere` is McMaster's curve fit (Ref 1 Ch 6) with the
+tropopause at 35,332 ft; the U.S. Standard Atmosphere 1976 puts it at
+36,089 ft. Measured against the standard built from its defining constants
+(`tests/helpers.isa_1976`):
+
+| Altitude | Speed of sound | Density ratio |
+|---|---:|---:|
+| 0 to 35,000 ft | −0.10 % | 0 to −0.13 % |
+| 36,000 to 40,000 ft | +0.20 to +0.24 % | −0.60 to −0.69 % |
+| 50,000 ft | +0.24 % | −0.32 % |
+
+**The number that parks it:** above 35,000 ft a Mach-limited equivalent
+airspeed moves by about −0.1 % and its dynamic pressure by about −0.2 %,
+against the 5–10 % base-method band (rule 6). No shipped fixture has a load
+case above 25,000 ft; the only shipped numbers above 35,000 ft are the 36,000
+and 37,000 ft rows of `concept_regional_jet`'s Mach-limit table. Below
+35,000 ft the closure gates hold the fit to the standard within 0.2 %
+(`tests/test_structural_speeds.py`, `tests/test_mach_limit.py`), and they stop
+there for this reason.
+
+Activate when a fixture carries a load case above 35,000 ft, or when
+`constants.standard_atmosphere` is next touched: move the owner to the 1976
+standard, check no Appendix A oracle moves (all are below 25,000 ft) and extend
+both closures to every row.
 
 ### L-5 — FLTLOADS enroute / speed-control config
 Third config — enroute (partial flaps / dive brakes / spoilers) with VPF

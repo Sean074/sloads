@@ -110,8 +110,9 @@ APPROVED_CORRECTIONS = (
      "CONSTANTS",
      "Shared constants the source truncated -- 57.3 deg/rad, 32.2 for g, "
      "the V^2/295 dynamic-pressure divisor, 1.15*88/60 for kt->ft/s and "
-     "FLTLOADS' private speed of sound -- read their exact owners. No "
-     "page-cited oracle moves; q falls 0.08% uniformly. One survivor: "
+     "FLTLOADS' private speed of sound -- read their exact owners. q "
+     "falls 0.08% uniformly; the printed figures this carries outside "
+     "0.1% are listed in the corrections register. One survivor: "
      "the suite kt->ft/s factor is kept for VSF alone, because the "
      "ENGLOADS gyro-thrust oracle prints its truncated form."),
     ("LANDLOAD's `BETA` carries the wrong sign on attitudes 2 and 3",
