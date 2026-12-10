@@ -1,28 +1,21 @@
 #!/usr/bin/env bash
-# Solo loop, steps 3–7 — gate, commit, push, close, verify ONE item on the
-# milestone branch. DEVELOPMENT_PROCESS.md §0; the opening half is solo_start.sh.
+# close.sh -- gate, commit, push, close, verify ONE item on the milestone
+# branch (sstandards process P1 §5; DEVELOPMENT_PROCESS.md §0). The opening half
+# is solo_start.sh. Under the handoff profile the developer runs it.
 #
-# Usage: scripts/solo_close.sh --slug <slug> [options] [<issue-number>] "<Subject>"
+# Usage: scripts/close.sh --slug <slug> --tier S|M|L [options] <issue-number> "<Subject>"
 #
 #   --slug <slug>    REQUIRED. The changes/ fragment slug for this item. It is
-#                    no longer derivable from the branch name: every item of a
+#                    not derivable from the branch name: every item of a
 #                    milestone is committed on the same `dev/vX.Y.Z` branch, so
 #                    the branch identifies the milestone, not the item.
-#   <issue-number>   OPTIONAL. Under the solo profile issues are optional (§0:
-#                    "00_backlog.md is the record"); omit it and the script
-#                    makes no issue call — no issue read, no close, no
-#                    backlog_issues.py check (which needs gh to mean
-#                    anything). The read-only CI check still runs when gh is
-#                    authenticated (#329). Pass it when the item has an issue.
-#   <Subject>        commit subject in the project style, WITHOUT the trailing
-#                    parenthetical — the script appends
-#                    "(backlog Pri N, tier X, YYYY-MM-DD)" (or "(issue #N, …)"
-#                    when the fragment names no backlog row).
+#   --tier S|M|L     REQUIRED. The closure tier. It must agree with the tier the
+#                    fragment's lead names, so the tier is stated twice by two
+#                    hands and a slip in either is refused.
+#   <issue-number>   REQUIRED. Every item is a GitHub issue (P1 §6.1).
+#   <Subject>        an outcome sentence WITHOUT the trailing parenthetical --
+#                    the script appends "(#N, tier X)" (P1 §5.3).
 # Options:
-#   --suffix "<…>"   replace the generated parenthetical (e.g. to cite a note);
-#                    a 'Pri N' and a YYYY-MM-DD inside it are honoured by the
-#                    close comment and the commit date
-#   --date <YYYY-MM-DD>  date for the parenthetical (default: today)
 #   --full-gate      run the whole suite -- the slow lane included -- even
 #                    for a docs-only change set
 #   --skip-gate      do not re-run ruff/mypy/pytest (they were just run by hand)
@@ -55,21 +48,19 @@
 #     the tier. History fragments retired 2026-11-01 (#359): a .history*.md
 #     is refused, not read.
 #   * the commit subject, parenthetical included, is at most 100 characters
-#   * with an issue number only: `gh` authenticated; the issue is OPEN; and the
-#     item's row is dropped from the priority table here, by
-#     `backlog_issues.py render --closing N` (the table is a generated view)
+#   * `gh` authenticated; the issue is OPEN; and the item's row is dropped from
+#     the priority table here, by `backlog_issues.py render --closing N` (the
+#     table is a generated view)
 #   * origin/<branch> has not moved past HEAD (else: pull --rebase first)
 #   * CI on the pushed tip (#329): `gh run list` for origin/<branch>, judged by
 #     scripts/ci_state.py — red (failure/timed_out/startup_failure) refuses
-#     unless --ci-red-ok; still running, no run yet or cancelled warns. Read
-#     whenever gh is authenticated, issue number or not; without gh it says
-#     "CI unread" and carries on.
+#     unless --ci-red-ok; still running, no run yet or cancelled warns.
 #   * something to land: uncommitted changes, or commits not yet pushed
 # Steps:
 #   3  gate    ruff · mypy · pytest (the CLAUDE.md merge gate, once, scaled)
 #   4  commit  git add -A, show the list, confirm, one commit
 #   5  push    git push origin <branch>
-#   6  close   gh issue close N with the branch SHA of record   (issue only)
+#   6  close   gh issue close N with the branch SHA of record
 #   7  verify  backlog_issues.py check + render --dry-run, issue state, last CI run
 # The pre-commit/pre-push hooks are skipped for the commit and push made here
 # because the identical gate ran in step 3 (SKIP=ruff,mypy / SKIP=pytest).
@@ -78,10 +69,10 @@
 set -euo pipefail
 
 usage() {
-  sed -n '2,73p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,67p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
-die() { printf 'solo_close: %s\n' "$*" >&2; exit 1; }
+die() { printf 'close: %s\n' "$*" >&2; exit 1; }
 say() { printf '\n== %s\n' "$*"; }
 run() { printf '$ %s\n' "$*"; "$@"; }
 confirm() {
@@ -102,12 +93,11 @@ GUARD_TESTS=(
   tests/test_workflow.py
 )
 
-SLUG=""; SUFFIX=""; DATE=""; SKIP_GATE=0; FULL_GATE=0; YES=0; DRY_RUN=0; CI_RED_OK=""
+SLUG=""; TIER_ARG=""; SKIP_GATE=0; FULL_GATE=0; YES=0; DRY_RUN=0; CI_RED_OK=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --slug) SLUG="$2"; shift 2 ;;
-    --suffix) SUFFIX="$2"; shift 2 ;;
-    --date) DATE="$2"; shift 2 ;;
+    --slug) [[ $# -ge 2 ]] || die "--slug needs a value"; SLUG="$2"; shift 2 ;;
+    --tier) [[ $# -ge 2 ]] || die "--tier needs a value (S, M or L)"; TIER_ARG="$2"; shift 2 ;;
     --full-gate) FULL_GATE=1; shift ;;
     --skip-gate) SKIP_GATE=1; shift ;;
     --ci-red-ok) [[ $# -ge 2 ]] || die "--ci-red-ok needs a reason (it goes into the commit body)"
@@ -120,39 +110,24 @@ while [[ $# -gt 0 ]]; do
     *) break ;;
   esac
 done
-[[ $# -eq 1 || $# -eq 2 ]] || { usage >&2; exit 2; }
+[[ $# -eq 2 ]] || { usage >&2; exit 2; }
 [[ -n "$SLUG" ]] || die "--slug <slug> is required (the milestone branch names the release, not the item)"
+[[ "$TIER_ARG" =~ ^[SML]$ ]] || die "--tier S|M|L is required, got '${TIER_ARG}' (it must agree with the fragment's lead)"
 
-if [[ $# -eq 2 ]]; then
-  ISSUE="$1"; SUBJECT="$2"
-  [[ "$ISSUE" =~ ^[0-9]+$ ]] || die "issue must be a number, got '$ISSUE' (omit it entirely to close without an issue)"
-else
-  ISSUE=""; SUBJECT="$1"
-fi
+ISSUE="$1"; SUBJECT="$2"
+[[ "$ISSUE" =~ ^[0-9]+$ ]] || die "issue must be a number, got '$ISSUE' (every item is an issue -- P1 §6.1; open one first)"
 [[ -n "$SUBJECT" ]] || die "subject must not be empty"
-
-TODAY="${DATE:-$(date +%Y-%m-%d)}"
-[[ "$TODAY" =~ ^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$ ]] || die "--date must be YYYY-MM-DD, got '$TODAY'"
-# a date or a 'Pri N' inside --suffix is honoured (the fragment lead may omit them)
-if [[ -n "$SUFFIX" ]]; then
-  d="$(grep -o -m1 '[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}' <<<"$SUFFIX" || true)"; [[ -n "$d" ]] && TODAY="$d"
-  SUFFIX_PRI="$(grep -o -m1 'Pri [0-9][0-9]*' <<<"$SUFFIX" | cut -d' ' -f2 || true)"
-fi
-SUFFIX_PRI="${SUFFIX_PRI:-}"
+MSG="$SUBJECT (#$ISSUE, tier $TIER_ARG)"
+[[ ${#MSG} -le 100 ]] || die "commit subject is ${#MSG} chars (max 100 including the parenthetical): \"$MSG\""
 
 if [[ $DRY_RUN -eq 1 ]]; then
-  echo "solo_close --dry-run  (${ISSUE:+issue #$ISSUE, }slug $SLUG) — nothing executed"
+  echo "close --dry-run  (issue #$ISSUE, slug $SLUG, tier $TIER_ARG) — nothing executed"
   echo "  preflight: git rev-parse --abbrev-ref HEAD              == dev/vX.Y.Z (never main)"
-  if [[ -n "$ISSUE" ]]; then
-    echo "             gh auth status; gh issue view $ISSUE --json state == OPEN"
-  else
-    echo "             (no issue number — no issue read, close or backlog check; the CI read below needs only gh auth)"
-  fi
+  echo "             gh auth status; gh issue view $ISSUE --json state == OPEN"
   echo "             ls changes/$SLUG.{added,changed,fixed,removed,breaking}.md   (the one fragment, every tier; <= 60 words)"
+  echo "             its lead names 'tier $TIER_ARG'                       (--tier and the fragment agree)"
   echo "             ! ls changes/$SLUG.history*.md                       (history fragments retired, #359)"
-  DRY_MSG="$SUBJECT (${SUFFIX:-backlog Pri N, tier X, $TODAY})"
-  [[ ${#DRY_MSG} -le 100 ]] || die "commit subject is ${#DRY_MSG} chars (max 100 including the parenthetical): \"$DRY_MSG\""
-  [[ -n "$ISSUE" ]] && echo "             .venv/bin/python scripts/backlog_issues.py render --closing $ISSUE   (the row leaves here)"
+  echo "             .venv/bin/python scripts/backlog_issues.py render --closing $ISSUE   (the row leaves here)"
   echo "             git fetch origin <branch>; git merge-base --is-ancestor origin/<branch> HEAD"
   echo "             gh run list --branch <branch> --workflow ci.yml --json status,conclusion,headSha,url"
   echo "               | scripts/ci_state.py --tip origin/<branch>   (red refuses; --ci-red-ok \"<reason>\")"
@@ -161,20 +136,14 @@ if [[ $DRY_RUN -eq 1 ]]; then
   echo "             .venv/bin/python -m pytest -q -p no:cacheprovider -m \"not slow\"   (--full-gate: no -m)"
   echo "             a docs-only change set runs only: ${GUARD_TESTS[*]}"
   echo "  step 4:    git add -A && git status --short"
-  echo "             SKIP=ruff,mypy git commit -m \"$SUBJECT (${SUFFIX:-backlog Pri N, tier X, $TODAY})\""
+  echo "             SKIP=ruff,mypy git commit -m \"$MSG\""
   echo "               -m \"[skip ci] docs-only change set (#416) …\"   (docs-only only; --full-gate runs CI)"
   echo "  step 5:    SKIP=pytest git push origin <branch>"
-  if [[ -n "$ISSUE" ]]; then
-    echo "  step 6:    gh issue close $ISSUE --reason completed --comment \"Closed by <sha> on <branch> (tier X: changes/$SLUG.<type>.md; row N removed from the priority table).\""
-  else
-    echo "  step 6:    (skipped — no issue number; 00_backlog.md is the record)"
-  fi
-  if [[ -n "$ISSUE" ]]; then
-    echo "  step 7:    .venv/bin/python scripts/backlog_issues.py check"
-    echo "             .venv/bin/python scripts/backlog_issues.py render --dry-run   (must already match)"
-    echo "             gh issue view $ISSUE --json state,number"
-  fi
-  echo "             gh run list --branch <branch> --limit 1        (only if gh is available)"
+  echo "  step 6:    gh issue close $ISSUE --reason completed --comment \"Closed by <sha> on <branch> (tier $TIER_ARG: changes/$SLUG.<type>.md; row N removed from the priority table).\""
+  echo "  step 7:    .venv/bin/python scripts/backlog_issues.py check"
+  echo "             .venv/bin/python scripts/backlog_issues.py render --dry-run   (must already match)"
+  echo "             gh issue view $ISSUE --json state,number"
+  echo "             gh run list --branch <branch> --limit 1"
   exit 0
 fi
 
@@ -238,19 +207,17 @@ while IFS= read -r f; do
     docs/25_notes/*_note.md)
       if [[ -f "$f" ]] && ! git cat-file -e "${BASE:-HEAD}:$f" 2>/dev/null; then
         n="$(wc -l < "$f" | tr -d ' ')"
-        [[ "$n" -le 150 ]] || echo "solo_close: warning -- $f is $n lines (budget ~150; DEVELOPMENT_PROCESS.md §5)" >&2
+        [[ "$n" -le 150 ]] || echo "close: warning -- $f is $n lines (budget ~150; DEVELOPMENT_PROCESS.md §5)" >&2
       fi ;;
   esac
 done <<<"$CHANGED"
 
-if [[ -n "$ISSUE" ]]; then
-  gh auth status >/dev/null 2>&1 || die "gh is not authenticated — run: gh auth login (or close without an issue number)"
-  GH_ERR="$(mktemp)"
-  STATE="$(gh issue view "$ISSUE" --json state -q .state 2>"$GH_ERR")" \
-    || { cat "$GH_ERR" >&2; rm -f "$GH_ERR"; die "gh could not read issue #$ISSUE (see above — wrong number, or GitHub unavailable; retry)"; }
-  rm -f "$GH_ERR"
-  [[ "$STATE" == "OPEN" ]] || die "issue #$ISSUE is already $STATE — wrong number, or already closed"
-fi
+gh auth status >/dev/null 2>&1 || die "gh is not authenticated — run: gh auth login"
+GH_ERR="$(mktemp)"
+STATE="$(gh issue view "$ISSUE" --json state -q .state 2>"$GH_ERR")" \
+  || { cat "$GH_ERR" >&2; rm -f "$GH_ERR"; die "gh could not read issue #$ISSUE (see above — wrong number, or GitHub unavailable; retry)"; }
+rm -f "$GH_ERR"
+[[ "$STATE" == "OPEN" ]] || die "issue #$ISSUE is already $STATE — wrong number, or already closed"
 
 # closure artefacts: ONE typed fragment per closure, every tier (#359,
 # 2026-11-01). History fragments are retired -- CHANGELOG.md, the design notes
@@ -269,8 +236,8 @@ FRAGS="$FRAG"
 
 TIER="$(grep -o -m1 'tier [SML]' "$LEAD" | head -1 | cut -d' ' -f2 || true)"
 [[ -n "$TIER" ]] || die "$LEAD lead does not name the tier ('tier S|M|L' — see changes/README.md)"
+[[ "$TIER" == "$TIER_ARG" ]] || die "--tier $TIER_ARG, but $LEAD names tier $TIER — one of them is wrong; make them agree"
 PRI="$(grep -o -m1 'Pri [0-9][0-9]*' "$LEAD" | head -1 | cut -d' ' -f2 || true)"
-[[ -n "$PRI" ]] || PRI="$SUFFIX_PRI"
 
 WORDS="$(wc -w < "$FRAG" | tr -d ' ')"
 [[ "$WORDS" -le 60 ]] || die "$FRAG is $WORDS words (max 60): one bullet, the change in a sentence — the issue and the design note hold the rest"
@@ -285,26 +252,21 @@ fi
 CI_LINE="unread (branch not pushed yet)"
 CI_NOTE=""
 if [[ $HAS_REMOTE -eq 1 ]]; then
-  if gh auth status >/dev/null 2>&1; then
-    TIP="$(git rev-parse "origin/$BRANCH")"
-    RUNS="$(gh run list --branch "$BRANCH" --workflow ci.yml --limit 20 \
-              --json status,conclusion,headSha,url 2>/dev/null || true)"
-    set +e
-    CI_LINE="$("$PY" scripts/ci_state.py --tip "$TIP" <<<"$RUNS")"
-    CI_RC=$?
-    set -e
-    if [[ $CI_RC -eq 1 ]]; then
-      [[ -n "$CI_RED_OK" ]] || die "$CI_LINE
+  TIP="$(git rev-parse "origin/$BRANCH")"
+  RUNS="$(gh run list --branch "$BRANCH" --workflow ci.yml --limit 20 \
+            --json status,conclusion,headSha,url 2>/dev/null || true)"
+  set +e
+  CI_LINE="$("$PY" scripts/ci_state.py --tip "$TIP" <<<"$RUNS")"
+  CI_RC=$?
+  set -e
+  if [[ $CI_RC -eq 1 ]]; then
+    [[ -n "$CI_RED_OK" ]] || die "$CI_LINE
 Fix the red first (it is on the branch already, under every item after it), or,
 when this change is the fix or the red is known, re-run with
   --ci-red-ok \"<reason>\"   (the reason goes into the commit body)."
-      CI_NOTE="$CI_LINE -- closed anyway: $CI_RED_OK"
-    elif [[ $CI_RC -ne 0 ]]; then
-      echo "solo_close: warning -- $CI_LINE" >&2
-    fi
-  else
-    CI_LINE="unread -- gh is not authenticated; check it yourself"
-    echo "solo_close: $CI_LINE" >&2
+    CI_NOTE="$CI_LINE -- closed anyway: $CI_RED_OK"
+  elif [[ $CI_RC -ne 0 ]]; then
+    echo "close: warning -- $CI_LINE" >&2
   fi
 fi
 
@@ -312,10 +274,8 @@ fi
 # the issue this close is about counts as closed before gh closes it, so the
 # row is gone in the closing commit. Last preflight check, so a refusal above
 # leaves the table untouched; idempotent on a re-run ("already matches").
-if [[ -n "$ISSUE" ]]; then
-  run "$PY" scripts/backlog_issues.py render --closing "$ISSUE" \
-    || die "backlog_issues.py render failed — gh unavailable, or the table is not in its generated shape"
-fi
+run "$PY" scripts/backlog_issues.py render --closing "$ISSUE" \
+  || die "backlog_issues.py render failed — gh unavailable, or the table is not in its generated shape"
 
 DIRTY=0
 [[ -n "$(git status --porcelain)" ]] && DIRTY=1
@@ -325,15 +285,7 @@ if [[ $DIRTY -eq 0 && "$AHEAD" -eq 0 ]]; then
   die "nothing to land: working tree clean and $BRANCH is not ahead of origin/$BRANCH"
 fi
 
-if [[ -z "$SUFFIX" ]]; then
-  if [[ -n "$PRI" ]]; then SUFFIX="backlog Pri $PRI, tier $TIER, $TODAY"
-  elif [[ -n "$ISSUE" ]]; then SUFFIX="issue #$ISSUE, tier $TIER, $TODAY"
-  else SUFFIX="tier $TIER, $TODAY"; fi
-fi
-MSG="$SUBJECT ($SUFFIX)"
-[[ ${#MSG} -le 100 ]] || die "commit subject is ${#MSG} chars (max 100 including the parenthetical): \"$MSG\""
-
-echo "solo_close: ${ISSUE:+issue #$ISSUE · }milestone $BRANCH · slug $SLUG · tier $TIER${PRI:+ · Pri $PRI}"
+echo "close: issue #$ISSUE · milestone $BRANCH · slug $SLUG · tier $TIER${PRI:+ · Pri $PRI}"
 echo "            fragment $FRAGS"
 if [[ $DOCS_ONLY -eq 1 ]]; then
   echo "            gate     docs-only change set — ruff · mypy · the guard files; the push carries [skip ci] (#416)"
@@ -364,7 +316,7 @@ if [[ $SKIP_GATE -eq 0 ]]; then
   set -e
   if [[ $RC -ne 0 ]]; then
     cat >&2 <<EOF
-solo_close: pytest failed. Known closure-time causes:
+close: pytest failed. Known closure-time causes:
   test_backlog_issues                    — a table row without '(#N)', or prose below the table
   test_changelog_fragments               — fragment name/body not in changes/README.md form
   test_schema_guards / digests           — SCHEMA_VERSION or digest not re-pinned
@@ -420,28 +372,18 @@ SHA="$(git rev-parse --short HEAD)"
 run git log --oneline -1
 
 # ---- step 6: close ----------------------------------------------------------
-if [[ -n "$ISSUE" ]]; then
-  say "step 6 — close issue #$ISSUE"
-  COMMENT="Closed by $SHA on $BRANCH (tier $TIER: $FRAGS"
-  [[ -n "$PRI" ]] && COMMENT="$COMMENT; row $PRI removed from the priority table"
-  COMMENT="$COMMENT). Reaches main with the $BRANCH milestone pull request."
-  run gh issue close "$ISSUE" --reason completed --comment "$COMMENT"
-else
-  say "step 6 — no issue to close (00_backlog.md is the record — §0)"
-fi
+say "step 6 — close issue #$ISSUE"
+COMMENT="Closed by $SHA on $BRANCH (tier $TIER: $FRAGS"
+[[ -n "$PRI" ]] && COMMENT="$COMMENT; row $PRI removed from the priority table"
+COMMENT="$COMMENT). Reaches main with the $BRANCH milestone pull request."
+run gh issue close "$ISSUE" --reason completed --comment "$COMMENT"
 
 # ---- step 7: verify ---------------------------------------------------------
 say "step 7 — verify"
-if [[ -n "$ISSUE" ]]; then
-  run "$PY" scripts/backlog_issues.py check
-  run "$PY" scripts/backlog_issues.py render --dry-run
-  run gh issue view "$ISSUE" --json state,number -q '"#\(.number) \(.state)"'
-fi
-if gh auth status >/dev/null 2>&1; then
-  run gh run list --branch "$BRANCH" --limit 1
-else
-  echo "(gh unavailable — check CI yourself)"
-fi
+run "$PY" scripts/backlog_issues.py check
+run "$PY" scripts/backlog_issues.py render --dry-run
+run gh issue view "$ISSUE" --json state,number -q '"#\(.number) \(.state)"'
+run gh run list --branch "$BRANCH" --limit 1
 
 if [[ $DOCS_ONLY -eq 1 ]]; then
   CI_TAIL="No CI run for this tip: docs-only change set, pushed with [skip ci] (#416);
@@ -452,5 +394,5 @@ else
 fi
 cat <<EOF
 
-Done: ${ISSUE:+#$ISSUE closed by }$SHA on $BRANCH. $CI_TAIL Next item: work it on this same branch.
+Done: #$ISSUE closed by $SHA on $BRANCH. $CI_TAIL Next item: work it on this same branch.
 EOF

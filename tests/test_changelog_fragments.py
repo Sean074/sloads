@@ -75,7 +75,7 @@ def test_non_bullet_body_is_refused(bc):
 def test_a_history_fragment_is_refused(bc, name):
     """Retired 2026-11-01 (#359): the record is the changelog bullet, the design
     note and git log. A history fragment is a naming error, found at write
-    time by this guard and by solo_close.sh, not at the release cut."""
+    time by this guard and by close.sh, not at the release cut."""
     with pytest.raises(bc.FragmentError, match="history"):
         bc.validate_fragment(name, "- **a** — b\n")
 

@@ -51,7 +51,7 @@ release, every item committed directly onto it (one commit per closed item,
 issue closed and backlog row out in that same commit), and `main` reached by
 that milestone's single pull request, rebase-merged. So steps 3
 and 6–8 below collapse into `scripts/solo_start.sh` once per release and
-`scripts/solo_close.sh` once per item — the copy-paste sequences are
+`scripts/close.sh` once per item — the copy-paste sequences are
 [`WORKFLOW_COMMANDS.txt`](docs/10_standard/WORKFLOW_COMMANDS.txt). Steps 1–2
 and 4–5 (issue, design note, tier closure, counters) apply unchanged.
 

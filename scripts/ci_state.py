@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The verdict on a milestone branch's CI, for the commit that was pushed (#329).
 
-**Why this exists.** ``solo_close.sh`` pushes each item onto the milestone
+**Why this exists.** ``close.sh`` pushes each item onto the milestone
 branch and ``ci.yml`` runs the fast gate there, but until #329 nothing read the
 result before the next close: the 0.8.7 milestone was red on ``dev/v0.8.7``
 from #286 to the release cut (#324, a Linux-vs-macOS byte every local gate
@@ -24,7 +24,7 @@ run judged is the one whose ``headSha`` is the pushed tip of the branch
   (the tip's own run can only be cancelled by hand), or input that is not the
   JSON expected -- warns, exit 2, and the close carries on.
 
-Usage (what ``solo_close.sh`` runs; ``gh`` is the caller's, so the verdict is
+Usage (what ``close.sh`` runs; ``gh`` is the caller's, so the verdict is
 testable from JSON alone)::
 
     gh run list --branch <b> --workflow ci.yml --limit 20 \\

@@ -44,7 +44,7 @@ git status -sb                     # ## dev/v<X.Y.Z>...origin/dev/v<X.Y.Z>
 
 # 2. Do the work, AND the closure artefacts, before closing:
 #      tier S: one changes/<slug>.<type>.md fragment — one bullet, <= 60 words
-#              (the backlog row leaves by itself: solo_close.sh drops it)
+#              (the backlog row leaves by itself: close.sh drops it)
 #      tier M: tier S + the affected PROGRAM_SPEC.md / standard-doc section
 #      tier L: tier M + theory_sources.md citation + the design note (<= ~150
 #              lines), agreed before code (in chat while solo)
@@ -60,8 +60,9 @@ git status -sb                     # ## dev/v<X.Y.Z>...origin/dev/v<X.Y.Z>
 #    sequence without doing it; --slug is REQUIRED (the branch names the
 #    milestone, not the item). It reads CI on the pushed tip first (#329): red
 #    refuses -- add --ci-red-ok "<reason>" when this item is the fix.
-scripts/solo_close.sh --slug <slug> <N> "<Subject>"      # closing issue #N
-scripts/solo_close.sh --slug <slug> "<Subject>"          # no issue
+#    --tier must agree with the fragment's lead; the issue number is REQUIRED
+#    (every item is an issue). The subject gets "(#N, tier X)" appended.
+scripts/close.sh --slug <slug> --tier <S|M|L> <N> "<Subject>"
 
 # 5. The push runs the fast gate on dev/** — ADVISORY. Nothing waits on it and
 #    it runs while you start the next item; the next close refuses on a red
@@ -119,7 +120,7 @@ gh workflow run release.yml -f tag=v<X.Y.Z>
 Recoveries
 ---------------------------------------------------------------------------
 
-# solo_close.sh stops mid-sequence: it prints the recovery for the step it
+# close.sh stops mid-sequence: it prints the recovery for the step it
 # failed on — follow that, don't re-run blind.
 
 # Gate failed: fix forward on the milestone branch. The gate runs BEFORE the

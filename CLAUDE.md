@@ -93,7 +93,7 @@ Additional rules (rationale in `docs/50_reviews/`):
 - **The git workflow is REQUIRED for all development work** — the **solo profile**
   (`DEVELOPMENT_PROCESS.md` §0) unless collaboration is explicitly in play:
   `scripts/solo_start.sh dev/vX.Y.Z` opens the milestone branch; every item closes with
-  `scripts/solo_close.sh` (gate → commit → push → issue close → verify; it drops the
+  `scripts/close.sh` (gate → commit → push → issue close → verify; it drops the
   item's backlog row and refuses a subject over 100 characters) — never by hand-run
   equivalents.
 - **Git that changes state is the user's to run; Claude may read.** Read-only
