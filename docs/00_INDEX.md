@@ -23,10 +23,11 @@ the document, then regenerate.
 
 | File | Title |
 |------|-------|
+| [`00_process_standard_P1.md`](10_standard/00_process_standard_P1.md) | sstandards process standard -- P1 |
 | [`00_program_overview.md`](10_standard/00_program_overview.md) | sloads — Program Code Standard & Developer Guide |
 | [`CODE_REVIEW_PROCESS.md`](10_standard/CODE_REVIEW_PROCESS.md) | Code Review Process — sloads |
 | [`CONVENTIONS.md`](10_standard/CONVENTIONS.md) | Conventions Charter — Axes, Signs, Units, Load Contract, Case Identity |
-| [`DEVELOPMENT_PROCESS.md`](10_standard/DEVELOPMENT_PROCESS.md) | sloads — Development Process (multi-developer) |
+| [`DEVELOPMENT_PROCESS.md`](10_standard/DEVELOPMENT_PROCESS.md) | sloads — Development Process |
 | [`GUI_design.md`](10_standard/GUI_design.md) | sloads — GUI Design & Structure |
 | [`ORACLE_REPORT.md`](10_standard/ORACLE_REPORT.md) | The oracle technical report — content standard |
 | [`PROGRAM_SPEC.md`](10_standard/PROGRAM_SPEC.md) | sloads — Program Specification |

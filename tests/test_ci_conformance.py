@@ -240,10 +240,6 @@ _DOC_VERSION = re.compile(
 #: support (owner ruling 3a, #329): ``(file, version): reason``. A new one fails
 #: until it is reworded or added here with its reason.
 _INTERPRETER_MENTIONS = {
-    ("docs/10_standard/DEVELOPMENT_PROCESS.md", "3.10"):
-        "§0's CI row records the retired 3.10/3.11 legs and why they went (#327)",
-    ("docs/10_standard/DEVELOPMENT_PROCESS.md", "3.11"):
-        "§0's CI row records the retired 3.10/3.11 legs and why they went (#327)",
     ("docs/10_standard/DEVELOPMENT_PROCESS.md", "3.14"):
         "branch coverage under sys.monitoring needs CPython 3.14 -- a fact about "
         "coverage, not an interpreter sloads claims",
