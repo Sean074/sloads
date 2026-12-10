@@ -151,6 +151,14 @@ jobs:
       - name: Type check (mypy)
         run: mypy
 
+      # sstandards P1 §11: `uv.lock` is committed and builds the developer's
+      # `.venv` (`uv sync --locked`). The jobs here install UNPINNED on purpose
+      # (#129, the ceiling policy in pyproject.toml), so nothing else in CI
+      # reads the lock: this step is what stops it going stale against
+      # pyproject.toml. It resolves; it installs nothing.
+      - name: The lock matches pyproject.toml (uv lock --check)
+        run: pipx run uv lock --check
+
   # The sbeam round-trip gate: the exported decks are handed to the real solver
   # and its recovered loads are compared with sloads' own (design note
   # docs/25_notes/17_sbeam_roundtrip_ci_harness_plan.md, decisions S-1/S-8).

@@ -144,9 +144,11 @@ cspell.json               # domain wordlist
 ## Developing
 
 `pyproject.toml` is the single dependency source — `pip install -e .` for the
-runtime set, `pip install -e ".[dev]"` for the supported developer install (a
-second `requirements.txt` list was deleted at 0.5.0 because it had drifted from
-it). The green-build gate, run from the venv:
+runtime set, `[dev]` for the developer set (a second `requirements.txt` list was
+deleted at 0.5.0 because it had drifted from it). The supported developer
+environment is the locked one, `uv sync --locked --extra dev`: `uv.lock` is
+committed and CI checks it against `pyproject.toml`. The green-build gate, run
+from the venv:
 
 ```bash
 pytest                                                      # the suite
