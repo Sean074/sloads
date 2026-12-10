@@ -42,7 +42,7 @@ off the drawing.
 ## Screenshots
 
 ![The Aileron Loads page with the Appendix A single loaded: surface pick
-and the critical loads](img/09_aileron_loads__page-ga6-normal.png)
+and the critical loads](figures/09_aileron_loads__page-ga6-normal.png)
 
 ## Worked example — single (`ga6_normal`)
 

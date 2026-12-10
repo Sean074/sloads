@@ -1035,7 +1035,7 @@ sidebar and the JSON Editor (§10, Phase E5).
 **Phase E is complete** — all steps E1–E5 have shipped.
 
 The schema field list is **single-sourced in
-[`DATA_DICTIONARY.md`](DATA_DICTIONARY.md)** (generated; it prints the current
+[`DATA_DICTIONARY.md`](../60_guide/DATA_DICTIONARY.md)** (generated; it prints the current
 `SCHEMA_VERSION`, whose owner is `sloads/models/project.py`); the per-step migration history is recorded in
 [`../90_record/00_completed_development.md`](../90_record/00_completed_development.md)
 (recent steps: v29 single-source CLmax

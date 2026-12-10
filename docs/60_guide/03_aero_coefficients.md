@@ -89,7 +89,7 @@ defaults reproduce the original suite.
 ## Screenshots
 
 ![The Aerodynamic Data page with the Appendix A single loaded: CLmax
-values and the cruise polar record](img/03_aero_coefficients__page-ga6-normal.png)
+values and the cruise polar record](figures/03_aero_coefficients__page-ga6-normal.png)
 
 ## Worked example — single (`ga6_normal`)
 

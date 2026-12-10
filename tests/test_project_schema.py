@@ -51,7 +51,7 @@ def test_the_committed_schema_is_current():
     with open(os.path.join(_ROOT, "schema", "project.schema.json"), encoding="utf-8") as fh:
         assert fh.read() == render(), (
             "schema/project.schema.json is stale -- regenerate it: "
-            "`.venv/bin/python docs/generate_data_dict.py`")
+            "`.venv/bin/python scripts/generate_data_dict.py`")
     jsonschema.Draft202012Validator.check_schema(project_schema())
 
 

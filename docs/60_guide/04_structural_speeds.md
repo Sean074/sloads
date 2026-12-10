@@ -54,7 +54,7 @@ be compared against the placard you are aiming at.
 ## Screenshots
 
 ![The Structural Speeds page with the Appendix A single loaded: category,
-chosen speeds and the derived set](img/04_structural_speeds__page-ga6-normal.png)
+chosen speeds and the derived set](figures/04_structural_speeds__page-ga6-normal.png)
 
 ## Worked example — single (`ga6_normal`)
 

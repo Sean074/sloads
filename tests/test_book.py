@@ -30,7 +30,7 @@ _TARGET = re.compile(r"\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 _FENCE = re.compile(r"^\s*(```|~~~)")
 _NOT_A_FILE = ("http://", "https://", "mailto:", "#")
 #: The developer-facing trees: linked from the book by URL, never staged into it.
-_NOT_IN_THE_BOOK = ("25_notes", "30_future", "50_reviews", "90_record")
+_NOT_IN_THE_BOOK = ("10_standard", "25_notes", "30_future", "50_reviews", "90_record")
 
 
 def _load(rel, name):
@@ -121,6 +121,16 @@ def test_every_theory_file_is_in_the_book(bb):
     assert theory <= listed, (
         f"20_theory files missing from the book: {sorted(theory - listed)} -- a user "
         "reads the whole theory tree; add the file to scripts/build_book.py's book()")
+
+
+def test_the_book_holds_only_the_published_entries_of_docs(bb):
+    """sstandards P1 §10.6: `60_guide` and `20_theory` are published and no other
+    entry of `docs/` is. `10_standard` left the book with the P1 adoption (#471):
+    the GUI user guide and the data dictionary moved to `60_guide`, and the
+    project guide and the conventions stay the developer's."""
+    pages = [src for _, section in bb.book() for src, _ in section] + list(bb.UNLISTED_DIRS)
+    outside = [p for p in pages if p.startswith("docs/") and not p.startswith(bb.PUBLISHED_DOCS)]
+    assert not outside, f"book pages outside {bb.PUBLISHED_DOCS}: {outside}"
 
 
 def test_no_developer_tree_is_staged(staged):
@@ -228,7 +238,7 @@ def test_the_scope_page_is_in_the_book_and_linked_from_the_front_doors(bb):
     assert _SCOPE in listed
     for rel, target in (("README.md", _SCOPE),
                         ("CAPABILITIES.md", _SCOPE),
-                        ("docs/10_standard/GUI_USER_GUIDE.md",
+                        ("docs/60_guide/GUI_USER_GUIDE.md",
                          "../20_theory/04_scope_and_applicability.md")):
         assert f"]({target})" in _read(rel), f"{rel} does not link the scope page"
 

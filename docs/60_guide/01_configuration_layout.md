@@ -74,7 +74,7 @@ engines, four wing engines — which sets how many engine records the
 ## Screenshots
 
 ![The Geometry page with the Appendix A single loaded: the Surfaces group
-with the wing record expanded](img/01_configuration_layout__page-ga6-normal.png)
+with the wing record expanded](figures/01_configuration_layout__page-ga6-normal.png)
 
 ## Worked example — single (`ga6_normal`)
 

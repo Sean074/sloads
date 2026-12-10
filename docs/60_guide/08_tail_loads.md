@@ -37,7 +37,7 @@ preserves that honestly instead of inventing inputs for it.
 
 ![The Tail Loads page with the Appendix A single loaded: the no-input
 banner and the TAILDIST results with each case's aero
-state](img/08_tail_loads__page-ga6-normal.png)
+state](figures/08_tail_loads__page-ga6-normal.png)
 
 ## Worked example — single (`ga6_normal`)
 

@@ -62,7 +62,7 @@ Appendix A prints them.
 ## Screenshots
 
 ![The Wing Loads page with the Appendix A single loaded: section data,
-panel mass and the case table](img/06_wing_loads__page-ga6-normal.png)
+panel mass and the case table](figures/06_wing_loads__page-ga6-normal.png)
 
 ## Worked example — single (`ga6_normal`)
 

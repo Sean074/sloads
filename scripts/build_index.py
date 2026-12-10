@@ -45,8 +45,8 @@ SECTIONS: Tuple[Tuple[str, str, Optional[str], bool], ...] = (
     ("60_guide", "60_guide — Oracle GUI user guide",
      "Structure per design note 34 ([`25_notes/34_oracle_user_guide_note.md`](25_notes/34_oracle_user_guide_note.md), "
      "decisions UG-1…UG-12): chapters follow `sloads.workflow.oracle_steps()` order; per-page field tables and the "
-     "chapter list live under `60_guide/_generated/` (written by `docs/generate_data_dict.py`, never hand-edited); "
-     "screenshots in `60_guide/img/` come from `scripts/capture_guide_shots.py`. Gates G-UG-1…G-UG-6: "
+     "chapter list live under `60_guide/_generated/` (written by `scripts/generate_data_dict.py`, never hand-edited); "
+     "screenshots in `60_guide/figures/` come from `scripts/capture_guide_shots.py`. Gates G-UG-1…G-UG-6: "
      "`tests/test_guide.py`.", False),
 )
 
@@ -75,7 +75,7 @@ _SECTION_TABLE: Tuple[Tuple[str, str, str], ...] = (
     ("60_guide/", "**Oracle GUI user guide**",
      "Page-by-page illustrated guide to the oracle GUI (design note 34): front matter, one "
      "generated-and-authored chapter per oracle page in workflow order, worked-example appendices. Field "
-     "tables and the chapter list are generated (`docs/generate_data_dict.py`); screenshots by "
+     "tables and the chapter list are generated (`scripts/generate_data_dict.py`); screenshots by "
      "`scripts/capture_guide_shots.py`."),
 )
 

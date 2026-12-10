@@ -64,7 +64,7 @@ Where to read next:
 - **Using the GUI, page by page:** [`docs/60_guide/00_index.md`](docs/60_guide/00_index.md)
   (start at [Getting started](docs/60_guide/01_getting_started.md)); the
   task-oriented guide to the whole application, including the report and the
-  sbeam deck, is [`docs/10_standard/GUI_USER_GUIDE.md`](docs/10_standard/GUI_USER_GUIDE.md).
+  sbeam deck, is [`docs/60_guide/GUI_USER_GUIDE.md`](docs/60_guide/GUI_USER_GUIDE.md).
 - **What ships and what every number means:** [`CAPABILITIES.md`](CAPABILITIES.md);
   what it does not cover, and which way each limit errs:
   [Scope and limits](docs/20_theory/04_scope_and_applicability.md);

@@ -33,7 +33,7 @@ geometry.
 ## Screenshots
 
 ![The Tab Loads page with the Appendix A single loaded: the tab row and
-its load](img/11_tab_loads__page-ga6-normal.png)
+its load](figures/11_tab_loads__page-ga6-normal.png)
 
 ## Worked example — single (`ga6_normal`)
 

@@ -4,7 +4,7 @@
 Launches the oracle GUI (``oracle_app/Oracle.py``) headless, loads a named
 example through the sidebar exactly as a reader would, walks the derived page
 set (``sloads.workflow.oracle_steps()``) and writes deterministic full-page
-PNGs to ``docs/60_guide/img/`` — light theme, fixed 1440x900 viewport, no
+PNGs to ``docs/60_guide/figures/`` — light theme, fixed 1440x900 viewport, no
 browser chrome, named ``<NN>_<step_key>__<slug>.png`` (guide style rules).
 
 Manual captures drift silently; this script makes "the GUI changed" a
@@ -34,7 +34,7 @@ from typing import Dict, Iterator, List, Optional, Tuple
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO_ROOT)
 
-DEFAULT_OUT = os.path.join(REPO_ROOT, "docs", "60_guide", "img")
+DEFAULT_OUT = os.path.join(REPO_ROOT, "docs", "60_guide", "figures")
 VIEWPORT = {"width": 1440, "height": 900}
 
 #: The guide's worked examples — the single source the capture walk and gate
@@ -189,7 +189,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--step", action="append", dest="steps",
                         help="step key to capture (repeatable; default: all)")
     parser.add_argument("--out", default=DEFAULT_OUT,
-                        help="output directory (default: docs/60_guide/img)")
+                        help="output directory (default: docs/60_guide/figures)")
     args = parser.parse_args(argv)
 
     examples = [args.example] if args.example else sorted(GUIDE_EXAMPLES)

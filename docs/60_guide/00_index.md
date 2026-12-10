@@ -26,7 +26,7 @@ and its issue package, and concept mode are the same GUI's — this guide covers
 the fourteen analysis pages as the original suite's own input set, and the
 marked **✦** fields sloads adds to them are described rather than walked. The
 task-oriented guide to the whole application is the
-[GUI user guide](../10_standard/GUI_USER_GUIDE.md); for what is beyond these
+[GUI user guide](GUI_USER_GUIDE.md); for what is beyond these
 pages, see [Where next](D_where_next.md).
 
 It is also not a theory manual. Every statement of method here links the

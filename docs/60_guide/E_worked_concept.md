@@ -24,7 +24,7 @@ the airplane's certified value. Read the register beside this pass.
 ## 1. What concept mode changes
 
 Concept mode is **category `C`** on the Structural Speeds page
-([GUI user guide §7](../10_standard/GUI_USER_GUIDE.md#7-concept-mode-caveats)).
+([GUI user guide §7](GUI_USER_GUIDE.md#7-concept-mode-caveats)).
 Against the FAR 23 core it changes three things, and on a GA input it reduces
 exactly to that core:
 

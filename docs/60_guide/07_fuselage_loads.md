@@ -38,7 +38,7 @@ the same airplane and should agree.
 ## Screenshots
 
 ![The Fuselage Loads page with the Appendix A single loaded: the station
-table and the distributed cases](img/07_fuselage_loads__page-ga6-normal.png)
+table and the distributed cases](figures/07_fuselage_loads__page-ga6-normal.png)
 
 ## Worked example — single (`ga6_normal`)
 
