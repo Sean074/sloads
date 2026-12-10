@@ -1,7 +1,7 @@
 """Drift guard for the generated project.json data dictionary.
 
-`docs/generate_data_dict.py` introspects `sloads.models` and writes
-`docs/10_standard/DATA_DICTIONARY.md`. This test asserts the committed doc is
+`scripts/generate_data_dict.py` introspects `sloads.models` and writes
+`docs/60_guide/DATA_DICTIONARY.md`. This test asserts the committed doc is
 in sync with the current dataclasses (so a schema change that forgets to
 regenerate fails CI) and that every input slice is documented.
 """
@@ -13,8 +13,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_GEN = os.path.join(_REPO, "docs", "generate_data_dict.py")
-_DOC = os.path.join(_REPO, "docs", "10_standard", "DATA_DICTIONARY.md")
+_GEN = os.path.join(_REPO, "scripts", "generate_data_dict.py")
+_DOC = os.path.join(_REPO, "docs", "60_guide", "DATA_DICTIONARY.md")
 
 
 def _load_generator():
@@ -30,7 +30,7 @@ def test_committed_doc_matches_generator():
         committed = fh.read()
     assert committed == gen.build(), (
         "DATA_DICTIONARY.md is stale — regenerate it: "
-        "`.venv/bin/python docs/generate_data_dict.py`"
+        "`.venv/bin/python scripts/generate_data_dict.py`"
     )
 
 

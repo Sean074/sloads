@@ -31,8 +31,8 @@ printed oracle, Appendix C p373 the `.BAS` source; Appendix B, pp251-372, is not
 - **Conventions** (axes, signs, units channels, ULT/SF contract, case identity):
   `docs/10_standard/CONVENTIONS.md` — cite it in every physics/export design note.
 - **Per-module spec:** `PROGRAM_SPEC.md`; **package layout / `Project` schema:**
-  `PROJECT_GUIDE.md`; **code standard:** `00_program_overview.md`; **data model:**
-  `DATA_DICTIONARY.md` (generated) — all in `docs/10_standard/`.
+  `PROJECT_GUIDE.md`; **code standard:** `00_program_overview.md` — all in
+  `docs/10_standard/`; **data model:** `docs/60_guide/DATA_DICTIONARY.md` (generated).
 - **How work moves** (branches, closure, issues, design notes, where to look):
   `docs/10_standard/DEVELOPMENT_PROCESS.md`; human on-ramp `CONTRIBUTING.md`.
 - **Equation/oracle citations:** `docs/20_theory/00_theory_sources.md`; **approved

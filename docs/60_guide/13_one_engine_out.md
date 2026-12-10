@@ -64,7 +64,7 @@ condition on every item at once.
 ## Screenshots
 
 ![The One Engine Out page with the Baron twin loaded in SI: the timing
-inputs and the failed-engine choice](img/13_one_engine_out__page-baron-58.png)
+inputs and the failed-engine choice](figures/13_one_engine_out__page-baron-58.png)
 
 ## Worked example — single (`ga6_normal`)
 

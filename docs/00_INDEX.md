@@ -15,7 +15,7 @@ the document, then regenerate.
 | `30_future/` | **Future development** | The mission-tagged backlog, the parked-items file, and the plan-of-record documents. Design notes live in `25_notes/` from the day they are written. |
 | `90_record/` | **The record** (out of the default search path) | What happened and when: the frozen completed-development archives, the changelog and its archives, the per-release verification baselines. Consulted when the question is explicitly *when* or *why did this change*; it is not where current truth lives (design note 61 CV-4). |
 | `50_reviews/` | **Process reviews** | Periodic development-process assessments and the recommendations driving process changes. |
-| `60_guide/` | **Oracle GUI user guide** | Page-by-page illustrated guide to the oracle GUI (design note 34): front matter, one generated-and-authored chapter per oracle page in workflow order, worked-example appendices. Field tables and the chapter list are generated (`docs/generate_data_dict.py`); screenshots by `scripts/capture_guide_shots.py`. |
+| `60_guide/` | **Oracle GUI user guide** | Page-by-page illustrated guide to the oracle GUI (design note 34): front matter, one generated-and-authored chapter per oracle page in workflow order, worked-example appendices. Field tables and the chapter list are generated (`scripts/generate_data_dict.py`); screenshots by `scripts/capture_guide_shots.py`. |
 
 ---
 
@@ -26,9 +26,7 @@ the document, then regenerate.
 | [`00_program_overview.md`](10_standard/00_program_overview.md) | sloads — Program Code Standard & Developer Guide |
 | [`CODE_REVIEW_PROCESS.md`](10_standard/CODE_REVIEW_PROCESS.md) | Code Review Process — sloads |
 | [`CONVENTIONS.md`](10_standard/CONVENTIONS.md) | Conventions Charter — Axes, Signs, Units, Load Contract, Case Identity |
-| [`DATA_DICTIONARY.md`](10_standard/DATA_DICTIONARY.md) | `project.json` Input Data Dictionary |
 | [`DEVELOPMENT_PROCESS.md`](10_standard/DEVELOPMENT_PROCESS.md) | sloads — Development Process (multi-developer) |
-| [`GUI_USER_GUIDE.md`](10_standard/GUI_USER_GUIDE.md) | GUI User Guide |
 | [`GUI_design.md`](10_standard/GUI_design.md) | sloads — GUI Design & Structure |
 | [`ORACLE_REPORT.md`](10_standard/ORACLE_REPORT.md) | The oracle technical report — content standard |
 | [`PROGRAM_SPEC.md`](10_standard/PROGRAM_SPEC.md) | sloads — Program Specification |
@@ -217,7 +215,7 @@ line is the single owner of that question; a row here never repeats it (#187).
 
 ## 60_guide — Oracle GUI user guide
 
-Structure per design note 34 ([`25_notes/34_oracle_user_guide_note.md`](25_notes/34_oracle_user_guide_note.md), decisions UG-1…UG-12): chapters follow `sloads.workflow.oracle_steps()` order; per-page field tables and the chapter list live under `60_guide/_generated/` (written by `docs/generate_data_dict.py`, never hand-edited); screenshots in `60_guide/img/` come from `scripts/capture_guide_shots.py`. Gates G-UG-1…G-UG-6: `tests/test_guide.py`.
+Structure per design note 34 ([`25_notes/34_oracle_user_guide_note.md`](25_notes/34_oracle_user_guide_note.md), decisions UG-1…UG-12): chapters follow `sloads.workflow.oracle_steps()` order; per-page field tables and the chapter list live under `60_guide/_generated/` (written by `scripts/generate_data_dict.py`, never hand-edited); screenshots in `60_guide/figures/` come from `scripts/capture_guide_shots.py`. Gates G-UG-1…G-UG-6: `tests/test_guide.py`.
 
 | File | Title |
 |------|-------|
@@ -242,9 +240,11 @@ Structure per design note 34 ([`25_notes/34_oracle_user_guide_note.md`](25_notes
 | [`A_worked_single.md`](60_guide/A_worked_single.md) | Appendix A — Worked example: the single (`ga6_normal`) |
 | [`B_worked_twin.md`](60_guide/B_worked_twin.md) | Appendix B — Worked example: the twin (`baron_58`) |
 | [`C_troubleshooting.md`](60_guide/C_troubleshooting.md) | Appendix C — Troubleshooting |
+| [`DATA_DICTIONARY.md`](60_guide/DATA_DICTIONARY.md) | `project.json` Input Data Dictionary |
 | [`D_where_next.md`](60_guide/D_where_next.md) | Appendix D — Where next |
 | [`E_worked_concept.md`](60_guide/E_worked_concept.md) | Appendix E — Worked example: the concept twin (`atr42_300`) |
 | [`F_typical_questions.md`](60_guide/F_typical_questions.md) | Appendix F — Typical questions |
+| [`GUI_USER_GUIDE.md`](60_guide/GUI_USER_GUIDE.md) | GUI User Guide |
 
 ---
 

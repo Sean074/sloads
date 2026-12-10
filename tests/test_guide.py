@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _GUIDE = os.path.join(_ROOT, "docs", "60_guide")
 _GEN = os.path.join(_GUIDE, "_generated")
-_IMG = os.path.join(_GUIDE, "img")
+_IMG = os.path.join(_GUIDE, "figures")
 
 #: The non-chapter guide files allowed to share the ``NN_`` prefix space.
 _FRONT_MATTER = {
@@ -41,7 +41,7 @@ def _load(path, name):
 
 
 def _generator():
-    return _load(os.path.join(_ROOT, "docs", "generate_data_dict.py"),
+    return _load(os.path.join(_ROOT, "scripts", "generate_data_dict.py"),
                  "generate_data_dict")
 
 
@@ -71,7 +71,7 @@ def test_g_ug_1_every_oracle_step_has_exactly_one_chapter():
                      if not os.path.exists(os.path.join(_GUIDE, f)))
     assert not missing, (
         f"oracle steps with no chapter file: {missing} — regenerate: "
-        "`.venv/bin/python docs/generate_data_dict.py` scaffolds them"
+        "`.venv/bin/python scripts/generate_data_dict.py` scaffolds them"
     )
 
 
@@ -95,13 +95,13 @@ def test_g_ug_2_generated_files_match_generator():
     on_disk = sorted(f for f in os.listdir(_GEN) if f.endswith(".md"))
     assert on_disk == sorted(tables), (
         "docs/60_guide/_generated/ file set does not match the generator — "
-        "regenerate: `.venv/bin/python docs/generate_data_dict.py`"
+        "regenerate: `.venv/bin/python scripts/generate_data_dict.py`"
     )
     for name, content in tables.items():
         with open(os.path.join(_GEN, name), encoding="utf-8") as fh:
             assert fh.read() == content, (
                 f"_generated/{name} is stale or hand-edited — regenerate: "
-                "`.venv/bin/python docs/generate_data_dict.py`"
+                "`.venv/bin/python scripts/generate_data_dict.py`"
             )
 
 

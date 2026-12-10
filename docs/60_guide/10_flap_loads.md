@@ -42,7 +42,7 @@ washed band at its butt line.
 ## Screenshots
 
 ![The Flap Loads page with the Appendix A single loaded: the flap inputs
-and both flap conditions](img/10_flap_loads__page-ga6-normal.png)
+and both flap conditions](figures/10_flap_loads__page-ga6-normal.png)
 
 ## Worked example — single (`ga6_normal`)
 

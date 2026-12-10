@@ -14,7 +14,7 @@ report, the CSVs and the decks. The two exceptions are marked `-ULT` with
 **Where do I apply the 1.5?** In your sizing analysis, not here. Each case
 states its factor in an `SF` column (or an `SF=` line on a deck subcase), from
 the governing safety-factor table the report prints.
-→ [GUI user guide §5](../10_standard/GUI_USER_GUIDE.md#5-reading-the-results).
+→ [GUI user guide §5](GUI_USER_GUIDE.md#5-reading-the-results).
 
 **How do I know the numbers are right?** Run [Appendix A](A_worked_single.md):
 the bundled single is the manual's own worked airplane, and its figures are
@@ -46,7 +46,7 @@ engine failure, the Part 25 dynamic gust and more, each with the way it errs.
 
 **What does this field mean, and which page owns it?** Each chapter links its
 generated field table; every field in one place is the
-[data dictionary](../10_standard/DATA_DICTIONARY.md).
+[data dictionary](DATA_DICTIONARY.md).
 
 ## About getting the loads out
 

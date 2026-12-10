@@ -35,7 +35,7 @@ not accept in the calc layer, and the same rule applies here.
   copies. One owner per quantity, and every copy names its sync — two assertions
   over one table, replacing five independent defect reports.
 
-Guard: ``tests/test_field_registry.py``. Consumer: ``docs/generate_data_dict.py``
+Guard: ``tests/test_field_registry.py``. Consumer: ``scripts/generate_data_dict.py``
 takes the per-field editing page from here rather than keeping its own
 slice-level override table.
 """

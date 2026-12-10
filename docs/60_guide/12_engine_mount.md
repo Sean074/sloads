@@ -50,7 +50,7 @@ cases are an opt-in that leaves the FAR 23 output untouched when off.
 ## Screenshots
 
 ![The Engine Mount page with the Baron twin loaded in SI: the engine
-selector and one engine's record](img/12_engine_mount__page-baron-58.png)
+selector and one engine's record](figures/12_engine_mount__page-baron-58.png)
 
 ## Worked example — single (`ga6_normal`)
 

@@ -10,7 +10,7 @@ one front-end, and what used to be "the other GUI" is the rest of this one.
 ```
 
 The task-oriented guide to the whole application is
-[`GUI_USER_GUIDE.md`](../10_standard/GUI_USER_GUIDE.md).
+[`GUI_USER_GUIDE.md`](GUI_USER_GUIDE.md).
 
 ## What the rest of the application adds
 

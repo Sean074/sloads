@@ -12,7 +12,7 @@ numbers.
 > get a find/replace pass. Nothing about the workflow below changes.
 
 For the *why* behind the design, see
-[`GUI_design.md`](GUI_design.md) (navigation model, page anatomy, the
+[`GUI_design.md`](../10_standard/GUI_design.md) (navigation model, page anatomy, the
 unit-boundary input pattern). For every input field's type/units/default, see
 the generated [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md).
 
@@ -23,7 +23,7 @@ the generated [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md).
 > marked **✦** and each stating why sloads asks for it. Leave them unfilled and
 > the GUI asks exactly what the original programs asked. It has its own
 > page-by-page illustrated guide:
-> [`docs/60_guide/00_index.md`](../60_guide/00_index.md).
+> [`docs/60_guide/00_index.md`](00_index.md).
 >
 > **There were two front-ends until #270** (design note 57, D-57.1): a
 > workflow-driven app of 22 hand-written pages beside this one. It retired, with
@@ -86,7 +86,7 @@ project — so the whole airplane travels as a single reloadable file.
 - **LIMIT load** — the highest load expected in service. This is what sloads
   computes and what it gives you (it is also what the manual's oracle figures
   are, which is why you can check the numbers against them directly).
-- **ULTIMATE load** — limit × a **factor of safety** (default **1.5**, per
+- **ULTIMATE** — the limit load × a **factor of safety** (default **1.5**, per
   14 CFR 23.303). This is what structure is actually sized to.
 
 **Every load sloads delivers is LIMIT, and it is your sizing analysis that
@@ -265,7 +265,7 @@ that is the tabular channel. Headless, the same document comes from
 Every module renders results as **load cases** — one row per structural
 condition — with labelled outputs. Wherever you read them — a module page, the
 Report page's document and its `data/` files, the Beam Model page's deck — the
-same four rules apply (§1; [`CONVENTIONS.md`](CONVENTIONS.md) §3):
+same four rules apply (§1; [`CONVENTIONS.md`](../10_standard/CONVENTIONS.md) §3):
 
 1. **Every load is LIMIT, on every surface.** There is no second view on another
    basis: the number on the page is the number in the report, in `data/` and on
@@ -292,12 +292,12 @@ The bundled `examples/ga6_normal.project.json` is the manual's **Appendix A**
 airplane, a 6-place GA single, and loading it and stepping the pages
 reproduces the manual's printed figures. The walkthrough, from the project to
 the delivered loads and how to read them, is the user book's
-[Appendix A](../60_guide/A_worked_single.md). Its figures are written from a
+[Appendix A](A_worked_single.md). Its figures are written from a
 run of the example beside the printed values
-([`_generated/worked_ga6_normal.md`](../60_guide/_generated/worked_ga6_normal.md)),
+([`_generated/worked_ga6_normal.md`](_generated/worked_ga6_normal.md)),
 so this guide quotes none. The concept-mode counterpart, a twin turboprop
 carried through to the balanced beam deck, is
-[Appendix E](../60_guide/E_worked_concept.md).
+[Appendix E](E_worked_concept.md).
 
 **Load it:** sidebar **Project file → Open → New from example →
 `ga6_normal`**, or headless:
@@ -373,9 +373,9 @@ pages. The other five are authored to run end-to-end without a red error.
 
 - **Field reference:** [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md) — every input
   field's type, units, default, owning page, and consuming modules.
-- **Design rationale:** [`GUI_design.md`](GUI_design.md) — navigation model and
+- **Design rationale:** [`GUI_design.md`](../10_standard/GUI_design.md) — navigation model and
   page conventions.
-- **What each module computes:** [`PROGRAM_SPEC.md`](PROGRAM_SPEC.md).
+- **What each module computes:** [`PROGRAM_SPEC.md`](../10_standard/PROGRAM_SPEC.md).
 - **Equation/oracle sources:** [`../20_theory/00_theory_sources.md`](../20_theory/00_theory_sources.md).
 - **What sloads does not cover, and which way each limit errs:**
   [`../20_theory/04_scope_and_applicability.md`](../20_theory/04_scope_and_applicability.md).

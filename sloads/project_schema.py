@@ -8,7 +8,7 @@ from :func:`sloads.units.stored_unit`; nothing is declared here.
 The committed copy is ``schema/project.schema.json``. Regenerate it after a
 schema change, with the data dictionary::
 
-    .venv/bin/python docs/generate_data_dict.py
+    .venv/bin/python scripts/generate_data_dict.py
 
 Guard: ``tests/test_project_schema.py``. The loader does **not** validate
 against it -- it stays tolerant (M2R-7) -- but :func:`dropped_keys`, the same

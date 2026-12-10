@@ -89,7 +89,7 @@ mass that is otherwise derived from the component-tagged database rows.
 ## Screenshots
 
 ![The Weight & Mass Properties page with the Appendix A single loaded: the
-estimate block, the item database and the envelope](img/02_weight_mass__page-ga6-normal.png)
+estimate block, the item database and the envelope](figures/02_weight_mass__page-ga6-normal.png)
 
 ## Worked example — single (`ga6_normal`)
 

@@ -47,7 +47,7 @@ def _md_in(sub):
 _STANDARD_DOCS = (
     ["README.md", "CLAUDE.md", os.path.join("docs", "00_INDEX.md")] + _md_in("10_standard") + _md_in("20_theory")
 )
-_GENERATED = {os.path.join("docs", "10_standard", "DATA_DICTIONARY.md"),
+_GENERATED = {os.path.join("docs", "60_guide", "DATA_DICTIONARY.md"),
               os.path.join("docs", "20_theory", "VALIDATION.md")}
 
 #: (name, pattern) — each is a claim about the code's *current* state that a
@@ -143,7 +143,7 @@ _CONTRACT_DOCS = [d for d in _STANDARD_DOCS if d not in _GENERATED] + [
 #: What a user reads first: the outputs scan is held to these.
 _USER_DOCS = [
     "README.md", "CAPABILITIES.md", "CONTRIBUTING.md",
-    os.path.join("docs", "10_standard", "GUI_USER_GUIDE.md"),
+    os.path.join("docs", "60_guide", "GUI_USER_GUIDE.md"),
 ] + _md_in("60_guide")
 
 

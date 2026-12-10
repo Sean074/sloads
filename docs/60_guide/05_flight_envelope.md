@@ -50,7 +50,7 @@ single-row case, and adding rows widens the search `SELECT` prunes from.
 ## Screenshots
 
 ![The Flight Envelope page with the Appendix A single loaded: the tail CP
-suggestion caption and the altitude list](img/05_flight_envelope__page-ga6-normal.png)
+suggestion caption and the altitude list](figures/05_flight_envelope__page-ga6-normal.png)
 
 ## Worked example — single (`ga6_normal`)
 

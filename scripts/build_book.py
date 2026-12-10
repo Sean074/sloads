@@ -14,7 +14,8 @@ builds without knowing anything about this repository:
 
     (cd build/book && zensical build --strict)   # -> build/book/site/
 
-Nothing under ``docs/`` moves or changes. A staged page keeps its
+Nothing under ``docs/`` moves or changes, and of ``docs/`` only ``60_guide``
+and ``20_theory`` are staged (:data:`PUBLISHED_DOCS`). A staged page keeps its
 ``docs/``-relative path, so a link between two book pages is valid untouched;
 every other link is rewritten here, because the generator has no hook to do it:
 
@@ -105,7 +106,7 @@ def book() -> List[Tuple[str, List[Page]]]:
             ("docs/60_guide/E_worked_concept.md", None),
         ]),
         ("GUI user guide", [
-            ("docs/10_standard/GUI_USER_GUIDE.md", None),
+            ("docs/60_guide/GUI_USER_GUIDE.md", None),
         ]),
         ("Theory", _theory_chapters() + [
             ("docs/20_theory/00_theory_sources.md", None),
@@ -116,9 +117,7 @@ def book() -> List[Tuple[str, List[Page]]]:
             ("docs/20_theory/VALIDATION.md", None),
         ]),
         ("Input-file reference", [
-            ("docs/10_standard/DATA_DICTIONARY.md", None),
-            ("docs/10_standard/PROJECT_GUIDE.md", None),
-            ("docs/10_standard/CONVENTIONS.md", None),
+            ("docs/60_guide/DATA_DICTIONARY.md", None),
         ]),
         ("Troubleshooting", [
             ("docs/60_guide/F_typical_questions.md", None),
@@ -127,6 +126,13 @@ def book() -> List[Tuple[str, List[Page]]]:
         ]),
     ]
 
+
+#: What the book may hold (sstandards P1 §10.6): `60_guide` for the user and
+#: `20_theory` for user and developer are published, and no other entry of
+#: `docs/` is -- `10_standard` is the developer's (a link into it from a book
+#: page becomes its GitHub URL). The two front-door files at the repository root
+#: are not entries of `docs/`. ``tests/test_book.py`` holds :func:`book` to this.
+PUBLISHED_DOCS = ("docs/60_guide/", "docs/20_theory/")
 
 #: Pages staged without a nav entry: reached by a link from a book page (the
 #: guide's generated field tables and chapter list).

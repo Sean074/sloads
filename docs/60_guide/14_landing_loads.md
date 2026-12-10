@@ -50,7 +50,7 @@ energy value.
 ## Screenshots
 
 ![The Landing Loads page with the Appendix A single loaded: the energy
-inputs and the ground-case matrix](img/14_landing_loads__page-ga6-normal.png)
+inputs and the ground-case matrix](figures/14_landing_loads__page-ga6-normal.png)
 
 ## Worked example — single (`ga6_normal`)
 
