@@ -32,24 +32,23 @@ register of record for oracle deviations.
 
 ## Authoritative references (in `reference/`)
 
-**Citation.** The FAR 23 LOADS program was written by Hal C. McMaster (Aero
-Science Software) for the FAA under **Grant 93-G-051** and documented in
-**DOT/FAA/AR-96/46**: P. Miedlar, *User's Guide for FAR23 Loads Program*,
-University of Dayton Research Institute (UDR-TR-96-83), March 1997, public
-through NTIS (documentation page block 11; Preface p xiv). The equations and the
-oracle are in that report's reference 1 (§23 p23-1): **McMaster, H. C.,
-"FAR 23 Loads", Aero Science Software, Wichita, KS, 1996** — Reference 1 below.
-The PDFs in `reference/` are local copies. `reference/` is gitignored, and the
-report cites the sources by these names, never by path (`methods.REFERENCES`).
+**Citation.** A source is cited by its key or its local name (process standard
+P1 §10.7). [`00_sources.md`](00_sources.md) lists the keys sloads cites and the
+local names it keeps; the author, title, publisher and the location of each
+copy are in the citation register beside it,
+[`01_citation_register.md`](01_citation_register.md). The table below says
+what each of the principal sources **is to sloads**, and nothing bibliographic.
+`reference/` holds the local copies and is gitignored; the report cites the
+sources by these names, never by path (`methods.REFERENCES`).
 
-| Short name | File | Role |
-|------------|------|------|
-| **Reference 1** | `reference/FAR23Loads_Code.pdf` (371 pp) | McMaster's theory manual — the source of truth for **equations** *and* the **regression oracle**. Appendix A (6-place GA single) p131; Appendix B (10-place twin turboprop) p251, **not in the available copy** (it runs from p250 straight to p373, so pp251–372 are missing); Appendix C `.BAS` source p373. |
-| **FAA User's Guide** | `reference/FAR23Loads_UserGuide.pdf` (DOT/FAA/AR-96/46) | Module data-flow reference (Table 2.2) — which module consumes which upstream quantity. |
-| **Brochure** | `reference/FAR-23-Loads-Brochure-2023.pdf` | Product overview / context. |
-| **Digital DATCOM** | `reference/datcom/` (added 2026-08-15 — see its `PROVENANCE.md`) | USAF Digital DATCOM, the computer implementation of the *USAF Stability and Control DATCOM* chart methods (public domain, via PDAS). Carries the chart data as `DATA` statements, so a method can be ported without the printed charts. Used for the lateral body derivatives of decision **L-7** (`sloads/lateral_body_aero.py`, shipped 2026-08-17): wing-body `Cn_β` (DATCOM 5.2.3.1, subsonic subroutine `SUBLAT`, `datcom.f:29038-29052`; chart data `X158A..Y58C` at `:28723-28756`), wing-body `Cy_β` (5.2.1.1, `:29027-29036`) and the body lift-curve slope `CL_α,B` (4.2.1.1, `BODYRT`, `:2326-2462`); the interpolators `TLINEX`/`TLIN1X`/`TBFUNX` (`:40816`/`:40501`/`:39130`) are ported with their per-call extrapolation flags because the Fortran, not the printed chart, is what the sample output reproduces. **The oracle is its printed sample output** — the *applicable* subsonic body-alone / wing-body rows of `examples/ex1, ex3, ex4, ex5` (`ex2` wing-alone, `ex1` c3–4 / `ex4` c2 supersonic, `ex3` c2–5 experimental overrides, `ex7`/`ex8` fin-inclusive totals only, `ex9`–`11` hypersonic are inapplicable — note 19 rev. 3 decision L-7.8); because `reference/` is gitignored, `tests/test_lateral_body_aero.py` carries the printed numbers and case geometry as literals with this citation, exactly as the Appendix A tests do. |
-| **sstandards Rev B** | `../sstandards/CONVENTIONS.md` (sibling repository; vectors vendored as `tests/data/sstandards_rev_B.json`) | The shared frames/signs/units standard for sconfig → sloads → sbeam, issued 2026-10-04. It is the cited authority for frame A (§1), the constants (§5.7: exact SI definitions, apart from the recorded deviations D-SL1/D-SL2), MAC and %MAC (§4.1/§4.2), and the sloads → sbeam deck boundary (§6). sloads states compliance in `CONVENTIONS.md` and gates it in `tests/test_sstandards.py` (design note 68, #354). |
-| **Factor of safety** | `reference/14CFR_factor_of_safety.md` | Limit vs. ultimate: 14 CFR 23.303 / 25.303 (FS = 1.5); 23.302 / 25.302 / Appendix K (case-dependent factor for failure conditions, future). The factor sloads **states** against every case and applies to none — all rendered and exported output is LIMIT (note 49 OR-116). |
+| Short name | Key | Role |
+|------------|-----|------|
+| **Reference 1** | `MCMASTER-1996` | The source of truth for **equations** *and* the **regression oracle**. Appendix A (6-place GA single) p131; Appendix B (10-place twin turboprop) p251, **not in the available copy** (it runs from p250 straight to p373, so pp251–372 are missing); Appendix C `.BAS` source p373. |
+| **FAA User's Guide** | `DOT-FAA-AR-96-46` | Module data-flow reference (Table 2.2) — which module consumes which upstream quantity. |
+| **Brochure** | `FAR23LOADS-BROCHURE-2023` | Product overview / context. |
+| **Digital DATCOM** | `DIGITAL-DATCOM` (the printed handbook: `AFWAL-TR-83-3048`) | Carries the chart data as `DATA` statements, so a method can be ported without the printed charts (`reference/datcom/`, with its `PROVENANCE.md`). Used for the lateral body derivatives of decision **L-7** (`sloads/lateral_body_aero.py`): wing-body `Cn_β` (DATCOM 5.2.3.1, subsonic subroutine `SUBLAT`, `datcom.f:29038-29052`; chart data `X158A..Y58C` at `:28723-28756`), wing-body `Cy_β` (5.2.1.1, `:29027-29036`) and the body lift-curve slope `CL_α,B` (4.2.1.1, `BODYRT`, `:2326-2462`); the interpolators `TLINEX`/`TLIN1X`/`TBFUNX` (`:40816`/`:40501`/`:39130`) are ported with their per-call extrapolation flags because the Fortran, not the printed chart, is what the sample output reproduces. **The oracle is its printed sample output** — the *applicable* subsonic body-alone / wing-body rows of `examples/ex1, ex3, ex4, ex5` (`ex2` wing-alone, `ex1` c3–4 / `ex4` c2 supersonic, `ex3` c2–5 experimental overrides, `ex7`/`ex8` fin-inclusive totals only, `ex9`–`11` hypersonic are inapplicable — note 19 rev. 3 decision L-7.8); because `reference/` is gitignored, `tests/test_lateral_body_aero.py` carries the printed numbers and case geometry as literals with this citation, exactly as the Appendix A tests do. |
+| **sstandards Rev B** | — (a repository of this tool chain has no key) | `../sstandards/CONVENTIONS.md` (sibling repository; vectors vendored as `tests/data/sstandards_rev_B.json`): the shared frames/signs/units standard for sconfig → sloads → sbeam. It is the cited authority for frame A (§1), the constants (§5.7: exact SI definitions, apart from the recorded deviations D-SL1/D-SL2), MAC and %MAC (§4.1/§4.2), and the sloads → sbeam deck boundary (§6). sloads states compliance in `CONVENTIONS.md` and gates it in `tests/test_sstandards.py` (design note 68, #354). |
+| **Factor of safety** | `14CFR-23`, `14CFR-25` | Limit vs. ultimate: 14 CFR 23.303 / 25.303 (FS = 1.5); 23.302 / 25.302 / Appendix K (case-dependent factor for failure conditions, future); local transcription `reference/14CFR_factor_of_safety.md`. The factor sloads **states** against every case and applies to none — all rendered and exported output is LIMIT (note 49 OR-116). |
 
 ### Checking a citation without the local copies <a id="reference-access"></a>
 

@@ -270,5 +270,20 @@ def test_no_book_page_points_at_a_frozen_baseline(bb):
     assert not offenders, f"book pages linking a frozen baseline: {offenders}"
 
 
+_KEY_ROW = re.compile(r"^\| `([A-Z0-9]+(?:-[A-Z0-9]+)*)` \|", re.M)
+
+
+def test_every_key_the_sources_page_cites_is_in_the_vendored_register():
+    """P1 §10.7: `00_sources.md` lists keys and holds no bibliographic data, so a
+    key with no register row is a citation nobody can look up. A source is added
+    to the sstandards register first, then the register is copied here unedited."""
+    cited = _KEY_ROW.findall(_read("docs/20_theory/00_sources.md"))
+    register = set(_KEY_ROW.findall(_read("docs/20_theory/01_citation_register.md")))
+    assert cited, "00_sources.md lists no key"
+    assert len(cited) == len(set(cited)), "a key is listed twice in 00_sources.md"
+    missing = sorted(set(cited) - register)
+    assert not missing, f"keys with no row in 01_citation_register.md: {missing}"
+
+
 if __name__ == "__main__":  # zero-dependency self-runner
     sys.exit(pytest.main([__file__, "-n", "0", "-q"]))
