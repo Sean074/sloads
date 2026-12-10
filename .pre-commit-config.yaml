@@ -23,7 +23,7 @@
 # Two consequences. (1) Parallelism cannot take the suite below its longest
 # single test, so ~43 s is the floor until test_deliverable_units.py's two 42 s
 # tests are split -- more cores buy nothing. (2) A docs-only change set is gated
-# by the five guard files instead of the suite (scripts/solo_close.sh decides,
+# by the five guard files instead of the suite (scripts/close.sh decides,
 # CI on the push to main is still the gate). The growth is concentrated in
 # test_deliverable_units / test_balance / test_case_ids / test_hub_thrust, all
 # fixture-driven; a slow marker is not the fix, splitting those tests is.

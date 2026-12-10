@@ -130,7 +130,7 @@ _LINT_STATEMENTS = (
     "README.md",
     os.path.join(".github", "PULL_REQUEST_TEMPLATE.md"),
     os.path.join(".pre-commit-config.yaml"),
-    os.path.join("scripts", "solo_close.sh"),
+    os.path.join("scripts", "close.sh"),
     os.path.join("tests", "test_solo_scripts.py"),
     os.path.join("docs", "10_standard", "00_program_overview.md"),
     os.path.join("docs", "10_standard", "CODE_REVIEW_PROCESS.md"),

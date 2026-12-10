@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Solo loop, step 1 — open the MILESTONE branch for a release.
-# DEVELOPMENT_PROCESS.md §0 (solo profile); the per-item half is solo_close.sh.
+# DEVELOPMENT_PROCESS.md §0 (solo profile); the per-item half is close.sh.
 #
 # Usage: scripts/solo_start.sh [--dry-run] dev/v<X.Y.Z>
 #
@@ -22,7 +22,7 @@
 #
 # `gh` is never called here: the issue set is opened once, by hand, when the
 # milestone is scoped — not at branch time. Per item, the `gh` work belongs to
-# solo_close.sh.
+# close.sh.
 #
 # --dry-run prints the sequence and exits without touching git.
 # Exit 0 on success; non-zero with the reason (and the recovery) on stderr.
@@ -50,7 +50,7 @@ BRANCH="$1"
 [[ "$BRANCH" =~ ^dev/v[0-9]+\.[0-9]+\.[0-9]+$ ]] \
   || die "expected a milestone branch 'dev/vX.Y.Z', got '$BRANCH'. Items are no
 longer worked on their own branches — commit them directly on the milestone
-branch and close each with scripts/solo_close.sh (DEVELOPMENT_PROCESS.md §0)."
+branch and close each with scripts/close.sh (DEVELOPMENT_PROCESS.md §0)."
 
 MILESTONE="${BRANCH#dev/}"
 
@@ -66,7 +66,7 @@ if [[ $DRY_RUN -eq 1 ]]; then
   echo "             git status --short && git log --oneline -1"
   echo "  next:      scope the milestone (issues labelled band:*, milestone $MILESTONE),"
   echo "             then per item: work + closure artefacts, and"
-  echo "             scripts/solo_close.sh --slug <slug> [<issue>] \"<Subject>\""
+  echo "             scripts/close.sh --slug <slug> --tier S|M|L <issue> \"<Subject>\""
   exit 0
 fi
 
@@ -106,10 +106,10 @@ milestone is done; every item commits straight onto it.
               fragment   changes/<slug>.<added|changed|fixed|removed|breaking>.md
                          (one bullet, <= 60 words; tier M adds the spec touch,
                          tier L the design note)
-              backlog    nothing by hand — solo_close.sh drops the row
+              backlog    nothing by hand — close.sh drops the row
             then:
 
-              scripts/solo_close.sh --slug <slug> [<issue>] "<Subject>"
+              scripts/close.sh --slug <slug> --tier S|M|L <issue> "<Subject>"
 
             Each push runs the fast gate on this branch — advisory, nothing
             waits on it.

@@ -11,7 +11,7 @@ what ships | tag | tier / effort | depends |``, and the body lives in the issue.
              on the milestone its **band header** names — never on one already
              cut in CHANGELOG.md (needs gh; exit 1 on drift)
     render   drop every row whose issue is CLOSED; nothing else moves. Run by
-             ``scripts/solo_close.sh`` in preflight with ``--closing N`` (the
+             ``scripts/close.sh`` in preflight with ``--closing N`` (the
              issue it is about to close counts as closed), so the row leaves in
              the closing commit and nobody hand-edits the table. ``--dry-run``
              prints the rows it would drop and writes nothing.
@@ -239,7 +239,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["check", "render"])
     ap.add_argument("--closing", type=int, metavar="N",
-                    help="render: treat issue N as CLOSED (solo_close.sh preflight, before gh closes it)")
+                    help="render: treat issue N as CLOSED (close.sh preflight, before gh closes it)")
     ap.add_argument("--dry-run", action="store_true",
                     help="render: print the rows that would be dropped; write nothing")
     args = ap.parse_args(argv)

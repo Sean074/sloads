@@ -16,7 +16,7 @@ File name: `<slug>.<type>.md`
 **One fragment per closure, every tier, one bullet of at most 60 words** (#359,
 2026-11-01). The change stated in a sentence, with the issue number, tier and
 date in the lead's parenthetical; the issue body and the design note hold the
-rest, and `git log` holds the commit. `solo_close.sh` refuses a longer one.
+rest, and `git log` holds the commit. `close.sh` refuses a longer one.
 
 ```markdown
 - **Gear report CSV meets the load-output contract (#R6-C2, tier M, 2026-08-16).**
@@ -25,7 +25,7 @@ rest, and `git log` holds the commit. `solo_close.sh` refuses a longer one.
 
 History fragments (`<slug>.history.md`, design note 28 MD-4) retired on
 2026-11-01: `docs/90_record/00_completed_development.md` is frozen, and a
-`.history*.md` is refused by the guard and by `solo_close.sh`.
+`.history*.md` is refused by the guard and by `close.sh`.
 
 ## Building the changelog (release cut only — `RELEASE_PROCESS.md` §4)
 

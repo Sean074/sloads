@@ -1,6 +1,6 @@
 """The solo loop's scripts, CI triggers and docs stay in step (DEVELOPMENT_PROCESS.md §0).
 
-`scripts/solo_start.sh` / `scripts/solo_close.sh` need `git` and `gh` against
+`scripts/solo_start.sh` / `scripts/close.sh` need `git` and `gh` against
 the live repository, so the loop itself is not a test. What can be asserted
 offline: both scripts parse (`bash -n`), answer `--help` with their usage, and
 `--dry-run` prints the full step sequence without executing anything — the
@@ -28,7 +28,7 @@ import pytest
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _START = os.path.join(_ROOT, "scripts", "solo_start.sh")
-_CLOSE = os.path.join(_ROOT, "scripts", "solo_close.sh")
+_CLOSE = os.path.join(_ROOT, "scripts", "close.sh")
 _CI = os.path.join(_ROOT, ".github", "workflows", "ci.yml")
 _PROCESS = os.path.join(_ROOT, "docs", "10_standard", "DEVELOPMENT_PROCESS.md")
 _CRIB = os.path.join(_ROOT, "docs", "10_standard", "WORKFLOW_COMMANDS.txt")
@@ -64,7 +64,7 @@ def test_start_dry_run_opens_the_milestone_branch_and_pushes_it():
         "git pull --ff-only",
         "git checkout -b dev/v0.7.0",
         "git push -u origin dev/v0.7.0",
-        "scripts/solo_close.sh --slug",
+        "scripts/close.sh --slug",
     ):
         assert sig in res.stdout, sig
 
@@ -76,7 +76,7 @@ def test_start_refuses_a_per_item_branch_and_says_what_replaced_it():
     bad = _bash(_START, "--dry-run", "fix/38-select-keyed-pick")
     assert bad.returncode != 0
     assert "dev/vX.Y.Z" in bad.stderr
-    assert "solo_close.sh" in bad.stderr
+    assert "close.sh" in bad.stderr
     # and a bare slug, or a dev branch without a version, are equally refused
     assert _bash(_START, "--dry-run", "some-slug").returncode != 0
     assert _bash(_START, "--dry-run", "dev/next").returncode != 0
@@ -92,7 +92,7 @@ def test_start_never_calls_gh():
 
 
 def test_close_dry_run_lists_steps_3_to_7_in_order():
-    res = _bash(_CLOSE, "--dry-run", "--slug", "some-slug", "27", "Subject")
+    res = _bash(_CLOSE, "--dry-run", "--slug", "some-slug", "--tier", "S", "27", "Subject")
     assert res.returncode == 0, res.stderr
     signatures = [
         "backlog_issues.py render --closing 27",   # preflight: the row leaves before the gate (#359)
@@ -115,15 +115,15 @@ def test_close_dry_run_lists_steps_3_to_7_in_order():
 def test_close_refuses_a_subject_over_100_chars():
     """The commit subject, parenthetical included, is capped at 100 characters
     (#359): the median subject had reached 180, a paragraph in the log."""
-    res = _bash(_CLOSE, "--dry-run", "--slug", "s", "27", "x" * 120)
+    res = _bash(_CLOSE, "--dry-run", "--slug", "s", "--tier", "S", "27", "x" * 120)
     assert res.returncode == 1 and "100" in res.stderr, res.stderr
-    assert _bash(_CLOSE, "--dry-run", "--slug", "s", "27", "x" * 50).returncode == 0
+    assert _bash(_CLOSE, "--dry-run", "--slug", "s", "--tier", "S", "27", "x" * 50).returncode == 0
 
 
 def test_close_refuses_a_history_fragment_and_reads_one_typed_fragment():
     """History fragments retired 2026-11-01 (#359): every tier closes with one
     typed fragment, and a leftover .history*.md is a refusal, not a tier."""
-    res = _bash(_CLOSE, "--dry-run", "--slug", "some-slug", "27", "Subject")
+    res = _bash(_CLOSE, "--dry-run", "--slug", "some-slug", "--tier", "S", "27", "Subject")
     assert "history fragments retired" in res.stdout
     assert "the one fragment, every tier" in res.stdout
     src = _read(_CLOSE)
@@ -135,7 +135,7 @@ def test_close_no_longer_touches_main_or_deletes_a_branch():
     """The retired half of the old script. Nothing lands on `main` except the
     milestone pull request, so a close that checked out main, fast-forwarded it
     or deleted the branch would be closing the item twice."""
-    res = _bash(_CLOSE, "--dry-run", "--slug", "some-slug", "27", "Subject")
+    res = _bash(_CLOSE, "--dry-run", "--slug", "some-slug", "--tier", "S", "27", "Subject")
     assert res.returncode == 0, res.stderr
     for retired in ("git checkout -q main", "git merge --ff-only", "git branch -d",
                     "git push origin main"):
@@ -146,58 +146,40 @@ def test_close_no_longer_touches_main_or_deletes_a_branch():
 
 
 def test_close_requires_a_slug_because_the_branch_names_the_milestone():
-    assert _bash(_CLOSE, "--dry-run", "27", "Subject").returncode == 1
-    assert "--slug" in _bash(_CLOSE, "--dry-run", "27", "Subject").stderr
+    assert _bash(_CLOSE, "--dry-run", "--tier", "S", "27", "Subject").returncode == 1
+    assert "--slug" in _bash(_CLOSE, "--dry-run", "--tier", "S", "27", "Subject").stderr
     res = _bash(_CLOSE, "--help")
     assert res.returncode == 0 and "REQUIRED" in res.stdout
 
 
 def test_close_rejects_missing_or_empty_arguments():
     assert _bash(_CLOSE, "--dry-run").returncode == 2
-    assert _bash(_CLOSE, "--dry-run", "--slug", "s", "x", "Subject").returncode == 1
+    assert _bash(_CLOSE, "--dry-run", "--slug", "s", "--tier", "S", "x", "Subject").returncode == 1
 
 
-# --- the issue number is optional under the solo profile (§0) ---------------
+# --- the issue and the tier are required (sstandards P1 §5.3, §6.1) ----------
 
 
-#: The `gh` work an issue number costs, per item. Omitting the issue must drop
-#: every one of them; the trailing `gh run list` CI peek is not in this set —
-#: it is a courtesy, guarded on `gh auth status` succeeding at the time.
-_ISSUE_GH_CALLS = ("gh auth status", "gh issue view", "gh issue close", "backlog_issues.py check",
-                   "backlog_issues.py render")
+def test_close_requires_an_issue_number():
+    """Every item is an issue (P1 §6.1): the optional-issue path retired with
+    the P1 adoption (#473), so a close with only a subject prints the usage."""
+    res = _bash(_CLOSE, "--dry-run", "--slug", "some-slug", "--tier", "S", "Subject")
+    assert res.returncode == 2 and "Usage:" in res.stderr, res.stderr
 
 
-@pytest.mark.parametrize(
-    "argv, with_issue",
-    [
-        ([_CLOSE, "--dry-run", "--slug", "some-slug", "27", "Subject"], True),
-        ([_CLOSE, "--dry-run", "--slug", "some-slug", "Subject"], False),
-    ],
-)
-def test_the_issue_number_is_optional_and_omitting_it_drops_every_gh_call(argv, with_issue):
-    res = _bash(*argv)
-    assert res.returncode == 0, res.stderr
-    present = [c for c in _ISSUE_GH_CALLS if c in res.stdout]
-    if with_issue:
-        assert present, res.stdout
-    else:
-        assert present == [], f"{present} survived without an issue number:\n{res.stdout}"
-
-
-def test_close_without_an_issue_still_lists_the_gate_commit_and_push_steps():
-    res = _bash(_CLOSE, "--dry-run", "--slug", "some-slug", "Subject")
-    assert res.returncode == 0, res.stderr
-    signatures = [
-        "ruff check sloads/ cli.py oracle.py app_shell/ oracle_app/ scripts/",
-        "mypy",
-        "pytest -q -p no:cacheprovider",
-        "git add -A",
-        "git commit -m",
-        "git push origin",
-    ]
-    positions = [res.stdout.find(s) for s in signatures]
-    assert all(p >= 0 for p in positions), dict(zip(signatures, positions))
-    assert positions == sorted(positions)
+def test_close_requires_a_tier_and_writes_the_p1_subject():
+    """The subject is the outcome sentence plus ``(#N, tier X)`` (P1 §5.3); the
+    tier is an argument, and the script refuses one that disagrees with the
+    fragment's lead, so it is stated twice and a slip in either is caught."""
+    missing = _bash(_CLOSE, "--dry-run", "--slug", "s", "28", "X")
+    assert missing.returncode == 1 and "--tier" in missing.stderr
+    assert _bash(_CLOSE, "--dry-run", "--slug", "s", "--tier", "X", "28", "X").returncode == 1
+    res = _bash(_CLOSE, "--dry-run", "--slug", "s", "--tier", "M", "28", "X")
+    assert res.returncode == 0 and 'git commit -m "X (#28, tier M)"' in res.stdout, res.stdout
+    src = _read(_CLOSE)
+    assert '[[ "$TIER" == "$TIER_ARG" ]] || die' in src, "the fragment-against---tier check left the script"
+    for retired in ("--suffix", "--date"):
+        assert retired not in src, f"{retired} is back: the parenthetical has one form (P1 §5.3)"
 
 
 # --- the gate scales to the change set (§0) ---------------------------------
@@ -205,7 +187,7 @@ def test_close_without_an_issue_still_lists_the_gate_commit_and_push_steps():
 
 def test_the_dry_run_names_the_docs_only_guard_set():
     """The docs-only gate is §0's own five guard files, not a second list."""
-    res = _bash(_CLOSE, "--dry-run", "--slug", "some-slug", "27", "Subject")
+    res = _bash(_CLOSE, "--dry-run", "--slug", "some-slug", "--tier", "S", "27", "Subject")
     assert res.returncode == 0, res.stderr
     for guard in (
         "tests/test_doc_currency.py",
@@ -218,7 +200,7 @@ def test_the_dry_run_names_the_docs_only_guard_set():
 
 
 def test_the_docs_only_predicate_admits_docs_and_rejects_everything_else():
-    """The `case` arms in solo_close.sh decide the gate size — and, since the
+    """The `case` arms in close.sh decide the gate size — and, since the
     milestone-branch change, ONLY the gate size: where an item is closed no
     longer depends on what it touches."""
     src = _read(_CLOSE)
@@ -239,19 +221,9 @@ def test_a_docs_only_closure_pushes_with_skip_ci_and_nothing_else_does():
     )
     assert 'git commit -q -m "$MSG" -m "$SKIP_CI_NOTE"' in src
     assert src.count("[skip ci]") >= 3, "the header, the dry-run and the commit all name the marker"
-    res = _bash(_CLOSE, "--dry-run", "--slug", "some-slug", "27", "Subject")
+    res = _bash(_CLOSE, "--dry-run", "--slug", "some-slug", "--tier", "S", "27", "Subject")
     assert res.returncode == 0, res.stderr
     assert "[skip ci]" in res.stdout and "--full-gate runs CI" in res.stdout
-
-
-def test_close_honours_suffix_and_date_and_rejects_a_bad_date():
-    res = _bash(_CLOSE, "--dry-run", "--slug", "s", "--suffix",
-                "backlog Pri 9, tier S, 2026-08-17", "28", "X")
-    assert res.returncode == 0 and 'git commit -m "X (backlog Pri 9, tier S, 2026-08-17)"' in res.stdout
-    res = _bash(_CLOSE, "--dry-run", "--slug", "s", "--date", "2026-08-17", "28", "X")
-    assert res.returncode == 0 and "2026-08-17)" in res.stdout
-    bad = _bash(_CLOSE, "--dry-run", "--slug", "s", "--date", "2026-13-40", "28", "X")
-    assert bad.returncode == 1 and "--date must be YYYY-MM-DD" in bad.stderr
 
 
 # --- CI runs the advisory gate on dev/**, the full matrix only on main -------
@@ -350,19 +322,18 @@ def test_unreadable_ci_warns_rather_than_refusing(stdin):
 
 def test_the_close_reads_ci_in_preflight_before_the_gate():
     """The read is preflight: before the gate, so a red refuses with nothing
-    changed -- with or without an issue number (ruling 2a)."""
-    for argv in (["27", "Subject"], ["Subject"]):
-        res = _bash(_CLOSE, "--dry-run", "--slug", "some-slug", *argv)
-        assert res.returncode == 0, res.stderr
-        read = res.stdout.find("--workflow ci.yml")
-        assert 0 <= read < res.stdout.find("ruff check"), res.stdout
-        assert "scripts/ci_state.py" in res.stdout and "--ci-red-ok" in res.stdout
+    changed (ruling 2a)."""
+    res = _bash(_CLOSE, "--dry-run", "--slug", "some-slug", "--tier", "S", "27", "Subject")
+    assert res.returncode == 0, res.stderr
+    read = res.stdout.find("--workflow ci.yml")
+    assert 0 <= read < res.stdout.find("ruff check"), res.stdout
+    assert "scripts/ci_state.py" in res.stdout and "--ci-red-ok" in res.stdout
 
 
 def test_a_red_close_needs_a_reason_and_the_reason_is_recorded():
     """``--ci-red-ok`` takes a reason and the script puts it in the commit
     body; an empty one is refused before anything runs."""
-    res = _bash(_CLOSE, "--dry-run", "--slug", "s", "--ci-red-ok", "", "27", "X")
+    res = _bash(_CLOSE, "--dry-run", "--slug", "s", "--tier", "S", "--ci-red-ok", "", "27", "X")
     assert res.returncode == 1 and "reason" in res.stderr
     src = _read(_CLOSE)
     assert 'git commit -q -m "$MSG" -m "$CI_NOTE"' in src
