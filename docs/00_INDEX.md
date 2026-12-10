@@ -44,7 +44,9 @@ assumptions and validation populated first.
 
 | File | Title |
 |------|-------|
+| [`00_sources.md`](20_theory/00_sources.md) | Sources |
 | [`00_theory_sources.md`](20_theory/00_theory_sources.md) | Theory & Equation Sources |
+| [`01_citation_register.md`](20_theory/01_citation_register.md) | Citation register |
 | [`02_approved_corrections.md`](20_theory/02_approved_corrections.md) | Approved corrections to the source (oracle deviations) — register of record |
 | [`03_validation_rationale.md`](20_theory/03_validation_rationale.md) | Validation Rationale — Why the Results Can Be Trusted |
 | [`04_scope_and_applicability.md`](20_theory/04_scope_and_applicability.md) | Scope and Applicability — What sloads Covers, and Where It Stops |

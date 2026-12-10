@@ -110,6 +110,8 @@ def book() -> List[Tuple[str, List[Page]]]:
         ]),
         ("Theory", _theory_chapters() + [
             ("docs/20_theory/00_theory_sources.md", None),
+            ("docs/20_theory/00_sources.md", None),
+            ("docs/20_theory/01_citation_register.md", None),
             ("docs/20_theory/02_approved_corrections.md", None),
         ]),
         ("Validation", [
