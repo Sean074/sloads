@@ -689,7 +689,8 @@ actually took, and it is now complete.
 ## 9. Getting started
 
 ```bash
-pip install -e ".[dev]"          # editable install + dev tools (pytest, ruff)
+uv sync --locked --extra dev     # .venv from uv.lock: editable install + dev tools
+source .venv/bin/activate        # or prefix each command below with .venv/bin/
 streamlit run oracle_app/Oracle.py   # the GUI (or: sloads-oracle)
 python cli.py engine examples/ga6_normal.project.json -o engine_loads.csv
 pytest                           # the green-build gate
@@ -707,7 +708,7 @@ pull it in — `pip install -e ".[dev]"` stays `scipy`-free and fast for everyon
 not working at the export boundary:
 
 ```bash
-pip install -e ".[solver]"       # the pinned sbeam, for the round-trip gate
+uv sync --locked --extra dev --extra solver   # the pinned sbeam, for the round-trip gate
 pytest -m roundtrip              # just that gate (skips if sbeam is absent)
 ```
 
@@ -730,7 +731,9 @@ the bump is a deliberate act with a recorded result:
    what `main` does with the current gate, or install the candidate SHA locally
    — a scheduled run that already found drift will have opened the pinned
    **drift issue** described below, with its failing run linked;
-2. change the SHA in `pyproject.toml`, `pip install -e ".[dev,solver]"`;
+2. change the SHA in `pyproject.toml`, `uv lock`, then
+   `uv sync --locked --extra dev --extra solver` (the lock carries the SHA too, and CI
+   refuses a lock that disagrees with `pyproject.toml`);
 3. `pytest -m roundtrip` must be green **before** the bump is committed;
 4. record the bump in `CHANGELOG.md` with the sbeam commit subject.
 

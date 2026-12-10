@@ -337,8 +337,10 @@ with no `-ULT` suffix.
 floor; this page names none of them.** Runtime requirements are
 `[project.dependencies]`, the supported developer set is
 `[project.optional-dependencies].dev` (it pins `ruff` and `mypy` to the versions
-the pre-commit hooks run, so hook and CI agree). Install with
-`pip install -e ".[dev]"`; add `,solver` for the sbeam round-trip gate. A floor
+the pre-commit hooks run, so hook and CI agree). The developer's `.venv` is built
+from the committed `uv.lock` with `uv sync --locked --extra dev` (add
+`--extra solver` for the sbeam round-trip gate); CI installs the same extras
+unpinned and checks the lock against `pyproject.toml` (`uv lock --check`). A floor
 copied here drifts from the one that is enforced — this page carried a
 `streamlit` floor six minor versions below the real one (2026-08-20 review,
 CR-D-5); the reason for each floor is a comment beside it there (the

@@ -560,6 +560,25 @@ def test_the_python_support_claim_is_one_claim_in_three_places():
     )
 
 
+def test_the_lock_is_committed_and_ci_checks_it_against_pyproject():
+    """sstandards P1 §11: ``uv.lock`` is committed and ``uv sync --locked`` builds
+    the developer's ``.venv``. CI installs unpinned on purpose (the test below),
+    so no job reads the lock; the one ``uv lock --check`` step is what keeps it
+    from going stale after a dependency edit. A locked or frozen sync in ci.yml
+    would retire the unpinned-install policy by another spelling."""
+    assert os.path.isfile(os.path.join(_ROOT, "uv.lock")), "uv.lock is not in the tree"
+    ignored = subprocess.run(["git", "check-ignore", "-q", "uv.lock"], cwd=_ROOT, check=False)
+    assert ignored.returncode != 0, "uv.lock is ignored by .gitignore: it must be committed"
+    live = [line.strip() for line in _read(_CI).splitlines()
+            if not line.lstrip().startswith("#")]
+    checks = [line for line in live if line.startswith("run:") and "uv lock --check" in line]
+    assert len(checks) == 1, f"expected one `uv lock --check` step in ci.yml, found {len(checks)}"
+    for line in live:
+        assert "uv sync" not in line and "--locked" not in line and "--frozen" not in line, (
+            f"ci.yml installs from the lock ({line!r}); CI meets the newest releases "
+            "first (#129) and only checks the lock")
+
+
 def test_the_dependency_ceiling_policy_rests_on_an_unpinned_install():
     """`pyproject.toml` states a runtime floor and deliberately **no** upper
     bound (#129). That decision is only safe because CI installs the runtime

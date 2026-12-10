@@ -19,13 +19,16 @@ never derive a load equation from memory — cite the reference page in the test
 
 ```bash
 git clone https://github.com/Sean074/sloads.git && cd sloads
-python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"     # 3.12 only: the suite refuses another (#327)
-.venv/bin/pip install -e ".[solver]"    # optional: the pinned sbeam solver for the round-trip gate
+uv sync --locked --extra dev            # .venv from uv.lock, on 3.12: the suite refuses another (#327)
+uv sync --locked --extra dev --extra solver   # optional: with the pinned sbeam solver, for the round-trip gate
 .venv/bin/pre-commit install --hook-type pre-commit --hook-type pre-push   # optional: ruff+mypy on commit, suite on push
 ```
 
-On Windows: `py -3.12` for `python3.12`, `.venv\Scripts\` for `.venv/bin/`,
-one command per line — the README's Quickstart shows the block.
+[uv](https://docs.astral.sh/uv/) builds the environment (sstandards P1 §11): `uv.lock`
+is committed, and after a dependency edit in `pyproject.toml` run `uv lock` and commit
+the result — CI refuses a stale lock. CI itself installs unpinned, on purpose (#129).
+`pip install -e ".[dev]"` into a 3.12 venv still works where uv is not available.
+On Windows: `.venv\Scripts\` for `.venv/bin/`.
 
 The hooks run the venv's own `ruff`/`mypy` (pinned in `pyproject.toml`, the same
 versions CI runs) so a green commit here is a green lint step there; skip once
