@@ -1,1 +1,0 @@
-- **The validation matrix's summary links reach their sections (tier S, 2026-12-08).** The generator wrote each anchor with hyphens where the heading keeps underscores, so the book's strict build failed on the 0.12.0 release pull request. Fixed in `scripts/build_validation.py`, with a guard that every in-page link of the matrix names a heading.
