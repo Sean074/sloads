@@ -904,7 +904,7 @@ regression oracle**; Appendix A/B geometry is used only as a *sanity* fixture.
   T-5 is the only pairing policy (D-51.13, AC 23-9 ¶5d p5).
 - **Validation:** **no printed oracle.** Chordwise placement is TAILDIST's
   unchanged (`LT25` at 25 %, `LT50` at 50 %), which makes every target
-  closed-form, and those closed forms **are** the gate (`CLAUDE.md` practice 2)
+  closed-form, and those closed forms **are** the gate (P1 rule 2)
   — `tests/test_tail_span.py`: the strips sum to SELECT's total plus the
   inertia; root bending is the half load × the area centroid; the torsion is the
   area-weighted closed form and vanishes for the `LT25` term at a quarter-chord
@@ -1088,7 +1088,7 @@ regression oracle**; Appendix A/B geometry is used only as a *sanity* fixture.
   full-span balanced free-free deck (aero + inertia, `CONM2` mass cards, handed
   pairs) that the sbeam bridge exports.
 - **Validation:** **no printed oracle** — stated physics-closure gates in CI
-  (`CLAUDE.md` practice 2), in `tests/test_balance.py` and
+  (P1 rule 2), in `tests/test_balance.py` and
   `tests/test_gear_report.py`. `RESIDUAL_GATE` = **1 %** of `n·W` / `n·W·MAC`,
   applied to the residual **before** closure (the physics, not the correction);
   the roll degree of freedom reproduces WINGINER's unit-roll distribution strip

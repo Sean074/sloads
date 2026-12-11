@@ -2,9 +2,11 @@
 
 The short human on-ramp. Rules and pointers only — the standard lives in
 `docs/10_standard/` (start at [`00_program_overview.md`](docs/10_standard/00_program_overview.md));
-the process lives in [`DEVELOPMENT_PROCESS.md`](docs/10_standard/DEVELOPMENT_PROCESS.md);
-the AI's operating contract is [`CLAUDE.md`](CLAUDE.md) and says the same things
-in the same words. When they disagree, the standard doc wins and the other is fixed.
+the process is the sstandards process standard P1, vendored as
+[`00_process_standard_P1.md`](docs/10_standard/00_process_standard_P1.md), with what
+sloads adds in [`DEVELOPMENT_PROCESS.md`](docs/10_standard/DEVELOPMENT_PROCESS.md);
+the AI's operating contract is [`CLAUDE.md`](CLAUDE.md), which imports that standard.
+When they disagree, the standard wins and the other is fixed.
 
 ## 1. What you are working on
 

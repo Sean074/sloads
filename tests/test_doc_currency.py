@@ -181,7 +181,7 @@ def test_no_current_truth_doc_states_the_retired_ultimate_contract(rel):
     assert not hits, (
         "the retired ULTIMATE-deliverable contract in a current-truth doc — every "
         "delivered load is LIMIT with the factor stated, never applied (note 49 "
-        "OR-116; CLAUDE.md §Load-output contract):\n  " + "\n  ".join(hits)
+        "OR-116; CLAUDE.md rule SL-1):\n  " + "\n  ".join(hits)
     )
 
 
