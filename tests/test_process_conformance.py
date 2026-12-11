@@ -26,7 +26,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 MANIFEST_PATH = HERE / "process_p1_manifest.json"
 MANIFEST = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
 # The manifest this test was issued with. Written by sstandards, never by hand.
-MANIFEST_SHA256 = "a373cb3df2d7416e72e58481f6e6ee206317f99f7c0b59004aa9ef76d7f60bc3"
+MANIFEST_SHA256 = "3de1d519af473df4a41ac25dcc00f7411c369a0a65f24df8453b6d05c0328de0"
 
 
 IGNORED_IN_DOCS = {"__pycache__", "Thumbs.db", "desktop.ini"}
@@ -95,7 +95,11 @@ LIST_OR_BLOCK = re.compile(r"[#|>\-*+<\[\s]|\d+[.)]")
 
 
 def _headings(text: str, level: int) -> list[str]:
-    """ATX (``## Title``) and setext (``Title`` over ``---``) headings of a level."""
+    """ATX (``## Title``) and setext (``Title`` over ``---``) headings of a level.
+
+    A setext underline is of any length, one character included. A heading inside
+    a block quote or a list item, or written as HTML, is not a section.
+    """
     lines = _visible(text)
     atx = re.compile(rf" {{0,3}}{'#' * level}(?:[ \t]+(.*?))?[ \t#]*")
     underline = "=" if level == 1 else "-"
@@ -108,7 +112,7 @@ def _headings(text: str, level: int) -> list[str]:
             i + 1 < len(lines)
             and line.strip()
             and not LIST_OR_BLOCK.match(line)
-            and re.fullmatch(rf" {{0,3}}{underline}{{2,}}\s*", lines[i + 1])
+            and re.fullmatch(rf" {{0,3}}{underline}+\s*", lines[i + 1])
         ):
             found.append(line.strip())
     return found
@@ -127,6 +131,17 @@ ROW_ID = re.compile(r"P-[A-Z]+[0-9]+")
 ROW_TARGET = re.compile(r"C[0-9]+|§[0-9]+(\.[0-9]+)*")
 
 
+CLAUSE = re.compile(r"^(?:## (\d+)\. |- \*\*(\d+\.\d+)\*\* )", re.MULTILINE)
+
+
+def _clauses(root: pathlib.Path) -> set[str]:
+    """The clauses the standard has (§4, §4.1); empty when it cannot be read (C4)."""
+    path = root / _standard(root)
+    if not path.is_file():
+        return set()
+    return {"§" + (m[1] or m[2]) for m in CLAUSE.finditer(path.read_text(encoding="utf-8"))}
+
+
 def _register_rows(root: pathlib.Path) -> tuple[dict[str, str], list[str]]:
     """The register: {check or clause: row ID}, and what is wrong with its form."""
     text = _claude_md(root)
@@ -139,6 +154,7 @@ def _register_rows(root: pathlib.Path) -> tuple[dict[str, str], list[str]]:
     found: dict[str, str] = {}
     problems: list[str] = []
     ids: list[str] = []
+    clauses = _clauses(root)
     body = []
     for line in lines[lines.index(heading) + 1 :]:
         if line.startswith("## "):
@@ -149,7 +165,8 @@ def _register_rows(root: pathlib.Path) -> tuple[dict[str, str], list[str]]:
     for line in body:
         if not line.startswith("|"):
             continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        # A pipe escaped as GitHub writes it inside a table (\|) divides no cell.
+        cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
         if cells[0] == "ID" or set(line) <= set("|-: "):
             continue
         targets = [x for x in re.split(r"[,\s]+", cells[1]) if x] if len(cells) > 1 else []
@@ -159,6 +176,8 @@ def _register_rows(root: pathlib.Path) -> tuple[dict[str, str], list[str]]:
             problems.append(f"register ID {cells[0]!r} is not P-<LETTERS><n>, without markup")
         elif not targets or not all(ROW_TARGET.fullmatch(x) for x in targets):
             problems.append(f"{cells[0]}: {cells[1]!r} is not checks (C6) and clauses (§4.1) only")
+        elif clauses and (unknown := [x for x in targets if x[0] == "§" and x not in clauses]):
+            problems.append(f"{cells[0]}: {', '.join(unknown)} is not a clause of the standard")
         elif not cells[2] or not cells[3]:
             problems.append(f"{cells[0]}: an empty cell; a deviation states what and why")
         elif cells[0] in ids:
