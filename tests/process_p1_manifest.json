@@ -1,7 +1,7 @@
 {
   "process": "P1",
-  "issue": "P1.0",
-  "status": "ISSUED 2026-12-10 at the P1 tag",
+  "issue": "P1.1",
+  "status": "ISSUED 2026-12-12 at the P1.1 tag; the standard is the P1 text, unchanged",
   "standard_source": "process/00_process_standard.md",
   "vendored_standard": "docs/10_standard/00_process_standard_P1.md",
   "standard_sha256": "b06af0bba33ccd39d7bd971eb14fbe32f4018945e2e6eee4dea8edb2d6e2658f",

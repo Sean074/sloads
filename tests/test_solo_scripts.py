@@ -226,6 +226,65 @@ def test_a_docs_only_closure_pushes_with_skip_ci_and_nothing_else_does():
     assert "[skip ci]" in res.stdout and "--full-gate runs CI" in res.stdout
 
 
+def _tests_only(changed: str) -> tuple[bool, list[str]]:
+    """Run close.sh's own tests-only block on a change set; (admitted, test files to run)."""
+    src = _read(_CLOSE)
+    start = src.index('TESTS_ONLY=0\nTEST_RUN=""')
+    end = src.index("\nfi\n", src.index('[[ $TESTS_ONLY -eq 1 ]] || TEST_RUN=""')) + 4
+    script = (
+        'set -euo pipefail\nDOCS_ONLY=0; FULL_GATE=0; CHANGED="$1"\n'
+        + src[start:end]
+        + '\necho "$TESTS_ONLY"; echo "$TEST_RUN"'
+    )
+    res = subprocess.run(["bash", "-c", script, "_", changed], capture_output=True, text=True, cwd=_ROOT, check=False)
+    assert res.returncode == 0, res.stderr
+    flag, *files = res.stdout.split()
+    return flag == "1", files
+
+
+def test_a_tests_only_change_set_runs_the_changed_tests_and_the_tests_that_name_them():
+    """#481. No product code changed, so the suite has nothing new to say: the
+    gate is the guard files, the changed test files and every test file that
+    names a changed path. The vendored manifest is the worked case: a data file
+    under tests/, admitted because the conformance test reads it."""
+    admitted, files = _tests_only(
+        "changes/some-slug.changed.md\ntests/process_p1_manifest.json\ntests/test_process_conformance.py"
+    )
+    assert admitted
+    assert "tests/test_process_conformance.py" in files
+    assert all(f.startswith("tests/test_") and f.endswith(".py") for f in files), files
+    # A deleted test file is admitted and is not handed to pytest as a path. Its
+    # name is built here: written out, this file would name it and join the run.
+    assert _tests_only("tests/test_" + "no_such_file.py") == (True, [])
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        "tests/conftest.py",  # reaches every test
+        "tests/helpers.py",  # a shared helper: its users are found by import, not by this lane
+        "tests/zz_" + "unnamed_data.json",  # no test file names it: consumers unknown
+        "sloads/engine.py\ntests/test_engine.py",  # product code
+        "scripts/close.sh\ntests/test_solo_scripts.py",  # the gate itself
+        "pyproject.toml\ntests/test_engine.py",  # config
+    ],
+)
+def test_the_tests_only_lane_refuses_anything_that_can_reach_beyond_the_changed_tests(changed):
+    assert _tests_only(changed) == (False, [])
+
+
+def test_the_tests_only_lane_runs_the_guards_and_never_skips_ci():
+    """The lane adds to the guard files, and its push runs the advisory gate:
+    ``[skip ci]`` stays on the docs-only arm alone, and ``--full-gate`` wins."""
+    src = _read(_CLOSE)
+    assert '"${GUARD_TESTS[@]}" $TEST_RUN' in src
+    assert "if [[ $DOCS_ONLY -eq 0 && $FULL_GATE -eq 0 && -n \"$CHANGED\" ]]; then\n  TESTS_ONLY=1" in src
+    assert "$TESTS_ONLY -eq 1 ]]; then\n    SKIP_CI_NOTE" not in src
+    res = _bash(_CLOSE, "--dry-run", "--slug", "some-slug", "--tier", "S", "27", "Subject")
+    assert res.returncode == 0, res.stderr
+    assert "tests-only change set (#481)" in res.stdout
+
+
 # --- CI runs the advisory gate on dev/**, the full matrix only on main -------
 
 

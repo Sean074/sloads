@@ -90,7 +90,7 @@ scripts/close.sh --slug <slug> --tier S <issue> "<Outcome sentence>"   # close o
 
 | ID | Check or clause | What this repository does | Reason |
 |---|---|---|---|
-| P-SL1 | §5.3 | A docs-only change set runs lint, types and six guard files, not the suite, and pushes with `[skip ci]`; other change sets run the suite less its `slow` lane | The advisory run outlasts the gap between closures (#416, #417) |
+| P-SL1 | §5.3 | A docs-only change set runs lint, types and six guard files, not the suite, and pushes with `[skip ci]`; a tests-only one runs those plus the changed test files and the tests naming them; other change sets run the suite less its `slow` lane | The advisory run outlasts the gap between closures (#416, #417) |
 | P-SL2 | §9, §10.6 | The verification record is `docs/90_record/NN_verification_baseline_X.md`; no verification PDF; the book is published as latest only; the guide is not in the wheel | Waits for the shared release workflow and record schema (sstandards #6, #8) |
 | P-SL3 | §10.3, §10.5 | Document classes and line budgets are not enforced or shown in the index | Waits for the shared dev tools (sstandards #5) |
 | P-SL4 | §10.7 | Citations of the MSC Nastran Quick Reference Guide give PDF pages | To be converted to printed pages (#479) |

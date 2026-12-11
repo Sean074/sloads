@@ -35,7 +35,13 @@
 # path either *.md or under docs/ or changes/ — runs ruff, mypy and the six
 # guard test files §0 names, in a few seconds instead of the whole suite. Any
 # other path (.py, fixtures, config) takes the full suite. --full-gate forces
-# it. The push runs the fast gate on this branch, advisory; the gate of record
+# it. Between the two sits the **tests-only** change set (#481): every path
+# that is not a docs path is a `tests/test_*.py` file, or a data file under
+# tests/ that a test file names. No product code changed, so the gate is ruff,
+# mypy, the guard files, the changed test files and every test file that
+# names one of the changed paths. A conftest.py or a shared helper under
+# tests/ takes the full suite. A tests-only push carries no `[skip ci]`: the
+# advisory run still covers the rest of the suite. The push runs the fast gate on this branch, advisory; the gate of record
 # is the full matrix on the milestone merge into main. A docs-only change set
 # pushes with `[skip ci]` in the commit body (#416): the advisory run takes
 # over an hour on a milestone branch and a Markdown edit cannot change it, so
@@ -135,6 +141,7 @@ if [[ $DRY_RUN -eq 1 ]]; then
   echo "             .venv/bin/mypy"
   echo "             .venv/bin/python -m pytest -q -p no:cacheprovider -m \"not slow\"   (--full-gate: no -m)"
   echo "             a docs-only change set runs only: ${GUARD_TESTS[*]}"
+  echo "             a tests-only change set (#481) runs those, the changed tests/test_*.py and the test files that name a changed path"
   echo "  step 4:    git add -A && git status --short"
   echo "             SKIP=ruff,mypy git commit -m \"$MSG\""
   echo "               -m \"[skip ci] docs-only change set (#416) …\"   (docs-only only; --full-gate runs CI)"
@@ -198,6 +205,37 @@ else
   done <<<"$CHANGED"
 fi
 [[ $FULL_GATE -eq 1 ]] && DOCS_ONLY=0
+
+# Tests-only (#481): every path that is not a docs path is a tests/test_*.py
+# file, or a data file under tests/ that at least one test file names. Product
+# code is untouched, so the gate is the guard files plus TEST_RUN: the changed
+# test files and every tests/test_*.py that names a changed path (its importers
+# and the tests that read it). conftest.py and the shared helpers reach every
+# test, so they take the suite; so does a data file no test file names, because
+# its consumers are then unknown. TEST_RUN is a newline list, not an array:
+# bash 3.2 under `set -u` refuses an empty array expansion.
+TESTS_ONLY=0
+TEST_RUN=""
+if [[ $DOCS_ONLY -eq 0 && $FULL_GATE -eq 0 && -n "$CHANGED" ]]; then
+  TESTS_ONLY=1
+  while IFS= read -r f; do
+    case "$f" in
+      *.md|docs/*|changes/*) continue ;;
+      tests/test_*.py) name="$(basename "$f" .py)" ;;
+      tests/*.py) TESTS_ONLY=0; break ;;
+      tests/*) name="$(basename "$f")" ;;
+      *) TESTS_ONLY=0; break ;;
+    esac
+    users="$(grep -lF -- "$name" tests/test_*.py 2>/dev/null || true)"
+    case "$f" in
+      *.py) [[ -f "$f" ]] && users="$f"$'\n'"$users" ;;
+      *) [[ -n "$users" ]] || { TESTS_ONLY=0; break; } ;;
+    esac
+    TEST_RUN="$TEST_RUN"$'\n'"$users"
+  done <<<"$CHANGED"
+  TEST_RUN="$(printf '%s\n' "$TEST_RUN" | sed '/^$/d' | sort -u)"
+  [[ $TESTS_ONLY -eq 1 ]] || TEST_RUN=""
+fi
 
 # Design-note budget (#359, DEVELOPMENT_PROCESS.md §5): a new note over ~150
 # lines is a warning, not a refusal -- the decisions and gates tables are the
@@ -289,6 +327,8 @@ echo "close: issue #$ISSUE · milestone $BRANCH · slug $SLUG · tier $TIER${PRI
 echo "            fragment $FRAGS"
 if [[ $DOCS_ONLY -eq 1 ]]; then
   echo "            gate     docs-only change set — ruff · mypy · the guard files; the push carries [skip ci] (#416)"
+elif [[ $TESTS_ONLY -eq 1 ]]; then
+  echo "            gate     tests-only change set (#481) — ruff · mypy · the guard files · $(printf '%s\n' "$TEST_RUN" | sed '/^$/d' | wc -l | tr -d ' ') test file(s) changed or naming a changed path"
 else
   echo "            gate     ruff · mypy · the whole suite"
 fi
@@ -304,6 +344,10 @@ if [[ $SKIP_GATE -eq 0 ]]; then
   set +e
   if [[ $DOCS_ONLY -eq 1 ]]; then
     "$PY" -m pytest -q -p no:cacheprovider "${GUARD_TESTS[@]}" 2>&1 | tail -15
+  elif [[ $TESTS_ONLY -eq 1 ]]; then
+    # Unquoted on purpose: one path per line, and no path under tests/ has a space.
+    # shellcheck disable=SC2086
+    "$PY" -m pytest -q -p no:cacheprovider "${GUARD_TESTS[@]}" $TEST_RUN 2>&1 | tail -15
   elif [[ $FULL_GATE -eq 1 ]]; then
     "$PY" -m pytest -q -p no:cacheprovider 2>&1 | tail -15
   else
