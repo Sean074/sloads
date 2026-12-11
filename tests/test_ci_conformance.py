@@ -966,6 +966,14 @@ def _test_files():
             if n.startswith("test_") and n.endswith(".py")]
 
 
+#: Test files copied unedited from another repository, which may not be given a
+#: self-runner here: ``name: why``. The sstandards process conformance test is
+#: vendored with its manifest and its hash is published (process standard P1 §0.1).
+_VENDORED_TEST_FILES = {
+    "test_process_conformance.py": "sstandards process P1, vendored unedited (#471)",
+}
+
+
 def test_every_test_file_runs_on_its_own():
     """Each test file has a ``__main__`` self-runner (CLAUDE.md), and that
     runner starts: ``-p no:xdist`` unloads the plugin that owns ``addopts``'
@@ -974,6 +982,8 @@ def test_every_test_file_runs_on_its_own():
     import ast
     missing, broken = [], []
     for path in _test_files():
+        if os.path.basename(path) in _VENDORED_TEST_FILES:
+            continue
         text = _read(path)
         tree = ast.parse(text)
         if not any(isinstance(node, ast.If)

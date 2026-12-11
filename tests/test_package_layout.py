@@ -136,5 +136,38 @@ def test_the_overview_does_not_carry_a_second_tree():
     assert "└── modules/" not in text, "second package tree is back"
 
 
+#: What the calculation package may never import: the GUI toolkit and the two
+#: front-end packages. The boundary `CLAUDE.md` states (§Architecture boundary).
+_FRONT_END_ROOTS = ("streamlit", "app_shell", "oracle_app")
+
+
+def test_the_calc_package_imports_no_front_end():
+    """`sloads/` is pure calculation: the GUI, the CLI and the tests are
+    interchangeable front ends over it, which holds only while no module of it
+    imports one of them. Process standard P1 §1.3 asks for the boundary's guard."""
+    import ast
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    offenders, walked = [], 0
+    for dirpath, _dirs, files in os.walk(os.path.join(root, "sloads")):
+        for name in sorted(files):
+            if not name.endswith(".py"):
+                continue
+            walked += 1
+            path = os.path.join(dirpath, name)
+            with open(path, encoding="utf-8") as fh:
+                tree = ast.parse(fh.read())
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    roots = [a.name.split(".")[0] for a in node.names]
+                elif isinstance(node, ast.ImportFrom) and not node.level:
+                    roots = [(node.module or "").split(".")[0]]
+                else:
+                    continue
+                offenders += [f"{os.path.relpath(path, root)}:{node.lineno}: imports {r!r}"
+                              for r in roots if r in _FRONT_END_ROOTS]
+    assert walked > 50, "the walk found too few modules"
+    assert not offenders, "the calc package imports a front end:\n" + "\n".join(offenders)
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

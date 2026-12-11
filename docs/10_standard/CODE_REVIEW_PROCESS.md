@@ -12,7 +12,7 @@ specialised for that.
 
 ## 0. Review tiers, scoping, and cadence (2026-08-05 process review)
 
-Review depth scales with the change, matching the S/M/L closure tiers in `CLAUDE.md`:
+Review depth scales with the change, matching the S/M/L closure tiers of the process standard (P1 §3):
 
 | Change tier | Review required |
 |---|---|
@@ -87,7 +87,7 @@ Per `CLAUDE.md`, every code change updates `docs/` in the same session. Check:
 - [ ] `docs/30_future/00_backlog.md` — the item's row is gone (`close.sh` drops it; the table is a generated view).
 - [ ] `changes/` — a `<slug>.<type>.md` fragment exists, one bullet of ≤ 60 words (`CHANGELOG.md` `[Unreleased]` is never hand-edited; `changes/README.md`).
 
-The required depth follows the S/M/L closure tier in `CLAUDE.md` — a Tier-S change needs
+The required depth follows the S/M/L closure tier (P1 §3) — a Tier-S change needs
 the fragment only, not the full sweep above.
 **Raise as `[MAJOR]`** (blocking) if the closure tier was not completed; documentation
 drift blocks approval but is not the same severity class as a wrong load value.
@@ -198,4 +198,4 @@ A change may be approved **only** when:
 - [ ] All `[CRITICAL]` and `[MAJOR]` items are resolved or explicitly justified.
 - [ ] `pytest` passes; the module's Appendix A/B assertions pass within ±0.1%.
 - [ ] `ruff check sloads/ cli.py oracle.py app_shell/ oracle_app/ scripts/` and `mypy` are clean.
-- [ ] The closure tier (`CLAUDE.md` S/M/L table) is complete for every item the change closes.
+- [ ] The closure tier (P1 §3) is complete for every item the change closes.
