@@ -17,6 +17,41 @@ it in [`CHANGELOG_to_0.8.2.md`](CHANGELOG_to_0.8.2.md).
 
 ## [Unreleased]
 
+## [0.12.1] — 2026-12-11
+
+### Changed
+
+- **Sources are cited by sstandards register key (#475, tier M, 2026-12-10).**
+  `20_theory/00_sources.md` lists the keys sloads cites and its local names (*Reference 1* is `MCMASTER-1996`);
+  the register is vendored beside it and both are in the book. Existing citations are unchanged.
+
+- **The close script is `scripts/close.sh` and meets sstandards P1 §5 (#473, tier M, 2026-12-10).**
+  Renamed from `solo_close.sh`; `--tier` is required and must agree with the fragment, the issue number is
+  required, and the commit subject ends `(#N, tier X)`. `--suffix` and `--date` are gone.
+
+- **The docs tree meets sstandards P1 §10.1 and the book holds only `60_guide` and `20_theory` (#474, tier M, 2026-12-10).**
+  `generate_data_dict.py` moved to `scripts/`, `60_guide/img/` to `figures/`, and the GUI user guide and data
+  dictionary to `60_guide/`; the project guide and conventions left the book.
+
+- **The process standard is vendored and `DEVELOPMENT_PROCESS.md` points at it (#476, tier S, 2026-12-10).**
+  sstandards P1 sits unedited at `docs/10_standard/00_process_standard_P1.md`. The development process keeps only
+  what P1 leaves to sloads: the one-collaborator setup, the multi-developer flow and the handoff command list.
+
+- **sloads follows sstandards process P1, handoff profile (#471, tier M, 2026-12-11).**
+  `CLAUDE.md` is re-cut to the P1 contract and imports the vendored standard; its deviations register has four
+  rows. The vendored conformance test passes, and a new guard holds the calc package free of front-end imports.
+
+- **Results that move in this release, in one place (#414 D-11, tier S, 2026-12-11).**
+  None. 0.12.1 adopts sstandards process P1: documents, scripts, the lock file and guards. No delivered load, mass or case identity changes.
+
+- **The developer environment is built from a committed `uv.lock` (#472, tier M, 2026-12-10).**
+  `uv sync --locked --extra dev` builds `.venv` (sstandards P1 §11); CI still installs unpinned (#129)
+  and gains one `uv lock --check` step so the lock cannot drift from `pyproject.toml`.
+
+### Fixed
+
+- **The validation matrix's summary links reach their sections (tier S, 2026-12-08).** The generator wrote each anchor with hyphens where the heading keeps underscores, so the book's strict build failed on the 0.12.0 release pull request. Fixed in `scripts/build_validation.py`, with a guard that every in-page link of the matrix names a heading.
+
 ## [0.12.0] — 2026-12-08
 
 ### Added
