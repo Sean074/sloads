@@ -21,6 +21,6 @@ pulls in the whole package, and the build environment has none of its
 dependencies. A file with one literal in it cannot fail that way.
 """
 
-__version__ = "0.12.0"
+__version__ = "0.12.1"
 
 __all__ = ["__version__"]
