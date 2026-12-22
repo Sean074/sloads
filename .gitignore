@@ -10,7 +10,9 @@ __pycache__/
 # the sdist on the runner; a local build must never be committed.
 build/
 dist/
-reference/
+# reference/ holds licensed copies; only public-domain regulation text is tracked (#469).
+reference/*
+!reference/14CFR_23_general_paragraphs.md
 projects/
 scrap*
 # Removes the plots from the gh.
