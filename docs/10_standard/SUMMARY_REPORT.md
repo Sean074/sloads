@@ -308,7 +308,10 @@ rather than as a fault.
 - **Export-scope statement** — full set or governing set (§3.4).
 - **FAR coverage matrix** — each FAR 23 Subpart C regulation the suite addresses,
   classified as **covered** (with case count), **not applicable** (with the
-  reason), or **not analysed** (inputs absent). "Not analysed" rows SHALL be
+  reason), or **not analysed** (inputs absent). A general paragraph that carries
+  no load of its own (the `through` field of a row) is covered
+  **through** the rows its text names, and the reason column names the ones this
+  run covered; it is a gap only when none of them is covered. "Not analysed" rows SHALL be
   visually distinct; this matrix is how a reviewer finds gaps, and burying them
   defeats the section.
 - **Approved corrections** — every deliberate deviation from the source manual in

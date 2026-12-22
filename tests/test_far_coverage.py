@@ -92,17 +92,12 @@ def test_out_of_scope_rows_are_never_reported_as_gaps():
     assert {"23.521", "23.507", "23.509", "23.562"} <= fars
 
 
-#: In-suite rows that no module cites on any shipped fixture, so every report
-#: lists them as a gap no input can close (found by #468's sweep). Whether each
-#: is credited through another paragraph or leaves the suite needs the Part 23
-#: text, which is not captured in ``reference/`` (#469). The list may only shrink.
-_NEVER_CITED_PENDING = {"23.347", "23.351", "23.391", "23.407", "23.471", "23.477"}
-
-
 def test_every_in_suite_row_is_cited_by_some_shipped_fixture():
     """A row credited to a module that never cites it states a rule as addressed
     that is not (#468: 23.393 was credited to ``taildist``, which computes no
-    load parallel to the hinge line)."""
+    load parallel to the hinge line). #469 emptied the pending list this test
+    held: five general paragraphs are credited through the rows their text
+    names, and 23.407 left the suite."""
     import glob
 
     cited = set()
@@ -110,10 +105,76 @@ def test_every_in_suite_row_is_cited_by_some_shipped_fixture():
         _, _, rows = _run(path)
         cited |= {r.far for r in rows if r.status == COVERED}
     never = {reg.far for reg in FAR23_SUBPART_C if reg.in_suite} - cited
-    assert never == _NEVER_CITED_PENDING, (
-        "in-suite rows no fixture cites, against the pending list: "
-        f"new {sorted(never - _NEVER_CITED_PENDING)}, "
-        f"now cited (remove from the list) {sorted(_NEVER_CITED_PENDING - never)}")
+    assert not never, f"in-suite rows no shipped fixture covers: {sorted(never)}"
+
+
+#: The rulings of #469, each read from the paragraph's text as captured in
+#: reference/14CFR_23_general_paragraphs.md (14 CFR, 2016-01-01 edition).
+_THROUGH = {
+    "23.347": {"23.349", "23.351"},           # (a): "the ... conditions of §§ 23.349 and 23.351"
+    "23.351": {"23.441", "23.443"},           # "§§ 23.441 through 23.445"; 23.445 out of suite
+    "23.391": {"23.409", "23.421", "23.423", "23.425", "23.427",
+               "23.441", "23.443", "23.455", "23.457"},  # "§§ 23.397 through 23.459", in suite
+    "23.471": {"23.473", "23.479", "23.481", "23.483", "23.485",
+               "23.493", "23.499"},           # "The limit ground loads specified in this subpart"
+    "23.477": {"23.479", "23.481", "23.483"},  # "Sections 23.479 through 23.483"
+}
+
+
+def test_the_general_paragraphs_are_credited_through_the_rows_their_text_names():
+    by_far = {reg.far: reg for reg in FAR23_SUBPART_C}
+    assert {f: set(by_far[f].through) for f in _THROUGH} == _THROUGH
+    assert {reg.far for reg in FAR23_SUBPART_C if reg.through} == set(_THROUGH)
+
+
+def test_a_through_row_names_in_suite_rows_of_the_table_and_no_cycle():
+    """A carrier outside the table or the suite could never cover the row, and a
+    cycle would recurse without end."""
+    by_far = {reg.far: reg for reg in FAR23_SUBPART_C}
+
+    def walk(far, seen):
+        for f in by_far[far].through:
+            assert f in by_far, f"{far} is credited through {f}, which has no row"
+            assert by_far[f].in_suite, f"{far} is credited through {f}, outside the suite"
+            assert f not in seen, f"cycle through {f}"
+            walk(f, seen | {f})
+
+    for reg in FAR23_SUBPART_C:
+        walk(reg.far, {reg.far})
+
+
+def test_a_general_paragraph_is_covered_when_a_carrier_is_and_says_through_which():
+    _, _, rows = _run(_GA)
+    row = next(r for r in rows if r.far == "23.351")
+    assert row.status == COVERED and row.case_count == 0
+    assert "through 23.441, 23.443" in row.reason
+
+
+def test_a_general_paragraph_reaches_its_carriers_through_another_general_paragraph():
+    """23.347 names 23.351, which cites nothing itself: a run with only a fin
+    condition covers both."""
+    project = io.load_project(_GA)
+    rows = {r.far: r for r in coverage_matrix(project, ["23.441(a)(1)"])}
+    assert rows["23.351"].status == COVERED
+    assert rows["23.347"].status == COVERED and "23.351" in rows["23.347"].reason
+
+
+def test_a_general_paragraph_whose_carriers_are_absent_is_a_gap_naming_them():
+    """Its gap is one inputs can close: the carriers' own rows say which."""
+    project = io.load_project(_GA)
+    rows = {r.far: r for r in coverage_matrix(project, [])}
+    row = rows["23.477"]
+    assert row.status == NOT_ANALYSED
+    assert "23.479, 23.481, 23.483" in row.reason
+
+
+def test_trim_tab_effects_are_out_of_scope_with_their_reason():
+    """23.407 applies "only where the surface loads are limited by maximum pilot
+    effort", which is 23.397, and 23.397 is outside the suite."""
+    _, _, rows = _run(_GA)
+    row = next(r for r in rows if r.far == "23.407")
+    assert row.status == OUT_OF_SCOPE and not row.module
+    assert "pilot effort" in row.reason and "23.397" in row.reason
 
 
 def test_the_hinge_line_load_is_out_of_scope_with_its_reason():
@@ -127,8 +188,15 @@ def test_gap_list_is_short_enough_to_be_read():
     """The section fails at its job if the gap list is 25 rows of noise."""
     _, _, rows = _run(_GA)
     gaps = [r for r in rows if r.is_gap]
-    assert 0 < len(gaps) <= 12, [r.far for r in gaps]
-    assert all(r.module for r in gaps), "a gap must name the module that would close it"
+    # Since #469 the complete GA fixture lists no gap: every one it listed was a
+    # general paragraph no input could close.
+    assert gaps == [], [r.far for r in gaps]
+    # A run that produced nothing lists every in-suite row; each must still name
+    # the module that would close it.
+    project = io.load_project(_GA)
+    empty = [r for r in coverage_matrix(project, []) if r.is_gap]
+    assert empty and all(r.module for r in empty), \
+        "a gap must name the module that would close it"
 
 
 def test_turboprop_only_conditions_are_not_applicable_to_a_piston_single():
