@@ -68,6 +68,11 @@ class Regulation(NamedTuple):
     #: Why an out-of-suite row is outside, where the generic sentence would not
     #: tell a reviewer what is missing.
     out_reason: str = ""
+    #: The rows that carry a general paragraph no module cites by itself (#469):
+    #: the paragraph's own text names them, and the report prints them. Such a row
+    #: is covered when any of them is, and a gap only when all of its in-suite
+    #: carriers are, so its gap is one supplying inputs can close.
+    through: Sequence[str] = ()
 
 
 def _no_flaps(project: Project) -> Optional[str]:
@@ -125,9 +130,19 @@ FAR23_SUBPART_C: Sequence[Regulation] = (
     Regulation("23.341", "Gust load factors", ("23.341",), "flight_envelope"),
     Regulation("23.345", "High-lift (flap) conditions", ("23.345",), "flight_envelope / flap",
                na_when=_no_flaps),
-    Regulation("23.347", "Unsymmetrical flight conditions", ("23.347",), "select"),
+    # The six general paragraphs below carry no load of their own: each one's text
+    # names the paragraphs that do, so each is credited through them (#469; the
+    # text is reference/14CFR_23_general_paragraphs.md, 14 CFR 2016 edition).
+    # 23.347(a) names 23.349 and 23.351; its (b), the acrobatic flick manoeuvre,
+    # never reaches this table, because an acrobatic project is refused by name
+    # (constants.UnsupportedCategoryError, note 52 D-52.7).
+    Regulation("23.347", "Unsymmetrical flight conditions", ("23.347",), "select",
+               through=("23.349", "23.351")),
     Regulation("23.349", "Rolling conditions", ("23.349",), "select / aileron"),
-    Regulation("23.351", "Yawing conditions", ("23.351",), "select"),
+    # 23.351: "yawing loads ... resulting from the loads specified in §§ 23.441
+    # through 23.445"; 23.445 is outside the suite and reported on its own row.
+    Regulation("23.351", "Yawing conditions", ("23.351",), "select",
+               through=("23.441", "23.443")),
     Regulation("23.361", "Engine torque", ("23.361",), "engine"),
     Regulation("23.363", "Side load on engine mount", ("23.363",), "engine"),
     Regulation("23.367", "Unsymmetrical loads due to engine failure",
@@ -135,7 +150,12 @@ FAR23_SUBPART_C: Sequence[Regulation] = (
     Regulation("23.371", "Gyroscopic and aerodynamic loads", ("23.371",), "engine",
                na_when=_not_turboprop),
     Regulation("23.373", "Speed control devices", ("23.373",), "", in_suite=False),
-    Regulation("23.391", "Control-surface loads — general", ("23.391",), "taildist"),
+    # 23.391: the surface loads of §§ 23.397 through 23.459 "are assumed to occur in
+    # the conditions described in §§ 23.331 through 23.351" -- carried by the
+    # in-suite rows of that range.
+    Regulation("23.391", "Control-surface loads — general", ("23.391",), "taildist",
+               through=("23.409", "23.421", "23.423", "23.425", "23.427", "23.441",
+                        "23.443", "23.455", "23.457")),
     Regulation("23.393", "Loads parallel to hinge line", ("23.393",), "", in_suite=False,
                out_reason="no module computes a control-surface load parallel to the "
                           "hinge line — cover by other means"),
@@ -143,7 +163,10 @@ FAR23_SUBPART_C: Sequence[Regulation] = (
     Regulation("23.397", "Limit control forces and torques", ("23.397",), "", in_suite=False),
     Regulation("23.399", "Dual-control system", ("23.399",), "", in_suite=False),
     Regulation("23.405", "Secondary control system", ("23.405",), "", in_suite=False),
-    Regulation("23.407", "Trim-tab effects", ("23.407",), "tab"),
+    Regulation("23.407", "Trim-tab effects", ("23.407",), "", in_suite=False,
+               out_reason="applies only where the surface loads are limited by "
+                          "maximum pilot effort (23.397), which no module computes "
+                          "— cover by other means"),
     Regulation("23.409", "Tabs", ("23.409",), "tab"),
     Regulation("23.415", "Ground gust conditions", ("23.415",), "", in_suite=False),
     Regulation("23.421", "Balancing loads (horizontal tail)", ("23.421",), "select / balloads"),
@@ -156,9 +179,16 @@ FAR23_SUBPART_C: Sequence[Regulation] = (
     Regulation("23.455", "Ailerons", ("23.455",), "aileron"),
     Regulation("23.457", "Wing flaps", ("23.457",), "flap", na_when=_no_flaps),
     Regulation("23.459", "Special devices", ("23.459",), "", in_suite=False),
-    Regulation("23.471", "Ground loads — general", ("23.471",), "landing"),
+    # 23.471: "The limit ground loads specified in this subpart ..." -- carried by
+    # the in-suite ground rows.
+    Regulation("23.471", "Ground loads — general", ("23.471",), "landing",
+               through=("23.473", "23.479", "23.481", "23.483", "23.485", "23.493",
+                        "23.499")),
     Regulation("23.473", "Ground load conditions and assumptions", ("23.473",), "landing"),
-    Regulation("23.477", "Landing gear arrangement", ("23.477",), "landing"),
+    # 23.477: "Sections 23.479 through 23.483, or the conditions in appendix C,
+    # apply to airplanes with conventional arrangements ..."
+    Regulation("23.477", "Landing gear arrangement", ("23.477",), "landing",
+               through=("23.479", "23.481", "23.483")),
     Regulation("23.479", "Level landing conditions", ("23.479",), "landing"),
     Regulation("23.481", "Tail-down landing conditions", ("23.481",), "landing"),
     Regulation("23.483", "One-wheel landing conditions", ("23.483",), "landing"),
@@ -210,16 +240,32 @@ def coverage_matrix(project: Project, far_references: Sequence[str]) -> List[Cov
 
     ``far_references`` is every ``far_reference`` the run produced (duplicates
     included -- the count is reported). A regulation is *covered* when any of them
-    starts with one of its prefixes; otherwise the row's ``na_when`` predicate
-    decides between *not applicable* (with a reason) and *not analysed*.
+    starts with one of its prefixes, or when it is a general paragraph and a row
+    it is credited ``through`` is covered; otherwise the row's ``na_when``
+    predicate decides between *not applicable* (with a reason) and *not analysed*.
     """
     counts = _counts_by_prefix(far_references)
+    by_far = {reg.far: reg for reg in FAR23_SUBPART_C}
+
+    def carriers_covered(reg: Regulation) -> List[str]:
+        """The rows ``reg`` is credited through that this run covers, directly
+        or through their own carriers."""
+        return [f for f in reg.through
+                if counts.get(f, 0) or carriers_covered(by_far[f])]
+
     rows: List[CoverageRow] = []
     for reg in FAR23_SUBPART_C:
         n = counts.get(reg.far, 0)
         if n:
             rows.append(CoverageRow(reg.far, reg.title, reg.module, COVERED, n))
             continue
+        if reg.through:
+            hits = carriers_covered(reg)
+            if hits:
+                rows.append(CoverageRow(
+                    reg.far, reg.title, reg.module, COVERED, 0,
+                    "a general paragraph, covered through " + ", ".join(hits)))
+                continue
         if not reg.in_suite:
             rows.append(CoverageRow(
                 reg.far, reg.title, reg.module, OUT_OF_SCOPE, 0,
@@ -229,6 +275,12 @@ def coverage_matrix(project: Project, far_references: Sequence[str]) -> List[Cov
         reason = reg.na_when(project) if reg.na_when is not None else None
         if reason:
             rows.append(CoverageRow(reg.far, reg.title, reg.module, NOT_APPLICABLE, 0, reason))
+        elif reg.through:
+            rows.append(CoverageRow(
+                reg.far, reg.title, reg.module, NOT_ANALYSED, 0,
+                "a general paragraph carried by " + ", ".join(reg.through)
+                + ", none of which this run produced — see their rows",
+            ))
         else:
             rows.append(CoverageRow(
                 reg.far, reg.title, reg.module, NOT_ANALYSED, 0,
