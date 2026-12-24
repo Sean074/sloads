@@ -125,8 +125,8 @@ DECLARED_DROPS: Dict[str, str] = {
 #: Whole conditions the full project produces and the reduced one does not:
 #: example -> (module, the title fragments, the reason). The 25.361
 #: torque-with-1g and 25.371 gyroscopic engine-mount cases exist only with
-#: ``Project.include_far25``, a supplement the original suite never had, so the
-#: oracle GUI never sets it and the reduced project runs the Part 23 engine
+#: the Part 25 basis (``Project.certification_basis``), which the original suite
+#: never had, so the oracle GUI never sets it and the reduced project runs the Part 23 engine
 #: cases alone. Every other number on the airplane still has to be identical.
 DECLARED_CASE_DROPS: Dict[str, Tuple[str, Tuple[str, ...], str]] = {
     "atr42_300.project.json": (
@@ -134,7 +134,7 @@ DECLARED_CASE_DROPS: Dict[str, Tuple[str, Tuple[str, ...], str]] = {
         ("Gyroscopic loads on engine mount at max continuous RPM — Case",
          "Maximum engine acceleration torque with 1g level flight loads",
          "Sudden engine deceleration (stoppage) torque with 1g level flight loads"),
-        "the FAR 25 supplement (Project.include_far25): 25.361 and 25.371 "
+        "the Part 25 basis (Project.certification_basis): 25.361 and 25.371 "
         "engine-mount cases, sloads capability the original suite never had",
     ),
 }

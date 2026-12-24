@@ -738,7 +738,8 @@ def condition_371_b(inp: EngineInput) -> ConditionResult:
 # --------------------------------------------------------------------------- #
 # Optional FAR 25 supplemental conditions (turbopropeller installations)
 # --------------------------------------------------------------------------- #
-# An *additive* superset enabled by ``Project.include_far25``. The FAR 23 core
+# An *additive* superset selected by the Part 25 basis (``Project.is_part25``,
+# design note 80). Listed in ``sloads.basis.PART25_ROWS``. The FAR 23 core
 # above is untouched and stays oracle-locked; these append on top. Ported from
 # 14 CFR 25.361 / 25.371 (see ``reference/14CFR_Part25_engine_torque.md``).
 #
@@ -938,11 +939,11 @@ def run_far25(inp: EngineInput) -> List[ConditionResult]:
 # Orchestration
 # --------------------------------------------------------------------------- #
 
-def run_all(inp: EngineInput, *, include_far25: bool = False) -> List[ConditionResult]:
+def run_all(inp: EngineInput, *, part25: bool = False) -> List[ConditionResult]:
     """Evaluate every applicable FAR 23 condition for the given input.
 
-    When ``include_far25`` is set, the optional FAR 25 cases (turbopropeller only)
-    are appended after the FAR 23 set; the FAR 23 conditions themselves are
+    On the Part 25 basis (``part25``, the caller's ``Project.is_part25``) the
+    FAR 25 cases (turbopropeller only) are appended after the FAR 23 set; the FAR 23 conditions themselves are
     unchanged either way.
     """
     results = [
@@ -954,7 +955,7 @@ def run_all(inp: EngineInput, *, include_far25: bool = False) -> List[ConditionR
         results.append(condition_361_a3(inp))
         results.append(condition_361_b1(inp))
         results.append(condition_371_b(inp))
-    if include_far25:
+    if part25:
         results.extend(run_far25(inp))
     return results
 
@@ -992,7 +993,7 @@ def split_gyro(cond: ConditionResult) -> List[ConditionResult]:
     return out
 
 
-def mount_conditions(inp: EngineInput, *, include_far25: bool = False) -> List[ConditionResult]:
+def mount_conditions(inp: EngineInput, *, part25: bool = False) -> List[ConditionResult]:
     """The engine's **delivered** conditions: :func:`run_all` with each
     gyroscopic condition split into its four sign combinations (:func:`split_gyro`).
 
@@ -1000,7 +1001,7 @@ def mount_conditions(inp: EngineInput, *, include_far25: bool = False) -> List[C
     so the two can never count an engine's conditions differently. ``run_all``
     stays the packed, oracle-shaped calc the Appendix B tests read.
     """
-    return [c for cond in run_all(inp, include_far25=include_far25) for c in split_gyro(cond)]
+    return [c for cond in run_all(inp, part25=part25) for c in split_gyro(cond)]
 
 
 # --------------------------------------------------------------------------- #
@@ -1031,7 +1032,7 @@ def run(project: Project) -> ModuleResult:
     # is not, and that is a property of the set (#241).
     tags = engine_tags(resolved)
     for i, eng in enumerate(resolved, start=1):
-        for cond in mount_conditions(eng, include_far25=project.include_far25):
+        for cond in mount_conditions(eng, part25=project.is_part25):
             # Each gyroscopic sign combination is its own condition here and
             # mints its own EM- id (design note 66 Q7, #286); the render-time
             # a/b/c/d suffix it replaced could not be numbered as a subcase.

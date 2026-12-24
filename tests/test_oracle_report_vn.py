@@ -558,7 +558,7 @@ def test_every_engine_condition_states_its_own_point():
         # The FAR 25 supplemental set states the point too (its gyro case was
         # the third pointless condition).
         for eng in engines:
-            for cond in run_all(eng, include_far25=True):
+            for cond in run_all(eng, part25=True):
                 stated = tuple(_find(cond.values, k).value for k in LOC_KEYS)
                 assert stated == combined_cg(eng), (name, cond.far_reference)
 
@@ -587,7 +587,7 @@ def test_the_pointless_conditions_say_what_their_point_means():
 
     project = _project("atr42_300")
     for eng in resolved_engines(project):
-        by_ref = {c.far_reference: c for c in run_all(eng, include_far25=True)}
+        by_ref = {c.far_reference: c for c in run_all(eng, part25=True)}
         assert STOPPAGE_POINT_NOTE in by_ref["23.361(b)(1)"].note
         assert gyro_point_note("2.5g vertical load") in by_ref["23.371(b)"].note
         assert gyro_point_note("A2 vertical load") in by_ref["25.371"].note

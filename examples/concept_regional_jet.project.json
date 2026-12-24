@@ -1,5 +1,5 @@
 {
-  "schema_version": 84,
+  "schema_version": 85,
   "name": "RJ-50 concept \u2014 50-seat regional jet (concept mode, Part 25)",
   "engines": [
     {
@@ -1377,5 +1377,5 @@
     "tail_down_angle_deg": 12.0,
     "airplane_load_factor": null
   },
-  "include_far25": true
+  "certification_basis": "part25"
 }

@@ -326,6 +326,31 @@ def _hop_83(d: Dict[str, Any]) -> Dict[str, Any]:
     return d
 
 
+def _hop_84(d: Dict[str, Any]) -> Dict[str, Any]:
+    """v84 -> v85 (design note 80, #441): ``include_far25`` becomes
+    ``certification_basis``.
+
+    A file with the flag true is on the Part 25 basis (D-80.4); so is one whose
+    dive speed is on the 25.335(b) Mach-margin route, which moves from category C
+    to the basis (D-80.8, Q2). Each says so in one migration note. The flag false
+    or absent is Part 23 and says nothing, so the key is simply dropped. No
+    number moves: the engine cases the flag selected are the ones Part 25 selects.
+    """
+    flag = bool(d.pop("include_far25", False))
+    speeds = d.get("speeds") or {}
+    margin = isinstance(speeds, dict) and speeds.get("vd_basis") == "mach_margin"
+    if d.get("certification_basis") is None and (flag or margin):
+        d["certification_basis"] = "part25"
+        why = ("include_far25 was set" if flag else
+               "the dive speed is on the 25.335(b) Mach-margin route, which is a "
+               "Part 25 rule")
+        d.setdefault("migration_notes", []).append(
+            f"certification_basis set to part25 at v85 because {why} (design note "
+            "80 D-80.4, D-80.8). The loads are unchanged; the deliverables now "
+            "state the basis.")
+    return d
+
+
 #: ``{from_version: hop}`` -- applied in ascending order, each turning a file of
 #: version *n* into version *n+1* shape.
 MIGRATIONS: Dict[int, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
@@ -343,6 +368,7 @@ MIGRATIONS: Dict[int, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
     81: _hop_81,
     82: _hop_82,
     83: _hop_83,
+    84: _hop_84,
 }
 
 #: The oldest project version this build reads: the oldest released schema, or

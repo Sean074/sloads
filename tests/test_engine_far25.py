@@ -1,7 +1,7 @@
 """Formula-closure tests for the optional FAR 25 supplemental engine cases.
 
 These cover the additive 14 CFR 25.361 / 25.371 conditions enabled by
-``Project.include_far25`` (turbopropeller only). No McMaster worked example exists
+the Part 25 basis, ``Project.is_part25`` (turbopropeller only; design note 80). No McMaster worked example exists
 for Part 25, so the checks are hand-calc closures traced to
 ``reference/14CFR_Part25_engine_torque.md`` -- not a printed oracle. The FAR 23
 path stays oracle-locked in ``test_engine.py`` and must be unchanged by this flag.
@@ -25,7 +25,7 @@ from dataclasses import replace
 from fixtures import io520bb, turboprop  # noqa: E402
 from helpers import value_of  # noqa: E402
 
-from sloads import EngineLayout, Project, run_all
+from sloads import CertificationBasis, EngineLayout, Project, run_all
 from sloads import io as fio
 from sloads.modules import engine as calc
 
@@ -33,16 +33,16 @@ TOL = 1e-3  # ±0.1% relative
 
 
 def test_far25_off_by_default_is_far23_only():
-    # The opt-in flag defaults off; the FAR 23 output (6 turboprop conditions) is
+    # The basis defaults to Part 23; the FAR 23 output (6 turboprop conditions) is
     # unchanged, and turning it on appends the three supplemental FAR 25 cases.
     assert len(run_all(turboprop())) == 6
-    assert len(run_all(turboprop(), include_far25=True)) == 9
+    assert len(run_all(turboprop(), part25=True)) == 9
 
 
 def test_far25_recip_adds_nothing():
     # 25.361(a)(2) is turbine-scoped, so reciprocating engines get no FAR 25 cases.
     assert calc.run_far25(io520bb()) == []
-    assert len(run_all(io520bb(), include_far25=True)) == 3
+    assert len(run_all(io520bb(), part25=True)) == 3
 
 
 def test_far25_supplement_drops_duplicate_torque_cases():
@@ -138,7 +138,8 @@ def test_25_371_advisory_rates_round_trip():
     project = Project(
         name="tp",
         engines=[replace(turboprop(), design_yaw_rate_rad_s=3.5, design_pitch_rate_rad_s=1.2)],
-        engine_layout=EngineLayout.SINGLE_NOSE, include_far25=True,
+        engine_layout=EngineLayout.SINGLE_NOSE,
+        certification_basis=CertificationBasis.PART25,
     )
     back = fio.project_from_dict(fio.project_to_dict(project))
     assert back.engines[0].design_yaw_rate_rad_s == 3.5
@@ -150,7 +151,8 @@ def test_25_371_advisory_rates_round_trip():
 def test_project_flag_appends_far25():
     project = Project(
         name="tp", engines=[turboprop()],
-        engine_layout=EngineLayout.SINGLE_NOSE, include_far25=True,
+        engine_layout=EngineLayout.SINGLE_NOSE,
+        certification_basis=CertificationBasis.PART25,
     )
     mr = calc.run(project)
     refs = [c.far_reference for c in mr.conditions]
@@ -164,10 +166,11 @@ def test_project_flag_appends_far25():
 def test_far25_json_round_trips():
     project = Project(
         name="tp", engines=[replace(turboprop(), max_accel_torque=2500.0)],
-        engine_layout=EngineLayout.SINGLE_NOSE, include_far25=True,
+        engine_layout=EngineLayout.SINGLE_NOSE,
+        certification_basis=CertificationBasis.PART25,
     )
     back = fio.project_from_dict(fio.project_to_dict(project))
-    assert back.include_far25 is True
+    assert back.is_part25
     assert back.engines[0].max_accel_torque == 2500.0
     assert len(calc.run(back).conditions) == 15
 

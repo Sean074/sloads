@@ -147,7 +147,7 @@ def test_the_printed_components_are_the_resolution_of_the_printed_scalars():
         cases = []
         for eng in resolved_engines(project):
             axis, _assumed = engine_thrust_axis(eng)
-            for condition in run_all(eng, include_far25=project.include_far25):
+            for condition in run_all(eng, part25=project.is_part25):
                 values = {v.key: v.value for v in condition.values}
                 if any(k.startswith("gyro_case") for k in values):
                     thrust = values.get("fx_thrust", 0.0)
@@ -540,7 +540,7 @@ def test_every_far_reference_the_module_produces_has_a_short_name():
 
     references = set()
     for engine in (io520bb(), turboprop()):
-        for condition in run_all(engine, include_far25=True):
+        for condition in run_all(engine, part25=True):
             references.add(condition.far_reference)
     missing = references - set(osec._ENGINE_SHORT_NAMES)
     assert not missing, sorted(missing)

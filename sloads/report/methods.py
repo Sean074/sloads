@@ -35,6 +35,7 @@ from __future__ import annotations
 from typing import Dict, List, Optional, Tuple
 
 from ..applicability import Exceedance, far23_applicability
+from ..basis import OVER_LIMIT_SENTENCE, basis_lines, over_limit
 from ..constants import ULTIMATE_FACTOR
 from ..mass_distribution import fuel_basis
 from ..models import SCHEMA_VERSION, Project
@@ -373,28 +374,44 @@ def _safety_factor_block(project: Project) -> List[str]:
     return out
 
 
-def _category_block(project: Project, system: UnitSystem) -> List[str]:
-    """Category, or the concept-mode caveat with its specific exceedances."""
+def _basis_block(project: Project, system: UnitSystem) -> List[str]:
+    """The certification basis, and on Part 23 any applicability limit exceeded.
+
+    Design note 80 D-80.7 and D-80.10: in band on every channel, because a
+    reader of a forwarded deck cannot see the GUI banner. The wording is
+    :mod:`sloads.basis`'s; the exceedances are worded here, in ``system``.
+    """
+    out = list(basis_lines(project))
+    exceedances = over_limit(project)
+    if exceedances:
+        out.append("  FAR 23 applicability exceeded on:")
+        out.extend(f"    - {e.label}: {exceedance_statement(e, system)}"
+                   for e in exceedances)
+        out.append(f"  {OVER_LIMIT_SENTENCE}")
+    return out
+
+
+def _category_block(project: Project) -> List[str]:
+    """The category, or the concept-mode caveat.
+
+    The applicability exceedances moved to :func:`_basis_block` at #441, which
+    states them on any category: until then an N, U or A airplane over the
+    Part 23 limits was told it was inside the band.
+    """
     speeds = project.speeds
     category = (speeds.category if speeds is not None else "") or "(not set)"
     if not project.is_concept:
-        return [
-            f"CATEGORY: FAR 23 category '{category}'. The airplane is inside the "
-            "certificated band this replication is calibrated to."
-        ]
+        inside = ("" if far23_applicability(project) else
+                  " The airplane is inside the certificated band this "
+                  "replication is calibrated to.")
+        return [f"CATEGORY: FAR 23 category '{category}'.{inside}"]
 
-    out = [
+    return [
         "CATEGORY: CONCEPT (C) -- UNVERIFIED EXTRAPOLATION. These loads are a "
         "concept-mode extrapolation above the FAR 23 calibration band, not a "
         "certified analysis, and the load factors are user-declared rather than "
         "capped by 14 CFR 23.337.",
     ]
-    exceedances = far23_applicability(project)
-    if exceedances:
-        out.append("  FAR 23 applicability exceeded on:")
-        out.extend(f"    - {e.label}: {exceedance_statement(e, system)}"
-                   for e in exceedances)
-    return out
 
 
 def exceedance_statement(e: Exceedance, system: UnitSystem) -> str:
@@ -554,6 +571,13 @@ def methods_statement(
     disagrees with its own numbers is worse than no stamp at all. It is the
     bundle's system, not a channel's: see :func:`_units_block`.
     """
+    # Every stamped deliverable (deck, CSVs, both reports) carries this
+    # statement, so a project whose basis and category cannot run together
+    # (design note 80 D-80.3) is refused here by the model's one sentence:
+    # no file can leave the tool stamped "Part 25" on Part 23 load factors.
+    problem = project.basis_problem()
+    if problem:
+        raise ValueError(problem)
     L: List[str] = []
     L.append("METHODS AND LIMITATIONS")
     L.append("")
@@ -626,8 +650,11 @@ def methods_statement(
     L.extend(_axes_block())
     L.append("")
 
-    # 2. Category ------------------------------------------------------------ #
-    L.extend(_category_block(project, system))
+    # 2. Certification basis and category ------------------------------------ #
+    # Design note 80 D-80.7: which rule set the loads are, stated in band.
+    L.extend(_basis_block(project, system))
+    L.append("")
+    L.extend(_category_block(project))
     L.append("")
 
     # 3. Verification status ------------------------------------------------- #

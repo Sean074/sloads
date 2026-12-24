@@ -166,7 +166,7 @@ side     = n_y · PPWT                            [lb]
   The note flags it when it exceeds the bound: the Appendix A PT6 example's
   4484.7 lb is above its disc's 3792 lb.
 
-An optional FAR 25 superset (`Project.include_far25`, turbopropeller only) appends
+On the Part 25 basis (`Project.is_part25`, design note 80; turbopropeller only) the engine module appends
 the non-duplicative Part 25 cases; see `00_theory_sources.md` and
 `reference/14CFR_Part25_engine_torque.md`.
 

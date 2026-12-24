@@ -125,7 +125,7 @@ class EngineInput:
     hub_weight_lb: Optional[float] = None       # HUBWT
     stop_time_s: Optional[float] = None         # DT, sudden-stoppage time
     rotors: List[Rotor] = field(default_factory=list)
-    # FAR 25-only (optional concept-mode superset; see Project.include_far25)
+    # FAR 25-only: read on the Part 25 basis (Project.is_part25, design note 80)
     max_accel_torque: Optional[float] = None    # FAR 25.361(a)(3)(ii) max accelerating torque, ft-lb
                                                 # (blank -> falls back to max_engine_torque)
     # v54 (L-7 hop passenger, note 19 decision L-7.10): the engine's design

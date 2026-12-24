@@ -2,7 +2,7 @@
 
 > **Generated file — do not edit by hand.** Produced by [`scripts/generate_data_dict.py`](../../scripts/generate_data_dict.py) from the `sloads/models/` dataclasses. Regenerate after any schema change: `.venv/bin/python scripts/generate_data_dict.py`.
 
-Schema version: **84**.
+Schema version: **85**.
 
 This dictionary covers the **input** slices of `Project` (`sloads/models/project.py`) — the fields that make up a `project.json`. The result slices (`envelope`, `mass`, `loads`) are computed outputs and are out of scope.
 
@@ -41,7 +41,7 @@ The top-level `Project` fields. `name`/`engineer`/`date` are free-text metadata;
 | `one_engine_out` | `Optional[OneEngineOutInput]` | One Engine Out | `balance`, `one_engine_out`, `select`, `tail_span` | One-engine-out v-tail loads (ONENGOUT) |
 | `landing` | `Optional[LandingInput]` | Landing Loads | `balance`, `landing` | Landing loads (LANDLOAD / GEARLOAD) |
 | `lra_mesh` | `Optional[LraMeshInput]` | Beam Model | — | LRA beam mesh: node count per member (design note 56 D-56.4) |
-| `include_far25` | `bool` | Engine Mount Loads | `balance`, `engine` | Opt-in FAR 25 supplemental cases (flag) |
+| `certification_basis` | `CertificationBasis (enum)` | Structural Speeds | — | Certification basis: part23 (default) or part25 (design note 80) |
 
 ## Field tables
 
@@ -641,6 +641,7 @@ How finely the LRA beam model is meshed -- one count per member.
 ## Enumerations
 
 - **`AnalysisKind`** — `FLIGHT` = `'flight'`, `GROUND` = `'ground'`. Which analysis a weight/CG case is run for (decision G-3).
+- **`CertificationBasis`** — `PART23` = `'part23'`, `PART25` = `'part25'`. The certification basis a project's loads are built on (design note 80 D-80.1).
 - **`EngineLayout`** — `SINGLE_NOSE` = `'1N'`, `TWIN_WING` = `'2W'`, `QUAD_WING` = `'4W'`. Where the engines sit, constrained to the layouts the suite models.
 - **`EngineType`** — `RECIPROCATING` = `'R'`, `TURBOPROP` = `'T'`.
 - **`EngineWeightType`** — `RECIP_4CYCLE` = `'RF'`, `RECIP_2CYCLE` = `'RT'`, `TURBOCHARGED` = `'TC'`, `TURBOPROP` = `'TP'`, `LIQUID_COOLED` = `'LC'`. Engine family used by WTESTIMA's installed-weight correlation (WTESTIMA.BAS     lines 230-290): the two-letter codes of the original program.

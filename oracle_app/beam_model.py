@@ -90,14 +90,15 @@ def _write_block(project, system) -> None:
     if not st.button("Write the deck and the OEW mass set",
                      key=widget_key("beam_model_write"), disabled=not confirmed):
         return
-    _csv, stamp = bundle_stamps(project, system, build_timestamp())
     try:
+        _csv, stamp = bundle_stamps(project, system, build_timestamp())
         rendered, absences = deliverables.render_page_set(
             project, prefix, system=system, header_comment=stamp)
     except ValueError as exc:
-        # An ``LraRefusal`` is one; the other is a deck with no balanced case
-        # to carry. Either way nothing is written, and the reason is the
-        # exporter's own (note 67 gate 4).
+        # An ``LraRefusal`` is one; another is a deck with no balanced case
+        # to carry; a third is an invalid certification basis (note 80).
+        # Either way nothing is written, and the reason is the exporter's
+        # own (note 67 gate 4).
         st.error(str(exc))
         return
     try:

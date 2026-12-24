@@ -40,8 +40,9 @@ greater of ...". ``speeds.vd_basis`` selects which route applies:
 
 On the margin route the 1.25*VC floor does **not** apply -- the two are offered
 disjunctively -- and the margin policy comes from :func:`resolve_mach_margin`, the
-single owner of that decision. The route is restricted to concept category "C"
-(decision D-1, F25-2) so the Appendix-A-oracle-locked FAR 23 path is provably
+single owner of that decision. The route is read on the Part 25 basis
+(``Project.is_part25``, design note 80 D-80.8; it was category C's until #441), and
+Part 25 requires category C, so the Appendix-A-oracle-locked FAR 23 path is provably
 untouched; FAR 23.335(b)(4) would also permit it for N/U/A, and extending it there
 is a separate backlog item.
 
@@ -285,7 +286,7 @@ class DesignSpeeds(NamedTuple):
 
 
 def _resolve_vd(inp: StructuralSpeedsInput, cat: str, vc: float, vc_min: float,
-                ws: float, kt_per_mach: float):
+                ws: float, kt_per_mach: float, *, part25: bool):
     """Resolve the design dive speed VD by the selected 25.335(b) route.
 
     Returns ``(vd, vd_min, margin_required, margin_reduced, vd_ratio_floor)``.
@@ -312,13 +313,15 @@ def _resolve_vd(inp: StructuralSpeedsInput, cat: str, vc: float, vc_min: float,
         return vd, vd_min, 0.0, False, vd_125
 
     # --- The Mach-margin route (25.335(b)(2) / 23.335(b)(4)(iii)) --------------
-    if cat != "C":
+    # The route is a Part 25 rule and is read on the basis, not the category
+    # (design note 80 D-80.8). Part 25 requires category C (D-80.3), so the
+    # Part 23 categories keep the 23.335(b)(1)-(3) speed-ratio floors and the
+    # Appendix A oracles stay locked.
+    if not part25:
         raise ValueError(
-            f"the Mach-margin dive-speed basis is available in the concept "
-            f"category 'C' only, not category '{cat}'. The FAR 23 categories keep "
-            "the 23.335(b)(1)-(3) speed-ratio floors so the Appendix A oracles "
-            "stay locked; 23.335(b)(4) would permit the margin route for N/U/A "
-            "too, and extending it there is tracked in the backlog."
+            "the Mach-margin dive-speed basis (speeds.vd_basis mach_margin) is the "
+            "25.335(b) route and needs certification_basis part25 (design note 80 "
+            "D-80.8); on the Part 23 basis use vd_basis speed_ratio."
         )
     if inp.shoulder_altitude_ft <= 0:
         raise MissingInputError(
@@ -367,6 +370,12 @@ def design_speed_values(project: Project, inp: StructuralSpeedsInput) -> DesignS
     speed of sound and density ratio are positive at every altitude. Callers
     catch those two and nothing wider.
     """
+    # Part 25 with a Part 23 category is withheld (design note 80 D-80.3).
+    # Refused here as well as at the runners: every flight load, the deck and
+    # the CSVs read these speeds, and none of them goes through a runner.
+    problem = project.basis_problem()
+    if problem:
+        raise ValueError(problem)
     # The design weight is a collapsed override of MTOW (design note 71
     # D-71.2, note 36 OV-1): blank derives the one owner, typed governs and
     # is warned (``mtow_representation_drift``).
@@ -397,7 +406,7 @@ def design_speed_values(project: Project, inp: StructuralSpeedsInput) -> DesignS
 
     # Dive speed VD, by the selected 25.335(b) route.
     vd, vd_min, margin_req, margin_reduced, vd_ratio_floor = _resolve_vd(
-        inp, cat, vc, vc_min, ws, kt_per_mach)
+        inp, cat, vc, vc_min, ws, kt_per_mach, part25=project.is_part25)
 
     # Maneuver speed VA.
     va_min = vs * math.sqrt(n)

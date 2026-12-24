@@ -34,8 +34,10 @@ from sloads import (
     consistency_warnings,
     far23_applicability,
 )
+from sloads import field_registry as fr
 from sloads import workflow as wf
 from sloads.applicability import design_weight_lb
+from sloads.basis import OVER_LIMIT_SENTENCE
 from sloads.modules.structural_speeds import maneuver_load_factors
 from sloads.report.methods import exceedance_statement
 from sloads.units import (
@@ -192,6 +194,10 @@ def render_applicability_banner(project: Project, *, switch_action: bool = True)
     system = active_system()
     for exc in exceedances:
         st.markdown(f"- **{exc.label}:** {exceedance_statement(exc, system)}")
+    # Design note 80 Q4: the banner names the basis field and where it is
+    # entered; the sentence is the deliverables' own (D-80.10).
+    page = wf.BY_KEY[fr.entry("certification_basis").page].title
+    st.caption(f"{OVER_LIMIT_SENTENCE[:-1]} on the {page} page.")
     if not switch_action:
         return
     if st.button("Switch to Concept", key="switch_to_concept"):

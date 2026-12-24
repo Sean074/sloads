@@ -2,7 +2,9 @@
 
 **Owner:** @Sean074 · **Reviewers:** — *(design note 28 MD-6)*
 
-**Status: AGREED 2026-11-26 — no code.** The owner ruled in session, under the solo profile
+**Status: SHIPPED 2026-12-21** (#441 closed in one tier-L step on `dev/v0.13.0`, reviewed
+independently against the gates below; Q9 and Q10 ruled by the owner the same day).
+AGREED 2026-11-26. The owner ruled in session, under the solo profile
 (rule 1's working-alone branch): every recommendation in §4 is agreed as written. PROPOSED
 the same day, drafted from #441 and the 2026-11-26 status review. Split from #410 so that
 #437, #438 and #411 can read a basis without waiting for the transport gust schedule.
@@ -73,3 +75,5 @@ cross-cutting convention gets a single-source owner and a drift guard).
 | **Q6** — ruled **`"part23"` / `"part25"`** | **Field values and name.** `certification_basis` with JSON values `"23"` and `"25"`, or `"part23"` and `"part25"`? | **`"part23"` / `"part25"`.** A bare number reads as a count in a project file. |
 | **Q7** — ruled **this item** | **After this ships, do #437, #438 and #411 depend on this item or on #410?** | **On this item.** Their notes ask for the basis only. #439 keeps #410 (it needs the gust schedule). The backlog rows are edited at agreement. |
 | **Q8** — ruled **no, two axes** | **Should category C simply mean Part 25, with no new field?** C was read that way by the owner; in the code it lifts the Part 23 caps and changes no rule (`structural_speeds.py:183`, `landing.py:893`). | **No.** Concept mode must reduce exactly to the FAR 23 core on GA inputs (`tests/test_concept.py`), and every Part 25 case added later would break that. `concept_heavy`, an 18,000 lb commuter twin, wants the caps off and not the transport rules on. |
+| **Q9** — ruled **a generated row** (2026-12-21) | **Where does the oracle report state the basis?** Its only basis line was in the limitations text, an author-owned snapshot (owner's ruling 2026-08-30) that can go stale or be deleted (independent review of #441). | **A generated row of the report's control table, which the author cannot edit.** The report is built on the oracle reduction, which the basis is not part of, so the row is one fixed statement: the Part 23 method on either basis, the Part 25 rows delivered in the exported deck only (G-OR-6 forbids it reading the basis). The limitations pre-fill drops its basis block. |
+| **Q10** — ruled **Structural Speeds** (2026-12-21) | **D-80.9 names the configuration page; where is the field?** Root-level fields on one page share one section title, and the Geometry page's is "Engines". | **On the Structural Speeds page, beside `speeds.category`**, the axis it is checked against (Q1). D-80.9's "configuration page" reads as this page. |

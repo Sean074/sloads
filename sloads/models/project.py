@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import List, Optional
 
-from .enums import EngineLayout
+from .enums import CertificationBasis, EngineLayout
 from .inputs import (
     AeroCoefficientsInput,
     AeroInput,
@@ -399,7 +399,10 @@ from .results import EnvelopeResult, LoadsResult, MassResult
 # v84 (design note 21 §10, #226): ``AeroCoefficientsInput.power_cases`` (``"off"`` /
 # ``"off_and_on"``) and ``VnPoint``'s ``power_state`` and thrust terms. Additive,
 # so ``_hop_83`` is an identity.
-SCHEMA_VERSION = 84
+# v85 (design note 80, #441): ``Project.certification_basis`` replaces
+# ``include_far25``. ``_hop_84`` sets Part 25 where the flag was true or the dive
+# speed is on the Mach-margin route (Q2), with a migration note, and drops the key.
+SCHEMA_VERSION = 85
 
 
 @dataclass
@@ -483,10 +486,37 @@ class Project:
     #: delivered deck carries; it changes no delivered resultant.
     lra_mesh: Optional[LraMeshInput] = None
     loads: Optional[LoadsResult] = None
-    # Opt-in FAR 25 superset: when True the engine module appends the optional
-    # 14 CFR 25.361/25.371 cases (turbopropeller only) on top of the oracle-locked
-    # FAR 23 conditions. Defaults off, so GA projects are byte-identical.
-    include_far25: bool = False
+    #: The certification basis (design note 80 D-80.1). Part 23, the default, is
+    #: never written (D-80.2), so every GA file is byte-identical on save. Read
+    #: it through :attr:`is_part25`; no module compares the raw field (G-80.3).
+    certification_basis: CertificationBasis = CertificationBasis.PART23
+
+    @property
+    def is_part25(self) -> bool:
+        """True when the project is on the Part 25 basis -- the one read point (D-80.5).
+
+        Selects the rows of :data:`sloads.basis.PART25_ROWS` and nothing else:
+        every other load is still the Part 23 method, which every deliverable
+        says (D-80.7).
+        """
+        # ``==``, not ``is``: the enum is a ``str`` Enum, so a plain "part25"
+        # assigned to the field is the same basis and must read as one.
+        return self.certification_basis == CertificationBasis.PART25
+
+    def basis_problem(self) -> Optional[str]:
+        """Why the basis and the category cannot be run together, or ``None`` (D-80.3).
+
+        Part 25 requires category C for now (note 80 Q1): N, U and A are Part 23
+        categories with a 23.337 load factor, and a Part 25 airplane has none.
+        Asked, not enforced at construction, on #66's rule: the loader flags it
+        and every registered runner refuses by this sentence, so a file the GUI
+        can write still reopens.
+        """
+        if not self.is_part25 or self.speeds is None or self.is_concept:
+            return None
+        return (f"certification_basis part25 needs speeds.category C (chosen load "
+                f"factors), not category '{self.speeds.category}': N, U and A are "
+                "14 CFR Part 23 categories (design note 80 D-80.3)")
 
     def engine_layout_problem(self) -> Optional[str]:
         """Why ``engine_layout`` and ``engines`` disagree, or ``None``.

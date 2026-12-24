@@ -365,15 +365,20 @@ def test_margin_policy_table():
             raise AssertionError(f"{bad} should not resolve")
 
 
-def test_margin_route_is_concept_category_only():
-    """Decision D-1: withheld from N/U/A so the Appendix A oracles stay locked."""
-    p = _rj(category="N")
+def test_margin_route_is_part25_basis_only():
+    """Design note 80 D-80.8: the 25.335(b) Mach-margin route is read on the
+    basis, not the category. On Part 23 it is refused by the field's name, so
+    the Appendix A oracles stay locked."""
+    from sloads import CertificationBasis
+
+    p = _rj()
+    p.certification_basis = CertificationBasis.PART23
     try:
         calc.design_speed_values(p, p.speeds)
     except ValueError as exc:
-        assert "concept" in str(exc).lower()
+        assert "certification_basis part25" in str(exc)
     else:
-        raise AssertionError("the margin route must be refused outside category C")
+        raise AssertionError("the margin route must be refused on the Part 23 basis")
 
 
 def test_margin_route_needs_a_shoulder_altitude_and_a_chosen_vd():

@@ -1057,6 +1057,9 @@ _LIMITATIONS_BANNER = "METHODS AND LIMITATIONS"
 _LIMITATIONS_DROPPED = (
     "PROVENANCE", "UNITS", "CATEGORY", "VERIFICATION", "MATH",
     "APPROVED CORRECTIONS",
+    # Stated in the generated control table instead (design note 80 Q9): a
+    # basis line in this author-owned snapshot could go stale or be deleted.
+    "CERTIFICATION BASIS",
 )
 
 
@@ -1080,9 +1083,12 @@ def default_limitations(project: Project,
     to the shared statement, which is the price of a signed issue continuing to
     say what it said when it was signed.
     """
+    from ..field_registry import reduce_to_oracle_inputs
     from .methods import methods_statement
 
-    text = methods_statement(project, system=system)
+    # The statement of the project this report is built on: the oracle
+    # reduction, which carries no Part 25 basis (design note 80 Q9).
+    text = methods_statement(reduce_to_oracle_inputs(project), system=system)
     kept = [para for para in text.split("\n\n")
             if para.strip()
             and not para.lstrip().startswith(_LIMITATIONS_BANNER)
@@ -1157,6 +1163,28 @@ def front_matter(project: Project, plan: Sequence[SectionPlan],
         fs.coverage_section(title("coverage"), project, live),
         files,
     ]
+
+
+def _basis_row(project: Project, system: UnitSystem) -> str:
+    """The control table's basis row (design note 80 D-80.7, D-80.10, Q9).
+
+    Generated, so the author cannot edit it away. ``project`` is the reduced
+    one the report is built on, whose exceedances of the Part 23 limits are
+    stated here with the extrapolation sentence.
+    """
+    from ..applicability import far23_applicability
+    from ..basis import oracle_report_basis
+    from .methods import exceedance_statement
+
+    basis = oracle_report_basis()
+
+    exceedances = far23_applicability(project)
+    if not exceedances:
+        return basis + "."
+    over = "; ".join(f"{e.label}: {exceedance_statement(e, system)}"
+                     for e in exceedances)
+    return (f"{basis}. Over the Part 23 applicability limits ({over}): the loads "
+            "are the Part 23 method extrapolated beyond its applicability.")
 
 
 def build_oracle_document(
@@ -1257,6 +1285,7 @@ def _assemble(project: Project, spec: ReportSpec, *, implemented: FrozenSet[str]
         ("Issue date", spec.issue_date or "not stated"),
         ("Issuing organisation", spec.organisation or "not stated"),
         ("Customer / programme", spec.customer or "not stated"),
+        ("Certification basis", _basis_row(project, system)),
     ]
     doc = OracleDocument(
         title=spec.title or "FAR 23 structural design loads",

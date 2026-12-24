@@ -331,7 +331,7 @@ def build_engine_cases(project: Project, critical: Sequence[CriticalCondition],
     by_engine: Dict[int, List[ConditionResult]] = {}
     taken = 0
     for index, eng in enumerate(engines, start=1):
-        count = len(mount_conditions(eng, include_far25=project.include_far25))
+        count = len(mount_conditions(eng, part25=project.is_part25))
         by_engine[index] = list(delivered[taken:taken + count])
         taken += count
     for index, eng in enumerate(engines, start=1):

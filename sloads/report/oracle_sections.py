@@ -6759,7 +6759,7 @@ def _engine_records(project: Project,
     taken = 0
     for number, eng in enumerate(engines, start=1):
         try:
-            count = len(mount_conditions(eng, include_far25=project.include_far25))
+            count = len(mount_conditions(eng, part25=project.is_part25))
         except MissingInputError:
             return []
         mine = conditions[taken:taken + count]

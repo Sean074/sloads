@@ -449,7 +449,10 @@ def fields_hash() -> str:
 #: ``power_cases`` and ``VnPoint`` gains ``power_state`` and the thrust terms.
 #: Additive, so ``_hop_83`` is an identity; every fixture at ``"off"`` balances
 #: exactly as at v83, and the power-on fixtures move by the ruling.
-EXPECTED_FIELDS_HASH = "82a3824af25c2da3"
+#: v85 (design note 80, #441): ``Project.certification_basis`` replaces
+#: ``include_far25``. ``_hop_84`` sets Part 25 where the flag was true or the
+#: dive speed is on the Mach-margin route; no delivered number moves.
+EXPECTED_FIELDS_HASH = "f0a29fa9aeb9698a"
 
 
 def test_persisted_dataclass_shapes_are_unchanged():

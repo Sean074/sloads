@@ -109,7 +109,7 @@ tier-S commit and states its reasoning in the milestone description.
 | Pri | Item (detail below / in its plan) | What ships | Tag | Tier / effort | Depends on |
 |---|---|---|---|---|---|
 | **B14 — 0.13.0: the ATR on its Part 25 basis (re-cut 2026-11-21, #435)** ||||||
-| 13 | **Certification basis as one project field (split from #410)** (#441) | Design note 80 (AGREED 2026-11-26), then the basis field with one owner and a drift guard; `include_far25` folded into it | E | L / S | note 80 (AGREED 2026-11-26) |
+| 12 | **Part 25: the report package's case index and applied CSVs contradict the deck's case ids** (#482) | One case identity across the deck, the case index and the applied CSVs on a Part 25 project, with a gate that every deck subcase id is in the index (review of #441, NEW-1 CRITICAL) | E | M / M | #441 |
 | 14 | **F25-1: the transport gust and manoeuvre envelope: VB and the 66 fps line, the 25.337 n₁ check, VC ≥ VMO (review A-1)** (#410) | Design note at AGREED, then VB, the VB gust line, the n₁ and VC checks, and the ATR fixtures re-derived on the transport basis | E | L / L | design note |
 | 15 | **F25-4: the Part 25 landing variant: L = 1.0, 6 fps at MTOW, the LDW/MTOW pairing (review A-1)** (#411) | The 25.473 case set beside the Part 23 one, selected by basis, with the pairing stated per case and a closure gate on the energy balance at each weight | E | M / M | #441 |
 | 16 | **The remaining Part 25 gaps for an ATR-class airplane: per-wheel loads, 25.343(b), transport MFC, 25.351 overswing, 25.345 flaps-down (review §2)** (#412) | Each gap measured and ranked by rule 6, then split into its own step or parked with its number | V | M / M | F25-1 |

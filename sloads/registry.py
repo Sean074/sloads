@@ -47,6 +47,12 @@ def _stamping(fn: RunFn) -> RunFn:
     def run(project: Project) -> ModuleResult:
         from .safety_factors import stamp
 
+        # Part 25 with a Part 23 category is withheld, not run (design note 80
+        # D-80.3): refused by the model's one sentence on every runner handed
+        # out, so no surface can deliver its results.
+        problem = project.basis_problem()
+        if problem:
+            raise ValueError(problem)
         result = fn(project)
         stamp(project, result.conditions)
         return result
@@ -124,6 +130,11 @@ def run_all_modules_reporting(project: Project) -> Tuple[List[ModuleResult],
     """
     results: List[ModuleResult] = []
     failures: List[Tuple[str, Exception]] = []
+    # The invalid basis/category pair refuses every runner by one sentence
+    # (design note 80 D-80.3): said once, not once per module.
+    problem = project.basis_problem()
+    if problem:
+        return results, [("certification basis", ValueError(problem))]
     with resolution_scope(project):
         for name in available():
             try:

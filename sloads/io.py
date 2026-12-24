@@ -47,6 +47,7 @@ from .models import (
     BodyLoadResult,
     BodyStationLoad,
     CaseRef,
+    CertificationBasis,
     CgCase,
     ConcentratedLoad,
     ConditionResult,
@@ -1512,7 +1513,7 @@ def project_from_dict(d: Dict[str, Any]) -> Project:
                             if safety_factors else None),
             lra_mesh=lra_mesh_from_dict(lra_mesh) if lra_mesh else None,
             loads=loads_from_dict(loads) if loads else None,
-            include_far25=bool(d.get("include_far25", False)),
+            certification_basis=_basis_from_dict(d),
         )
         # A result slice in a file is a copy of what the inputs derive, and the
         # inputs may have been written by something else (design note 82 D-82.7).
@@ -1529,7 +1530,31 @@ def project_from_dict(d: Dict[str, Any]) -> Project:
         if problem:
             warnings.warn(f"{problem}; fix the engine layout on the Engine Mount page",
                           stacklevel=2)
+        # Part 25 with a Part 23 category: flagged once, the file still opens,
+        # and every registered runner refuses by the same sentence (D-80.3).
+        problem = project.basis_problem()
+        if problem:
+            warnings.warn(f"{problem}; results are withheld until the category is C",
+                          stacklevel=2)
         return project
+
+
+def _basis_from_dict(d: Dict[str, Any]) -> CertificationBasis:
+    """The certification basis, absent meaning Part 23 (design note 80 D-80.2).
+
+    A value that is not a basis is refused by name rather than read as Part 23:
+    a misspelt ``"part25"`` would otherwise deliver a Part 23 set under a file
+    that asked for Part 25 (rule 9).
+    """
+    raw = d.get("certification_basis")
+    if raw is None:
+        return CertificationBasis.PART23
+    try:
+        return CertificationBasis(raw)
+    except ValueError:
+        allowed = ", ".join(repr(b.value) for b in CertificationBasis)
+        raise ValueError(f"certification_basis {raw!r} is not a basis; use one of "
+                         f"{allowed}") from None
 
 
 def _engines_from_dict(d: Dict[str, Any]):
@@ -1614,8 +1639,10 @@ def project_to_dict(project: Project) -> Dict[str, Any]:
             out["lra_mesh"] = mesh
     if project.loads is not None:
         out["loads"] = loads_to_dict(project.loads)
-    if project.include_far25:
-        out["include_far25"] = True
+    # Written only on Part 25 (D-80.2): an absent key is Part 23, so every GA
+    # fixture stays byte-for-byte.
+    if project.is_part25:
+        out["certification_basis"] = project.certification_basis.value
     return out
 
 

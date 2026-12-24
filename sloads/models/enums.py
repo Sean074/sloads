@@ -139,14 +139,27 @@ class VdBasis(str, Enum):
     the other way round, so the two members below are the regulation's two
     routes, not a house convention.
 
-    ``MACH_MARGIN`` is available in the **concept category "C" only** (decision
-    D-1, F25-2): withholding it from N/U/A keeps the Appendix-A-oracle-locked
-    FAR 23 path provably untouched. See
+    ``MACH_MARGIN`` is available on the **Part 25 basis only** (design note 80
+    D-80.8; it was category C's until #441): Part 25 requires category C, so the
+    Appendix-A-oracle-locked FAR 23 path stays provably untouched. See
     ``reference/14CFR_25_335_design_airspeeds.md`` and
     ``reference/14CFR_MC_MD_speed_margin.md``.
     """
     SPEED_RATIO = "speed_ratio"    # VD >= 1.25*VC   (25.335(b) first route; the default)
     MACH_MARGIN = "mach_margin"    # MD >= MC + margin (25.335(b)(2) / 23.335(b)(4)(iii))
+
+
+class CertificationBasis(str, Enum):
+    """The certification basis a project's loads are built on (design note 80 D-80.1).
+
+    A separate axis from the category (D-80.3): N, U and A are Part 23
+    categories, and C is "chosen load factors, no 23.337 cap" on either basis.
+    Read through ``Project.is_part25`` only (D-80.5); no module compares the raw
+    field (guard G-80.3). Part 25 selects the Part 25 rows of
+    :data:`sloads.basis.PART25_ROWS`; every other load is the Part 23 method.
+    """
+    PART23 = "part23"
+    PART25 = "part25"
 
 
 class TailType(str, Enum):
@@ -234,6 +247,7 @@ class GearCarrier(str, Enum):
 __all__ = [
     "GROUND_CASE_ROLE_ORDER",
     "AnalysisKind",
+    "CertificationBasis",
     "EngineLayout",
     "EngineType",
     "EngineWeightType",
