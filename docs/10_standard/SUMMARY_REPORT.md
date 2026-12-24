@@ -395,9 +395,12 @@ The section that governs how much weight the analysis can bear. SHALL contain:
 1. **Load basis** — LIMIT with the factor not applied, the per-case safety
    factor, the governing regulation for the factor, and that load factors are
    limit.
-2. **Certification basis** — the category; or, in concept mode, the caveat that
-   results are an **unverified extrapolation** above the calibrated band, listing
-   each specific applicability exceedance with its value and limit.
+2. **Certification basis** — the basis (design note 80 D-80.7): on Part 25 the
+   Part 25 rows applied, read from `sloads.basis.PART25_ROWS`, and that every other
+   load is the Part 23 method; on Part 23, each applicability limit exceeded with
+   its value and limit, and that the loads are the Part 23 method extrapolated
+   (D-80.10). Then the category; or, in concept mode, the caveat that results are
+   an **unverified extrapolation** above the calibrated band.
 3. **Verification status** — which paths are locked to a printed oracle and to
    what tolerance, and which are closure-locked only because no printed oracle is
    in hand. This SHALL NOT be softened or generalised into a blanket claim of

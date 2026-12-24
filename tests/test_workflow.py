@@ -206,7 +206,7 @@ def test_bas_is_a_program_name_or_none():
 #: about page order.
 _NOT_A_SLICE = {
     "schema_version", "name", "description", "engineer", "checked_by",
-    "approved_by", "date", "revision", "unit_system", "include_far25",
+    "approved_by", "date", "revision", "unit_system",
     "safety_factors", "loads",
 }
 

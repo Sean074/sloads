@@ -87,8 +87,8 @@ def test_a_counter_clockwise_engine_reverses_every_torque():
         cw = replace(base, prop_direction=RotorDirection.CLOCKWISE)
         ccw = replace(base, prop_direction=RotorDirection.COUNTERCLOCKWISE,
                       rotors=[replace(r, max_rpm=-r.max_rpm) for r in base.rotors])
-        clockwise = _torques(cw, include_far25=True)
-        counter = _torques(ccw, include_far25=True)
+        clockwise = _torques(cw, part25=True)
+        counter = _torques(ccw, part25=True)
         assert set(clockwise) == set(counter) and clockwise
         for far, value in clockwise.items():
             assert counter[far] == -value, far

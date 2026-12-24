@@ -864,9 +864,9 @@ DISPLAY_GROUPS: Dict[str, str] = {
     "engines[].thrust_line_fwd": "Engines",
     "engines[].thrust_line_aft": "Engines",
     "engines[].prop_diameter_in": "Engines",
-    # The one root-level field left on the Engine Mount page, named for what it
-    # is rather than rendered under the page renderer's "Project" heading.
-    "include_far25": "FAR 25 supplement",
+    # Design note 80 D-80.9: the basis is entered once, on the page that holds
+    # the category, the axis it is read beside (Part 25 requires C).
+    "certification_basis": "Certification basis",
 }
 
 
@@ -1578,6 +1578,10 @@ REGISTRY: Tuple[FieldEntry, ...] = (
     # speeds -- STRSPEED + MACHLIM (structural_speeds)
     # ----------------------------------------------------------------- #
     _E("speeds.category", _SPD, _ORIG, "STRSPEED category, UG Table 7.1"),
+    _E("certification_basis", _SPD, _SLDS,
+       "the certification basis (design note 80): part25 adds the Part 25 rows sloads builds "
+       "(sloads.basis.PART25_ROWS) and every deliverable states which; the FAR 23 suite this GUI "
+       "replicates has no such choice"),
     _E("speeds.weight_lb", _SPD, _ORIG, "STRSPEED design weight W; 0 -> MTOW (design note 71 "
        "D-71.2, note 36 OV-1); a typed value governs and is warned "
        "(mtow_representation_drift)", "max take-off weight",
@@ -1979,9 +1983,6 @@ REGISTRY: Tuple[FieldEntry, ...] = (
     _E("engines[].rotors[].max_rpm", _ENG, _SLDS,
        "turbine rotor model, Step C9 -- signed, clockwise from the pilot's seat positive: "
        "the one owner of the rotor's spin sense (#332)"),
-    _E("include_far25", _ENG, _SLDS,
-       "opts this project into sloads' FAR 25 supplemental cases, which sit outside the FAR 23 suite this GUI "
-       "replicates (F25-2)"),
 
     # one_engine_out -- ONENGOUT (one_engine_out)
     _E("one_engine_out.failed_engine_index", _OEI, _SLDS,

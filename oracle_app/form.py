@@ -2589,6 +2589,14 @@ def render_step(key: str) -> None:
                  else f"the {layout_page} (layout) and {engines_page} (engine rows) pages")
         problems.append(f"{layout_problem} -- set the engine layout and the engine "
                         f"rows to agree on {where}.")
+    # Part 25 with a Part 23 category (design note 80 D-80.3): every runner
+    # refuses it, so the page says why once instead of a traceback per module.
+    basis_problem = ctx.project.basis_problem()
+    if basis_problem:
+        basis_page = wf.BY_KEY[fr.entry("certification_basis").page].title
+        category_page = wf.BY_KEY[fr.entry("speeds.category").page].title
+        problems.append(f"{basis_problem} -- set the basis on the {basis_page} page "
+                        f"or the category on the {category_page} page.")
     if problems:
         for problem in problems:
             st.error(problem)

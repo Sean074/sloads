@@ -383,11 +383,12 @@ def _run(argv=None) -> int:
             parser.error("--export-sbeam requires a project.json path")
         project = _load(project_path)
         system = resolve_units(project, args.units)
-        csv_stamp, bdf_stamp = bundle_stamps(project, system, args.generated)
         # One error contract for every export route (review m2): an absent or
         # invalid input is a one-line `error:` on stderr and status 1, never a
-        # traceback. The routes themselves catch nothing.
+        # traceback. The routes themselves catch nothing. The stamps are inside
+        # the try: an invalid certification basis refuses there (note 80).
         try:
+            csv_stamp, bdf_stamp = bundle_stamps(project, system, args.generated)
             if args.export_target == "mass":
                 return _export_conm2(project, args.export_sbeam, system, bdf_stamp)
             return _export_sbeam(project, args.export_sbeam,
@@ -408,8 +409,8 @@ def _run(argv=None) -> int:
             parser.error("--export-conm2 requires a project.json path")
         project = _load(project_path)
         system = resolve_units(project, args.units)
-        _, bdf_stamp = bundle_stamps(project, system, args.generated)
         try:
+            _, bdf_stamp = bundle_stamps(project, system, args.generated)
             return _export_conm2(project, args.export_conm2, system, bdf_stamp)
         except ValueError as exc:
             print(f"error: {exc}", file=sys.stderr)

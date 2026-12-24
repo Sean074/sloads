@@ -262,6 +262,7 @@ def _banner_harness(monkeypatch):
     warnings, buttons = [], []
     fake.warning = lambda text, **k: warnings.append(text)
     fake.markdown = lambda text, **k: None
+    fake.caption = lambda text, **k: None
     fake.button = lambda label, **k: buttons.append(label) or False
 
     example = os.path.join(_ROOT, "examples", "ga6_normal.project.json")

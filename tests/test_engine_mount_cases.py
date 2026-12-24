@@ -136,7 +136,7 @@ def _engine_index(project):
     out, conds = {}, engine.run(project).conditions
     taken = 0
     for i, eng in enumerate(engine.resolved_engines(project), start=1):
-        count = len(engine.mount_conditions(eng, include_far25=project.include_far25))
+        count = len(engine.mount_conditions(eng, part25=project.is_part25))
         out.update({c.case_ref.case_id: i for c in conds[taken:taken + count]})
         taken += count
     return out

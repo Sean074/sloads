@@ -200,6 +200,13 @@ contents.
   `sloads.report.methods.methods_statement` — the single owner of that statement
   across every export channel — so the report opens saying what the CSVs and the
   decks say. Its own banner is stripped; the subsection already carries the title.
+  It is the statement of the oracle reduction the report is built on.
+- The certification basis is **not** in the limitations text: it is a generated
+  row of the document-control table, which the author cannot edit (design note 80
+  Q9). The report is built on the oracle reduction, which the basis is not part
+  of, so the row is one statement, `sloads.basis.oracle_report_basis`: the Part 23
+  method on either basis, and where Part 25 rows are delivered. A project over the
+  Part 23 applicability limits has them stated in the same row.
 - An empty field means *not yet edited*, not *empty section*: the renderer falls
   back to the same default, so a spec written before these fields existed still
   produces a complete document.

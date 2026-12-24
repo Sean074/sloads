@@ -80,7 +80,7 @@ INPUT_SLICES = [
     ("one_engine_out", "One-engine-out v-tail loads (ONENGOUT)"),
     ("landing", "Landing loads (LANDLOAD / GEARLOAD)"),
     ("lra_mesh", "LRA beam mesh: node count per member (design note 56 D-56.4)"),
-    ("include_far25", "Opt-in FAR 25 supplemental cases (flag)"),
+    ("certification_basis", "Certification basis: part23 (default) or part25 (design note 80)"),
 ]
 
 # Owning page comes from `sloads.field_registry` (design note 32, OG-14): the

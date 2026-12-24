@@ -423,7 +423,7 @@ def test_both_origins_are_used(origin):
 def test_slice_of_handles_list_hops():
     assert slice_of("engines[].engine_cg") == "engines"
     assert slice_of("weight.cg_cases[].loading.ballast.x") == "weight"
-    assert slice_of("include_far25") == "include_far25"
+    assert slice_of("certification_basis") == "certification_basis"
 
 
 
