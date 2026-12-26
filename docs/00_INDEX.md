@@ -151,6 +151,7 @@ line is the single owner of that question; a row here never repeats it (#187).
 | [`83_control_surface_system_loads_note.md`](25_notes/83_control_surface_system_loads_note.md) | Control-surface and control-system loads for a powered, irreversible flight-control system, with its failure conditions (design note 83; #375) |
 | [`84_aileron_loads_release_note.md`](25_notes/84_aileron_loads_release_note.md) | The aileron loads release: a separate document for stress, citing wing cases by the airplane release's identifiers (design note 84; #461) |
 | [`85_wing_cases_for_aileron_failures_note.md`](25_notes/85_wing_cases_for_aileron_failures_note.md) | Wing cases for the aileron failure states: 1 g level flight, hardover, recovery and float, each at its 25.302 factor (design note 85; #462) |
+| [`86_distributed_mass_model_note.md`](25_notes/86_distributed_mass_model_note.md) | One distributed mass model: the balanced cases, the LRA mass deck and the loads analysis inertias (design note 86) |
 
 ## 30_future — Future development
 
