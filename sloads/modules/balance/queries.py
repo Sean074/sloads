@@ -16,7 +16,7 @@ from ...mass_distribution import CaseLoading
 from ...models import BalancedCaseResult, BalancedLoad, Project
 from ...power import base_label, is_power_on
 from ...rigid_body import SelfInertia
-from .applied import HUB_THRUST_SOURCE, body_masses
+from .applied import HUB_THRUST_SOURCE, body_masses, wing_masses
 from .closure import PointSelfInertia
 from .constants import BALANCED_WING_CONDITIONS, HANDEDNESS_TOL
 
@@ -387,21 +387,20 @@ def is_handed(applied: Sequence[BalancedLoad], n_w: float,
 
 def point_mass_self_inertia(loading: CaseLoading,
                             project: Project) -> List[PointSelfInertia]:
-    """One :class:`~.closure.PointSelfInertia` for every item carried as a point mass.
+    """One :class:`~.closure.PointSelfInertia` for every mass that has an inertia of its own.
 
-    Decision **L-3**: an item the assembly does not spread still resists angular
-    acceleration about its own centre, and that resistance has no other carrier
-    in the model. Items with no entered inertia are dropped rather than emitted
-    as zeros, so the deck gains a ``MOMENT`` card only where the database
-    actually says something -- on ``ga6_normal`` that is a handful of lumps
-    worth 13.3 % of ``Izz``, and on ``concept_regional_jet`` it is nothing at
-    all, because that database enters no self-inertias.
+    Decision **L-3**: a mass still resists angular acceleration about its own
+    centre, and that resistance has no other carrier in the model. It is a point
+    row's entered inertia or a spread strip's ``w c^2/12``; which one, and that a
+    spread row's entered figure is never added on top, is
+    :mod:`sloads.mass_points`' business. Masses with none are dropped rather than
+    emitted as zeros.
 
-    Each entry names the member its relief lands on: the item is carried as
-    :func:`~.applied.body_inertia` carries it, so its carrier is that load's
-    source and side. Before #303 the closure recovered the carrier by matching
-    the station against the mass loads, which a zero-weight item with an
-    entered inertia never matches (its relief fell to the whole skeleton).
+    Each entry names the member its relief lands on: its mass load's source and
+    side. Before #303 the closure recovered the carrier by matching the station
+    against the mass loads, which a zero-weight item with an entered inertia never
+    matches (its relief fell to the whole skeleton).
     """
     return [PointSelfInertia((m.x, m.y, m.z), m.inertia, carrier=m.source, side=m.side)
-            for m in body_masses(loading, project) if m.inertia != SelfInertia()]
+            for m in wing_masses(loading, project) + body_masses(loading, project)
+            if m.inertia != SelfInertia()]

@@ -49,6 +49,8 @@ from .applied import (
     hub_thrust_set,
     rated_thrust_set,
     reflect_load,
+    tail_point_notes,
+    trim_tail_set,
     vtail_sets,
     wing_air_set,
     wing_inertia,
@@ -117,7 +119,7 @@ def assemble(project: Project, condition: str, vn: VnPoint,
 
     ``htail`` is the distributed horizontal-tail load of the 23.427(a)
     unsymmetrical condition (D-R8, :func:`htail_sets`). It **replaces** the
-    lumped trim tail load: SELECT's ``RH + LH`` is the condition's whole tail
+    trim tail load (:func:`trim_tail_set`): SELECT's ``RH + LH`` is the condition's whole tail
     load, and applying ``vn.lt`` beside it would carry the balancing part twice.
     The mismatch between the two is the maneuver -- see the module docstring --
     and the pitch degree of freedom of the closure is what reacts it.
@@ -161,9 +163,9 @@ def assemble(project: Project, condition: str, vn: VnPoint,
             f"closure are the motion it causes. The 1 % residual gate is on the "
             f"case's trim half, which is unchanged")
     else:
-        loads.append(BalancedLoad(x=fl.xtc, y=0.0, z=wr.zw, fz=vn.lt,
-                                  source="tail-air", side="C"))
+        loads += trim_tail_set(project, vn.lt, fl.xtc, wr.zw)
     loads += body_inertia(loading, project, vn.nz)
+    notes += tail_point_notes(loading, project)
 
     # The fuselage's share of the trim pitching moment: what the airplane-less-tail
     # Cm carries that the distributed wing does not (see the module docstring).
@@ -379,7 +381,7 @@ def build_balanced_cases(
       point already describes;
     * the **horizontal-tail** condition of :data:`BALANCED_HTAIL_CONDITIONS` --
       FAR 23.427(a)'s left/right split, distributed over the full-span tail in
-      place of the lumped trim tail load every other case carries.
+      place of the trim tail load every other case carries.
 
     A condition is assembled only when the whole chain exists for it: SELECT
     named it, it has a V-n point, and its CG case resolves to a **derivable**

@@ -28,19 +28,20 @@ from ...export.coordinates import (
 )
 from ...mass_distribution import (
     CaseLoading,
-    assembly_distributes_mass,
     component_of,
     half_span,
     reacted_parts,
     wing_parts,
 )
-from ...mass_points import PlacedMass, panel_strips, place_rows, starboard_wing
+from ...mass_points import PlacedMass, panel_strips, place_rows, starboard_wing, unspread_tail_rows
 from ...models import (
     AeroInput,
     BalancedLoad,
     CgCase,
     FlightLoadsInput,
     GeometryInput,
+    MassComponent,
+    MassItem,
     MissingInputError,
     Project,
     TailSpanResult,
@@ -49,7 +50,7 @@ from ...models import (
     WingLoadResult,
     WingMassInput,
 )
-from ...tail_geometry import HTAIL, VTAIL
+from ...tail_geometry import HTAIL, VTAIL, h_tail_waterline, resolve_tail_planform, strip_spans
 from ...units import format_value
 from ..airloads import air_load_distribution
 from ..wing_inertia import resolve_wing_cases
@@ -212,17 +213,38 @@ def _inertia_load(mass: PlacedMass, nz: float) -> BalancedLoad:
                         weight_lb=mass.weight_lb, source=mass.source, side=mass.side)
 
 
+def _body_rows(loading: CaseLoading, project: Project) -> List[MassItem]:
+    return [it for it in reacted_parts(loading.items, project)
+            if component_of(it, project) is not MassComponent.WING]
+
+
 def body_masses(loading: CaseLoading, project: Project) -> List[PlacedMass]:
-    """The loading's masses the wing does not carry, each at its own station.
+    """The loading's masses the wing does not carry: the body's as points, the
+    tail surfaces' spread along them.
 
     One list for both of its readers -- the inertia loads below and the
     self-inertia free moments (:func:`~.queries.point_mass_self_inertia`) -- so
-    the set carried as points and the set contributing a free moment cannot
-    drift apart (decision L-3).
+    the two cannot drift apart (decision L-3).
     """
-    rows = [it for it in reacted_parts(loading.items, project)
-            if not assembly_distributes_mass(component_of(it, project))]
-    return place_rows(rows, project)
+    return place_rows(_body_rows(loading, project), project)
+
+
+def wing_masses(loading: CaseLoading, project: Project) -> List[PlacedMass]:
+    """The loading's wing masses, both sides, starboard first.
+
+    Each side's own rows, not the starboard set mirrored: a left/right pair may be
+    entered with different inertias, and the mass deck writes each as entered.
+    """
+    wing = [it for it in reacted_parts(loading.items, project)
+            if component_of(it, project) is MassComponent.WING]
+    placed = place_rows(wing, project)
+    return [m for side in ("R", "L") for m in placed if m.side == side]
+
+
+def tail_point_notes(loading: CaseLoading, project: Project) -> List[str]:
+    """What a case says of each tail row carried as a point, not along the surface."""
+    return [f"tail mass '{it.name}' carried as a point {why}"
+            for it, why in unspread_tail_rows(loading.items, project)]
 
 
 def body_inertia(loading: CaseLoading, project: Project,
@@ -396,8 +418,7 @@ def _body_drag_stations(project: Project,
         total = math.fsum(w)
         if total > 0.0:
             return [(s.x, wi / total) for s, wi in zip(sections, w) if wi]
-    body = [it for it in reacted_parts(loading.items, project)
-            if not assembly_distributes_mass(component_of(it, project))]
+    body = _body_rows(loading, project)
     weight = math.fsum(it.weight_lb for it in body)
     if weight:
         return [(math.fsum(it.x * it.weight_lb for it in body) / weight, 1.0)]
@@ -590,6 +611,35 @@ def rated_thrust_set(project: Project, vn: VnPoint
         f"thrust_lb is replaced by the rating (#313)"]
 
 
+#: The ``source`` of the balancing tail load a V-n point trims with.
+TRIM_TAIL_SOURCE = "tail-air"
+
+
+def trim_tail_set(project: Project, lt: float, xt: float, z_lumped: float) -> List[BalancedLoad]:
+    """The balancing tail load ``lt`` (lb), acting at station ``xt``, along the tail.
+
+    By strip area at the 25 % chord line, both sides alike, so a case that carries
+    it shows the tail bent by its air load as well as by its inertia (#485). The
+    trim put the whole load at ``xt``; where that is not the strips' own centroid
+    each strip carries its share of the difference as a free pitching couple, so
+    the total force and moment are the trim's exactly.
+
+    With no tail planform there is nothing to spread over: the load stays one
+    force on the centreline at ``xt``, at ``z_lumped`` (it has no arm in ``z``).
+    """
+    planform = resolve_tail_planform(project, HTAIL)
+    area = planform.strip_area() if planform is not None else 0.0
+    if planform is None or area <= 0.0:
+        return [BalancedLoad(x=xt, y=0.0, z=z_lumped, fz=lt, source=TRIM_TAIL_SOURCE, side="C")]
+    z = h_tail_waterline(project).z
+    strips = [(planform.x_at(s, 0.25), s, planform.chord(s) * ds / area)
+              for s, ds in strip_spans(planform)]
+    x_bar = 2.0 * math.fsum(x * f for x, _, f in strips)
+    return [BalancedLoad(x=x, y=sign * s, z=z, fz=lt * f, my=lt * f * (x_bar - xt),
+                         source=TRIM_TAIL_SOURCE, side=side)
+            for sign, side in ((1.0, "R"), (-1.0, "L")) for x, s, f in strips]
+
+
 def vtail_sets(result: TailSpanResult) -> List[BalancedLoad]:
     """The fin's distributed side load, in airplane axes (decision L-6, plan 13 §2).
 
@@ -633,7 +683,7 @@ def vtail_sets(result: TailSpanResult) -> List[BalancedLoad]:
     # couple): the induced strips alone, read from the transfer's own record --
     # never ``mxx``, which on HTAIL UNSYM is the h-tail case the deck already
     # carries as strips (D-51.5a). The case already carries the trim tail load
-    # lumped, so no trim or inertia is added. ``Σ fz = 0``, ``Σ fz·x = 0`` and
+    # (:func:`trim_tail_set`), so no trim or inertia is added. ``Σ fz = 0``, ``Σ fz·x = 0`` and
     # ``Σ fz·y = M_r``: the closure reacts the same roll the couple made, and
     # the h-tail member, rigid to the fin tip, passes it to the fin root.
     t = result.tip_transfer

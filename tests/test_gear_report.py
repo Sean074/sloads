@@ -1183,6 +1183,9 @@ def test_the_si_channel_states_si_units_and_converted_values():
 #: as well if every figure in the table moves together. This is the other kind of
 #: gate: the values a reader is shown. A physics change that moves them is not
 #: forbidden, it is required to update the document in the same session.
+# ``q_dot`` re-pinned 2026-12-26 (#485): the wing strips' and the tail's own pitch
+# inertia raise ``Iyy``. Hand integration of the planforms gives +132,500 lb-in^2;
+# ``my / q_dot`` moved by 131,800. No force, load factor or ``my`` moved.
 _WORKED_EXAMPLE = {
     # Case 4 moved on 2026-08-29 with the application-point correction (design
     # note 39 AP-1, #139): the level attitude is applied at the **axle**, where
@@ -1195,7 +1198,7 @@ _WORKED_EXAMPLE = {
     4: dict(label="2-wheel level landing (nose clear)", weight_lb=3230.0,
             rho=-4.057, gear_fx=2042.3, gear_fz=8240.1, lift_lb=2154.4,
             lift_fx=-152.4, fx=1889.9, fz=10389.1, my=-158271.3,
-            nz=3.2165, nx=0.5851, ny=0.0, q_dot=-1.701e-2,
+            nz=3.2165, nx=0.5851, ny=0.0, q_dot=-1.6769e-2,
             nvp=3.1670, ndp=0.8112, lift_my=9787.0, lift_pct=1.360),
     # Cases 13 and 19 moved on 2026-08-29 with the BETA(2) correction (design
     # note 38 GF-1/GF-2', register 02_approved_corrections.md). The headline is
@@ -1207,12 +1210,12 @@ _WORKED_EXAMPLE = {
     13: dict(label="braked roll (nose down)", weight_lb=3400.0,
              rho=-4.724, gear_fx=2038.5, gear_fz=4705.9, lift_lb=0.0,
              lift_fx=0.0, fx=2038.5, fz=4705.9, my=-0.7,
-             nz=1.3841, nx=0.5996, ny=0.0, q_dot=-7.445e-8,
+             nz=1.3841, nx=0.5996, ny=0.0, q_dot=-7.342e-8,
              nvp=1.3300, ndp=0.7115, lift_my=0.0, lift_pct=0.0),
     19: dict(label="side load", weight_lb=3400.0,
              rho=-4.724, gear_fx=-372.4, gear_fz=4506.6, lift_lb=0.0,
              lift_fx=0.0, fx=-372.4, fz=4506.6, my=-39838.1,
-             nz=1.3255, nx=-0.1095, ny=-0.8300, q_dot=-4.218e-3,
+             nz=1.3255, nx=-0.1095, ny=-0.8300, q_dot=-4.1597e-3,
              nvp=1.3300, ndp=0.0, lift_my=0.0, lift_pct=0.0),
 }
 

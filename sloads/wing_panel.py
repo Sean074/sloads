@@ -93,6 +93,7 @@ class PanelShape:
     c50x: List[float]
     z: List[float]
     w: List[float]
+    chord: List[float]
     dy: float
     target: float
     density_root: float
@@ -132,7 +133,7 @@ def panel_shape(geom: SurfaceInput, wm: WingMassInput,
 
     ii = next((i for i, y in enumerate(ye) if y >= wm.inboard_rib_y), 0)
     w, densr = _root_density(dA, ye, c, dy, ytip, wm, ii, panel_weight_lb)
-    return PanelShape(ye=ye, c25x=c25x, c50x=c50x, z=z, w=w, dy=dy, target=panel_weight_lb,
+    return PanelShape(ye=ye, c25x=c25x, c50x=c50x, z=z, w=w, chord=c, dy=dy, target=panel_weight_lb,
                        density_root=basic_trunc3(IN2_PER_FT2 * densr),
                        density_tip=basic_trunc3(IN2_PER_FT2 * wm.tip_root_density_ratio * densr))
 

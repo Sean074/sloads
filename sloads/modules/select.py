@@ -1907,7 +1907,7 @@ _PRESCRIBED_VTAIL_ANGLE = {"YAW TO SIDESLIP": "23.441(a)(2)", "YAW 15 NEUTRAL": 
 #: owner's 2026-11-02 ruling): flagged like any other, worded as the rule's.
 _PRESCRIBED_ELEVATOR = {"UNCHECKED MAN DN": "23.423(a)", "UNCHECKED MAN UP": "23.423(a)"}
 _WING_BASIS = ("rational balance at the V-n point; the case carries FLTLOADS' "
-               "lumped trim tail load")
+               "trim tail load")
 
 
 def _trim_delta(p: VnPoint, vn: List[VnPoint], cg_map: Dict[str, CgCase], xw: float, zw: float,
@@ -1930,7 +1930,7 @@ def condition_feasibility(project: Project, c: CriticalCondition,
     * **h-tail** conditions are judged on their own published split
       (``lt25``, the total, ``delta_deg``);
     * **wing** conditions re-run the rational balance at their V-n point
-      (D-73.7, as BALLOADS does), since the case carries the lumped tail load;
+      (D-73.7, as BALLOADS does), since the case carries the trim tail load;
     * **v-tail** conditions -- SELECT's four and ONENGOUT's 23.367 -- judge their
       fin angle against an *entered* limit only (D-73.6);
     * **fuselage** conditions are read off the tail cases that are judged as

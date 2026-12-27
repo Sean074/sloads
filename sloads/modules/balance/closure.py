@@ -17,7 +17,7 @@ from ...rigid_body import InertiaTensor, PointMass, SelfInertia, inertia_tensor,
 
 
 class PointSelfInertia(NamedTuple):
-    """One point-carried item's entered self-inertia, and where its relief lands.
+    """One mass's inertia about its own centre, and where its relief lands.
 
     ``carrier`` and ``side`` are the item's own mass load's, stated by the
     producer (:func:`~.queries.point_mass_self_inertia`) rather than recovered
@@ -127,7 +127,7 @@ def _closure(loads: List[BalancedLoad], cg: CgCase,
       ``ga6_normal``, 3-4 % on the regional jet;
     * roll gained ``fy = +w*p_dot*dz``, worth 94-518 lb at a peak node -- larger
       than the roll term already in the deck, because ``fz = -w*p_dot*dy``
-      touches only the wing strips (every database item sits at ``y = 0``) while
+      touches only what is off the centreline (wing and h-tail strips) while
       the companion touches every mass off the roll axis. ``p_dot`` fell 20.7 %
       / 23.2 % accordingly, and the B7 gate reads the *shape* it preserves
       exactly plus that ratio, pinned;
@@ -135,8 +135,7 @@ def _closure(loads: List[BalancedLoad], cg: CgCase,
       one-component pattern.
 
     Self-inertia (L-3) rides along as a **free moment** ``-[I_self]{omega_dot}``
-    at each node whose mass the assembly carries as a point. It is 13.3 % of
-    ``ga6_normal``'s ``Izz``; the regional jet's database enters none.
+    at each mass that has an inertia of its own.
 
     The x degree of freedom is not optional: **nothing else in the assembled
     model reacts drag.** The suite has no distributed thrust, and FAR 23's

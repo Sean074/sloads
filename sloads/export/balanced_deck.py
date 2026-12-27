@@ -36,17 +36,16 @@ single half-span. Left and right are separate node runs so an antisymmetric case
 ===================  ==============
 band                 GIDs
 ===================  ==============
-right-hand side       ``6001+`` (wing strips; h-tail strips on 23.427(a))
+right-hand side       ``6001+`` (wing strips; h-tail strips)
 left-hand side        ``6201+``
-centreline            ``6401+`` (fuselage masses, tail load, lumped body Cm)
+centreline            ``6401+`` (fuselage and fin masses, lumped body Cm)
 gear reference points ``10001+`` (a ground case's trunnions, decision G-2)
 ===================  ==============
 
 The two side runs are named for the wing in :mod:`sloads.export.bands` because
 the wing is what first needed them; what they carry is every load on that side of
-the centreline, which from D-R8 includes the distributed 23.427(a) horizontal
-tail. A case assembled at its trim tail load still carries that load lumped on
-the centreline run.
+the centreline, the horizontal tail's air load and mass included. With no tail
+planform both stay on the centreline run.
 
 The three bands are declared in :mod:`sloads.export.bands`, which owns every
 GID/EID/SID run in the suite and proves them disjoint. They were ``4001+`` and
@@ -126,7 +125,7 @@ BALANCED_WING_R_BASE = _NODE_BANDS["R"].start
 #: Left-hand wing node run -- separate so an antisymmetric case can load the two
 #: sides differently without renumbering (plan 11 B7).
 BALANCED_WING_L_BASE = _NODE_BANDS["L"].start
-#: Centreline node run -- fuselage masses, the tail air load, the lumped
+#: Centreline node run -- fuselage and fin masses, the fin's air load, the lumped
 #: fuselage Cm moment, and every closure point that sits on the centreline.
 BALANCED_BODY_BASE = _NODE_BANDS["C"].start
 
@@ -386,8 +385,8 @@ def _header(case: BalancedCaseResult, u: DeliverableUnits) -> List[str]:
             f"UNSYMMETRICAL h-tail case (FAR 23.427(a)): applied tail load "  # note 65 exempt: solver channel
             f"{ht_total:.1f} {u.force.label} LIMIT -- like the residuals "
             f"above and the cards below -- split {ht_rh:.1f} starboard / "
-            f"{ht_lh:.1f} port and distributed over the full-span tail rather "
-            "than lumped on the centreline. See the NOTE below for what that "
+            f"{ht_lh:.1f} port and distributed over the full-span tail, in "
+            "place of the trim tail load. See the NOTE below for what that "
             "does to the residuals.")
     if case.unbal_moment:
         _, roll_my, _ = to_moment(0.0, case.residual_mx, 0.0, u)
@@ -531,7 +530,8 @@ def balanced_deck(project: Project, *,
         "$ ------------------------------------------------------------ NODES",
         f"$ Right wing {BALANCED_WING_R_BASE}+, left wing "
         f"{BALANCED_WING_L_BASE}+, centreline {BALANCED_BODY_BASE}+ (fuselage",
-        "$ masses, tail air load, lumped body Cm). Nodes are at each load's true",
+        "$ and fin masses, fin air load, lumped body Cm). Horizontal tail strips",
+        "$ are on the side runs with the wing's. Nodes are at each load's true",
         "$ position, not flattened onto a beam line.",
         f"$ Gear reference points {BALANCED_GEAR_BASE}+: a ground case's wheel",
         "$ reactions are transferred here from the tyre contact patch, each with",

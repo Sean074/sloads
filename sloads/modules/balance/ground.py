@@ -23,7 +23,7 @@ from ...units import format_value
 from ..airloads import air_load_distribution
 from ..landing import BALANCED_GROUND_CASES, GROUND_LIFT_CASES, GROUND_ONE_WHEEL_CASES, GROUND_SIDE_CASES
 from .air import _handed_ref, handed_twin
-from .applied import _mirror, _wing_slices, body_inertia, wing_inertia
+from .applied import _mirror, _wing_slices, body_inertia, tail_point_notes, wing_inertia
 from .closure import _closure, resultant6
 from .queries import is_handed, point_mass_self_inertia
 from .skipped import SkippedCondition, _GroundCondition, _skip
@@ -206,6 +206,7 @@ def assemble_ground(project: Project, gear: "GearCaseLoads", wheels: Sequence,
     loads: List[BalancedLoad] = list(wing_r) + _mirror(wing_r)
     loads += gear_sets(wheels)
     loads += body_inertia(loading, project, 0.0)
+    notes += tail_point_notes(loading, project)
 
     # Entered thrust is a *flight* input here (backlog #10, :func:`hub_thrust_set`)
     # and is stated rather than dropped in silence: rating thrust per case family

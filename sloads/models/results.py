@@ -834,7 +834,7 @@ class BalancedLoad:
     residual at 20.5 % of ``n*W*MAC`` instead of 0.15 %.
 
     ``source`` records what the load is (``"wing-air"``, ``"wing-inertia"``,
-    ``"tail-air"``, ``"vtail-air"``, ``"body-inertia"``, ``"fuselage-cm"``,
+    ``"tail-air"``, ``"vtail-air"``, ``"htail-inertia"``, ``"vtail-inertia"``, ``"body-inertia"``, ``"fuselage-cm"``,
     ``"body-axial"``,
     ``"closure-n"``, ``"closure-pitch"``, ``"closure-roll"``) and ``side`` which
     half it is on (``"L"``/``"R"``/``"C"``),
@@ -937,8 +937,8 @@ class BalancedCaseResult:
     q_dot: float = 0.0
     r_dot: float = 0.0
     #: The assembled mass set's inertia tensor about the CG (lb-in^2), the one
-    #: the closure actually solved on -- placement plus the self-inertia of every
-    #: item the assembly does not spread (decision L-3). Reported because three
+    #: the closure actually solved on -- placement plus every mass's inertia
+    #: about its own centre (decision L-3). Reported because three
     #: different ``Izz`` exist for the same airplane and a reader needs to know
     #: which one reacted the load (plan 13 §3.4, risk R5).
     closure_inertia: Optional["InertiaTensor"] = None

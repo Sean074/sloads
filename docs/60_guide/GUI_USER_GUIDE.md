@@ -240,7 +240,8 @@ applied load is stated on. It shows each member's loads reference axis
 takes the four **LRA Mesh** counts (blank = the default, 2–200), draws the model
 in four views — the same figures the report prints in Appendix G — and writes
 the solver deck and two CONM2 mass sets into a folder you choose: the airplane's
-mass distributed on the beam's own grids, with one mass combination per payload
+mass distributed on the beam's own grids (wing and tail surfaces spread along
+their members), with one mass combination per payload
 case, and the operating empty weight (no payload, no fuel) with each item at its
 own CG. For normal modes, include the distributed set last, after the beam deck's
 bulk data. The files are named after the saved project

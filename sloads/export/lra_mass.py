@@ -25,9 +25,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import List, NamedTuple, Sequence, Tuple
 
-from ..mass_distribution import CaseLoading, derive_case_loadings, oew_items, wing_parts
-from ..mass_points import PlacedMass, mass_properties, panel_strips, place_rows
-from ..models import BalancedLoad, MassItem, Project, WingCarriage
+from ..mass_distribution import (
+    CaseLoading,
+    component_of,
+    derive_case_loadings,
+    oew_items,
+    reacted_parts,
+    wing_parts,
+)
+from ..mass_points import PlacedMass, mass_properties, panel_strips, place_rows, unspread_tail_rows
+from ..models import BalancedLoad, MassComponent, MassItem, Project, WingCarriage
 from ..units import DeliverableUnits, UnitSystem
 from .bands import band
 from .coordinates import to_grid
@@ -158,7 +165,11 @@ def _names(rows: Sequence[MassItem]) -> str:
 def _header(project: Project, deck: LraMass, u: DeliverableUnits) -> List[str]:
     rows = [*deck.base_rows, *(s.increment.item for s in deck.sections)]
     wing_points = wing_parts(rows, project, WingCarriage.POINT)
-    dropped = [it for it in wing_points if it.ixx or it.iyy or it.izz]
+    bare = unspread_tail_rows(rows, project)
+    points = [it for it, _ in bare]
+    tail = [it for it in reacted_parts(rows, project)
+            if component_of(it, project) in (MassComponent.HTAIL, MassComponent.VTAIL)
+            and it not in points]
     skipped = [ld for ld in derive_case_loadings(project) if not ld.derivable]
     lines = ["$ ======================================= SLOADS LRA DISTRIBUTED MASS"]
     lines += comment(
@@ -188,20 +199,25 @@ def _header(project: Project, deck: LraMass, u: DeliverableUnits) -> List[str]:
               f"offsets in {u.length.label}, airplane axes (x aft, y right, z up)."]
     lines += comment(
         "SPREAD along the wing (WINGINER's tapered area density at the 50 % "
-        "chord, both sides, centred on the row's own CG; the row's own inertia "
-        "is dropped because the spread represents it): "
+        "chord, both sides, centred on the row's own CG): "
         + _names(wing_parts(rows, project, WingCarriage.PANEL)) + ".")
     lines += comment(
-        "POINTS on the wing at their own stations: " + _names(wing_points) + ".")
-    if dropped:
+        "SPREAD along the tail surfaces (by strip area at the 50 % chord, "
+        "centred on the row's own CG): " + _names(tail) + ".")
+    lines += comment(
+        "A spread card carries w c^2/12 in pitch and in yaw, a uniform chordwise "
+        "line of mass; the row's entered inertia is dropped because the spread "
+        "represents it.")
+    lines += comment(
+        "POINTS on the wing at their own stations, with their entered inertia: "
+        + _names(wing_points) + ".")
+    if bare:
         lines += comment(
-            "The entered own inertia of these wing points is NOT carried, here "
-            "or in the balanced cases: " + _names(dropped) + ".")
+            "Tail rows carried as POINTS, not spread: "
+            + "; ".join(dict.fromkeys(f"{it.name} ({why})" for it, why in bare)) + ".")
     lines += comment(
         "Every other row is a point on the fuselage beam at its own CG with its "
-        "entered inertia, the TAIL SURFACES INCLUDED: the balanced cases carry "
-        "tail mass on the fuselage, so tail modes from this set have no tail "
-        "mass on the tail members.")
+        "entered inertia.")
     lines += comment(
         "A mass with no entered inertia has none here, so the assembled mass "
         "matrix is singular in rotation; the eigensolver must condense that.")

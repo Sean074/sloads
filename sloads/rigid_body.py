@@ -109,10 +109,10 @@ class PointMass:
 class SelfInertia:
     """An item's own rotational inertia about its own CG, in lb-in^2.
 
-    The L-3 term: a mass the assembly models as a *point* still resists angular
-    acceleration about its own centre, and that resistance is a **free moment**
-    at its node, not a force. Only items the assembly does not itself distribute
-    carry one -- see :func:`sloads.mass_distribution.assembly_distributes_mass`.
+    The L-3 term: a mass still resists angular acceleration about its own centre,
+    and that resistance is a **free moment** at its node, not a force. A point row
+    carries its entered inertia and a spread strip its chordwise ``w c^2/12`` --
+    see :mod:`sloads.mass_points`, which decides.
     """
 
     ixx: float = 0.0
@@ -236,9 +236,8 @@ def inertia_tensor(masses: Iterable[PointMass],
     from what each item resists on its own. Adding an item's entered self-inertia
     on top of a spread the assembly already models would count the same physical
     quantity twice -- measured on the ga6 wing, 4.444e6 entered against 4.288e6
-    spread, -3.5 % -- which is why the caller filters ``self_inertia`` through
-    :func:`sloads.mass_distribution.assembly_distributes_mass` rather than
-    passing every item.
+    spread, -3.5 % -- which is why ``self_inertia`` comes from
+    :mod:`sloads.mass_points`, where a spread row's entered figure is dropped.
     """
     ixx = iyy = izz = ixy = ixz = iyz = 0.0
     for pm in masses:

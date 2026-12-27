@@ -15,7 +15,7 @@ a number pinned off a fixture.
   every symmetric case, hence stated here;
 * the singular tensor raises rather than pseudo-inverting (risk R4).
 
-The L-3 predicate is guarded here too, beside the field it feeds.
+Which masses carry an inertia of their own (L-3) is ``tests/test_mass_points.py``'s.
 """
 
 import os
@@ -25,8 +25,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
 
-from sloads.mass_distribution import assembly_distributes_mass
-from sloads.models import MassComponent
 from sloads.rigid_body import (
     G_IN_S2,
     InertiaTensor,
@@ -208,23 +206,6 @@ def test_self_inertia_adds_to_the_tensor_and_comes_back_as_a_free_moment():
     frees = [relief_moment(si, omega_dot) for si in self_terms]
     _, got = _resultant(loads, frees)
     assert got == pytest.approx((-moment[0], -moment[1], -moment[2]), rel=1e-9)
-
-
-def test_the_distributed_mass_predicate_is_the_wing_and_only_the_wing():
-    """**The L-3 drift guard.** The predicate and the assembly must agree.
-
-    ``balance.body_inertia`` carries as a point mass exactly what this returns
-    ``False`` for, and ``balance.point_mass_self_inertia`` gives a free moment to
-    exactly the same set. Today that is every component but ``WING``. When the
-    empennage or the fuselage gains a distributed mass model, this test is the
-    one that says the exclusion has to follow it -- rather than the double-count
-    being rediscovered from a wrong ``Izz``.
-    """
-    assert assembly_distributes_mass(MassComponent.WING)
-    others = [c for c in MassComponent if c is not MassComponent.WING]
-    assert others, "MassComponent has only one member -- the guard is vacuous"
-    for component in others:
-        assert not assembly_distributes_mass(component), component
 
 
 def test_the_weight_space_conversion_is_the_suites_own_gravity():

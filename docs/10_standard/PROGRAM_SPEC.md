@@ -348,7 +348,7 @@ approved-corrections register [`../20_theory/02_approved_corrections.md`](../20_
   stabiliser (`A`) takes the 1 g trim within its travel, and the residual δ is
   checked; an all-moving one (`M`) checks `IT + τδ` against the travel. Wing
   conditions are judged on `htail_balance` re-run at their V-n point (the case
-  still carries FLTLOADS' lumped tail load); h-tail conditions on their own
+  still carries FLTLOADS' trim tail load); h-tail conditions on their own
   split; UNSYMMETRICAL carries its governing condition's flags, named. Fin
   conditions are judged only against an entered `vtail_stall_alpha_deg`; with
   none, each fin note says it was not checked. A 23.423(a) or 23.441 prescribed
@@ -1581,13 +1581,13 @@ result that lacks what a deck needs is a stated error, never an empty column.
   pair** (`HT-09R`/`HT-09L`, SUBCASE `7209`/`8209`). SELECT's own RH/LH split is
   **distributed** over the full-span `tail_span` table (`balance.htail_sets`,
   `source="htail-air"`, air only — the surface mass rides the closure field with
-  the rest) and **replaces** the lumped trim tail load `vn.lt`, which would
+  the rest) and **replaces** the trim tail load `vn.lt`, which would
   otherwise carry the balancing part twice. Because 23.427(a)'s load is a
   *maneuver* load on a V-n point at `n_z ≈ 1`, the airplane is genuinely out of
   trim: the pre-closure `Fz`/`My` are that mismatch in full (−49.8 % of `n·W`,
   144 % of `n·W·MAC` on `ga6_normal`) and the vertical and pitch closure is the
   motion it causes (Δn −0.496 g, q̇ +637 deg/s²). Reported, never gated — the
-  gated statement is that the case's **trim half**, with the lumped load
+  gated statement is that the case's **trim half**, with the trim load
   restored, still closes inside 1 % (0.301 % on the ga6). Two closed forms check
   the applied set: each half sums to SELECT's own RH/LH exactly, and the applied
   rolling moment is `(RH − LH)·ȳ` with `ȳ` the chord-weighted half-planform
@@ -2057,14 +2057,18 @@ the applied load set (`applied_loads("htail"|"vtail", ...)`), GID bands `4001+`
   LM-1). Wing strips inboard of the SOB land on the wing box's nearest grid —
   the SOB or the centre (note 64 D-64.7); the chordwise part of the couple is
   the 25 %-chord → LRA torsion transfer, so no separate axis transfer exists
-  to drift. **A closure load routes by the member of the mass it relieves
+  to drift. **The tail's mass is on the tail members** (note 86 step 3, #485):
+  tail rows spread along their surface (`mass_points`), and the balancing tail
+  load of a trimmed case is spread along the horizontal tail beside them
+  (`balance.trim_tail_set`), so the member shows its air load and its inertia
+  together. **A closure load routes by the member of the mass it relieves
   (#293, 2026-09-21):** every `closure-*` load records the `source` of the
   mass load it was spread over (`BalancedLoad.carrier`) and lands on that
   member — a body mass's relief on the fuselage beam, a wing mass's on its
-  wing chain — where the mass itself landed. A point-carried item's
-  self-inertia relief (`closure-self`) takes its carrier and side from the
-  producer, `balance.point_mass_self_inertia`, which names the item's own
-  body-inertia load; it is not recovered by matching stations, so an item
+  wing chain — where the mass itself landed. A mass's own-inertia
+  relief (`closure-self`) takes its carrier and side from the
+  producer, `balance.point_mass_self_inertia`, which names that mass's own
+  load; it is not recovered by matching stations, so an item
   entered with an inertia and no weight lands on the fuselage beam too (#303).
   Until #293 a relief had no member
   and fell to the nearest grid in the whole skeleton: on a body mass low in the
@@ -2120,8 +2124,8 @@ the applied load set (`applied_loads("htail"|"vtail", ...)`), GID bands `4001+`
   derivable payload case one `MASSSET` (`9301+`). The masses are
   `mass_points.place_rows`', so the deck and the balanced cases carry one set.
   The header states what is spread, what is a point, and each state's mass and
-  inertia for the reader's own check. Tail mass sits on the fuselage grids, as in
-  the balanced cases. A wing point's entered own inertia is carried by neither.
+  inertia for the reader's own check. Wing and tail strips are on their own members'
+  grids, each with its chordwise inertia; points keep their entered inertia.
 - **GUI: the Beam Model page** (note 67; a `NON_STEP_PAGES` row, not an
   analysis step). It shows each member's loads reference axis read-only
   (`lra_model.reference_axis_rows`, the same `LRA_SURFACES` the exporter

@@ -2,7 +2,8 @@
 
 **Owner:** @Sean074 · **Reviewers:** — *(design note 28 MD-6)*
 
-**Status: AGREED 2026-12-26 — no code.** The owner ruled R-1 to R-7 (§3) and Q1 to Q9 (§6) in
+**Status: AGREED 2026-12-26 — steps 1 to 3 SHIPPED 2026-12-26 (#484, #483, #485); the owner
+ruled on #485 that D-86.8's strip inertia acts in yaw as well as pitch.** The owner ruled R-1 to R-7 (§3) and Q1 to Q9 (§6) in
 session the same day it was PROPOSED.
 
 **Origin.** ssize's request `docs/requests/sloads_distributed_mass.md` (ssize repository): its
