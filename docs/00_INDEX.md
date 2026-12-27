@@ -153,6 +153,7 @@ line is the single owner of that question; a row here never repeats it (#187).
 | [`85_wing_cases_for_aileron_failures_note.md`](25_notes/85_wing_cases_for_aileron_failures_note.md) | Wing cases for the aileron failure states: 1 g level flight, hardover, recovery and float, each at its 25.302 factor (design note 85; #462) |
 | [`86_distributed_mass_model_note.md`](25_notes/86_distributed_mass_model_note.md) | One distributed mass model: the balanced cases, the LRA mass deck and the loads analysis inertias (design note 86) |
 | [`87_package_files_match_the_deck_note.md`](25_notes/87_package_files_match_the_deck_note.md) | The package's case index and load files match the deck (design note 87; #482) |
+| [`88_tail_and_fuselage_deck_cases_note.md`](25_notes/88_tail_and_fuselage_deck_cases_note.md) | The critical tail and fuselage conditions reach the LRA deck (design note 88; #490) |
 
 ## 30_future — Future development
 
