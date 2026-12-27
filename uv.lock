@@ -979,8 +979,8 @@ wheels = [
 
 [[package]]
 name = "sbeam"
-version = "0.4.2"
-source = { git = "https://github.com/Sean074/sbeam.git?rev=1a308587bb762d1d4aa8e7fd34d3cab09e8f0850#1a308587bb762d1d4aa8e7fd34d3cab09e8f0850" }
+version = "0.6.1"
+source = { git = "https://github.com/Sean074/sbeam.git?rev=8033a18635d29c40471d1cb4ff23dadf07257b3e#8033a18635d29c40471d1cb4ff23dadf07257b3e" }
 dependencies = [
     { name = "numpy" },
     { name = "pandas" },
@@ -1062,7 +1062,7 @@ requires-dist = [
     { name = "pytest-xdist", marker = "extra == 'dev'" },
     { name = "radon", marker = "extra == 'dev'" },
     { name = "ruff", marker = "extra == 'dev'", specifier = "==0.16.3" },
-    { name = "sbeam", marker = "extra == 'solver'", git = "https://github.com/Sean074/sbeam.git?rev=1a308587bb762d1d4aa8e7fd34d3cab09e8f0850" },
+    { name = "sbeam", marker = "extra == 'solver'", git = "https://github.com/Sean074/sbeam.git?rev=8033a18635d29c40471d1cb4ff23dadf07257b3e" },
     { name = "streamlit", specifier = ">=1.51" },
     { name = "zensical", marker = "extra == 'docs'", specifier = "==0.1.1" },
 ]
