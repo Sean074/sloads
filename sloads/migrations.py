@@ -351,6 +351,38 @@ def _hop_84(d: Dict[str, Any]) -> Dict[str, Any]:
     return d
 
 
+def _hop_85(d: Dict[str, Any]) -> Dict[str, Any]:
+    """v85 -> v86 (design note 86 D-86.6, #486): ``carriage`` is optional and is read
+    on every row, not on wing rows only.
+
+    Until v86 a fuselage or tail row's carriage was never read, and every row said
+    ``panel`` by default. Read now, that would spread the crew and engines along the
+    body, so it is blanked: blank is what those rows have always meant. A wing row
+    keeps its tag, and so does ``point`` on a fuselage row the wing may carry a part of.
+    No load moves, but for a tail row with a wing share tagged ``point``: one tag
+    cannot now say both, so the tail's meaning is kept and a note says so.
+    """
+    weight = d.get("weight")
+    if not isinstance(weight, dict):
+        return d
+    rows = list(weight.get("items") or [])
+    for case in weight.get("cg_cases") or []:
+        loading = case.get("loading") if isinstance(case, dict) else None
+        if isinstance(loading, dict):
+            rows.append(loading.get("ballast"))
+    for row in rows:
+        if not isinstance(row, dict) or row.get("component") == "wing":
+            continue
+        if row.get("carriage") == "panel" or row.get("component") in ("htail", "vtail"):
+            if row.get("carriage") == "point" and row.get("wing_fraction"):
+                d.setdefault("migration_notes", []).append(
+                    f"The carriage 'point' of '{row.get('name', '')}' was cleared at v86: the tag "
+                    "is now read on its tail part too. Its wing part is spread over the wing "
+                    "until the row is split (design note 86 D-86.6).")
+            row["carriage"] = None
+    return d
+
+
 #: ``{from_version: hop}`` -- applied in ascending order, each turning a file of
 #: version *n* into version *n+1* shape.
 MIGRATIONS: Dict[int, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
@@ -369,6 +401,7 @@ MIGRATIONS: Dict[int, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
     82: _hop_82,
     83: _hop_83,
     84: _hop_84,
+    85: _hop_85,
 }
 
 #: The oldest project version this build reads: the oldest released schema, or

@@ -3215,6 +3215,31 @@ def _beam_stations(project: Project) -> List[FuselageStation]:
         return []
 
 
+def _beam_refusal(project: Project) -> str:
+    """Why there is no station table, in the owner's words, or ``""``."""
+    from ..mass_distribution import fuselage_beam_stations
+
+    try:
+        fuselage_beam_stations(project)
+    except REFUSALS as exc:
+        return str(exc)
+    return ""
+
+
+def _spread_statement(project: Project) -> str:
+    """Which rows of the beam are spread, and on what footing (note 86 Q1)."""
+    from ..fuselage_panel import FUSELAGE_STRIPS
+    from ..mass_distribution import beam_rows, is_spread_on_body
+
+    names = [it.name for it in beam_rows(project) if is_spread_on_body(it, project)]
+    if not names:
+        return ""
+    return (f"Of these, {' and '.join(names)} is spread along the body outline as "
+            f"{FUSELAGE_STRIPS} strips: weight per unit length follows the outline's size, "
+            "tilted fore or aft so that the entered centre of gravity is kept. That shape is a "
+            "modelling assumption and not a cited method.")
+
+
 def _beam_is_derived(project: Project) -> bool:
     """Whether the beam is the mass SSOT's derived table or the entered one.
 
@@ -3368,11 +3393,13 @@ def _beam_provenance(project: Project, system: UnitSystem) -> str:
             f"The beam is the fuselage station table entered in this project, "
             f"{len(entered)} stations, marked an explicit override and used "
             "exactly as entered.")
+    elif _beam_refusal(project):
+        return f"The fuselage beam could not be derived: {_beam_refusal(project)}."
     else:
         sentence = (
             f"The beam is derived from the weight item data base, not entered: "
             f"{len(beam)} stations, lumped from the items this airplane is "
-            "weighed from. "
+            "weighed from. " + (_spread_statement(project) + " " if _spread_statement(project) else "")
             + (f"The project also carries {len(entered)} entered fuselage "
                "stations, which are an override and are not taken here."
                if entered else
@@ -3385,6 +3412,8 @@ def _beam_provenance(project: Project, system: UnitSystem) -> str:
     except REFUSALS:
         return " ".join(part for part in (sentence, reconciliation, untagged)
                         if part)
+    if not check.parts:              # the beam was refused; its reason is said elsewhere
+        return " ".join(part for part in (sentence, reconciliation, untagged) if part)
     # The check's own ``detail`` is an Imperial diagnostic sentence; the
     # document restates the account from the check's parts through the units
     # owner, so the SI issue does not read "5990.0 lb" beside a kg table (#232).
@@ -3429,8 +3458,9 @@ def _body_side_view(project: Project, system: UnitSystem) -> Figure:
     beam = _beam_stations(project)
     if not beam:
         return Figure(key=key, title=title, absent_reason=(
-            "the project has no fuselage beam stations, so there is no body to "
-            "draw."))
+            _beam_refusal(project)
+            or "the project has no fuselage beam stations, so there is no body to "
+               "draw."))
     u = Units(system)
     scale, length = _length_channel(system)
     lra = _fuselage_lra(project)
@@ -4007,6 +4037,8 @@ def _fitting_table(project: Project, system: UnitSystem) -> Optional[Table]:
         return None
     u = Units(system)
     rows = []
+    about = sorted({u.plain(max(s.x for s in result.stations), "length")
+                    for result in net if result.stations})
     for result in net:
         if result.r_front is None or result.r_rear is None:
             continue
@@ -4038,7 +4070,8 @@ def _fitting_table(project: Project, system: UnitSystem) -> Optional[Table]:
               "geometry this airplane was measured at, 'assumed' is the "
               "estimator's, and a fitting load marked assumed is sized on a "
               "spar location nobody entered. The unbalanced moment is the "
-              "moment the first pass leaves at the aft end, which these "
+              "moment the first pass leaves at the aft end of the beam "
+              f"(X {' or '.join(about)} {u.label('length')}), which these "
               "reactions carry. Every load is LIMIT with the factor stated and "
               "applied nowhere; the stations are geometry and are neither "
               "scaled nor marked."))

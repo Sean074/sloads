@@ -58,6 +58,16 @@ gross limits in % MAC, and the "forward regardless" light-weight corner with
 its weight. The certified limits arrive in inches; the page shows the
 conversion through your wing's MAC.
 
+**Carriage: spread or point.** How the member that carries a row carries it.
+Leave it blank for the usual rule: wing and tail rows are spread over their
+surface, fuselage rows stay points. Set `panel` on the **fuselage structure**
+row to spread it along the body outline; its weight and CG do not change, and
+the fuselage bending becomes that of a real shell instead of one lump. Its
+entered pitch and yaw inertia is then not used, because the spread is it. Do not
+set it on people, equipment, engines or gear. It needs the fuselage sections on
+the Geometry page. Set `point` on a wing row that is a single item, such as an
+engine or a gear leg; it does the same on a tail row.
+
 **Weight & CG cases.** The discrete loading points the analyses run at.
 Flight-tagged cases are the CG points `FLTLOADS` balances at; ground-tagged
 cases are the three roled landing loadings (`aft max landing`,

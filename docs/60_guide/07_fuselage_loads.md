@@ -28,7 +28,8 @@ The generated field table for this page:
 **Fuselage stations.** The body's mass as station/weight pairs — the classic
 five-or-six-lump representation of the original method. By default the tool
 **derives this list from the component-tagged weight database** (everything
-tagged `fuselage`, lumped), and the override flag says whether the table you
+tagged `fuselage`, each row at its own station; a structure row with its
+carriage set to `panel` becomes 24 strips along the body outline), and the override flag says whether the table you
 see is that derivation or your own entry. If you override, the difference
 against the database is reported, never silently absorbed — the two describe
 the same airplane and should agree.

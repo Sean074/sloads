@@ -92,7 +92,9 @@ from dataclasses import dataclass
 from typing import Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from .cg_cases import flight_cases
+from .fuselage_panel import fuselage_strips
 from .models import (
+    REFUSALS,
     AnalysisKind,
     CgCase,
     FuselageStation,
@@ -318,12 +320,24 @@ def unplaced_warning(project: Project) -> str:
 BEAM_COMPONENTS = (MassComponent.FUSELAGE, MassComponent.HTAIL, MassComponent.VTAIL)
 
 
+def beam_rows(project: Project, items: Optional[Sequence[MassItem]] = None) -> List[MassItem]:
+    """The rows the fuselage beam carries, of ``items`` or of the whole data base."""
+    if items is None:
+        dist = distribution(project)
+        return [it for c in BEAM_COMPONENTS for it in dist.by_component.get(c, [])]
+    return [it for it in reacted_parts(items, project)
+            if component_of(it, project) in BEAM_COMPONENTS]
+
+
 def derived_fuselage_stations(project: Project,
                               items: Optional[Sequence[MassItem]] = None
                               ) -> List[FuselageStation]:
     """The Ch 15 beam station table, derived from the item data base.
 
-    Each non-wing item lumps at its own ``x``; items within
+    Each non-wing item lumps at its own ``x``, except a fuselage row spread along
+    the body outline (:func:`is_spread_on_body`), which is its strips
+    (:func:`~sloads.fuselage_panel.fuselage_strips`, the same ones the airplane
+    model's masses are); items within
     :data:`STATION_MERGE_TOL` of each other become one node. Nose->tail. Empty
     when the project has no item data base.
 
@@ -352,14 +366,11 @@ def derived_fuselage_stations(project: Project,
     contributes nothing to the centroid and cannot divide by zero: the station
     keeps ``0.0``, which reads as *not stated* exactly as an unentered one does.
     """
-    if items is None:
-        dist = distribution(project)
-        body = [it for c in BEAM_COMPONENTS for it in dist.by_component.get(c, [])]
-    else:
-        body = [it for it in reacted_parts(items, project)
-                if component_of(it, project) in BEAM_COMPONENTS]
+    body = beam_rows(project, items)
     lumps: List[Tuple[float, float, float, float]] = sorted(
-        ((it.x, it.weight_lb, it.y, it.z) for it in body),
+        ((x, w, it.y, it.z) for it in body
+         for x, w in (fuselage_strips(it, project) if is_spread_on_body(it, project)
+                      else [(it.x, it.weight_lb)])),
         key=lambda p: p[0],
     )
     merged: List[List[float]] = []
@@ -373,6 +384,18 @@ def derived_fuselage_stations(project: Project,
     return [FuselageStation(x=x, weight_lb=w,
                             y=(my / w if w else 0.0), z=(mz / w if w else 0.0))
             for x, w, my, mz in merged]
+
+
+def aftmost_beam_mass(project: Project) -> float:
+    """The station of the aft-most mass **entered** on the fuselage beam: a row's own
+    CG, never a strip of a spread one, whose last strip is the end of the tail cone."""
+    fm = project.fuselage_mass
+    rows = beam_rows(project)
+    if fm is not None and fm.stations and (fm.stations_are_override or not rows):
+        return max(s.x for s in fm.stations)
+    if not rows:
+        raise MissingInputError("'weight.items' has no row on the fuselage beam")
+    return max(it.x for it in rows)
 
 
 def fuselage_beam_stations(project: Project,
@@ -452,7 +475,11 @@ def partition_closes(project: Project) -> MassCheck:
     dist = distribution(project)
     total = dist.weight()
     wing = dist.weight(MassComponent.WING)
-    beam = math.fsum(s.weight_lb for s in derived_fuselage_stations(project))
+    try:
+        beam = math.fsum(s.weight_lb for s in derived_fuselage_stations(project))
+    except REFUSALS as exc:      # a row that cannot be spread: say so, here too
+        return MassCheck(code="mass_partition", ok=False, got=wing, want=total,
+                         detail=f"the fuselage beam has no stations: {exc}")
     return MassCheck(
         code="mass_partition",
         ok=_close(wing + beam, total),
@@ -471,15 +498,31 @@ def wing_parts(items: Sequence[MassItem], project: Project,
     """The ``WING``-reacted parts of ``items``, optionally of one ``carriage``.
 
     Through :func:`reacted_parts`, so a fuel row the wing carries a fraction of
-    contributes its wing share here at the row's own ``carriage``. The one
-    place the carriage tag is read (rule 3): WINGINER's panel and point lists,
+    contributes its wing share here at the row's own ``carriage``
+    (:func:`carriage_of`, the one reader of the tag, rule 3): WINGINER's panel and point lists,
     the balanced deck's wing set and the tie below all ask it.
     """
     out = [it for it in reacted_parts(items, project)
            if component_of(it, project) == MassComponent.WING]
     if carriage is not None:
-        out = [it for it in out if it.carriage == carriage]
+        out = [it for it in out if carriage_of(it, MassComponent.WING) is carriage]
     return out
+
+
+def carriage_of(it: MassItem, component: MassComponent) -> WingCarriage:
+    """How ``component`` carries ``it``: the row's tag, or the component's own rule
+    where it is blank -- spread on the wing and tail, a point on the fuselage, whose
+    rows are mostly people and equipment (design note 86 D-86.6)."""
+    if it.carriage is not None:
+        return it.carriage
+    return WingCarriage.POINT if component is MassComponent.FUSELAGE else WingCarriage.PANEL
+
+
+def is_spread_on_body(it: MassItem, project: Project) -> bool:
+    """Is ``it`` a fuselage row spread along the body outline (D-86.7)?"""
+    component = component_of(it, project)
+    return (component is MassComponent.FUSELAGE and bool(it.weight_lb)
+            and carriage_of(it, component) is WingCarriage.PANEL)
 
 
 def derived_panel_weight(project: Project,
@@ -962,18 +1005,22 @@ def fuselage_reconciliation(project: Project) -> Optional[MassCheck]:
     fm = project.fuselage_mass
     if fm is None or not fm.stations:
         return None
-    derived = derived_fuselage_stations(project)
-    if not derived:
+    rows = beam_rows(project)
+    if not rows:
         return None
     got = math.fsum(s.weight_lb for s in fm.stations)
-    want = math.fsum(s.weight_lb for s in derived)
+    want = math.fsum(it.weight_lb for it in rows)
+    try:
+        against = f"{len(derived_fuselage_stations(project))} derived"
+    except REFUSALS as exc:
+        against = f"none derived: {exc}"
     return MassCheck(
         code="mass_fuselage_reconcile",
         ok=abs(got - want) <= FUSELAGE_GAP_WARN_FRACTION * abs(want),
         got=got, want=want,
         detail=(f"entered fuselage stations total {format_value(got, 'lb')} lb against "
                 f"{format_value(want, 'lb')} lb of non-wing items ({format_value(got - want, 'lb', signed=True)} lb; "
-                f"{len(fm.stations)} entered stations vs {len(derived)} derived)"),
+                f"{len(fm.stations)} entered stations vs {against})"),
     )
 
 
@@ -2204,6 +2251,9 @@ __all__ = [
     "PayloadPlacement",
     "WingMassState",
     "WingPartRow",
+    "aftmost_beam_mass",
+    "beam_rows",
+    "carriage_of",
     "case_loading_checks",
     "cg_match_tolerance",
     "component_of",
@@ -2222,6 +2272,7 @@ __all__ = [
     "fuselage_beam_stations",
     "fuselage_reconciliation",
     "infer_component",
+    "is_spread_on_body",
     "limit_point_loading",
     "loading_definition_of",
     "loading_kind_totals",

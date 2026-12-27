@@ -219,8 +219,8 @@ def _body_rows(loading: CaseLoading, project: Project) -> List[MassItem]:
 
 
 def body_masses(loading: CaseLoading, project: Project) -> List[PlacedMass]:
-    """The loading's masses the wing does not carry: the body's as points, the
-    tail surfaces' spread along them.
+    """The loading's masses the wing does not carry: the tail surfaces' and the
+    tagged fuselage structure's spread along them, the rest as points.
 
     One list for both of its readers -- the inertia loads below and the
     self-inertia free moments (:func:`~.queries.point_mass_self_inertia`) -- so
@@ -249,7 +249,7 @@ def tail_point_notes(loading: CaseLoading, project: Project) -> List[str]:
 
 def body_inertia(loading: CaseLoading, project: Project,
                  nz: float) -> List[BalancedLoad]:
-    """Inertia of everything the wing does not carry, at each item's own station.
+    """Inertia of everything the wing does not carry, where each mass is placed.
 
     The wing enters the fuselage as the carry-through *reaction*, which the
     assembled model's solver recovers -- so no ``carry`` load appears here, and

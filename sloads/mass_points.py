@@ -3,8 +3,8 @@
 Design note 86 (``docs/25_notes/86_distributed_mass_model_note.md``), D-86.1.
 Conventions: ``docs/10_standard/CONVENTIONS.md``.
 
-A weight row is one point at its own CG. A wing panel or a tail surface is not a
-point. This module is the one place that spread is made, so the
+A weight row is one point at its own CG. A wing panel, a tail surface or a body
+shell is not a point. This module is the one place that spread is made, so the
 balanced cases and the LRA mass deck carry the *same* masses: the loads and the
 mass model a consumer accelerates cannot drift apart.
 
@@ -28,12 +28,18 @@ What is spread, and how:
   the row's waterline: tail dihedral moves no strip, here or in the tail loads. A
   surface with no planform has no shape, so its row stays a point on the body and
   :func:`unspread_tail_rows` names it;
+* a ``FUSELAGE`` row of ``PANEL`` carriage: along the body outline
+  (:mod:`sloads.fuselage_panel`), at the row's own ``y`` and waterline, centred on
+  its own CG. Only a row tagged so: a blank carriage is a point here, because most
+  fuselage rows are people and equipment (D-86.6);
 * everything else: a point at its own CG, with its entered self-inertia.
 
 A spread strip carries ``w c^2/12`` about its own centre in pitch and in yaw: a
 uniform chordwise line of mass, which is what a 50 % chord CG says it is. The
 row's entered inertia is dropped, because the spread represents it, and keeping
-both would count it twice (plan 13 decision L-3, design note 86 D-86.8).
+both would count it twice (plan 13 decision L-3, design note 86 D-86.8). A
+fuselage strip carries only its share of the row's entered **roll** inertia: the
+spread along the body is the row's pitch and yaw inertia, and says nothing of roll.
 
 The spread is computed on every read and never written back to
 ``weight.items`` (D-86.12): stored strips would be a second source.
@@ -46,10 +52,13 @@ from dataclasses import dataclass
 from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from .derived_geometry import wing_plane
+from .fuselage_panel import fuselage_strips
 from .mass_distribution import (
     MIRROR_POSITION_TOL,
+    carriage_of,
     component_of,
     half_span,
+    is_spread_on_body,
     panel_weight,
     reacted_parts,
 )
@@ -206,6 +215,8 @@ def _why_a_point(it: MassItem, component: MassComponent, shape: Optional[TailStr
         return "on the body: no tail planform is entered"
     if not it.weight_lb:
         return "on the tail: it has an inertia and no weight to spread"
+    if carriage_of(it, component) is WingCarriage.POINT:
+        return "on the tail: its carriage is POINT"
     if component is MassComponent.VTAIL:
         off = 0.0 if shape.root_z is None else it.z - shape.root_z - shape.s_bar
     else:
@@ -241,6 +252,12 @@ def _spread_tail(it: MassItem, component: MassComponent, shape: TailStrips) -> L
     return out
 
 
+def _spread_body(it: MassItem, project: Project) -> List[PlacedMass]:
+    return [PlacedMass(x, it.y, it.z, w, BODY_INERTIA_SOURCE, "C", it.name,
+                       SelfInertia(it.ixx * w / it.weight_lb, 0.0, 0.0))
+            for x, w in fuselage_strips(it, project)]
+
+
 def unspread_tail_rows(items: Sequence[MassItem], project: Project) -> List[Tuple[MassItem, str]]:
     """The tail rows carried as points, each with where and why."""
     rows = [(it, component_of(it, project)) for it in reacted_parts(items, project)]
@@ -265,11 +282,14 @@ def place_rows(items: Sequence[MassItem], project: Project,
     for it in reacted_parts(items, project):
         component = component_of(it, project)
         if component is MassComponent.WING:
-            if it.carriage == WingCarriage.POINT:
+            if carriage_of(it, component) is WingCarriage.POINT:
                 out += _wing_point(it)
             elif it.weight_lb:
                 shape = shape if shape is not None else panel_strips(project)
                 out += _spread_panel(it, shape)
+            continue
+        if is_spread_on_body(it, project):
+            out += _spread_body(it, project)
             continue
         if component in _TAIL_SURFACES and component not in tails:
             tails[component] = tail_strips(project, component)

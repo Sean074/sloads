@@ -26,6 +26,22 @@ the empennage inertia is built on, and the exported `CONM2` mass model.
   each strip resists rotation as a uniform chordwise line of mass, `w·c²/12`
   in pitch and in yaw (design note 86 D-86.8 and the owner's ruling on #485;
   owner `sloads/mass_points.py`).
+- **The fuselage structure is spread along the body; people and equipment are
+  points.** A fuselage row is spread only when it is tagged `PANEL`. Its weight per
+  inch is
+
+      w(x) ∝ (width + height)(x) · e^(λx)
+
+  on 24 equal strips of the body outline, `width + height` standing for the
+  perimeter, with `λ` solved so the strips' CG is the row's own. The exponential is
+  what lets a row be denser fore or aft than its outline without a strip going
+  negative. This is a **modelling assumption, not a cited method** (design note 86
+  D-86.7, Q1). Its check from outside is Appendix A's own entry: the `ga6_normal`
+  row enters a 67.3 in radius of gyration and the strips give 61.0 in. The row's
+  entered pitch and yaw inertia is dropped, because the spread is it; its roll
+  inertia is kept, because strips on one line have none. What each strip resists
+  about its own centre in pitch and yaw is left out: a ring's is `w·r²/2`, at most
+  11 % of the spread's on `ga6_normal` and 3 % on `atr42_300`. Owner `sloads/fuselage_panel.py`.
 - **A surface's inertia acts along its own normal axis** — which is why the
   vertical tail, spanning `z`, takes both a lateral bending term and a
   vertical axial term (chapter 2 §2.9; the closure below).

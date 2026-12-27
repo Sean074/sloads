@@ -109,7 +109,6 @@ tier-S commit and states its reasoning in the milestone description.
 | Pri | Item (detail below / in its plan) | What ships | Tag | Tier / effort | Depends on |
 |---|---|---|---|---|---|
 | **B14 — 0.13.0: the ATR on its Part 25 basis (re-cut 2026-11-21, #435)** ||||||
-| 1 | **Fuselage structure is spread along the body, in the loads and the mass deck** (#486) | `carriage` on a fuselage row spreads it along the body outline about its own CG, read by the Ch 15 beam and the balanced cases alike; shear and bending changes tabulated per fixture | V | L / M | #485 |
 | 2 | **Wing fuel (and any tank/store band) is a point mass in WINGINER** (#111) | A `FuelTank` component that fuel rows name (note 86 D-86.14 to D-86.17): carrier, span and chord limits, capacity; fuel spread between the tank ends, and a row that names no tank stays a point and says so | V | L / M | #486 |
 | 3 | **SELECT and the engine-out march read the distributed mass model's inertia; the rod estimate is a stated option** (#487) | One inertia basis field, `distributed` by default and the rod estimate on `ga6_normal`, stated in every result; Appendix A unchanged at 0.1 % and the load changes tabulated per fixture | V | L / M | #111 |
 | 4 | **Flaps-down airplane cases: wing and tail conditions on the flaps-down envelope as balanced deck cases** (#491) | Design note first, then the flaps-down span load, its critical wing and tail conditions as balanced airplane cases from 0 g to 2 g with gusts up to VF, and an example that enters a flaps-down set | V | L / L | #490 |

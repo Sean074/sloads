@@ -107,6 +107,7 @@ from typing import TYPE_CHECKING, Callable, Dict, List, Optional
 from . import cg_cases, mass_distribution
 from .constants import ULTIMATE_FACTOR
 from .cross_check import CROSS_CHECK_REL, cross_check_disagrees
+from .fuselage_panel import fuselage_strips
 from .models import (
     GROUND_CASE_ROLE_ORDER,
     REFUSALS,
@@ -1192,6 +1193,10 @@ def _check_wing_mass_states(project: Project) -> List[ConsistencyWarning]:
       the state rather than deliver its starboard half doubled (#301). An
       entered loading that is asymmetric is not derivable, and is named by the
       next finding with the parts in its reason.
+    * ``fuselage_row_not_spreadable`` -- a fuselage row tagged PANEL has no body
+      outline to be spread along, or a CG off it (design note 86 D-86.7).
+    * ``fuselage_spread_not_structure`` -- a row tagged PANEL that is crew, payload,
+      fuel, ballast or gear, which the tag would spread along the whole body.
     * ``wing_case_loading_not_derivable`` -- a FLIGHT case a wing or fuselage
       condition runs at has no entered loading and the search cannot produce
       one, so WINGINER and the body beam fell back to the item database with
@@ -1221,6 +1226,29 @@ def _check_wing_mass_states(project: Project) -> List[ConsistencyWarning]:
             "wing inertia load is the POINT rows alone, or nothing. Tag the "
             "outboard structure `wing` (design note 63 D-63.2)."),
             PAGE_WEIGHT_CG))
+    ballast = [c.loading.ballast for c in weight.cg_cases
+               if c.loading is not None and c.loading.ballast is not None]
+    for it in mass_distribution.reacted_parts([*weight.items, *ballast], project):
+        if mass_distribution.is_spread_on_body(it, project):
+            if (it.kind is not MassItemKind.EMPTY or it.gear is not None or it.consumable
+                    or it.usable_fuel or it.required_crew):
+                out.append(ConsistencyWarning(
+                    "fuselage_spread_not_structure",
+                    unit_text(f"'{it.name}' has carriage PANEL, so it is spread along the whole "
+                              "body like the shell, but it is crew, payload, fuel, ballast or "
+                              "landing gear. Clear its carriage to carry it at its own station "
+                              "(design note 86 D-86.6)."), PAGE_WEIGHT_CG))
+            try:
+                fuselage_strips(it, project)
+            except REFUSALS:   # refusal: said here, with what it stops
+                out.append(ConsistencyWarning(
+                    "fuselage_row_not_spreadable",
+                    unit_text(f"'{it.name}' is a fuselage row with carriage PANEL, but the body "
+                              "outline (Geometry, fuselage sections) is missing or the "
+                              "row's CG is off it or at its very end, so it cannot be spread along the body. No "
+                              "fuselage load, balanced case or distributed mass deck can be "
+                              "built until the outline or the station is corrected, or the "
+                              "carriage cleared to carry the row as a point."), PAGE_WEIGHT_CG))
     # The database itself (#301): every case no loading reaches falls back to
     # it, so a one-sided wing row there refuses every such case at once.
     try:
@@ -1511,8 +1539,8 @@ def _check_fuselage_override_per_case(project: Project) -> List[ConsistencyWarni
     for ld in loadings:
         if not ld.derivable:
             continue
-        beam = mass_distribution.derived_fuselage_stations(project, ld.items)
-        totals.append((ld.name, math.fsum(st.weight_lb for st in beam)))
+        totals.append((ld.name, math.fsum(
+            it.weight_lb for it in mass_distribution.beam_rows(project, ld.items))))
     if len(totals) < 2:
         return []
     lo = extreme(totals, key=lambda t: t[1], largest=False)

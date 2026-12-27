@@ -29,6 +29,7 @@ from ..mass_distribution import (
     CaseLoading,
     component_of,
     derive_case_loadings,
+    is_spread_on_body,
     oew_items,
     reacted_parts,
     wing_parts,
@@ -205,9 +206,15 @@ def _header(project: Project, deck: LraMass, u: DeliverableUnits) -> List[str]:
         "SPREAD along the tail surfaces (by strip area at the 50 % chord, "
         "centred on the row's own CG): " + _names(tail) + ".")
     lines += comment(
-        "A spread card carries w c^2/12 in pitch and in yaw, a uniform chordwise "
+        "SPREAD along the fuselage (by body outline size, tilted fore or aft so the "
+        "row's own CG is kept; a modelling assumption, not a cited method): "
+        + _names([it for it in reacted_parts(rows, project)
+                  if is_spread_on_body(it, project)]) + ".")
+    lines += comment(
+        "A wing or tail spread card carries w c^2/12 in pitch and in yaw, a uniform chordwise "
         "line of mass; the row's entered inertia is dropped because the spread "
-        "represents it.")
+        "represents it. A fuselage spread card carries its share of the row's entered "
+        "roll inertia only, for the same reason.")
     lines += comment(
         "POINTS on the wing at their own stations, with their entered inertia: "
         + _names(wing_points) + ".")

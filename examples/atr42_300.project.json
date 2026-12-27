@@ -1,5 +1,5 @@
 {
-  "schema_version": 85,
+  "schema_version": 86,
   "name": "ATR 42-300 (\"ATR 42-100\" prototype designation never entered production; -300 is the closest PW120-powered production analog) \u2014 2x PW120 (concept, category C)",
   "description": "ATR 42-300, 48-seat regional turboprop twin (concept mode, category C), sized by sconfig (2026-10-30): wing LE root 349.0 in, Sh 127.0 ft2, Sv 125.5 ft2, fuselage 892.8 in; inputs corrected at #403 and #420. Published data cited, everything else estimated -- sources: examples/atr42_300.sources.md",
   "engines": [
@@ -295,7 +295,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -313,7 +313,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -331,7 +331,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -349,7 +349,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -367,7 +367,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -385,7 +385,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": true
       },
@@ -403,7 +403,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -421,7 +421,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -475,7 +475,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -493,7 +493,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -511,7 +511,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": "main",
         "required_crew": false
       },
@@ -529,7 +529,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": "nose",
         "required_crew": false
       },
@@ -547,7 +547,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -565,7 +565,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       }
@@ -654,7 +654,7 @@
             "consumable": false,
             "usable_fuel": false,
             "wing_fraction": 0.0,
-            "carriage": "panel",
+            "carriage": null,
             "gear": null,
             "required_crew": false
           }
@@ -786,7 +786,7 @@
             "consumable": false,
             "usable_fuel": false,
             "wing_fraction": 0.0,
-            "carriage": "panel",
+            "carriage": null,
             "gear": null,
             "required_crew": false
           }
@@ -820,7 +820,7 @@
             "consumable": false,
             "usable_fuel": false,
             "wing_fraction": 0.0,
-            "carriage": "panel",
+            "carriage": null,
             "gear": null,
             "required_crew": false
           }

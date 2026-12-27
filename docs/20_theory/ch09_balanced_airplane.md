@@ -77,7 +77,7 @@ One `BalancedLoad` list per case, each load tagged with its `source`:
 | `tail-air` | The balancing tail load `LT` from the case's own V-n point, spread by strip area with the couple that keeps its moment (§2.2) | h-tail strip 25 % chord, both halves |
 | `wing-inertia` | The loading's `WING`-tagged item mass, spread over WINGINER's spanwise shape, × `−n_z` | strip 50 % chord, per side |
 | `htail-inertia`, `vtail-inertia` | The tail rows, spread over their surface by strip area about their own CG, × `−n_z` | strip 50 % chord |
-| `body-inertia` | Every item the assembly does not spread, × `−n_z` | each item's own `(x, y, z)` |
+| `body-inertia` | The fuselage structure spread along the body outline (chapter 10), and every item the assembly does not spread, × `−n_z` | strip centre; each item's own `(x, y, z)` |
 | `fuselage-cm` | The fuselage's share of the trim pitching moment (lumped free moment) | wing AC, centreline |
 | `aileron-roll` | The FAR 23.349 unbalanced rolling moment `−UNB` (rolling cases only, lumped free couple) | wing AC, centreline |
 | `vtail-air` | The fin's distributed side load from `tail_span` (`fy` per strip, `mzz` torsion) | fin strip stations on the L-1 waterline |
@@ -635,13 +635,13 @@ elevator input, with the wing still at trim lift:
 
 | | ga6_normal (V-n 74, CG4) | concept_regional_jet (V-n 34) |
 |---|---|---|
-| applied tail load (RH / LH) | −700.4 / −504.3 lb (pc 72 %) | +5877.7 / +4702.2 lb (pc 80 %) |
-| trim tail load at that point | −177.7 lb | +389.3 lb |
-| pre-closure `Fz` | −1023 lb (−49.8 % `n·W`) | +10 109 lb (+30.6 %) |
-| pre-closure `My` | +205 333 lb-in (144 % `n·W·MAC`) | −4 656 513 (−139 %) |
-| pre-closure `Mx` (roll) | −7 168 lb-in (−1.73 % `n·W·b/2`) | +81 700 (+0.62 %) |
-| closure | Δn −0.496 g, q̇ +637 °/s², ṗ −33.7 °/s² | Δn +0.306 g, q̇ −71.6 °/s², ṗ +9.8 °/s² |
-| trim half (lumped `vn.lt` restored) | 0.187 % `n·W`, 0.301 % `n·W·MAC` | −0.246 %, 0.694 % |
+| applied tail load (RH / LH) | −700.3 / −504.2 lb (pc 72 %) | +6076.8 / +4861.5 lb (pc 80 %) |
+| trim tail load at that point | −177.5 lb | −1428.3 lb |
+| pre-closure `Fz` | −1024 lb (−49.8 % `n·W`) | +12 273 lb (+37.1 %) |
+| pre-closure `My` | +205 143 lb-in (144 % `n·W·MAC`) | −5 977 951 (−178 %) |
+| pre-closure `Mx` (roll) | −6 627 lb-in (−1.60 % `n·W·b/2`) | +72 547 (+0.55 %) |
+| closure | Δn −0.496 g, q̇ +643 °/s², ṗ −30.7 °/s² | Δn +0.372 g, q̇ −112 °/s², ṗ +9.2 °/s² |
+| trim half (lumped `vn.lt` restored) | 0.165 % `n·W`, −0.015 % `n·W·MAC` | −0.283 %, 0.037 % |
 
 That is the standard treatment of an unbalanced pitching maneuver — the pitch
 acceleration is what 23.423/23.427 are about, and inertia relief is what sizes
@@ -663,7 +663,7 @@ same shape on both halves, so only the scale differs.
 **Handedness comes from the distribution.** The case carries no side force and no
 free `mx`, so `is_handed` reads the **net applied rolling moment** against
 `HANDEDNESS_TOL · n·W · b/2` (D-R8). The two populations do not overlap: a
-mirror-symmetric applied set nets 1e-17 of that scale, this case 6e-3 to 1.7e-2.
+mirror-symmetric applied set nets 1e-17 of that scale, this case 5.5e-3 to 1.6e-2.
 The port twin is the starboard case reflected, which is precisely 23.427(a)'s
 "either side" — the two halves' loads swap, and both hands are in the deck.
 
@@ -672,7 +672,7 @@ set's **own centroid**, not to the entered CG. The two coincide on nearly every
 loading (step C1 solves the ballast from the items), but ga6's `CG4` sits
 0.0024 in forward and 0.0052 in below its entered CG, and an angular acceleration
 about the wrong point leaves `−ω̇ × Σ wᵢrᵢ` of unclosed force: nothing at a
-trimmed case's ω̇, and **0.31 lb of `Fx`** at this case's 637 °/s². The reported
+trimmed case's ω̇, and **0.31 lb of `Fx`** at this case's 643 °/s². The reported
 residual is still stated about the CG; only the relief is solved where it is
 exact.
 
@@ -898,7 +898,7 @@ manual). MAC 69.246 in throughout.
 | solved `n_z` / `n_x` / `n_y` | 3.2165 / 0.5851 / 0 | **1.3841 / 0.5996** / 0 | 1.3255 / **−0.1095** / **−0.8300** |
 | rotated to the ground line | `NVP` **3.1670**, `NDP` **0.8112** | `NVP` **1.3300**, `NDP` **0.7115** | `NVP` **1.3300**, `NS` **−0.8300** |
 | LANDLOAD prints (corrected) | 3.1670 / 0.8112 | 1.3300 / 0.7115 | 1.3300 / −0.8300 |
-| `q̈` (1/in) | **−1.677e-2** | **−7.3e-8** | **−4.160e-3** |
+| `q̈` (1/in) | **−1.713e-2** | **−7.5e-8** | **−4.249e-3** |
 | G-7a lift moment | +9,787 lb-in (1.360 % `n·W·MAC`) | — | — |
 
 > **Reading the table.** Two conventions set it. `LG-13` and `LG-19` resolve at
@@ -984,7 +984,7 @@ now in CI (`tests/test_balance.py`):
 | the same, re-derived from the deck's own card text | ~ 0 | ~1e-7 (card format) |
 | the same, re-derived by **sbeam** from the deck's own `GRID` cards | ~ 0 | export tolerance, both unit systems |
 | the symmetric half of a **lateral** case, fin load removed (B8a-3) | unchanged | exact — a fin set carries `fy`/`mz` only |
-| the **trim half** of the 23.427(a) case, lumped `vn.lt` restored (D-R8) | < 1 % force, per-fixture pitch | 0.187 / −0.246 % force, 0.301 / 0.694 % pitch |
+| the **trim half** of the 23.427(a) case, lumped `vn.lt` restored (D-R8) | < 1 % force, per-fixture pitch | 0.165 / −0.283 % force, −0.015 / 0.037 % pitch |
 | the 23.427(a) applied halves against SELECT's own RH/LH (D-R8) | exact | 6.7e-16 relative |
 | the 23.427(a) applied roll against `(RH − LH)·ȳ` (D-R8) | exact | ratio 1.000000000, both fixtures |
 

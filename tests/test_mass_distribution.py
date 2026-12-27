@@ -45,6 +45,7 @@ from imperial_baseline import EXAMPLES
 
 from sloads import io
 from sloads import mass_distribution as md
+from sloads.fuselage_panel import FUSELAGE_STRIPS
 from sloads.models import MassComponent, MassItemKind
 from sloads.modules.body_loads import build_body_loads
 from sloads.modules.flight_envelope import build_envelope
@@ -162,7 +163,8 @@ def test_stations_at_the_same_x_merge_into_one_node():
     xs = [s.x for s in stations]
     assert xs == sorted(xs), "nose->tail"
     assert len(xs) == len(set(xs)), "no duplicate stations"
-    assert len(stations) < len(p.weight.items)
+    rows = [it for it in p.weight.items if md.component_of(it, p) in md.BEAM_COMPONENTS]
+    assert len(stations) < len(rows) - 1 + FUSELAGE_STRIPS      # the shell is its strips
     gear = next(s for s in stations if abs(s.x - 97.0) < 1e-9)
     assert gear.weight_lb == 45.0 + 110.0     # wheel + structure, one node
 

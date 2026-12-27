@@ -467,7 +467,7 @@ def _mass_item_to_dict(it: MassItem) -> Dict[str, Any]:
     """Serialize one :class:`MassItem` row (the item list and D-25 ballast share it)."""
     return {**asdict(it), "kind": it.kind.value,
             "component": it.component.value if it.component else None,
-            "carriage": it.carriage.value,
+            "carriage": it.carriage.value if it.carriage else None,
             "gear": it.gear.value if it.gear else None}
 
 
@@ -479,13 +479,9 @@ def _mass_item_from_dict(d: Dict[str, Any]) -> MassItem:
     # component, and it is what routes the item through
     # ``mass_distribution.infer_component`` rather than silently taking a default.
     component = MassComponent(raw) if raw else None
-    # Absent is PANEL -- the v66 meaning of every row (note 63 D-63.3); the v67
-    # hop is what stamps POINT, so a dict without the key is a row the hop has
-    # not seen or a hand-built one, and PANEL is the honest default for both.
-    # ``null`` is left in place for ``_filtered`` to refuse by name (#121): the
-    # field is not Optional, so a null is not a value and never the default.
-    carriage = (WingCarriage(d.pop("carriage")) if d.get("carriage") is not None
-                else WingCarriage.PANEL)
+    # ``None``/absent is "by component" (design note 86 D-86.6), a state of its own.
+    raw_carriage = d.pop("carriage", None)
+    carriage = WingCarriage(raw_carriage) if raw_carriage else None
     # ``None``/absent is "not a gear row" (#384), like ``component``.
     raw_gear = d.pop("gear", None)
     gear = GearLeg(raw_gear) if raw_gear else None

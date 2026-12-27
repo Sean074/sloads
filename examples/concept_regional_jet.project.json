@@ -1,5 +1,5 @@
 {
-  "schema_version": 85,
+  "schema_version": 86,
   "name": "RJ-50 concept \u2014 50-seat regional jet (concept mode, Part 25)",
   "engines": [
     {
@@ -186,7 +186,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -204,7 +204,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -222,7 +222,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": "main",
         "required_crew": false
       },
@@ -240,7 +240,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": "main",
         "required_crew": false
       },
@@ -258,7 +258,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": "nose",
         "required_crew": false
       },
@@ -276,7 +276,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -294,7 +294,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -312,7 +312,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -330,7 +330,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": true
       },
@@ -348,7 +348,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -366,7 +366,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -384,7 +384,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -402,7 +402,7 @@
         "consumable": false,
         "usable_fuel": false,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       },
@@ -420,7 +420,7 @@
         "consumable": true,
         "usable_fuel": true,
         "wing_fraction": 0.0,
-        "carriage": "panel",
+        "carriage": null,
         "gear": null,
         "required_crew": false
       }
@@ -467,7 +467,7 @@
             "consumable": false,
             "usable_fuel": false,
             "wing_fraction": 0.0,
-            "carriage": "panel",
+            "carriage": null,
             "gear": null,
             "required_crew": false
           }
@@ -522,7 +522,7 @@
             "consumable": false,
             "usable_fuel": false,
             "wing_fraction": 0.0,
-            "carriage": "panel",
+            "carriage": null,
             "gear": null,
             "required_crew": false
           }
