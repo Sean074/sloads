@@ -214,40 +214,6 @@ def reacted_parts(items: Sequence[MassItem], project: Project) -> List[MassItem]
     return out
 
 
-#: Components whose mass an **assembled balanced case spreads out** rather than
-#: carrying as a point. Today exactly one: ``WING``, which ``mass_points.place_rows``
-#: spreads over WINGINER's spanwise shape.
-#:
-#: The set exists because it is the predicate decision L-3 turns on, and a
-#: predicate is not a comment (``CLAUDE.md`` practice 3). See
-#: :func:`assembly_distributes_mass`.
-_DISTRIBUTED_BY_ASSEMBLY = frozenset({MassComponent.WING})
-
-
-def assembly_distributes_mass(component: MassComponent) -> bool:
-    """True when the assembled case spreads ``component``'s mass over a shape.
-
-    Plan 13 decision **L-3**, and the single owner of that question. It decides
-    whether an item's **entered self-inertia** joins the closure tensor: a
-    component the assembly spreads already has its rotational inertia represented
-    *by the spread*, so adding the entered figure on top counts the same physical
-    quantity twice. Measured on ``ga6_normal``'s wing the two agree to -3.5 %
-    (4.444e6 lb-in^2 entered against 4.288e6 built from WINGINER's distribution),
-    which is the check that they are the same quantity rather than two.
-
-    Everything else is carried as a point mass at its own station, so its
-    self-inertia is a **free moment** nothing else in the model supplies --
-    13.3 % of ``ga6_normal``'s ``Izz``, the fuselage-structure lump alone being
-    1.131e6 lb-in^2.
-
-    Stated as a predicate over the component rather than tested inline so that
-    the day the empennage or the fuselage gains a distributed mass model, the
-    exclusion follows it here instead of being rediscovered at the call site.
-    ``tests/test_rigid_body.py`` guards the pairing.
-    """
-    return component in _DISTRIBUTED_BY_ASSEMBLY
-
-
 # --------------------------------------------------------------------------- #
 # The distribution
 # --------------------------------------------------------------------------- #
@@ -620,9 +586,9 @@ def _mirrors(a: MassItem, b: MassItem) -> bool:
     station and waterline and the opposite butt line."""
     return (abs(a.weight_lb - b.weight_lb)
             <= RECONCILE_REL_TOL * max(a.weight_lb, b.weight_lb, 1.0)
-            and abs(a.x - b.x) <= _MIRROR_POSITION_TOL
-            and abs(a.y + b.y) <= _MIRROR_POSITION_TOL
-            and abs(a.z - b.z) <= _MIRROR_POSITION_TOL)
+            and abs(a.x - b.x) <= MIRROR_POSITION_TOL
+            and abs(a.y + b.y) <= MIRROR_POSITION_TOL
+            and abs(a.z - b.z) <= MIRROR_POSITION_TOL)
 
 
 #: How near two WING parts' stations, |butt lines| and waterlines must sit to
@@ -630,7 +596,7 @@ def _mirrors(a: MassItem, b: MassItem) -> bool:
 #: drawing's half-inch, so the band is that entry resolution -- not the CG
 #: search's ``_CG_MATCH_TOL``, which answers whether a loading is a case and
 #: only happens to share the value (#321).
-_MIRROR_POSITION_TOL = 0.5   # in
+MIRROR_POSITION_TOL = 0.5   # in
 
 
 def _unmirrored(items: Sequence[MassItem], project: Project) -> List[str]:

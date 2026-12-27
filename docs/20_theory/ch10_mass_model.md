@@ -21,7 +21,11 @@ the empennage inertia is built on, and the exported `CONM2` mass model.
   of a row, the fuselage beam *derived* from the tags, and every entered
   override reported against the derived value rather than silently taken.
 - **Each mass enters exactly one field** — spread by a distribution *or*
-  accelerated as a point with its own self-inertia, never both.
+  accelerated as a point with its entered self-inertia, never both. Wing panel
+  rows and tail rows are spread along their surface, each about its own CG, and
+  each strip resists rotation as a uniform chordwise line of mass, `w·c²/12`
+  in pitch and in yaw (design note 86 D-86.8 and the owner's ruling on #485;
+  owner `sloads/mass_points.py`).
 - **A surface's inertia acts along its own normal axis** — which is why the
   vertical tail, spanning `z`, takes both a lateral bending term and a
   vertical axial term (chapter 2 §2.9; the closure below).

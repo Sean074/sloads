@@ -41,6 +41,7 @@ from sloads.power import is_power_on
 from sloads.constants import AC23_9_MACH_WARN, DEG_PER_RAD, IN2_PER_FT2, IN_PER_FT, dynamic_pressure_psf
 from sloads.export.coordinates import ttail_transfer_to_airplane
 from sloads.export.lra_model import _member_key, build_lra_model
+from sloads.mass_points import INERTIA_SOURCES
 from sloads.models import TailType
 from sloads.modules.balance import (
     INDUCED_ROLL_SOURCE,
@@ -167,13 +168,16 @@ def _fins(name):
 
 
 def _fin_root_mx(case, model):
-    """The deck's fin-root rolling moment: every load on the h-tail and fin
-    members, about the fin's lowest node. The fin is a determinate cantilever and
-    the T-tail's h-tail rides its tip, so this is the internal moment there."""
+    """The deck's fin-root rolling moment from the air loads: every one on the
+    h-tail and fin members, about the fin's lowest node. Their mass rides there too
+    (#485); its loads are the closure's, gated grid by grid in ``test_lra_mass``.
+    The fin is a determinate cantilever and the T-tail's h-tail rides its tip, so this is the internal moment there."""
     root = min(model.members["vtail"], key=lambda n: n.pos[2])
     mx = 0.0
     for ld in case.loads:
         if _member_key(ld, model.members) not in ("htail", "vtail"):
+            continue
+        if ld.source in INERTIA_SOURCES or ld.source.startswith("closure-"):
             continue
         mx += ((ld.y - root.pos[1]) * ld.fz - (ld.z - root.pos[2]) * ld.fy + ld.mx)
     return mx

@@ -162,14 +162,14 @@ one horizontal-tail condition with a genuine hand: SELECT takes the
 largest-magnitude symmetric tail load and puts 100 % of half of it on one side
 and ``pc = min(100 - 10(n-1), 80)`` percent on the other. Every other h-tail
 condition is symmetric and already rides the wing cases as the trim tail load
-``vn.lt``; this one has left/right content that a lumped centreline force cannot
+``vn.lt``; this one has left/right content that a symmetric load cannot
 carry, and the full-span tail topology (plan 09 decision T-8) was built for it.
 
 **The applied tail load is SELECT's own, and it replaces the trim load** rather
 than adding to it: ``RH + LH`` *is* the condition's total tail load, and applying
 ``vn.lt`` beside it would count the balancing part twice. The h-tail strips come
 from :func:`htail_sets`, the exact analogue of :func:`vtail_sets` -- air only, with
-the surface's mass left in :func:`body_inertia` to ride the closure field, so
+the surface's mass left in :func:`body_masses` to ride the closure field, so
 each mass still enters exactly one set.
 
 **The pre-closure residual is the maneuver, not an error.** The 23.427(a) load is

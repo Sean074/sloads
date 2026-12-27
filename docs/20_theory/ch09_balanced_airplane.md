@@ -74,8 +74,9 @@ One `BalancedLoad` list per case, each load tagged with its `source`:
 | source | What it is | Where it acts |
 |---|---|---|
 | `wing-air` | Spanwise strip lift/drag + **free** section moment, both wings | strip 25 % chord, per side |
-| `tail-air` | The balancing tail load `LT` from the case's own V-n point | tail CP station, centreline |
+| `tail-air` | The balancing tail load `LT` from the case's own V-n point, spread by strip area with the couple that keeps its moment (§2.2) | h-tail strip 25 % chord, both halves |
 | `wing-inertia` | The loading's `WING`-tagged item mass, spread over WINGINER's spanwise shape, × `−n_z` | strip 50 % chord, per side |
+| `htail-inertia`, `vtail-inertia` | The tail rows, spread over their surface by strip area about their own CG, × `−n_z` | strip 50 % chord |
 | `body-inertia` | Every item the assembly does not spread, × `−n_z` | each item's own `(x, y, z)` |
 | `fuselage-cm` | The fuselage's share of the trim pitching moment (lumped free moment) | wing AC, centreline |
 | `aileron-roll` | The FAR 23.349 unbalanced rolling moment `−UNB` (rolling cases only, lumped free couple) | wing AC, centreline |
@@ -208,6 +209,22 @@ Off unless entered, which is every shipped fixture: the suite's cases were
 exactly zero-thrust before this step and are bit-for-bit unchanged after it
 (G-1).
 
+### 2.2 The balancing tail load along the tail (#485)
+
+`LT` comes from the trim as one force at station `xt`. It is spread over the
+horizontal tail's strips in proportion to strip area, both halves alike, at each
+strip's 25 % chord point `x_i`:
+
+    f_i = LT · (c_i Δs_i) / S          m_i = f_i · (x̄ − xt),   x̄ = Σ f_i x_i / LT
+
+The free pitching couple `m_i` makes the set's force and pitching moment the
+trim's exactly, so no case residual depends on the spread. The area shape is a
+stated modelling assumption, the same one `tail_span` uses for the surface's own
+design loads; the trim supplies no spanwise distribution. The tail's mass is
+spread over the same strips, so the member carries the difference of the two. A
+project with no tail planform keeps one force on the centreline and its tail mass
+at a point, and the case says so. Owner: `balance.trim_tail_set`.
+
 ## 3. The residual — measured before closure, and part of the deliverable
 
 The six-component resultant of the applied set is taken about the case's CG
@@ -270,7 +287,7 @@ the airplane is *supposed* not to balance:
   the airplane is genuinely out of trim: the residual is that mismatch in full
   (49.8 % of `n·W` on the ga6) and the vertical and pitch closure is the motion
   it causes. What is gated at 1 % is the case's **trim half** — the same case
-  with the lumped trim load restored.
+  with the trim load restored.
 - **Every component of a ground case** (§9). The inertia set enters at
   `n_z = 0`, so the pre-closure resultant *is* the gear reactions plus the lift,
   and the load factors are the answer rather than an error. The gate is
@@ -312,13 +329,12 @@ Six degrees of freedom, six properties worth knowing:
   by ≤ 0.08 % (pitch), ~7 % of a peak node load (roll) and 55 % (yaw) in their
   own degrees of freedom — three different magnitudes from one omission, which
   is why the field has one owner instead of five special cases.
-- **A mass carried as a point still resists rotation about its own centre**
-  (decision L-3): items the assembly does not spread contribute
-  `−[I_self]{ω̇}` as a free moment at their node (13.3 % of the ga6's `Izz`).
-  Items the assembly *does* spread (today: exactly the wing) must not — the
-  spread already is that inertia (entered 4.444e6 lb-in² vs spread 4.288e6,
-  −3.5 %). The predicate has one owner,
-  `mass_distribution.assembly_distributes_mass`.
+- **A mass still resists rotation about its own centre** (decision L-3), and
+  contributes `−[I_self]{ω̇}` as a free moment at its node. A point row's
+  `I_self` is its entered inertia. A wing or tail strip's is that of a uniform
+  chordwise line of mass, `w·c²/12` about both axes across the chord (design
+  note 86 D-86.8, and the owner's ruling on #485 that it acts in yaw as in pitch). A spread row's *entered* inertia is dropped, because the
+  spread already is that inertia. One owner decides, `sloads/mass_points.py`.
 - **The relief is spread over the inertia loads already in the model** — the
   same masses, at the places the assembled model actually carries them (wing
   mass out along the span, not on the centreline where the database enters it)
@@ -338,6 +354,12 @@ twin (vertical, longitudinal, pitch); everything odd reverses (`ṗ`, `ṙ`,
 `n_y`, the couple). A case is handed iff its **applied** set carries lateral
 content, evaluated pre-closure (decision L-6) — read from `Σ|fy|` and applied
 couples, not from a net that may cancel.
+
+*Worked examples 1 to 4 were computed with the tail's mass and its balancing
+load at the centreline and with no strip inertia. Spreading them (note 86 step 3)
+raises the ga6's `Izz` by 1.4 % and lowers its angular accelerations by about as
+much; force totals and load factors are unchanged, and the pinned tests hold the
+present values.*
 
 ## 5. Worked example 1 — symmetric wing case (ga6_normal, PHAA)
 
@@ -411,8 +433,8 @@ Three physical facts in that table:
 1. **A rolling airplane with non-zero `Ixz` yaws.** The induced yaw vanishes
    when `Ixz` is zeroed (asserted in G6) — it is the coupling, not an artifact.
 2. **The companion `fy = +w·ṗ·dz` is larger than the roll term already in the
-   deck**, because `fz = −w·ṗ·dy` reaches only the wing strips (every database
-   item sits at `y = 0`) while the companion throws every mass off the roll
+   deck**, because `fz = −w·ṗ·dy` reaches only what is off the centreline (the
+   wing and horizontal tail strips) while the companion throws every mass off the roll
    axis sideways.
 3. **The two-producer check.** The closure's roll strips reproduce WINGINER's
    oracle-locked unit-roll distribution `ur·fz_r` **strip for strip in shape**
@@ -606,7 +628,7 @@ in the assembly record rather than dropped (`SKIP_REASONS["htail-symmetric"]`).
 tail load, so a case carrying `vn.lt` beside it would count the balancing part
 twice. The strips come from the full-span `tail_span` table (plan 09 decision
 T-8 — the topology built for exactly this), **air only**: the surface's mass
-items stay in `body-inertia` and are accelerated by the closure field, so each
+items stay in `htail-inertia` and are accelerated by the closure field, so each
 mass enters one set, as with the fin.
 
 **The residual is the maneuver.** The governing condition on both fixtures is an
@@ -709,7 +731,7 @@ so.
 |---|---|---|
 | `gear-main`, `gear-nose` | LANDLOAD's own reaction, per wheel, **unchanged** | the leg's reference point, with the patch→node lever-arm couple |
 | `ground-lift` | `L × W_case` on the AIRLOADS spanwise **shape**, both wings (cases 1–12 only) | strip stations, along the **ground line** |
-| `wing-inertia`, `body-inertia`, `closure-*` | exactly as §2/§4, entered at `n_z = 0` | unchanged |
+| `wing-inertia`, `htail-inertia`, `vtail-inertia`, `body-inertia`, `closure-*` | exactly as §2/§4, entered at `n_z = 0` | unchanged |
 
 Three rules, each measured:
 
@@ -848,7 +870,7 @@ manual). MAC 69.246 in throughout.
 | solved `n_z` / `n_x` / `n_y` | 3.2165 / 0.5851 / 0 | **1.3841 / 0.5996** / 0 | 1.3255 / **−0.1095** / **−0.8300** |
 | rotated to the ground line | `NVP` **3.1670**, `NDP` **0.8112** | `NVP` **1.3300**, `NDP` **0.7115** | `NVP` **1.3300**, `NS` **−0.8300** |
 | LANDLOAD prints (corrected) | 3.1670 / 0.8112 | 1.3300 / 0.7115 | 1.3300 / −0.8300 |
-| `q̈` (1/in) | **−1.701e-2** | **−7.4e-8** | **−4.218e-3** |
+| `q̈` (1/in) | **−1.677e-2** | **−7.3e-8** | **−4.160e-3** |
 | G-7a lift moment | +9,787 lb-in (1.360 % `n·W·MAC`) | — | — |
 
 > **Reading the table.** Two conventions set it. `LG-13` and `LG-19` resolve at
@@ -873,7 +895,7 @@ to **1.1 lb-in**. Applying the case at the tyre made that agreement −20,962 �
 which is what #139 was. **This figure is the correction's independent
 witness:** it reads −757.1 lb-in on the uncorrected `BETA(2)`, and the residual is measured
 against LANDLOAD's own unbalanced moments, which the correction does not touch.
-A thousand-fold fall in `q̈` (−8.0e-5 → −7.4e-8) is what a wrong lever arm
+A thousand-fold fall in `q̈` (−8.0e-5 → −7.3e-8) is what a wrong lever arm
 looks like when it stops being wrong. And `LG-19`'s `n_y` is
 LANDLOAD's `NS` to the last digit, with its twin `LG-20` — the reflection —
 carrying +0.8300 and the mirrored `ṗ`/`ṙ`, which is how the manual's own second
@@ -890,8 +912,8 @@ drift direction becomes the check on the reflection operator.
 | six-DOF closure to machine precision | `test_the_case_closes_in_all_six_dof` |
 | deck re-balances from its own card text; every load its own node | `test_the_deck_balances_from_its_own_cards`, `test_every_load_has_its_own_node` |
 | `Mx` residual = the applied couple, exactly | `test_the_roll_moment_is_the_applied_couple` |
-| WINGINER shape + pinned span share 0.795230 / 0.769455 | `test_roll_closure_reproduces_winginer` |
-| companion `fy` 89.8 / 551.9 lb; induced yaw +18.93 / −0.993 deg/s² | `test_acrl_gained_the_companion_field_and_an_induced_yaw` |
+| WINGINER shape + pinned span share | `test_roll_closure_reproduces_winginer` |
+| companion `fy` and induced yaw, pinned | `test_acrl_gained_the_companion_field_and_an_induced_yaw` |
 | closure `Izz` pinned + WTONECG reconciliation identity | `test_the_closure_izz_is_pinned_and_reconciles` |
 | yaw DOF ≡ ONENGOUT's `ψ̈ = M/Izz`, step by step | `test_the_yaw_dof_reproduces_onengout` |
 | symmetric reduction (`n_y` = 0, `q̈ = My/Iyy`) | `test_a_symmetric_case_reduces_to_three_dof` |
@@ -1004,8 +1026,8 @@ because no suite program assembles an airplane**:
     f_i = −m_i (a_cg + ω̇ × r_i)        moment about the CG:  −[I]{ω̇}
 
 with `[I]` the full inertia tensor of the assembled mass set (`Ixx`…`Ixz`) plus,
-per plan 13 decision L-3, the entered self-inertia of every item the assembly
-carries as a *point*. So `{ω̇} = [I]⁻¹{M}` — one coupled 3×3 solve, because `Ixz`
+per plan 13 decision L-3, each mass's inertia about its own centre: entered for a
+point, `w·c²/12` for a wing or tail strip (design note 86 D-86.8). So `{ω̇} = [I]⁻¹{M}` — one coupled 3×3 solve, because `Ixz`
 is 8.4 % of the ga6's pitch inertia. Owner: `sloads/rigid_body.py`; conventions in
 `CONVENTIONS.md` §1 and §7. Angular accelerations are carried in weight-space
 `1/in` (g per inch of arm), the same convention that makes the translational DOF
@@ -1018,7 +1040,7 @@ substitute rather than a self-check:
 | DOF | Independent producer | Status |
 |---|---|---|
 | **yaw** | `ONENGOUT.BAS` 282-286 — `THETA2DOT = MOM/12/IZZ·57.3`, Ref 1 Ch 11 p87-88 (FAR 23.367). **Oracle-locked FAR 23 code**, checked step by step against its own time history | exact, `rel_tol = 1e-12` |
-| **roll** | `WINGINER`'s `fz_r`/`iwxx` unit-roll recurrence (Appendix A-locked). Reproduces the **shape** strip for strip; the **magnitude** ratio is the wing span's share of the roll moment — 0.795230 ga6 / 0.769455 RJ — because WINGINER's wing-only model has no term for mass off the roll axis | shape exact; ratio pinned |
+| **roll** | `WINGINER`'s `fz_r`/`iwxx` unit-roll recurrence (Appendix A-locked). Reproduces the **shape** strip for strip; the **magnitude** ratio is the wing span's share of the roll moment, pinned per fixture, because WINGINER's wing-only model has no term for mass off the roll axis | shape exact; ratio pinned |
 | **pitch** | none — `Iyy` has no second producer in the suite. Carried by the closure identity `Σ r × f = −[I]{ω̇}` and by the six-DOF closure itself | identity only |
 | **the tensor** | `WTONECG` (Appendix A p137 oracle) via `Izz(closure) = Izz(WTONECG) − wing self-Izz + Σw·y²(WINGINER spread)` | 0.0 % ga6, +0.40 % RJ |
 

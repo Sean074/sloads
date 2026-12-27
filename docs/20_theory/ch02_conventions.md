@@ -174,7 +174,7 @@ charter and the validation chapters):
   takes a lateral bending term *and* a vertical axial term; passing a vertical
   factor where the lateral one belongs is structurally prevented (§1).
 - **Each mass enters exactly one field** — a mass the assembly spreads
-  contributes no separate self-inertia, a cut reaction never reappears in the
+  drops its entered self-inertia (its strips carry their own chordwise term), a cut reaction never reappears in the
   assembled model, and the fuselage beam carries everything except the wing
   (§1).
 - **A residual the airplane is not meant to balance is reported, never

@@ -1137,6 +1137,19 @@ def _derived_ref_axis(project: Project) -> float:
     return wing.ref_axis if wing is not None else 0.25
 
 
+def strip_spans(planform: TailPlanform) -> List[Tuple[float, float]]:
+    """``[(span station, strip width)]`` for one half planform, root -> tip.
+
+    Uniform strips with mid-strip stations, ``elements`` of them -- exactly the
+    wing's pattern (decision T-6), so ``interp_x``/tributary reasoning carries
+    over unchanged and a user who has set ``elements`` on the wing gets the same
+    semantics on the tail.
+    """
+    h = max(2, planform.elements)
+    ds = planform.span / h
+    return [(ds / 2.0 + j * ds, ds) for j in range(h)]
+
+
 def half_area_centroid(planform: TailPlanform) -> float:
     """Span centroid ``ybar`` of one half-planform (in) -- the bending target.
 

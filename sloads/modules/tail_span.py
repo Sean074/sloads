@@ -162,6 +162,7 @@ from ..tail_geometry import (
     htail_dihedral_deg,
     is_t_tail,
     resolve_tail_planform,
+    strip_spans,
 )
 
 if TYPE_CHECKING:
@@ -191,19 +192,6 @@ X50_PCT = 0.50
 # --------------------------------------------------------------------------- #
 # Strip geometry
 # --------------------------------------------------------------------------- #
-def strip_spans(planform: TailPlanform) -> List[Tuple[float, float]]:
-    """``[(span station, strip width)]`` for one half planform, root -> tip.
-
-    Uniform strips with mid-strip stations, ``elements`` of them -- exactly the
-    wing's pattern (decision T-6), so ``interp_x``/tributary reasoning carries
-    over unchanged and a user who has set ``elements`` on the wing gets the same
-    semantics on the tail.
-    """
-    h = max(2, planform.elements)
-    ds = planform.span / h
-    return [(ds / 2.0 + j * ds, ds) for j in range(h)]
-
-
 class HTailAttachment(NamedTuple):
     """Where the full-span h-tail beam is reacted, and on whose authority (T-8a).
 
@@ -1805,6 +1793,5 @@ __all__ = [
     "mid_chord_centroid",
     "root_index",
     "side_scales",
-    "strip_spans",
     "ttail_transfer",
 ]

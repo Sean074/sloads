@@ -70,6 +70,7 @@ from sloads.export.coordinates import (
 )
 from sloads.export.equilibrium import parse_cards, resultant
 from sloads.gear_loads import gear_case_loads
+from sloads.mass_points import INERTIA_SOURCES
 from sloads.models import (
     BalancedLoad,
     MassComponent,
@@ -1126,7 +1127,7 @@ def test_the_inertia_set_weighs_the_case(example):
     """
     for case in build_balanced_cases(_project(example)):
         modelled = sum(ld.weight_lb for ld in case.loads
-                       if ld.source in ("wing-inertia", "body-inertia"))
+                       if ld.source in INERTIA_SOURCES)
         assert modelled == pytest.approx(case.weight_lb, rel=1e-9), \
             f"{example} {case.label}"
 
@@ -1135,8 +1136,8 @@ def test_wing_items_with_no_panel_model_raise_rather_than_vanish():
     """The B-2 partition's edge-case gate (review **F-C5**).
 
     A panel override of ``0`` makes WINGINER integrate no panel, so the wing
-    inertia scale has nothing to scale onto -- while ``assembly_distributes_mass``
-    goes on excluding the same WING items from ``body_inertia`` because the wing
+    inertia scale has nothing to scale onto -- while the WING items
+    go on being left out of ``body_inertia`` because the wing
     set is meant to carry them. The whole WING item weight used to leave the
     model there, absorbed silently by the closure. No shipped fixture reaches it,
     which is why it needs its own case: ``ga6_normal``'s 330 lb of wing items
@@ -1171,7 +1172,7 @@ def test_no_wing_items_and_no_panel_still_weighs_the_case():
     assert cases
     for case in cases:
         modelled = sum(ld.weight_lb for ld in case.loads
-                       if ld.source in ("wing-inertia", "body-inertia"))
+                       if ld.source in INERTIA_SOURCES)
         assert modelled == pytest.approx(case.weight_lb, rel=1e-9), case.label
         assert not [ld for ld in case.loads if ld.source == "wing-inertia"]
 
@@ -1827,22 +1828,24 @@ def test_the_roll_moment_is_the_applied_couple(example):
 #: number the two roll producers do *not* share, and because it is a physical
 #: statement about the airplane rather than a tolerance -- see
 #: :func:`test_roll_closure_reproduces_winginer`.
+# #485 (note 86 step 3): the tail's spread and the wing points' own inertia join the
+# roll inertia, so every wing share falls 1-2 %; `concept_heavy` has no tail planform.
 _WING_SPAN_ROLL_SHARE = {
-    "ga6_normal.project.json": 0.795230,
+    "ga6_normal.project.json": 0.784894,
     # 0.872612 -> 0.871435 on 2026-08-17 (D-27): the RJ's fuselage masses moved
     # forward and its cabin zones re-spaced, so Sum w*y^2 vs the wing's own
     # share shifted by 0.1 %. Mass layout, not physics.
     # 0.871435 -> 0.871426 on 2026-08-30 with the re-seeded CG cases.
-    "concept_regional_jet.project.json": 0.833141,   # #384: engines and gear off the centreline; #422: `fwd gross` loading (0.831285)
+    "concept_regional_jet.project.json": 0.815874,   # #384: engines and gear off the centreline; #422: `fwd gross` loading (0.831285)
     # Design note 52 (#306): these three roll for the first time -- their
     # ``ACRL`` couple is derived from condition A where none was entered.
     # Measured; the shape half of the gate holds to 1e-15 on each.
     # #403: the T-tail is 12.65 in higher and the wing 50 lb lighter; #420: ACRL
     # closes at `aft gross` on the certified lines.
-    "atr42_300.project.json": 0.670623,   # #422: ACRL re-points to `mzfw fwd`, no fuel (0.596809)
-    "baron_58.project.json": 0.529093,   # #337: ACRL closes at the rebuilt `mzfw fwd`
+    "atr42_300.project.json": 0.662991,   # #422: ACRL re-points to `mzfw fwd`, no fuel (0.596809)
+    "baron_58.project.json": 0.520770,   # #337: ACRL closes at the rebuilt `mzfw fwd`
     # #424: the 300 lb centreline reserve folded into the BL +-120 tanks (0.383907 before).
-    "concept_heavy.project.json": 0.371732,
+    "concept_heavy.project.json": 0.371731,
 }
 
 
@@ -2022,8 +2025,14 @@ def test_the_yaw_dof_reproduces_onengout(example):
 #: Sum w*y^2(WINGINER spread)`` -- the same airplane from two producers that
 #: share no code. Pinned as well as reconciled, because a reconciliation that
 #: drifted on both sides at once would still balance.
+#:
+#: Re-measured 2026-12-26 (#485, note 86 step 3): the tail rows spread, each spread strip
+#: carries w c^2/12, and wing points keep their entered inertia. One change per fixture, the
+#: same at every loading, and predicted before it was measured by a 4000-strip integration of
+#: the rows and planforms outside ``mass_points``: ga6 41.6, Baron 116.2, ATR 1395.0, RJ
+#: 1640.8, ``concept_heavy`` (wing strips only) 152.6 slug-ft^2, each met within 0.2 %.
 _CLOSURE_IZZ = {
-    'ga6_normal.project.json': {'CG2': 2933.5, 'CG3': 2534.2, 'CG1': 2992.1, 'CG4': 2424.1},
+    'ga6_normal.project.json': {'CG2': 2975.1, 'CG3': 2575.8, 'CG1': 3033.7, 'CG4': 2465.7},
     'cessna_210.project.json': {'fwd gross': 2724.5, 'min weight': 2646.9, 'aft gross': 3097.3, 'fwd regardless': 2735.7},
     # The three fuel-in-wing fixtures moved on 2026-08-17 (design note 29): the
     # wing-tank fuel left the centreline lump for WINGINER's spanwise spread, so
@@ -2056,8 +2065,8 @@ _CLOSURE_IZZ = {
     # #424: no reserve fuel in `min weight` (158270.0 before).
     # #422 (design note 76): the limit points carry full fuel and no ballast, and the
     # lateral cases assemble at the new `mzfw fwd` corner.
-    'atr42_300.project.json': {'fwd gross': 299026.9, 'aft gross': 298290.2,
-                                    'min weight': 148822.3, 'mzfw fwd': 180208.7},
+    'atr42_300.project.json': {'fwd gross': 300420.3, 'aft gross': 299683.5,
+                                    'min weight': 150215.6, 'mzfw fwd': 181602.0},
     # The Baron's two MZFW loadings first assemble at #292 (note 63 D-63.5/
     # D-63.7), measured 2026-09-18; the RJ's `fwd regardless` likewise (NMAA).
     # #309: `fwd gross` first assembles (SIDE GUST), entered with no ballast.
@@ -2065,10 +2074,10 @@ _CLOSURE_IZZ = {
     # 230 lb of fuel (it was searched: four occupants, 720 lb of wing fuel, no
     # pilot), so less wing fuel and a lower Izz; `mzfw fwd` is 5,270 lb at the
     # rows' forward extreme, and `mzfw aft` no longer governs a slot.
-    'baron_58.project.json': {'aft gross': 6563.7, 'fwd gross': 7136.3,
-                              'mzfw fwd': 6120.7},
+    'baron_58.project.json': {'aft gross': 6679.8, 'fwd gross': 7252.4,
+                              'mzfw fwd': 6236.8},
     'dhc8_dash8.project.json': {'fwd gross': 276188.3, 'min weight': 184928.0, 'aft gross': 269576.3, 'fwd regardless': 261441.6},
-    'concept_heavy.project.json': {'CGmax': 43036.4},   # #424: reserve into the wing tanks (42104.0)
+    'concept_heavy.project.json': {'CGmax': 43189.0},   # #424: reserve into the wing tanks (42104.0)
 #: The RJ's three moved on 2026-08-30: its CG cases were re-seeded to the
 #: WTENV limits the closed-form planform integral now gives (the stations
 #: shifted ~0.05 in), and Izz follows the CG.
@@ -2076,8 +2085,8 @@ _CLOSURE_IZZ = {
     # gear at BL +-40, so the RJ's Izz gained its engine and gear terms.
     # #422 (design note 76): `fwd gross` carries full fuel and no ballast
     # (255948.2 before); `aft gross` and `fwd regardless` re-seeded.
-    'concept_regional_jet.project.json': {'fwd gross': 227078.0, 'min weight': 197796.5, 'aft gross': 276065.0,
-                                          'fwd regardless': 252306.9},
+    'concept_regional_jet.project.json': {'fwd gross': 228717.1, 'min weight': 199435.6, 'aft gross': 277704.1,
+                                          'fwd regardless': 253946.0},
 }
 
 
@@ -2173,14 +2182,15 @@ def test_a_symmetric_case_reduces_to_three_dof(example):
 #: 75 % (-129,142 lb-in against the entered -149,043; 89.83 lb / 18.930 deg/s^2
 #: before), and the ATR, Baron and ``concept_heavy`` roll for the first time.
 #: The RJ enters its couple and keeps it.
+#: #485: the larger roll and yaw inertia (see ``_CLOSURE_IZZ``) lowers both.
 _ACRL_LATERAL = {
-    'ga6_normal.project.json': {"companion_fy_lb": 77.83, "r_dot_deg_s2": 16.402},
-    'atr42_300.project.json': {"companion_fy_lb": 547.01, "r_dot_deg_s2": 13.304},   # #403; #420; #422: ACRL at `mzfw fwd` (511.65 / 9.507)
+    'ga6_normal.project.json': {"companion_fy_lb": 76.82, "r_dot_deg_s2": 16.05},
+    'atr42_300.project.json': {"companion_fy_lb": 531.1, "r_dot_deg_s2": 13.165},   # #485: the peak moved off the h-tail's point, now spread, to a fuselage row; #403; #420; #422: ACRL at `mzfw fwd` (511.65 / 9.507)
     # #331: ACRL flies at VA, 161.0 -> 172.8 KEAS with the POH's 4.2 (x1.151).
     # #337: ACRL closes at the rebuilt `mzfw fwd`.
-    'baron_58.project.json': {"companion_fy_lb": 31.38, "r_dot_deg_s2": 5.248},
-    'concept_heavy.project.json': {"companion_fy_lb": 266.06, "r_dot_deg_s2": 2.498},   # #424 (274.78 / 2.637)
-    'concept_regional_jet.project.json': {"companion_fy_lb": 319.24, "r_dot_deg_s2": 5.089},   # #384; #422: `fwd gross` loading (293.29 / 4.162)
+    'baron_58.project.json': {"companion_fy_lb": 30.88, "r_dot_deg_s2": 5.111},
+    'concept_heavy.project.json': {"companion_fy_lb": 266.06, "r_dot_deg_s2": 2.489},   # #424 (274.78 / 2.637)
+    'concept_regional_jet.project.json': {"companion_fy_lb": 312.62, "r_dot_deg_s2": 4.979},   # #384; #422: `fwd gross` loading (293.29 / 4.162)
 }
 
 
@@ -2308,6 +2318,7 @@ def test_the_lateral_dof_are_untouched(example):
 #: ga6 ``SUDDEN RUDDER`` is 178.05 deg/s^2 rather than 205.7 -- a ratio of 0.866
 #: where the ``Izz`` ratio alone would give 0.886, the difference being the
 #: ``Ixz`` coupling. Plan 13 §7 is amended to these.
+# #485: fin loads and Ny untouched; r_dot and p_dot fall with the larger inertia.
 _LATERAL_CASE_NUMBERS = {
     # Re-pinned 2026-08-30: ga6 entered its printed Appendix A fin, and the
     # planform integral went closed-form. Two effects, and they are different
@@ -2341,10 +2352,10 @@ _LATERAL_CASE_NUMBERS = {
     # gust lift is 0.04 % higher: fin 603.9910 -> 604.2286 lb, Ny and both
     # accelerations by the same ratio. The other three stay at sea level.
     'ga6_normal.project.json': {
-        'SIDE GUST': (604.2286, +0.177714, +182.374401, -96.809862),
-        'SUDDEN RUDDER': (585.6409, +0.172247, +174.735861, -86.025707),
-        'YAW 15 NEUTRAL': (-525.6850, -0.154613, -148.052336, +78.271821),
-        'YAW TO SIDESLIP': (-97.7496, -0.028750, -17.732176, +15.727660),
+        'SIDE GUST': (604.2286, +0.177714, +179.842534, -95.674026),
+        'SUDDEN RUDDER': (585.6409, +0.172247, +172.367172, -85.125213),
+        'YAW 15 NEUTRAL': (-525.6850, -0.154613, -146.047716, +77.439220),
+        'YAW TO SIDESLIP': (-97.7496, -0.028750, -17.494858, +15.545773),
     },
     # baron_58 entered the walk 2026-09-11 (#271). Its SIDE GUST sat on a
     # non-derivable loading and dropped, recorded (F-C7), until #309 entered
@@ -2355,16 +2366,16 @@ _LATERAL_CASE_NUMBERS = {
     # POINT rows instead of spread to the tip, so Izz fell 40 % and r_dot
     # rose by the reciprocal.
     'baron_58.project.json': {
-        'SIDE GUST': (1015.6257, +0.184659, +149.735407, -40.737848),
+        'SIDE GUST': (1015.6257, +0.184659, +147.339013, -40.287650),
         # #331 (2026-10-03): the three VA cases move x1.151 = (172.8/161.0)^2
         # with the POH's 4.2 entered as chosen n; SIDE GUST (VC) is unmoved.
         # #337 (design note 75): `aft gross` is entered as the MZFW payload
         # plus 230 lb of fuel; with less wing fuel its Izz falls 7,369 ->
         # 6,564 slug ft^2, so the three VA cases' r_dot and p_dot rise (+12 %)
         # while the fin loads and Ny stay put.
-        'SUDDEN RUDDER': (1482.1685, +0.269485, +243.434846, -69.871696),
-        'YAW 15 NEUTRAL': (-1562.3846, -0.284070, -241.245500, +74.046253),
-        'YAW TO SIDESLIP': (-548.9314, -0.099806, -70.184304, +26.388433),
+        'SUDDEN RUDDER': (1482.1685, +0.269485, +239.210398, -68.953928),
+        'YAW 15 NEUTRAL': (-1562.3846, -0.284070, -237.059539, +73.069434),
+        'YAW TO SIDESLIP': (-548.9314, -0.099806, -68.967002, +26.036337),
     },
     # The three fixtures with a published fuselage outline (T-8a). Backlog Pri 1
     # gave the "fuselage-top" branch of vtail_root_waterline its body datum --
@@ -2424,10 +2435,10 @@ _LATERAL_CASE_NUMBERS = {
     'atr42_300.project.json': {
         # #422 (design note 76): fin loads and Ny hold; the accelerations move
         # with the no-ballast loadings at the limit points.
-        'SIDE GUST': (7609.7147, +0.206690, +49.011102, -18.317466),
-        'SUDDEN RUDDER': (7246.6208, +0.196828, +47.632248, -16.579360),
-        'YAW 15 NEUTRAL': (-8232.6923, -0.223611, -50.476873, +19.089131),
-        'YAW TO SIDESLIP': (-3455.8791, -0.093866, -17.987687, +8.236510),
+        'SIDE GUST': (7609.7147, +0.206690, +48.780372, -18.221852),
+        'SUDDEN RUDDER': (7246.6208, +0.196828, +47.406493, -16.486470),
+        'YAW 15 NEUTRAL': (-8232.6923, -0.223611, -50.237147, +18.984012),
+        'YAW TO SIDESLIP': (-3455.8791, -0.093866, -17.901798, +8.192746),
     },
     'dhc8_dash8.project.json': {
         'SIDE GUST': (4527.1258, +0.131221, +32.818008, -12.523604),
@@ -2444,10 +2455,10 @@ _LATERAL_CASE_NUMBERS = {
         # so its Ixx and Izz grew and every angular acceleration fell.
         # #422 (design note 76): fin loads and Ny hold; the accelerations move
         # with the full-fuel, no-ballast `fwd gross` loading.
-        'SIDE GUST': (7082.5380, +0.214622, +58.225585, -103.873317),
-        'SUDDEN RUDDER': (6907.5555, +0.209320, +48.654346, -95.715358),
-        'YAW 15 NEUTRAL': (-8042.9389, -0.243725, -52.550720, +112.868621),
-        'YAW TO SIDESLIP': (-3548.2651, -0.107523, -19.661590, +51.013848),
+        'SIDE GUST': (7082.5380, +0.214622, +57.905088, -101.745641),
+        'SUDDEN RUDDER': (6907.5555, +0.209320, +48.429412, -93.731916),
+        'YAW 15 NEUTRAL': (-8042.9389, -0.243725, -52.313854, +110.531590),
+        'YAW TO SIDESLIP': (-3548.2651, -0.107523, -19.578598, +49.959151),
     },
 }
 
