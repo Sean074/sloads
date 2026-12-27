@@ -48,14 +48,44 @@ BALANCED_WING_CONDITIONS = SYMMETRIC_WING_CONDITIONS + ROLLING_WING_CONDITIONS
 BALANCED_VTAIL_CONDITIONS = ("SUDDEN RUDDER", "YAW TO SIDESLIP",
                              "YAW 15 NEUTRAL", "SIDE GUST")
 
-#: The horizontal-tail conditions assembled as balanced cases (D-R8) -- the
-#: 23.427(a) unsymmetrical load and nothing else, because it is the only h-tail
-#: condition with a hand. The symmetric ones are *already* in the deliverable, as
-#: the trim tail load ``vn.lt`` of every wing case's balanced assembly; giving
-#: them a second assembled case would put the same physics in the deck twice
-#: under a different name (:data:`SKIP_REASONS` ``htail-symmetric`` says so on
-#: the record rather than dropping them silently).
-BALANCED_HTAIL_CONDITIONS = ("UNSYMMETRICAL",)
+#: The one h-tail condition with a hand (D-R8): FAR 23.427(a).
+UNSYMMETRICAL_HTAIL = "UNSYMMETRICAL"
+
+#: The horizontal-tail conditions assembled as balanced cases: 23.427(a) and,
+#: since design note 88 (#490), SELECT's symmetric flaps-retracted ones. The
+#: manoeuvre and gust loads are the trim load **plus** an increment that no wing
+#: case carries, so a member sized on the wing cases alone never saw them. The
+#: flaps-extended ones are not here: there is no flaps-down wing load to put
+#: beside them (#491), and the record says so.
+BALANCED_HTAIL_CONDITIONS = (
+    UNSYMMETRICAL_HTAIL,
+    "BAL UP RETRACTED", "BAL DN RETRACTED",
+    "UNCHECKED MAN DN", "UNCHECKED MAN UP",
+    "CHECKED MAN DN", "CHECKED MAN UP",
+    "GUST UP RETRACTED", "GUST DN RETRACTED",
+)
+
+#: SELECT's fuselage conditions (Ch 9), each the plain symmetric case at its V-n
+#: point, trim tail load included (design note 88 D-88.3).
+BALANCED_FUSELAGE_CONDITIONS = ("MAX DOWN LOAD ON WING", "AFT DOWN BENDING",
+                                "AFT UP BENDING", "GREATEST NZ")
+
+def symmetric_htail_closure(label: str) -> str:
+    """What the closure of a symmetric h-tail case is, by its family (design note
+    88 §6): a maneuver or a gust is a motion; a balancing condition is not."""
+    if label.startswith("BAL"):
+        return ("a balancing condition's tail load is SELECT's, found by a different "
+                "method from the V-n point's trim load, and the closure takes the "
+                "difference between the two")
+    cause = "gust" if label.startswith("GUST") else "maneuver"
+    return f"the airplane is not in trim, and the closure is the motion the {cause} causes"
+
+
+#: Stated on every checked-manoeuvre case until #487 (design note 88 §6).
+CHECKED_INERTIA_NOTE = (
+    "the checked maneuver's tail load was found with SELECT's rod estimate of the "
+    "pitch inertia, and this case is accelerated with the inertia of its own masses, "
+    "so its pitch acceleration is the rule's 39 n (n - 1.5) / V times the ratio of the two")
 
 #: Acceptance gate (plan 11 §6): the residual **before** closure, as a fraction
 #: of ``n*W`` for force and ``n*W*MAC`` for moment.

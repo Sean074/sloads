@@ -85,6 +85,7 @@ from ..modules.balance import (
     htail_side_loads,
     is_ground,
     is_lateral,
+    is_symmetric_htail,
     is_unsymmetrical_htail,
     skipped_block,
     skipped_conditions,
@@ -388,6 +389,13 @@ def _header(case: BalancedCaseResult, u: DeliverableUnits) -> List[str]:
             f"{ht_lh:.1f} port and distributed over the full-span tail, in "
             "place of the trim tail load. See the NOTE below for what that "
             "does to the residuals.")
+    if is_symmetric_htail(case):
+        _, _, ht_total = to_force(0.0, 0.0, htail_load(case), u)
+        sentences.append(
+            f"Symmetric h-tail case: applied tail load {ht_total:.1f} "  # note 65 exempt: solver channel
+            f"{u.force.label} LIMIT, distributed over the full-span tail in place "
+            "of the trim tail load. See the NOTE below for what that does to the "
+            "residuals.")
     if case.unbal_moment:
         _, roll_my, _ = to_moment(0.0, case.residual_mx, 0.0, u)
         sentences.append(

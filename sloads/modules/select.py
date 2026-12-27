@@ -81,14 +81,30 @@ from __future__ import annotations
 import copy
 import math
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, NamedTuple, Optional, Tuple, cast
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    Dict,
+    Iterable,
+    List,
+    NamedTuple,
+    Optional,
+    Tuple,
+    Union,
+    cast,
+)
 
 from ..aero_curves import inertia_drag_factor
 from ..case_ids import (
     FUSELAGE_BAND_POWER,
     HTAIL_BAND_POWER,
+    SUBSTITUTE_BANDS,
+    SUBSTITUTE_SLOTS,
     WING_BAND_EXTRA,
     CaseIdAllocator,
+    band_case_id,
+    band_last,
     is_wing_slot,
     wing_case_id,
 )
@@ -129,11 +145,20 @@ from ..models import (
     VTailLoadsInput,
 )
 from ..picks import extreme
-from ..power import STATE_ON, base_label, is_power_on, power_label
+from ..power import (
+    STATE_ON,
+    base_label,
+    family_label,
+    is_power_on,
+    is_substitute,
+    power_label,
+    substitute_label,
+    substituted_label,
+)
 from ..registry import register
 from ..resolution import held, in_scope, resolved
 from ..selectors import keyed
-from ..units import format_value
+from ..units import Quantity, UnitSystem, UnitText, format_value, unit_text
 from ._vtail import large_deflection_factor, lift_curve_slope, rudder_effectiveness
 from .flight_envelope import build_envelope, density_ratio, design_inputs
 from .rolling import ACCEL_ROLL_SLOTS, STEADY_ROLL_SLOTS, steady_roll_deflection, steady_roll_schedule
@@ -1800,6 +1825,12 @@ def _stamp_case_refs(project: Project, conditions: List[CriticalCondition],
     power_allocator = CaseIdAllocator()
     power_allocator.seed("htail", HTAIL_BAND_POWER)
     power_allocator.seed("fuselage", FUSELAGE_BAND_POWER)
+    # Substitutes too (design note 88 D-88.6): not the critical condition, so not
+    # its id, and no other id depends on whether a project has one.
+    substitutes = (CaseIdAllocator(), CaseIdAllocator())
+    for component, bands in SUBSTITUTE_BANDS.items():
+        for minting, band in zip(substitutes, bands):
+            minting.seed(component, band)
     # The whole matrix, power-on twins included: a ``-P`` condition is stamped
     # onto its own twin (design note 21 §10).
     points = (envelope if envelope is not None else default_envelope(project)).vn
@@ -1815,6 +1846,12 @@ def _stamp_case_refs(project: Project, conditions: List[CriticalCondition],
         p = vn_by_case.get(c.case) if c.case is not None else None
         if c.component == "wing" and is_wing_slot(c.label):
             case_id = wing_case_id(c.label)
+        elif is_substitute(c.label):
+            on = is_power_on(c.label)
+            slots = SUBSTITUTE_SLOTS.get(c.component)
+            case_id = (substitutes[on].next_id(c.component) if slots is None else
+                       band_case_id(c.component, SUBSTITUTE_BANDS[c.component][on],
+                                    slots.index(family_label(c.label))))
         elif is_power_on(c.label):
             case_id = power_allocator.next_id(c.component)
         else:
@@ -1872,6 +1909,141 @@ def select_fuselage_all(project: Project, envelope: Optional[EnvelopeResult] = N
     out = select_fuselage(project, off_env)
     if on_env is not None:
         out += [replace(c, label=power_label(c.label)) for c in select_fuselage(project, on_env)]
+    return out + substitute_conditions(project, env, out)
+
+
+def substitute_conditions(project: Project, env: EnvelopeResult,
+                          conditions: List[CriticalCondition]) -> List[CriticalCondition]:
+    """One stand-in for each wing, h-tail and fuselage condition of ``conditions``
+    whose loading the weight items cannot produce (design note 88 D-88.5, #490).
+
+    Such a condition has no inertia set, so no balanced case can carry it, and
+    until #490 it left the deck: ``baron_58`` shipped with no h-tail case at all.
+    The stand-in is **the same search over the V-n points that sit on derivable
+    loadings**. It is a real condition, less severe by the difference its note
+    states, under its own label and id. The critical condition is untouched
+    and stays in the set.
+
+    A family the restricted search does not name gets no stand-in (``NNZ`` where
+    it coincides with ``NMAA``), nor does one past the end of its id band
+    (:func:`substitutes_cut`); the assembly record says which. A flaps-down
+    point is neither replaced nor offered: no balanced case can stand on one
+    (D-88.7).
+    """
+    points = {p.case: p for p in env.vn}
+    out: List[CriticalCondition] = []
+    for c, alt in _numbered(_substitute_candidates(project, env, conditions))[0]:
+        named = replace(alt, label=substitute_label(c.label))
+        note = (f"SUBSTITUTE for {c.label}, whose loading the weight items cannot "
+                "produce: " + substitute_statement(
+                    c, points[c.case], named, points[alt.case],  # type: ignore[index]
+                ).render(UnitSystem.IMPERIAL) + ".")
+        out.append(replace(named, note="  ".join(n for n in (note, alt.note) if n)))
+    return out
+
+
+def substitutes_cut(project: Project, env: EnvelopeResult,
+                    conditions: List[CriticalCondition]) -> List[Tuple[str, str]]:
+    """``(component, label)`` of each condition that has a substitute and no id
+    left to give it."""
+    own = [c for c in conditions if not is_substitute(c.label)]
+    return [(c.component, c.label)
+            for c, _ in _numbered(_substitute_candidates(project, env, own))[1]]
+
+
+_Candidates = List[Tuple[CriticalCondition, CriticalCondition]]
+
+
+def _numbered(candidates: _Candidates) -> Tuple[_Candidates, _Candidates]:
+    """The candidates split at the end of each id band: ``(kept, cut)``."""
+    kept: _Candidates = []
+    cut: _Candidates = []
+    used: Dict[Tuple[str, bool], int] = {}
+    for c, alt in candidates:
+        key = (c.component, is_power_on(c.label))
+        band = SUBSTITUTE_BANDS[c.component][key[1]]
+        used[key] = used.get(key, 0) + 1
+        (kept if used[key] <= band_last(c.component, band) - band + 1 else cut).append((c, alt))
+    return kept, cut
+
+
+def _substitute_candidates(project: Project, env: EnvelopeResult,
+                           conditions: List[CriticalCondition]) -> _Candidates:
+    """``(condition, the restricted search's answer for it)``, ids not considered."""
+    from ..mass_distribution import derive_case_loadings
+
+    lost = {ld.name for ld in derive_case_loadings(project) if not ld.derivable}
+    points = {p.case: p for p in env.vn}
+    flapped = flaps_by_config_name(project)
+    dropped = [c for c in conditions
+               if c.component in SUBSTITUTE_BANDS and c.case in points
+               and points[c.case].cg in lost and not flapped.get(points[c.case].config)]
+    if not dropped:
+        return []
+    kept = {p.case for p in env.vn
+            if p.cg not in lost and not flapped.get(p.config)}
+    if not kept:
+        return []
+    off_env, on_env = split_power_states(EnvelopeResult(
+        vn=[p for p in env.vn if p.case in kept],
+        tail_balance=[t for t in env.tail_balance if t.case in kept],
+        clamped_cases=[c for c in env.clamped_cases if c in kept]))
+    searches = {"wing": select_wing, "htail": select_htail, "fuselage": select_fuselage}
+    out: _Candidates = []
+    for state, matrix in enumerate((off_env, on_env)):
+        if matrix is None or not matrix.vn:
+            continue
+        for component, search in searches.items():
+            here = [c for c in dropped
+                    if c.component == component and is_power_on(c.label) == bool(state)]
+            if not here:
+                continue
+            found = {c.label: c for c in search(project, matrix)}
+            out += [(c, found[base_label(c.label)]) for c in here
+                    if base_label(c.label) in found]
+    return out
+
+
+def substitute_quantities(cond: CriticalCondition, point: VnPoint,
+                          stand_in: CriticalCondition, at: VnPoint
+                          ) -> List[Tuple[str, str, float, float]]:
+    """``(name, units, critical, substitute)`` of the loads the two are compared
+    by: SELECT's tail load on the h-tail, else the V-n point's Nz and tail load."""
+    if cond.component == "htail":
+        return [("tail load", "lb", cond.loads[0].value, stand_in.loads[0].value)]
+    return [("Nz", "g", point.nz, at.nz), ("tail load", "lb", point.lt, at.lt)]
+
+
+def substitute_statement(cond: CriticalCondition, point: VnPoint,
+                         stand_in: CriticalCondition, at: VnPoint,
+                         carried_by: str = "") -> UnitText:
+    """A substitute with both loads, both loadings and the difference (design
+    note 88 D-88.5) -- the one wording the deck, the index and the note use.
+    ``carried_by`` names an earlier case that is the same flight condition."""
+    ref = stand_in.case_ref
+    name = ref.case_id if ref is not None else stand_in.label
+    parts: List[Union[str, Quantity]] = [
+        name + (f", which is {carried_by}," if carried_by else "")
+        + f" on '{at.cg}' in place of '{point.cg}'"]
+    for what, units, critical, substitute in substitute_quantities(cond, point, stand_in, at):
+        parts += [f", {what} ", Quantity(substitute, units), " against ",
+                  Quantity(critical, units), ", difference ",
+                  Quantity(substitute - critical, units)]
+    return unit_text(*parts)
+
+
+def substitute_pairs(critical: CriticalLoadSet, vn: Iterable[VnPoint]
+                     ) -> List[Tuple[CriticalCondition, VnPoint, CriticalCondition, VnPoint]]:
+    """``(condition, its point, its substitute, the substitute's point)`` for
+    every substitute in the set, in the set's order."""
+    points = {p.case: p for p in vn}
+    named = {(c.component, c.label): c for c in critical.conditions}
+    out = []
+    for alt in critical.conditions:
+        cond = named.get((alt.component, substituted_label(alt.label)))
+        if (is_substitute(alt.label) and cond is not None
+                and cond.case in points and alt.case in points):
+            out.append((cond, points[cond.case], alt, points[alt.case]))
     return out
 
 
@@ -1905,6 +2077,7 @@ def build_critical(project: Project,
     conditions.extend(select_fuselage(project, off_env))
     if on_env is not None:
         conditions.extend(_power_on_conditions(project, on_env))
+    conditions.extend(substitute_conditions(project, env, conditions))
     _stamp_case_refs(project, conditions, env)
     critical = CriticalLoadSet(conditions=conditions)
     stamp_feasibility(project, critical, env)
@@ -1943,12 +2116,11 @@ def condition_feasibility(project: Project, c: CriticalCondition,
 
     * **h-tail** conditions are judged on their own published split
       (``lt25``, the total, ``delta_deg``);
-    * **wing** conditions re-run the rational balance at their V-n point
-      (D-73.7, as BALLOADS does), since the case carries the trim tail load;
+    * **wing** and **fuselage** conditions re-run the rational balance at their
+      V-n point (D-73.7, as BALLOADS does), since the case carries the trim tail
+      load (the fuselage ones are cases of the deck since design note 88);
     * **v-tail** conditions -- SELECT's four and ONENGOUT's 23.367 -- judge their
-      fin angle against an *entered* limit only (D-73.6);
-    * **fuselage** conditions are read off the tail cases that are judged as
-      themselves, so they carry no state of their own.
+      fin angle against an *entered* limit only (D-73.6).
     """
     from ..feasibility import htail_state, stabiliser_type, vtail_state
 
@@ -1958,7 +2130,7 @@ def condition_feasibility(project: Project, c: CriticalCondition,
             return []
         return list(vtail_state(c.alpha_tail_deg, vt.vtail_stall_alpha_deg,
                                 prescribed_by=_PRESCRIBED_VTAIL_ANGLE.get(c.label, "")).flags)
-    if c.component not in ("htail", "wing") or c.case is None or c.case not in vn:
+    if c.component not in ("htail", "wing", "fuselage") or c.case is None or c.case not in vn:
         return []
     # A persisted critical set can be read past inputs the h-tail search refuses;
     # it is not judged against them.
@@ -1974,7 +2146,7 @@ def condition_feasibility(project: Project, c: CriticalCondition,
     cg_map = _cg_map(project)
     trim = (_trim_delta(p, vn_all, cg_map, wr.xw, wr.zw, ti)
             if stabiliser_type(ti) == "A" else None)
-    if c.component == "wing":
+    if c.component in ("wing", "fuselage"):
         b = htail_balance(p, _cg_case(cg_map, p), wr.xw, wr.zw, ti)
         return list(htail_state(b.lt25, b.lt, b.delta, p.v_eas_kt, ti,
                                 trim_delta_deg=trim, basis=_WING_BASIS).flags)
@@ -1982,7 +2154,7 @@ def condition_feasibility(project: Project, c: CriticalCondition,
         return []
     return list(htail_state(c.lt25, c.loads[0].value, c.delta_deg, p.v_eas_kt, ti,
                             trim_delta_deg=trim,
-                            prescribed_by=_PRESCRIBED_ELEVATOR.get(c.label, "")).flags)
+                            prescribed_by=_PRESCRIBED_ELEVATOR.get(substituted_label(c.label), "")).flags)
 
 
 def stamp_feasibility(project: Project, critical: CriticalLoadSet,
@@ -1991,7 +2163,8 @@ def stamp_feasibility(project: Project, critical: CriticalLoadSet,
     idempotent. The one place the flags are made (D-73.1)."""
     vn_all = _resolve_envelope(project, envelope).vn
     vn = {p.case: p for p in vn_all}
-    unsymmetrical = [c for c in critical.conditions if c.component == "htail" and c.label == "UNSYMMETRICAL"]
+    unsymmetrical = [c for c in critical.conditions if c.component == "htail"
+                     and substituted_label(c.label) == "UNSYMMETRICAL"]
     for c in critical.conditions:
         if c not in unsymmetrical:
             c.feasibility = condition_feasibility(project, c, vn, vn_all)

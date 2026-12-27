@@ -855,7 +855,7 @@ def test_the_lra_deck_states_what_it_does_not_cover(example, tmp_path):
     text = lra_model_bdf(project)
     block = _skip_block_of(text)
     assert ["$"] + block == skipped_block(record)  # the owner leads with a bare $
-    flat = " ".join(" ".join(ln.lstrip("$ ").lstrip("- ").split()) for ln in block)
+    flat = " ".join(" ".join(ln.removeprefix("$ - ").removeprefix("$ ").split()) for ln in block)
     for line in skipped_condition_lines(record):
         assert " ".join(line.split()) in flat, (example, line)
     # No reason may point the reader at an artifact note 56 deleted.

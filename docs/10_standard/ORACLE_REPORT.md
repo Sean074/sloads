@@ -550,7 +550,7 @@ and one appendix, built from the `wing_loads` step
   set.** AIRLOADS does not model the lift discontinuity a deflected flap puts in
   the basic distribution — the Appendix A wing has none — so no project can
   produce it. The oracle prints two sets and this analysis can print one, and
-  the figure says so. The capability gap is **#163**.
+  the figure says so. The capability gap is **#491**.
 - **3.1's coefficient curves are the airplane *less its tail*** — the tail-off
   data the balance solves against — with the balanced conditions marked on
   them. There is **no tail-on lift coefficient in this suite**: the balance

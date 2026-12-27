@@ -77,6 +77,40 @@ def base_label(label: str) -> str:
     return label[:-len(POWER_SUFFIX)] if is_power_on(label) else label
 
 
+#: The label suffix of a **substitute** (design note 88 D-88.5): the worst
+#: condition on a loading the weight items can produce, standing in for a
+#: critical one they cannot. Goes before :data:`POWER_SUFFIX`, so a power-on
+#: substitute is ``"PNZ SUBSTITUTE-P"``.
+SUBSTITUTE_SUFFIX = " SUBSTITUTE"
+
+
+def substitute_label(label: str) -> str:
+    """The label of ``label``'s substitute, in the same power state."""
+    name = base_label(label) + SUBSTITUTE_SUFFIX
+    return power_label(name) if is_power_on(label) else name
+
+
+def is_substitute(label: str) -> bool:
+    """Whether ``label`` names a substitute condition."""
+    return base_label(label).endswith(SUBSTITUTE_SUFFIX)
+
+
+def substituted_label(label: str) -> str:
+    """The critical condition a substitute stands in for, power state kept; any
+    other label is returned unchanged."""
+    if not is_substitute(label):
+        return label
+    name = base_label(label)[:-len(SUBSTITUTE_SUFFIX)]
+    return power_label(name) if is_power_on(label) else name
+
+
+def family_label(label: str) -> str:
+    """The condition family of any label: both suffixes stripped. What a
+    condition *is* (rolling, symmetric, 23.427(a)) is asked of this; its case id
+    is not, because a substitute has its own."""
+    return base_label(substituted_label(label))
+
+
 def power_cases(project: "Project") -> str:
     """The project's ``power_cases`` setting, ``"off"`` when no aero slice;
     a value outside :data:`POWER_CASES` is refused by name (the coded-field

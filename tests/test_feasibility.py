@@ -190,7 +190,9 @@ def test_the_oracle_airplane_flags_only_what_the_regulation_prescribes():
 #: they sat inside them.
 _ATR_FLAGS = {
     "atr42_300": {"wing PHAA": [-26.70], "wing NHAA": [16.68],
-                       "htail BAL DN RETRACTED": [-27.54]},
+                       "htail BAL DN RETRACTED": [-27.54],
+                       # The same V-n point as a case of the deck (#490).
+                       "fuselage AFT DOWN BENDING": [-27.54]},
 }
 
 
@@ -222,7 +224,9 @@ def test_the_regional_jet_flags_its_stall_line_cases():
         assert [_value(f) for f in flags[key]] == pytest.approx(values, abs=0.005), key
     cases = build_balanced_cases(_project("concept_regional_jet"))
     flagged = sorted({(c.label, c.hand) for c in cases if any(n.startswith(FLAG_PREFIX) for n in c.notes)})
-    assert flagged == [("ACRL", "L"), ("ACRL", "R"), ("NHAA", ""), ("PHAA", ""),
+    # Design note 88 (#490): the h-tail conditions are cases now, flags and all.
+    assert flagged == [("ACRL", "L"), ("ACRL", "R"), ("BAL UP RETRACTED", ""), ("NHAA", ""),
+                       ("PHAA", ""), ("UNCHECKED MAN DN", ""), ("UNCHECKED MAN UP", ""),
                        ("UNSYMMETRICAL", "L"), ("UNSYMMETRICAL", "R")]
 
 
@@ -250,7 +254,7 @@ def test_every_balanced_case_is_in_a_feasibility_family_and_carries_its_flags(pa
     the SELECT condition it was built from (the twin included)."""
     project = io.load_project(path)
     by_label = {c.label: c.feasibility for c in default_critical(project).conditions
-                if c.component in ("wing", "htail", "vtail")}
+                if c.component in ("wing", "htail", "vtail", "fuselage")}
     for case in build_balanced_cases(project):
         family, standing = feasibility_family(case)
         flags = [n for n in case.notes if n.startswith(FLAG_PREFIX)]
@@ -259,7 +263,8 @@ def test_every_balanced_case_is_in_a_feasibility_family_and_carries_its_flags(pa
         else:
             assert flags == [], (family, case.label)
     assert {row[0] for row in FEASIBILITY_FAMILIES} == {
-        "ground", "engine mount", "engine out", "unsymmetrical h-tail", "lateral fin", "wing"}
+        "ground", "engine mount", "engine out", "unsymmetrical h-tail", "symmetric h-tail",
+        "lateral fin", "wing", "fuselage"}
 
 
 if __name__ == "__main__":

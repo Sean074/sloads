@@ -525,6 +525,9 @@ def test_a_table_is_turned_only_when_it_cannot_be_set_upright():
         # twelve columns -- the run key's four names, the point's weight, speed
         # and load factor, and the three root bendings -- cannot be set upright.
         "Wing slot variants: every slot at every flight mass state",
+        # The substitutes (design note 88 D-88.5): both conditions, both loadings,
+        # both values, the difference and the factor -- ten columns.
+        "Substitute conditions (LIMIT)",
     }
 
 

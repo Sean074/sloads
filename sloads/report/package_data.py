@@ -395,6 +395,24 @@ def _named_files(doc: "OracleDocument",
         except REFUSALS:       # the same rule as ``add`` below: a project
             assembled = []     # that assembles nothing has no assembled
                                # column, not no index.
+        from ..modules.balance.queries import substitute_carrier
+        from ..modules.select import (
+            default_critical,
+            default_envelope,
+            substitute_pairs,
+            substitute_statement,
+        )
+        # A substitute's row says what it stands in for (design note 88 D-88.5).
+        try:
+            stated = [
+                f"{c.case_ref.case_id if c.case_ref else c.label} {c.label}: substitute "
+                + substitute_statement(
+                    c, p, alt, at, substitute_carrier(assembled, alt)).render(system)
+                for c, p, alt, at in substitute_pairs(
+                    default_critical(project), default_envelope(project).vn)]
+        except REFUSALS:
+            stated = []
+        header += "".join(csv_text.note_block(s) for s in stated)
         return rt.case_index_csv_from(*groups, header_comment=header,
                                       assembled=assembled)
 

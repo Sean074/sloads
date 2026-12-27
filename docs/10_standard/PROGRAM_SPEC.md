@@ -348,7 +348,8 @@ approved-corrections register [`../20_theory/02_approved_corrections.md`](../20_
   stabiliser (`A`) takes the 1 g trim within its travel, and the residual δ is
   checked; an all-moving one (`M`) checks `IT + τδ` against the travel. Wing
   conditions are judged on `htail_balance` re-run at their V-n point (the case
-  still carries FLTLOADS' trim tail load); h-tail conditions on their own
+  still carries FLTLOADS' trim tail load), fuselage conditions likewise;
+  h-tail conditions on their own
   split; UNSYMMETRICAL carries its governing condition's flags, named. Fin
   conditions are judged only against an entered `vtail_stall_alpha_deg`; with
   none, each fin note says it was not checked. A 23.423(a) or 23.441 prescribed
@@ -1043,7 +1044,8 @@ regression oracle**; Appendix A/B geometry is used only as a *sanity* fixture.
 - **FAR §:** none of its own — every case is an assembly of a condition another
   module already selected, and each row cites **that condition's** regulation:
   23.321 (the symmetric balancing conditions), 23.349 (`ACRL`'s unbalanced
-  rolling moment), **23.427(a)** (the unsymmetrical horizontal tail), 23.441–
+  rolling moment), 23.421–23.425 and **23.427(a)** (the horizontal tail), the
+  fuselage conditions' own, 23.441–
   23.443 (the four rational v-tail conditions), and 23.479–23.493 for the ground
   families, with 23.471 as the family's general-sentence fallback (R6-C1).
 - **Source:** `sloads/modules/balance/` (the package of #191; its `__init__.py`
@@ -1097,7 +1099,7 @@ regression oracle**; Appendix A/B geometry is used only as a *sanity* fixture.
   `(RH − LH)·ȳ` rolling moment; the ground families reproduce LANDLOAD's
   reactions and its unbalanced moments and close in all six DOF; and every
   exported deck balances from its own cards.
-- **Where the gate does not apply, and why:** the lateral, 23.427(a) and ground
+- **Where the gate does not apply, and why:** the lateral, h-tail and ground
   families have no residual of the symmetric kind to gate — nothing balances a
   rudder kick or an abrupt elevator input, and the pre-closure `Fy`/`Mz`,
   `Fz`/`My` **are** the applied load, by construction. Each is gated instead on
@@ -1511,10 +1513,15 @@ result that lacks what a deck needs is a stated error, never an empty column.
   one solver deck that ships (note 56 D-56.8; the internal assembled producer
   renders the same block from the same owner, `balance.skipped_block`, #284) —
   and report §4 (beside the assembled half of the same statement, report §6).
-  Reason codes: `out-of-family` (the fuselage and ONENGOUT conditions — the
-  deliberate exclusion; the reason names the surviving artifacts that carry
-  them, never a deck note 56 deleted), `htail-symmetric` (an h-tail condition already carried by every
-  case as its trim tail load; only 23.427(a) assembles — D-R8),
+  Reason codes: `out-of-family` (a condition of no assembled family; none on a
+  shipped example), `same-condition` (a fuselage condition at the V-n point of
+  a case already in the deck, which is named with the tail load both carry),
+  `substituted` (its loading does not derive; its substitute is named, with both
+  loads, both loadings and the difference), `substitute-band-full` (its
+  substitute would need an id past the band; no case covers it),
+  `flaps-extended` (an h-tail or fuselage condition at a flaps-down point, with no
+  flaps-down wing load to balance against, #491; its tail load is stated and no
+  case covers it),
   `no-htail-loads`, `no-fin-loads`, `no-vn-point`, `no-cg-case`,
   `loading-not-derivable`. The record is emitted whether or not anything was
   skipped: "every condition assembled" is the completeness statement, and a
@@ -1595,11 +1602,28 @@ result that lacks what a deck needs is a stated error, never an empty column.
   centroid. Handedness is decided by the **net applied rolling moment** in
   `balance.is_handed` (this case carries no side force and no free `mx`); the
   family is read off the `htail-air` tag by `balance.is_unsymmetrical_htail`.
-  Every other h-tail condition is symmetric and stays in the assembly record as
-  `htail-symmetric`. **Closure reference:** the relief field is solved about the
+  **Closure reference:** the relief field is solved about the
   mass set's own centroid rather than the entered CG — they differ by
   0.002–0.005 in on `ga6_normal`'s `CG4`, which at this case's ω̇ is 0.31 lb of
   unclosed `Fx`.
+- **Symmetric tail and fuselage balanced cases (design note 88, #490).** Every
+  flaps-retracted h-tail condition of SELECT (balancing, unchecked, checked,
+  gust; up and down; each power state) is a balanced case with no hand, emitted
+  once: SELECT's total, spread by `tail_span`, **replaces** the trim load, and
+  the closure is the motion the difference causes. A fuselage condition is the
+  plain symmetric case at its V-n point, or is mapped to the symmetric wing case
+  already there. A wing, h-tail or fuselage condition on a loading the weight
+  items cannot produce gets a **substitute** in the critical set
+  (`select.substitute_conditions`): the same search over derivable loadings,
+  labelled `<condition> SUBSTITUTE`, with its own id band (a fixed id per tail
+  and fuselage condition; the wing's five per power state in order). A family that search
+  does not name has none and is recorded `loading-not-derivable`. The report's
+  *Substitute conditions* tables and the case index's header state them too. A
+  fin condition has no substitute. All of these
+  follow the other flight cases, so no earlier case moves. **Limit, stated in
+  the deck:** a checked maneuver's load comes from SELECT's rod inertia and its
+  closure from the case's own masses, so its pitch acceleration is the rule's
+  times the ratio of the two (#487). Gates: `tests/test_tail_fuselage_cases.py`.
 - **Spanwise empennage loads and decks (step T1–T5, 2026-08-08).**
   `sloads/modules/tail_span.py` distributes each critical h-tail/v-tail condition
   **along the span** in proportion to local chord (SELECT's `LT25`/`LT50` read,
@@ -2324,11 +2348,12 @@ shipped); summary for anyone adding a new module:
   `select_wing`'s own `W-02` and WINGINER's `W-02` briefly meant two different
   cases before this was caught). `case_ids.py` reserves: `W-01..19` the fixed
   `WING_SLOTS` conditions (SELECT **and** the WINGINER/NETLOADS results derived
-  from them — the same case, the same id), `W-20..39` a hand-authored wing case
-  outside `WING_SLOTS`, `W-50..59` AILERON, `W-60..69` FLAPLOAD, `W-70..99` a
+  from them — the same case, the same id), `W-20..29` a hand-authored wing case
+  outside `WING_SLOTS`, `W-30..39`, `HT-60..79` and `F-30..49` substitutes (the
+  upper half of each power-on), `W-50..59` AILERON, `W-60..69` FLAPLOAD, `W-70..99` a
   wing-hosted tab; `VT-30..49` ONENGOUT (23.367 — a different case from
   SELECT's v-tail picks, so its own band rather than SELECT's counter);
-  `HT-50..99`/`VT-50..99` for TABLOADS' htail/vtail-hosted tabs. Each band's
+  `HT-50..59`/`VT-50..99` for TABLOADS' htail/vtail-hosted tabs. Each band's
   top edge is `case_ids.BAND_LAST`, and every id is minted through it (the
   allocator or `band_case_id`), so a band that fills is refused by name rather
   than spilling into the next band's ids (#366). A new module minting

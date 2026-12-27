@@ -112,15 +112,20 @@ from ..modules.balance import (
     SkippedCondition,
     build_balanced_cases,
     engine_member,
+    htail_load,
+    is_symmetric_htail,
     skipped_block,
     skipped_conditions,
 )
+from ..modules.balance.constants import CHECKED_INERTIA_NOTE, symmetric_htail_closure
+from ..modules.select import default_envelope
 from ..modules.tail_span import ATTACH_STRIP_PAIR, build_tail_span, htail_attachment
 from ..modules.wing_geometry import require_integrable_planform
 from ..picks import extreme
+from ..power import family_label, is_substitute, substituted_label
 from ..resolution import scoped
 from ..tail_geometry import HTAIL, VTAIL, h_tail_waterline, resolve_tail_planform
-from ..units import Quantity, UnitSystem, UnitText, unit_text
+from ..units import DeliverableUnits, Quantity, UnitSystem, UnitText, unit_text
 from .balanced_deck import in_subcase_order
 from .bands import band
 from .coordinates import (
@@ -1299,12 +1304,38 @@ def _closure_sentence(case: BalancedCaseResult) -> str:
                 f"{100.0 * case.force_residual_fraction:.2f} % of n*W, spread "  # note 65 exempt: solver channel
                 "over the masses as a rigid-body relief field on the members "
                 f"that carry them (ceiling {100.0 * FORCE_RESIDUAL_ACCEPTANCE:.1f} %).")
+    if is_symmetric_htail(case):
+        return ("Closure field = the difference between the applied tail load and the "
+                "trim one, spread over the masses on the members that carry them: "
+                + symmetric_htail_closure(case.label) + ".")
     return ("Closure field = the applied maneuver load's rigid-body relief, "
             "spread over the masses on the members that carry them (the "
             "pre-closure residual is the maneuver, not a trim error).")
 
 
-def _case_header(case: BalancedCaseResult, sid: int) -> List[str]:
+def _applied_tail_sentence(case: BalancedCaseResult, u: DeliverableUnits,
+                           trim: Optional[float]) -> str:
+    """What a symmetric h-tail case or a substitute is, in the deck (design note
+    88 §6): the tail load it carries, and what its closure is not."""
+    out = ""
+    if is_symmetric_htail(case):
+        total = to_force(0.0, 0.0, htail_load(case), u)[2]
+        out += (f" SELECT's own tail load for this condition, {total:.1f} "  # note 65 exempt: solver channel
+                f"{u.force.label}, is applied in place of the V-n point's trim tail load")
+        if trim is not None:
+            out += f", {to_force(0.0, 0.0, trim, u)[2]:.1f} {u.force.label}"  # note 65 exempt: solver channel
+        out += "."
+        if family_label(case.label).startswith("CHECKED"):
+            out += " Limit: " + CHECKED_INERTIA_NOTE + "."
+    if is_substitute(case.label):
+        out += (f" SUBSTITUTE for {substituted_label(case.label)}, a critical condition "
+                "on a loading the weight items cannot produce: both loads are under "
+                "CONDITIONS NOT ASSEMBLED above.")
+    return out
+
+
+def _case_header(case: BalancedCaseResult, sid: int, u: DeliverableUnits,
+                 trim: Optional[float] = None) -> List[str]:
     label = case.case_ref.case_id if case.case_ref else case.label
     return comment(
         f"LRA model case {label} -- {case.label}"
@@ -1312,7 +1343,7 @@ def _case_header(case: BalancedCaseResult, sid: int) -> List[str]:
         f"case's load set transferred onto the beam nodes. "
         f"{basis_sentence(case.safety_factor)} Identical resultant to the "
         "assembled set by the transfer rule (note 25 LM-1). "
-        + _closure_sentence(case))
+        + _closure_sentence(case) + _applied_tail_sentence(case, u, trim))
 
 
 @scoped
@@ -1385,7 +1416,7 @@ def lra_model_bdf(project: Project, *,
                  f"{' -- run ' + run_key if run_key else ''}")
         head += [f"$ {ln}" for ln in textwrap.wrap(entry, width=70,
                                                    subsequent_indent="    ")]
-    head += skipped_block(skipped)
+    head += skipped_block(skipped, system)
     head.append("$")
     for sid, case in zip(sids, cases):
         head += [
@@ -1461,8 +1492,10 @@ def lra_model_bdf(project: Project, *,
         f"SPC1, {SPC_SID}, 123456, {model.support_gid}",
         "$ ------------------------------------------------------------ LOADS",
     ]
+    trims = ({p.case: p.lt for p in default_envelope(project).vn}
+             if any(is_symmetric_htail(c) for c in cases) else {})
     for sid, case in zip(sids, cases):
-        bulk += ["$", *_case_header(case, sid)]
+        bulk += ["$", *_case_header(case, sid, u, trims.get(case.vn_case))]
         loads = transferred_case_loads(case, model)
         for gid in sorted(loads):
             force, moment = loads[gid]

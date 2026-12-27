@@ -16,6 +16,7 @@ from typing import List, Optional, Sequence, Tuple
 
 from ...gear_loads import GearCaseLoads
 from ...models import BalancedCaseResult
+from ...units import UnitSystem, UnitText
 from .queries import source_case_name
 
 #: Reason codes :func:`build_balanced_cases` records against a condition it did
@@ -36,10 +37,34 @@ SKIP_REASONS = {
         # Reworded at #284: the sentence used to send the reader to the
         # per-component decks note 56 D-56.2 deleted. It now names the artifacts
         # that survive, and states the deck absence as an absence.
-        # Re-cut again at #285: the one-engine-out fin conditions assemble.
-        "not one of the balanced families this analysis assembles -- the "
-        "fuselage conditions are delivered as net fuselage loads in the report "
-        "and the case index, and do not reach a solver deck"),
+        # Re-cut again at #285: the one-engine-out fin conditions assemble; and
+        # at #490: so do the fuselage conditions.
+        "not one of the balanced families this analysis assembles -- it is "
+        "delivered in the report and the case index, and does not reach a "
+        "solver deck"),
+    "same-condition": (
+        # Design note 88 D-88.4 (#490).
+        "a fuselage condition that is the same flight condition as a case "
+        "already in this deck, which carries the same loads: size on the case "
+        "named beside it"),
+    "substituted": (
+        # Design note 88 D-88.5 (#490).
+        "its payload loading is not derivable from the itemized weight "
+        "database, so it has no honest inertia set -- the case named beside it "
+        "stands in for it: the worst condition on a loading the items can "
+        "produce, with both loads and the difference stated"),
+    "substitute-band-full": (
+        # Design note 88 D-88.6 (#490): the band is finite, and says so.
+        "its payload loading is not derivable from the itemized weight "
+        "database, and the case ids set aside for substitutes are used up, so "
+        "none could be made for it -- NO case of this deck covers it: enter a "
+        "loading for its CG case"),
+    "flaps-extended": (
+        # Design note 88 D-88.7 (#490).
+        "a flaps-extended condition: this analysis has no "
+        "flaps-down wing load to balance it against, and pairing it with a "
+        "flaps-up one would be a guess -- so NO case of this deck covers it. Its "
+        "tail load is stated beside it and delivered in the report"),
     "not-recovered": (
         # Design note 66 / ONENGOUT OR-174: never a SELECT condition, recorded
         # here so the deck states it.
@@ -97,14 +122,9 @@ SKIP_REASONS = {
         "mechanisms in one step; deriving it instead gives the reflection "
         "operator the one independent check it has, against the manual's own "
         "figures for this case"),
-    "htail-symmetric": (
-        "a symmetric horizontal-tail condition: it is already in every balanced "
-        "case, as the trim tail load the assembled airplane is balanced against, "
-        "so only the 23.427(a) unsymmetrical condition -- the one with a "
-        "left/right hand -- is assembled as a case of its own"),
     "no-htail-loads": (
         "no horizontal-tail spanwise load distribution is available for it, so "
-        "there is no unsymmetrical tail load to assemble the case around"),
+        "there is no tail load to assemble the case around"),
     "no-fin-loads": (
         "no vertical-tail spanwise load distribution is available for it, so "
         "there is no fin side load to assemble the case around"),
@@ -157,6 +177,10 @@ class SkippedCondition:
     #: -- ``label`` is -- and in units every deck channel may carry (KEAS, ft,
     #: deg), because the record is rendered into the SI deck unchanged.
     detail: str = ""
+    #: What the entry says about **loads** (design note 88: a covering case, a
+    #: substitute, a tail load). A :class:`UnitText`, so each deck renders it in
+    #: its own system.
+    stated: Optional[UnitText] = None
 
     @property
     def name(self) -> str:
@@ -165,11 +189,17 @@ class SkippedCondition:
                  if self.case is not None else "")
         return f"{self.component} {self.label}{where}{self.detail}"
 
+    def text(self, system: UnitSystem = UnitSystem.IMPERIAL) -> str:
+        """:attr:`name` and what it states, in ``system``."""
+        return self.name + (self.stated.render(system) if self.stated else "")
 
-def _skip(cond, code: str, detail: str = "") -> SkippedCondition:
+
+def _skip(cond, code: str, detail: str = "",
+          stated: Optional[UnitText] = None) -> SkippedCondition:
     return SkippedCondition(component=cond.component, label=cond.label,
                             case=cond.case, code=code, reason=SKIP_REASONS[code],
-                            ground=isinstance(cond, _GroundCondition), detail=detail)
+                            ground=isinstance(cond, _GroundCondition), detail=detail,
+                            stated=stated)
 
 
 def family_refused(component: str, family: str, exc: ValueError) -> SkippedCondition:
@@ -207,7 +237,8 @@ class _GroundCondition:
         return self.gear.case
 
 
-def skipped_condition_lines(skipped: Sequence[SkippedCondition]) -> List[str]:
+def skipped_condition_lines(skipped: Sequence[SkippedCondition],
+                            system: UnitSystem = UnitSystem.IMPERIAL) -> List[str]:
     """The record as text, **one line per reason** -- the single owner of the
     wording every surface states it in (deck ``$`` block, report, UI).
 
@@ -223,11 +254,12 @@ def skipped_condition_lines(skipped: Sequence[SkippedCondition]) -> List[str]:
         if s.code not in index:
             index[s.code] = len(grouped)
             grouped.append((s.reason, []))
-        grouped[index[s.code]][1].append(s.name)
+        grouped[index[s.code]][1].append(s.text(system))
     return [f"{reason}: {', '.join(names)}" for reason, names in grouped]
 
 
-def skipped_block(skipped: Sequence[SkippedCondition]) -> List[str]:
+def skipped_block(skipped: Sequence[SkippedCondition],
+                  system: UnitSystem = UnitSystem.IMPERIAL) -> List[str]:
     """The F-C7 record as deck comment lines, wrapped inside 72 columns.
 
     Printed whether or not anything was skipped: "every condition assembled" is
@@ -240,7 +272,7 @@ def skipped_block(skipped: Sequence[SkippedCondition]) -> List[str]:
     """
     out = ["$",
            "$ ------------------------------ CONDITIONS NOT ASSEMBLED (SELECT set)"]
-    lines = skipped_condition_lines(skipped)
+    lines = skipped_condition_lines(skipped, system)
     if not lines:
         out.append("$ None -- every condition SELECT named assembled into a case.")
         return out
