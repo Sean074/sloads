@@ -20,11 +20,11 @@ The task-oriented guide to the whole application is
   was computed.
 - **The beam model and its deck.** The **Beam Model** page draws the LRA
   free-free beam every applied load is stated on and writes its solver deck
-  (`FORCE`/`MOMENT` bulk data with verified equilibrium) and the operating empty
-  weight's mass set into a folder you choose — the bridge from loads to
+  (`FORCE`/`MOMENT` bulk data with verified equilibrium) and two
+  mass sets, one of them on the beam's own grids, into a folder you choose — the bridge from loads to
   structural sizing. Headless, the same files:
   `sloads --export-sbeam out --export-target lra <project.json>` (and
-  `--export-target oew`).
+  `--export-target lra_mass` or `oew`).
 - **The report.** The **Report** page renders the formatted loads report and
   writes it as an issue package, whose `data/` folder carries every module's
   load cases, the applied load sets, the case index and the governing

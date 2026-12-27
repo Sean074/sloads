@@ -67,11 +67,12 @@ def _axes_block(project, system) -> None:
 def _write_block(project, system) -> None:
     st.subheader("Write the deck")
     st.caption(
-        "Writes the LRA beam model deck and, beside it, the operating empty "
-        "weight's CONM2 mass set -- no payload and no fuel -- in "
+        "Writes the LRA beam model deck and, beside it, two CONM2 mass sets: "
+        "the airplane's mass distributed on the beam's own grids, per payload "
+        "case, and the operating empty weight with each item at its own CG. In "
         f"{system.value} solver units, each stamped with its methods and "
-        "limitations. The same files the CLI writes with "
-        "`--export-target lra` and `--export-target oew`.")
+        "limitations. The same files the CLI writes with `--export-target lra`, "
+        "`lra_mass` and `oew`.")
     folder = folder_picker(
         _ROOT, key_prefix="beam_model", label="Writing the deck to",
         prompt="Choose the folder to write the beam model deck into",
@@ -87,7 +88,7 @@ def _write_block(project, system) -> None:
         st.warning(f"{len(replacing)} of these files already exist.")
         confirmed = st.checkbox(f"Replace the {len(replacing)} existing file(s)",
                                 key=widget_key("beam_model_replace"))
-    if not st.button("Write the deck and the OEW mass set",
+    if not st.button("Write the deck and the mass sets",
                      key=widget_key("beam_model_write"), disabled=not confirmed):
         return
     try:

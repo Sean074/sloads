@@ -133,7 +133,7 @@ def test_the_human_mass_channel_is_refused_by_the_writer(system):
     u = deliverable_units(system, Channel.HUMAN)
     assert not u.is_mass_consistent
     with pytest.raises(ValueError, match="not.*consistent"):
-        mc._checked_mass_units(u)
+        mc.checked_mass_units(u)
 
 
 def test_imperial_mass_is_deliberately_not_the_identity():

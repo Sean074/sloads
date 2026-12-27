@@ -79,8 +79,8 @@ as the single's; what differs is what they hold.
 ## 3. The deliverable: the balanced beam model
 
 Open the **Beam Model** page. It draws the LRA free-free beam that every load
-is stated on, and **Write the deck and the OEW mass set** writes the solver
-deck and the operating-empty mass set into a folder you choose. Headless, the
+is stated on, and **Write the deck and the mass sets** writes the solver
+deck and its two mass sets into a folder you choose. Headless, the
 same deck:
 
 ```bash

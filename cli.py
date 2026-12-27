@@ -41,6 +41,10 @@ target           what it writes
                  MINIMUM rows less usable fuel; no payload, no fuel, no
                  MASSSET (note 67 D-67.9). The Beam Model page writes the same
                  file beside the deck
+``lra_mass``     the airplane's mass distributed on the LRA beam's own grids,
+                 one MASSSET per payload case over the operating empty weight
+                 (note 86). Included last after the ``lra`` deck, it gives that
+                 beam the masses its loads were computed with
 ===============  ===========================================================
 
 There is no default target any more: ``wing`` was the default because it was
@@ -108,8 +112,9 @@ from sloads.units import UnitSystem, convert_results, unit_system_from
 #: bundle and this is the only headless route to it. Dropping it on the strength
 #: of a count would remove a live deliverable ahead of its replacement, which is
 #: #245's channel and not this note's. ``oew`` joined at note 67 D-67.9, so the
-#: page's second file has a headless route too (gate 1).
-EXPORT_TARGETS = ("gear", "mass", "lra", "oew")
+#: page's second file has a headless route too (gate 1), and ``lra_mass`` at note
+#: 86 for the same reason.
+EXPORT_TARGETS = ("gear", "mass", "lra", "oew", "lra_mass")
 
 
 def resolve_units(project, flag=None) -> UnitSystem:
@@ -202,12 +207,14 @@ def _export_sbeam(project, prefix: str, target: str,
         print(f"Wrote {len(rows)} gear interface load row(s) to: {csv_path}")
         return 0
 
-    if target == "oew":
-        # The Beam Model page's second file, through the same render and write
-        # (note 67 D-67.9, gate 1). Rendered before any file opens.
+    if target in ("oew", "lra_mass"):
+        # The Beam Model page's mass files, through the same render and write
+        # (note 67 D-67.9, gate 1; note 86). Rendered before any file opens.
         path, = deliverables.write_set(deliverables.render_set(
-            project, prefix, ("oew",), system=system, header_comment=bdf_stamp))
-        print(f"Wrote the operating empty weight's mass set to: {path}")
+            project, prefix, (target,), system=system, header_comment=bdf_stamp))
+        what = ("the operating empty weight's mass set" if target == "oew"
+                else "the distributed mass on the LRA beam's grids")
+        print(f"Wrote {what} to: {path}")
         return 0
 
     if target == "lra":

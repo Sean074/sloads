@@ -96,8 +96,8 @@ def test_a_project_with_no_operating_rows_still_gets_its_deck(tmp_path, monkeypa
     project = _project("atr42_300")
     rendered, absences = deliverables.render_page_set(
         project, os.path.join(str(tmp_path), "x"))
-    assert list(rendered) == [os.path.join(str(tmp_path), "x.lra_model.bdf")]
-    assert absences and "operating empty weight" in absences[0]
+    assert [os.path.basename(p) for p in rendered] == ["x.lra_model.bdf", "x.lra_mass.bdf"]
+    assert len(absences) == 1 and "operating empty weight" in absences[0]
 
 
 def test_an_existing_file_is_reported_before_it_is_replaced(tmp_path):
@@ -147,7 +147,7 @@ def test_the_page_renders_a_shipped_airplane(tmp_path):
     at = _render(_project("atr42_300"), str(tmp_path))
     assert not at.error, [e.value for e in at.error]
     assert any("Loads reference axes" in h.value for h in at.subheader)
-    assert any(b.label == "Write the deck and the OEW mass set" for b in at.button)
+    assert any(b.label == "Write the deck and the mass sets" for b in at.button)
 
 
 def test_the_page_states_a_refusal_verbatim_and_offers_no_write(tmp_path):
@@ -162,7 +162,7 @@ def test_the_page_states_a_refusal_verbatim_and_offers_no_write(tmp_path):
         reason = str(exc)
     at = _render(project, str(tmp_path))
     assert [e.value for e in at.error] == [reason]
-    assert not any(b.label == "Write the deck and the OEW mass set" for b in at.button)
+    assert not any(b.label == "Write the deck and the mass sets" for b in at.button)
 
 
 def test_a_blank_project_renders_without_a_traceback():
@@ -170,11 +170,12 @@ def test_a_blank_project_renders_without_a_traceback():
     assert at.error, "a blank project has no model; the page must say why"
 
 
-def test_the_write_button_writes_both_files(tmp_path):
+def test_the_write_button_writes_every_file(tmp_path):
     at = _render(_project("atr42_300"), str(tmp_path))
-    next(b for b in at.button if b.label == "Write the deck and the OEW mass set").click().run()
+    next(b for b in at.button if b.label == "Write the deck and the mass sets").click().run()
     assert not at.exception, [e.message for e in at.exception]
-    assert sorted(os.listdir(str(tmp_path))) == ["sloads.lra_model.bdf",
+    assert sorted(os.listdir(str(tmp_path))) == ["sloads.lra_mass.bdf",
+                                                  "sloads.lra_model.bdf",
                                                   "sloads.oew_mass.bdf"]
     assert at.success
 

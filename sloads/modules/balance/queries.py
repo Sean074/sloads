@@ -12,13 +12,13 @@ from __future__ import annotations
 import math
 from typing import Callable, List, Sequence, Tuple
 
-from ...mass_distribution import CaseLoading, assembly_distributes_mass, component_of, reacted_parts
+from ...mass_distribution import CaseLoading
 from ...models import BalancedCaseResult, BalancedLoad, Project
 from ...power import base_label, is_power_on
 from ...rigid_body import SelfInertia
-from .applied import HUB_THRUST_SOURCE
+from .applied import HUB_THRUST_SOURCE, body_masses
 from .closure import PointSelfInertia
-from .constants import BALANCED_WING_CONDITIONS, BODY_INERTIA_SOURCE, HANDEDNESS_TOL
+from .constants import BALANCED_WING_CONDITIONS, HANDEDNESS_TOL
 
 
 def is_unsymmetrical_htail(case: BalancedCaseResult) -> bool:
@@ -403,12 +403,5 @@ def point_mass_self_inertia(loading: CaseLoading,
     the station against the mass loads, which a zero-weight item with an
     entered inertia never matches (its relief fell to the whole skeleton).
     """
-    out = []
-    for it in reacted_parts(loading.items, project):
-        if assembly_distributes_mass(component_of(it, project)):
-            continue
-        if it.ixx or it.iyy or it.izz:
-            out.append(PointSelfInertia((it.x, it.y, it.z),
-                                        SelfInertia(it.ixx, it.iyy, it.izz),
-                                        carrier=BODY_INERTIA_SOURCE, side="C"))
-    return out
+    return [PointSelfInertia((m.x, m.y, m.z), m.inertia, carrier=m.source, side=m.side)
+            for m in body_masses(loading, project) if m.inertia != SelfInertia()]

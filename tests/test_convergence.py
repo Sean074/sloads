@@ -29,7 +29,7 @@ from sloads import io
 from sloads.convergence import SolverFailure, SolveState
 from sloads.modules import flight_envelope as fe
 from sloads.modules.flap import _slipstream_velocity
-from sloads.modules.wing_inertia import _root_density
+from sloads.wing_panel import _root_density
 
 _EXAMPLES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                          "examples")
@@ -305,7 +305,7 @@ def test_an_unreachable_load_factor_is_refused_instead_of_reported():
 def test_the_wing_panel_density_refuses_rather_than_returning_its_last_step(monkeypatch):
     """A panel weight the taper cannot reach: the density walks its whole range
     without the integrated mass entering the ±1 % band."""
-    monkeypatch.setattr("sloads.modules.wing_inertia._DENSITY_TRIPS", 500)
+    monkeypatch.setattr("sloads.wing_panel._DENSITY_TRIPS", 500)
     project = _project("ga6_normal.project.json")
     wm = project.wing_mass
     ye = [10.0, 20.0, 30.0]

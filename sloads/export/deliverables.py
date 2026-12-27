@@ -37,6 +37,8 @@ SUFFIXES: Dict[str, str] = {
     # D-67.9). New with the Beam Model page, so it takes the dotted form of the
     # deck it is written beside rather than the older mass names' underscore.
     "oew": ".oew_mass.bdf",
+    # The balanced cases' masses on the LRA deck's own grids (note 86 D-86.3).
+    "lra_mass": ".lra_mass.bdf",
 }
 
 
@@ -51,8 +53,9 @@ def deliverable_path(prefix: str, artifact: str) -> str:
 
 
 #: What the Beam Model page writes, in order: the deck and, beside it, the
-#: operating empty weight's mass set (note 67 D-67.9).
-BEAM_PAGE_ARTIFACTS = ("lra", "oew")
+#: distributed mass on its grids (note 86) and the operating empty weight's
+#: item-CG mass set (note 67 D-67.9).
+BEAM_PAGE_ARTIFACTS = ("lra", "lra_mass", "oew")
 
 #: The base name the page writes under when the project has never been saved,
 #: so has no file name to borrow.
@@ -79,6 +82,10 @@ def render(project: "Project", artifact: str, *,
         from .mass_cards import oew_fragment
 
         return oew_fragment(project, header_comment=header_comment, system=system)
+    if artifact == "lra_mass":
+        from .lra_mass import lra_mass_fragment
+
+        return lra_mass_fragment(project, header_comment=header_comment, system=system)
     raise KeyError(f"no single-file renderer for artifact {artifact!r}")
 
 
@@ -145,19 +152,21 @@ def render_page_set(project: "Project", prefix: str, *,
     """The Beam Model page's set: ``({path: text}, [absence sentences])``.
 
     The deck is the deliverable, so its refusal (``LraRefusal``) propagates and
-    the page writes nothing. The OEW mass set is its companion: a project with
-    no operating rows still gets its deck, and the set's absence is returned as
-    a sentence rather than raised -- the CLI's ``mass`` target treats an
+    the page writes nothing. The two mass sets are its companions: a project
+    with no operating rows still gets its deck, and a set's absence is returned
+    as a sentence rather than raised -- the CLI's ``mass`` target treats an
     unbuildable check deck the same way.
     """
     rendered = render_set(project, prefix, ("lra",), system=system,
                           header_comment=header_comment)
     absences: List[str] = []
-    try:
-        rendered.update(render_set(project, prefix, ("oew",), system=system,
-                                   header_comment=header_comment))
-    except ValueError as exc:
-        absences.append(f"No operating empty weight mass set: {exc}.")
+    for artifact, name in (("lra_mass", "distributed mass set"),
+                           ("oew", "operating empty weight mass set")):
+        try:
+            rendered.update(render_set(project, prefix, (artifact,), system=system,
+                                       header_comment=header_comment))
+        except ValueError as exc:
+            absences.append(f"No {name}: {exc}.")
     return rendered, absences
 
 

@@ -99,6 +99,7 @@ def test_the_export_menu_is_the_deliverable_menu():
     ("lra", ["out.lra_model.bdf"]),
     ("mass", ["out_mass.bdf", "out_mass_check.bdf"]),
     ("oew", ["out.oew_mass.bdf"]),
+    ("lra_mass", ["out.lra_mass.bdf"]),
 ])
 def test_every_export_target_writes_its_artifacts(tmp_path, target, expected):
     """Each target writes its files, non-empty, on the Appendix A airplane."""

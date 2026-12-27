@@ -239,11 +239,15 @@ applied load is stated on. It shows each member's loads reference axis
 (entered on Geometry; a surface with none entered is why the model is refused),
 takes the four **LRA Mesh** counts (blank = the default, 2–200), draws the model
 in four views — the same figures the report prints in Appendix G — and writes
-the solver deck and the operating empty weight's CONM2 mass set (no payload, no
-fuel) into a folder you choose. Both files are named after the saved project
-(`atr42_300.lra_model.bdf`, `atr42_300.oew_mass.bdf`) and are byte-identical to
+the solver deck and two CONM2 mass sets into a folder you choose: the airplane's
+mass distributed on the beam's own grids, with one mass combination per payload
+case, and the operating empty weight (no payload, no fuel) with each item at its
+own CG. For normal modes, include the distributed set last, after the beam deck's
+bulk data. The files are named after the saved project
+(`atr42_300.lra_model.bdf`, `atr42_300.lra_mass.bdf`, `atr42_300.oew_mass.bdf`)
+and are byte-identical to
 `python cli.py --export-sbeam <folder>/atr42_300 --export-target lra` (and
-`oew`) on the same project. An existing file is replaced only after you tick
+`lra_mass`, `oew`) on the same project. An existing file is replaced only after you tick
 the box that names it. Mark the fuel rows of the weight database **Usable
 fuel** (reserve included; unusable fuel and oil are not) — the OEW set leaves
 them out, and its header names every minimum-weight row it kept.

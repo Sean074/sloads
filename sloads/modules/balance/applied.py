@@ -31,10 +31,10 @@ from ...mass_distribution import (
     assembly_distributes_mass,
     component_of,
     half_span,
-    panel_weight,
     reacted_parts,
     wing_parts,
 )
+from ...mass_points import PlacedMass, panel_strips, place_rows, starboard_wing
 from ...models import (
     AeroInput,
     BalancedLoad,
@@ -52,8 +52,8 @@ from ...models import (
 from ...tail_geometry import HTAIL, VTAIL
 from ...units import format_value
 from ..airloads import air_load_distribution
-from ..wing_inertia import inertia_units, resolve_wing_cases
-from .constants import BODY_INERTIA_SOURCE, HANDEDNESS_TOL
+from ..wing_inertia import resolve_wing_cases
+from .constants import HANDEDNESS_TOL
 
 
 def _free_moments(result: WingLoadResult) -> List[float]:
@@ -144,13 +144,11 @@ def _flight_loads(project: Project) -> FlightLoadsInput:
     return fl
 
 
-def wing_sets(project: Project, vn: VnPoint,
-              sources=None) -> Tuple[List[BalancedLoad], float, float]:
-    """Starboard wing air + inertia loads, at ``vn``'s own flight condition.
+def wing_air_set(project: Project, vn: VnPoint,
+              sources=None) -> List[BalancedLoad]:
+    """Starboard wing air loads, at ``vn``'s own flight condition.
 
-    Returns ``(loads, wing_item_weight, cm_free_total)`` where ``cm_free_total``
-    is the section-``Cm`` free moment of **both** wings -- the caller needs it to
-    work out the fuselage's share of the trim moment.
+    The wing's inertia is :func:`wing_inertia`'s.
 
     ``sources`` is the caller's already-resolved
     :class:`~sloads.modules.wing_inertia.WingCaseSources`; without it the case
@@ -166,151 +164,65 @@ def wing_sets(project: Project, vn: VnPoint,
     air = air_load_distribution(geom, aero, vn.cl, vn.v_eas_kt,
                                 *wing_plane(project, wm.surface))
     ml = _free_moments(air)
-    loads = [
+    return [
         BalancedLoad(x=s.x, y=s.y, z=s.z, fx=s.fx, fz=s.fz, my=ml[i],
                      source="wing-air", side="R")
         for i, s in enumerate(air.stations)
     ]
-    cm_free = 2.0 * math.fsum(ml)
-
-    inertia, panel_both = wing_inertia_strips(project, vn.nz)
-    return loads + inertia, panel_both, cm_free
 
 
-def wing_inertia_strips(project: Project,
-                        nz: float) -> Tuple[List[BalancedLoad], float]:
-    """Starboard wing inertia strips at load factor ``nz``, plus the panel mass.
+def wing_inertia(loading: CaseLoading, project: Project,
+                 nz: float) -> Tuple[List[BalancedLoad], List[str]]:
+    """The loading's starboard wing masses as inertia loads at ``nz``, and notes.
 
-    Returns ``(strips, panel_weight_both_sides)``, **centred on their own
-    centroid** -- :func:`place_wing_inertia` is what moves them onto the loading's
-    WING items and scales them to it. The two halves are separate because the
-    ground families need the same shape at ``nz = 0`` (their load factor is
-    solved, not given: decision G-6), and a second copy of this construction
-    beside them is the drift ``CLAUDE.md`` practice 3 forbids.
+    The masses are :func:`~sloads.mass_points.starboard_wing`'s -- ``PANEL`` rows
+    spread over WINGINER's strips, ``POINT`` rows at their own stations -- and
+    the caller mirrors the set. A load carries its ``weight_lb`` whatever ``nz``
+    is, which is what lets a ground case work: at ``nz = 0`` the masses apply no
+    force and the closure field accelerates them (decision G-6), so the wing's
+    mass is in the model exactly once either way.
 
-    Inertia strips take WINGINER's **spanwise shape** at the 50 % chord (where it
-    models the panel mass CG -- its torsion carries ``-w*(c50x - c25x)`` for
-    exactly that reason).
-
-    The split of authority is decision B-2: the item database owns *where* the
-    mass is, WINGINER owns *how it is spread along the span*. Without the shift
-    the two disagree -- ga6's wing item sits at x 97.87 while the 50 % chord line
-    runs 78-95 -- and the difference lands in the pitching residual as a moment
-    the trim does not have, because the trim lumps all mass at the CG. It is
-    worth 2.8-4.3 % of ``n*W*MAC`` on ``concept_regional_jet``.
-
-    A strip carries ``weight_lb`` whatever ``nz`` is, which is what lets a ground
-    case work: at ``nz = 0`` the strips apply no force and the closure field
-    accelerates them, so the wing's mass is in the model exactly once either way.
-
-    The shape is WINGINER's at the **project** panel weight
-    (:func:`~sloads.mass_distribution.panel_weight`, note 63): the strips carry
-    the panel's own shape only, and :func:`place_wing_inertia` scales them to the
-    loading's ``PANEL`` parts and adds its ``POINT`` parts at their own stations.
-    """
-    wm, geometry, _ = _wing_slices(project)
-    geom = geometry.by_name(wm.surface)
-    if geom is None:
-        raise MissingInputError(f"balance: wing surface {wm.surface!r} is not in 'geometry'")
-    u = inertia_units(geom, wm, *wing_plane(project, wm.surface),
-                      panel_weight_lb=panel_weight(project))
-    panel = math.fsum(u.w)
-    strips = [(i, w) for i, w in enumerate(u.w) if w]
-    if strips and panel:
-        x_shape = math.fsum(w * u.c50x[i] for i, w in strips) / panel
-        z_shape = math.fsum(w * u.z[i] for i, w in strips) / panel
-    else:
-        x_shape = z_shape = 0.0
-    return ([BalancedLoad(x=u.c50x[i] - x_shape, y=u.ye[i], z=u.z[i] - z_shape,
-                          fz=-w * nz, weight_lb=w, source="wing-inertia", side="R")
-             for i, w in strips], 2.0 * panel)
-
-
-def place_wing_inertia(loads: Sequence[BalancedLoad], loading: CaseLoading,
-                       project: Project, panel_both: float,
-                       nz: float = 0.0) -> Tuple[List[BalancedLoad], List[str]]:
-    """Scale ``loads``' wing inertia onto the loading's WING items and place it.
-
-    The other half of :func:`wing_inertia_strips`: WINGINER supplies the spanwise
-    shape, the item database supplies the mass and where its centroid sits
-    (decision B-2), and this is where the two are married. Returns the loads with
-    every ``wing-inertia`` strip scaled and shifted, plus the notes the scale owes
-    the reader -- a scale that is not 1.0 means the two mass models disagree, and
-    the case says by how much rather than absorbing it.
-
-    **Carriage (design note 63, D-63.3).** The strips are scaled to the loading's
-    ``PANEL`` parts and shifted onto *their* centroid; the loading's ``POINT``
-    parts are appended as their own ``wing-inertia`` loads at their own
-    ``x``/``y``/``z`` -- the :func:`~sloads.mass_distribution.half_span`
-    starboard half, since the caller mirrors the set (a centreline POINT part
-    at half its weight, mirroring to the whole).
-    ``nz`` scales the point forces exactly as the strips were scaled (0 for a
-    ground case, whose closure field accelerates the mass instead). On a
-    loading with no POINT part this is bit-for-bit the pre-v67 placement.
+    A scale that is not 1.0 means WINGINER's integrated panel and the item data
+    base disagree, and the note says by how much (decision B-2).
     """
     notes: List[str] = []
-    scale = _wing_inertia_scale(loading, project, panel_both)
-    if scale == 0.0:
+    shape = panel_strips(project)
+    panel_lb = math.fsum(it.weight_lb for it in
+                         wing_parts(loading.items, project, WingCarriage.PANEL))
+    if not panel_lb:
         notes.append("the loading carries no WING-tagged PANEL item mass -- "
                      "no distributed wing inertia")
-    elif abs(scale - 1.0) > 1e-6:
+    elif shape.both_sides_lb and abs(panel_lb / shape.both_sides_lb - 1.0) > 1e-6:
         notes.append(
-            f"wing inertia scaled x{format_value(scale)} onto the loading's WING PANEL items "
-            f"({format_value(scale * panel_both, 'lb')} lb); WINGINER's integrated panel mass is "
-            f"{format_value(panel_both, 'lb')} lb")
-    panel_items = wing_parts(loading.items, project, WingCarriage.PANEL)
-    w_wing = math.fsum(it.weight_lb for it in panel_items)
-    x_wing = (math.fsum(it.weight_lb * it.x for it in panel_items) / w_wing) if w_wing else 0.0
-    z_wing = (math.fsum(it.weight_lb * it.z for it in panel_items) / w_wing) if w_wing else 0.0
-    placed = [replace(ld, fz=ld.fz * scale, weight_lb=ld.weight_lb * scale,
-                      x=ld.x + x_wing, z=ld.z + z_wing)
-              if ld.source == "wing-inertia" else ld
-              for ld in loads]
-    # The starboard half through the one projection (#301): the caller mirrors it.
-    points = [BalancedLoad(x=it.x, y=it.y, z=it.z, fz=-it.weight_lb * nz,
-                           weight_lb=it.weight_lb, source="wing-inertia", side="R")
-              for it in half_span(loading.items, project).points]
+            f"wing inertia scaled x{format_value(panel_lb / shape.both_sides_lb)} onto the "
+            f"loading's WING PANEL items ({format_value(panel_lb, 'lb')} lb); WINGINER's "
+            f"integrated panel mass is {format_value(shape.both_sides_lb, 'lb')} lb")
+    points = half_span(loading.items, project).points
     if points:
         notes.append(
             f"{len(points)} wing POINT mass(es) applied at their own stations, "
             f"{format_value(2.0 * math.fsum(p.weight_lb for p in points), 'lb')} lb both sides "
             "(design note 63 D-63.3)")
-    return placed + points, notes
+    return [_inertia_load(m, nz) for m in
+            starboard_wing(loading.items, project, shape)], notes
 
 
-def _wing_inertia_scale(loading: CaseLoading, project: Project,
-                        panel_both_sides: float) -> float:
-    """Factor bringing WINGINER's panel mass onto the loading's WING PANEL weight.
+def _inertia_load(mass: PlacedMass, nz: float) -> BalancedLoad:
+    return BalancedLoad(x=mass.x, y=mass.y, z=mass.z, fz=-mass.weight_lb * nz,
+                        weight_lb=mass.weight_lb, source=mass.source, side=mass.side)
 
-    Decision B-2: the items are the mass SSOT, and WINGINER supplies the *shape*.
-    Where the two models already agree the factor is exactly 1.0 (``ga6_normal``
-    330 = 2 x 165); where they do not it is what stops the disagreement becoming
-    a load. Since note 63 the scale reads the loading's ``PANEL`` parts alone
-    -- its ``POINT`` parts are placed, not spread -- so on a project with no
-    override the factor is the loading's share of the database's panel rows.
 
-    **The partition gate (review F-C5).** WING-tagged items are excluded from
-    :func:`body_inertia` precisely because the wing set carries them, so a wing
-    set scaled to zero would delete their whole weight from the model and let
-    the closure absorb it silently. When the loading has WING PANEL items and
-    WINGINER integrates no panel at all there is no spanwise shape to put them
-    on, and that is an inconsistent input rather than a load case: it raises.
-    Only a loading with **no** PANEL item mass scales to 0.0, and then nothing is
-    lost -- :func:`assemble` notes that case.
+def body_masses(loading: CaseLoading, project: Project) -> List[PlacedMass]:
+    """The loading's masses the wing does not carry, each at its own station.
+
+    One list for both of its readers -- the inertia loads below and the
+    self-inertia free moments (:func:`~.queries.point_mass_self_inertia`) -- so
+    the set carried as points and the set contributing a free moment cannot
+    drift apart (decision L-3).
     """
-    wing_items = math.fsum(it.weight_lb for it in
-                           wing_parts(loading.items, project, WingCarriage.PANEL))
-    if panel_both_sides <= 0.0:
-        if wing_items:
-            raise MissingInputError(
-                f"the loading carries {wing_items:.0f} lb of WING-tagged PANEL items "
-                "but the wing mass model integrates no panel mass "
-                "(wing_mass.panel_weight_override_lb = 0): there is no spanwise "
-                "shape to distribute them over. Clear the override to derive the "
-                "panel from the items, or retag them POINT or onto a component "
-                "the fuselage beam carries")
-        return 0.0
-    return wing_items / panel_both_sides
+    rows = [it for it in reacted_parts(loading.items, project)
+            if not assembly_distributes_mass(component_of(it, project))]
+    return place_rows(rows, project)
 
 
 def body_inertia(loading: CaseLoading, project: Project,
@@ -320,19 +232,8 @@ def body_inertia(loading: CaseLoading, project: Project,
     The wing enters the fuselage as the carry-through *reaction*, which the
     assembled model's solver recovers -- so no ``carry`` load appears here, and
     none may (plan 11 §4).
-
-    "What the wing does not carry" is asked through
-    :func:`~sloads.mass_distribution.assembly_distributes_mass`, the same
-    predicate :func:`point_mass_self_inertia` uses, so the set of items carried
-    as points and the set contributing a self-inertia free moment cannot drift
-    apart (decision L-3).
     """
-    return [
-        BalancedLoad(x=it.x, y=it.y, z=it.z, fz=-it.weight_lb * nz,
-                     weight_lb=it.weight_lb, source=BODY_INERTIA_SOURCE, side="C")
-        for it in reacted_parts(loading.items, project)
-        if not assembly_distributes_mass(component_of(it, project))
-    ]
+    return [_inertia_load(m, nz) for m in body_masses(loading, project)]
 
 
 def body_axial_set(loads: Sequence[BalancedLoad], project: Project,
