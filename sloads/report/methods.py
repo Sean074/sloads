@@ -35,7 +35,7 @@ from __future__ import annotations
 from typing import Dict, List, Optional, Tuple
 
 from ..applicability import Exceedance, far23_applicability
-from ..basis import OVER_LIMIT_SENTENCE, basis_lines, over_limit
+from ..basis import OVER_LIMIT_ADVICE, OVER_LIMIT_SENTENCE, basis_lines, over_limit
 from ..constants import ULTIMATE_FACTOR
 from ..mass_distribution import fuel_basis
 from ..models import SCHEMA_VERSION, Project
@@ -374,12 +374,15 @@ def _safety_factor_block(project: Project) -> List[str]:
     return out
 
 
-def _basis_block(project: Project, system: UnitSystem) -> List[str]:
+def _basis_block(project: Project, system: UnitSystem, *,
+                 advise_basis: bool = True) -> List[str]:
     """The certification basis, and on Part 23 any applicability limit exceeded.
 
     Design note 80 D-80.7 and D-80.10: in band on every channel, because a
     reader of a forwarded deck cannot see the GUI banner. The wording is
     :mod:`sloads.basis`'s; the exceedances are worded here, in ``system``.
+    ``advise_basis`` is False where the project as entered is already on Part 25
+    and ``project`` is its reduction (design note 87 D-87.6).
     """
     out = list(basis_lines(project))
     exceedances = over_limit(project)
@@ -387,7 +390,8 @@ def _basis_block(project: Project, system: UnitSystem) -> List[str]:
         out.append("  FAR 23 applicability exceeded on:")
         out.extend(f"    - {e.label}: {exceedance_statement(e, system)}"
                    for e in exceedances)
-        out.append(f"  {OVER_LIMIT_SENTENCE}")
+        out.append(f"  {OVER_LIMIT_SENTENCE}"
+                   + (f" {OVER_LIMIT_ADVICE}" if advise_basis else ""))
     return out
 
 
@@ -549,6 +553,7 @@ def methods_statement(
     scope: str = "",
     deselected_case_ids: Optional[List[str]] = None,
     system: UnitSystem = UnitSystem.IMPERIAL,
+    advise_basis: bool = True,
 ) -> str:
     """The full methods & limitations statement for ``project``.
 
@@ -652,7 +657,7 @@ def methods_statement(
 
     # 2. Certification basis and category ------------------------------------ #
     # Design note 80 D-80.7: which rule set the loads are, stated in band.
-    L.extend(_basis_block(project, system))
+    L.extend(_basis_block(project, system, advise_basis=advise_basis))
     L.append("")
     L.extend(_category_block(project))
     L.append("")

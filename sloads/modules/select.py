@@ -78,6 +78,7 @@ CG3, 12000 ft), ACRL AC ROLL (+1.328, 116, CG2, 12000 ft), TORS ST ROL C
 
 from __future__ import annotations
 
+import copy
 import math
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, NamedTuple, Optional, Tuple, cast
@@ -130,7 +131,7 @@ from ..models import (
 from ..picks import extreme
 from ..power import STATE_ON, base_label, is_power_on, power_label
 from ..registry import register
-from ..resolution import held, resolved
+from ..resolution import held, in_scope, resolved
 from ..selectors import keyed
 from ..units import format_value
 from ._vtail import large_deflection_factor, lift_curve_slope, rudder_effectiveness
@@ -219,9 +220,16 @@ def default_envelope(project: Project) -> EnvelopeResult:
     case quietly changed the loads. Refused here rather than at each read, because
     the mismatch invalidates every number the envelope carries, not the two that
     happened to look for a weight."""
-    if project.envelope is not None and project.envelope.vn:
-        _check_envelope_cg_cases(project, project.envelope)
-        return project.envelope
+    stored = project.envelope
+    if stored is not None and stored.vn:
+        _check_envelope_cg_cases(project, stored)
+        if in_scope(project):
+            # The selection stamps its case ids onto the matrix it is handed. A
+            # scope's project may not change, so the build stamps one copy: a
+            # file saved with an unstamped envelope used to stop the deck here,
+            # and the report from #482 on (``ProjectChangedInScope``).
+            return resolved(project, "envelope", lambda: copy.deepcopy(stored))
+        return stored
     return resolved(project, "envelope", lambda: _built_envelope(project))
 
 
@@ -280,7 +288,13 @@ def default_critical(project: Project,
 def _resolved_critical(project: Project,
                        envelope: Optional[EnvelopeResult]) -> CriticalLoadSet:
     if project.envelope is not None and project.envelope.critical is not None:
-        critical = _with_engine_failure(project, project.envelope.critical)
+        stored = project.envelope.critical
+        # A copy inside a scope, as for the matrix: the flags below are written
+        # onto the conditions and the loader drops the saved ones, so stamping
+        # the stored set changed the project inside the build
+        # (``ProjectChangedInScope``, #482).
+        critical = _with_engine_failure(
+            project, copy.deepcopy(stored) if in_scope(project) else stored)
     else:
         critical = _with_engine_failure(project, build_critical(project, envelope))
     # Re-stamped on every route (note 73): a persisted set may predate the flags,

@@ -2,7 +2,8 @@
 
 **Owner:** @Sean074 · **Reviewers:** — *(design note 28 MD-6)*
 
-**Status: AGREED 2026-12-26.** The owner ruled R-1 to R-3 (§2) and Q1 to Q3 (§5) in session the
+**Status: SHIPPED 2026-12-26** (#482, reviewed independently against §4; G-87.5 has one
+exception, `ga6_normal`'s `gear_loads.csv`, recorded on the issue). AGREED 2026-12-26. The owner ruled R-1 to R-3 (§2) and Q1 to Q3 (§5) in session the
 same day it was PROPOSED.
 
 **Scope.** The deck is built on the project as entered. The report package, its data files

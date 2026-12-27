@@ -296,8 +296,7 @@ def package_members(
 
     # The data behind the document, decided by the document (#245, #278).
     #
-    # Read off ``doc`` and not recomputed here: the document was built from the
-    # oracle projection and from one run of the modules, it lists these files in
+    # Read off ``doc`` and not recomputed here: the document lists these files in
     # its own bundle-manifest section, and a second call would be a second
     # decision about what the package carries.
     data = list(doc.data)

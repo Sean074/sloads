@@ -48,11 +48,13 @@ _ENGINE_FIXTURES = ("ga6_normal", "baron_58", "atr42_300", "concept_regional_jet
 #: (23.361(a)(1)/(a)(2) assemble, 23.363 is local); the ATR is a turboprop
 #: (+(a)(3) and 23.371(b)'s four sign cases; 23.361(b)(1) local); the ATR and
 #: the RJ carry the FAR 25 supplement, which adds 25.361(a)(3)(i)/(ii) and
-#: 25.371's four (fifteen conditions an engine).
+#: 25.371's four (fifteen conditions an engine). The supplement mints from its
+#: own band, ``EM-50`` up (design note 87 D-87.1), so the order here is the
+#: engines' and not the ids'.
 _FAR25_TWIN = (
-    [f"EM-{i:02d}" for i in (1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
-                             16, 17, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30)],
-    ["EM-03", "EM-05", "EM-18", "EM-20"])
+    [f"EM-{i:02d}" for i in (1, 2, 4, 6, 7, 8, 9, 50, 51, 52, 53, 54, 55,
+                             10, 11, 13, 15, 16, 17, 18, 56, 57, 58, 59, 60, 61)],
+    ["EM-03", "EM-05", "EM-12", "EM-14"])
 _EXPECTED = {
     "ga6_normal": (["EM-01", "EM-02"], ["EM-03"]),
     "baron_58": (["EM-01", "EM-02", "EM-04", "EM-05"], ["EM-03", "EM-06"]),
@@ -346,7 +348,7 @@ def test_each_gyroscopic_sign_case_has_its_own_id():
     own EM id, four per gyroscopic condition, consecutive, no suffix."""
     conds = engine.run(_project("atr42_300")).conditions
     gyro = [c.case_ref.case_id for c in conds if c.far_reference == "23.371(b)"]
-    assert gyro == ["EM-06", "EM-07", "EM-08", "EM-09", "EM-21", "EM-22", "EM-23", "EM-24"]
+    assert gyro == ["EM-06", "EM-07", "EM-08", "EM-09", "EM-15", "EM-16", "EM-17", "EM-18"]
     assert all(c.case_ref.case_id[-1].isdigit() for c in conds)
 
 

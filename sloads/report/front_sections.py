@@ -44,7 +44,7 @@ from .coverage import (
 from .render import format_value
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
-    from .package_data import DataFile
+    from .package_data import DataFile, WithheldFile
 
 __all__ = [
     "RETIRED_SUMMARY_SECTIONS",
@@ -257,6 +257,7 @@ def coverage_section(heading: str, project: Project, module_results) -> Section:
 # --------------------------------------------------------------------------- #
 def package_files_section(heading: str, *, system: UnitSystem,
                           files: Sequence["DataFile"],
+                          withheld: Sequence["WithheldFile"] = (),
                           control: Sequence[Any]) -> Section:
     """What travels with this document, stated in the document (#245, D-60.8).
 
@@ -275,8 +276,12 @@ def package_files_section(heading: str, *, system: UnitSystem,
     body = [units_sentence(system)]
     if files:
         body.append(
-            "Every table and every curve in this report is drawn from a file "
-            "that travels with it. Each states its own units, the safety factor "
+            ("The load files, the case index and the per-module files are built "
+               "on the project as entered, as the exported deck is, and are the "
+               "ones to use with it. " if any(f.entered for f in files) else "")
+            + "The figure and appendix files are the numbers "
+            "this report prints, built on the FAR 23 programs' inputs only. "
+            "Each file says which it is, and states its own units, the safety factor "
             "it does not apply, the axes its coordinates are in, the analysis "
             "step that produced it and the fingerprint of the build it came "
             "from, so a file forwarded on its own remains readable without this "
@@ -285,7 +290,18 @@ def package_files_section(heading: str, *, system: UnitSystem,
         body.append(
             "This issue carries no data files: no section of it was built from "
             "an analysis that produced any.")
-    return Section(heading, body=body, tables=[Table(
+    if withheld:
+        body.append(
+            "Some load files could not be built from the project as entered and "
+            "are not in this package. They are listed below with the reason. "
+            "The pages of this report are built on the FAR 23 programs' inputs "
+            "only and can print loads the package has no file for.")
+    absent = [Table(
+        title="Load files not in this package",
+        columns=["File", "Why"],
+        rows=[[w.name, w.reason] for w in withheld], small=True,
+        note="")] if withheld else []
+    return Section(heading, body=body, tables=absent + [Table(
         title="Files carried in this package",
         columns=["File", "What it contains", "Summarised in"],
         rows=rows, small=True,

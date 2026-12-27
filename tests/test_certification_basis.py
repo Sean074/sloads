@@ -28,6 +28,7 @@ from sloads.basis import (  # noqa: E402
     is_part25_reference,
 )
 from sloads.report.methods import bundle_stamps, methods_statement  # noqa: E402
+from sloads.report.package_data import BUILT_ON_REDUCTION  # noqa: E402
 from sloads.export.deliverables import render  # noqa: E402
 from sloads.models.report import ReportSpec  # noqa: E402
 from sloads.modules import structural_speeds  # noqa: E402
@@ -35,6 +36,7 @@ from sloads.report.oracle_content import (  # noqa: E402
     build_oracle_document,
     default_limitations,
 )
+from sloads.report.oracle_latex import render_oracle_document  # noqa: E402
 from sloads.report.oracle_sections import vn_conditions_csv  # noqa: E402
 from sloads.units import UnitSystem  # noqa: E402
 
@@ -313,9 +315,15 @@ def test_part25_with_a_part23_category_loads_is_flagged_once_and_delivers_nothin
     for channel, produce in producers.items():
         with pytest.raises(ValueError, match="certification_basis part25"):
             produce()
-    # The V-n CSV is the oracle report's companion, built on the Part 23
-    # reduction where the pair is valid; its stamp is the refused one above.
-    assert vn_conditions_csv(project)
+    # The V-n CSV is a load file, built on the project as entered since #482, so
+    # it is withheld with the rest, and the package ships no load file at all.
+    assert vn_conditions_csv(project) == ""
+    shipped = [f.content for f in build_oracle_document(project, ReportSpec()).data]
+    assert shipped and all(BUILT_ON_REDUCTION in text for text in shipped)
+    # ...and the document says which files are missing and why.
+    tex = render_oracle_document(build_oracle_document(project, ReportSpec()))
+    assert "Load files not in this package" in tex
+    assert "the ones to use with it" not in " ".join(tex.split())
     results, failures = registry.run_all_modules_reporting(project)
     assert not results and len(failures) == 1
 

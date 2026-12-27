@@ -69,6 +69,7 @@ from sloads.modules.wing_inertia import (
     resolve_wing_cases,
     wing_case_ref,
 )
+from sloads.resolution import resolution_scope
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _PKG = os.path.join(_ROOT, "sloads")
@@ -250,6 +251,12 @@ def test_the_owners_prefer_the_persisted_objects_and_build_otherwise():
     project.envelope.critical = build_critical(project)
     assert default_envelope(project) is project.envelope
     assert default_critical(project) is project.envelope.critical
+
+    # Inside a build the project may not change, so the build stamps copies.
+    with resolution_scope(project):
+        assert default_envelope(project) is not project.envelope
+        assert default_critical(project) is not project.envelope.critical
+        assert default_critical(project) is default_critical(project)
 
 
 def test_an_empty_persisted_vn_is_not_mistaken_for_an_envelope():
