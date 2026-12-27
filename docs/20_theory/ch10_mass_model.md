@@ -90,12 +90,25 @@ Verified by hand 2026-08-08 (sbeam is not a dependency, so CI cannot run it):
 `ga6_normal` payload cases exactly. The `GRAV`-driven nodal-inertia comparison
 (plan 12 C6) needs the round-trip harness and is filed.
 
-Two scope limits, stated rather than discovered: `GRAV` is a uniform
-*translational* field and sbeam has no `RFORCE`, so rotational-acceleration
-inertia (pitch/yaw) is not recoverable from a `CONM2` set and stays checked by
-sloads-side closure; and a payload case is only exported when the weight database
-can produce it as a loading — 7 of the 18 shipped cases, all four of ga6's among
-them.
+One scope limit, stated rather than discovered: a payload case is only exported
+when the weight database can produce it as a loading.
+
+### The distributed mass on the beam's grids (design note 86)
+
+The item-CG set checks the database; it cannot check where along a member the
+mass acts, because a wing is one point in it. The distributed set can: it is the
+masses the balanced cases accelerate, tied to the LRA grids. Two closures hold it,
+both on sbeam's mass matrix assembled from the exported text, for every flight
+case and in both unit systems:
+
+- rigid-body weight, CG and inertia of each mass state equal the weight rows' sum
+  and the tensor the case's closure solved with;
+- the mass matrix times the case's rigid-body acceleration, `−M·(n + ω̇ × r, ω̇)`,
+  equals the inertia force and moment applied at **every grid**. This includes
+  the rotational field that a `GRAV` card cannot make.
+
+The rows' own entered inertia is not the distributed set's inertia, and is not
+meant to be: a spread row's inertia is what its spread makes.
 
 ### The vertical tail's two inertia axes, and its exact-ratio closure (2026-08-10)
 

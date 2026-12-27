@@ -30,7 +30,7 @@ entered ``wing_mass.cases`` carry a hand-written ``cl``/``v_eas_kt`` that is a
 entered CL 1.55 at 170 kt against its V-n point's 1.7283 at 185.85 kt. Assembling
 the two halves then compares different flight conditions, and the force residual
 runs 10-37 % of ``n*W``. So the wing distribution is **recomputed at the V-n
-point's own** ``cl``/``v``/``nz`` (:func:`wing_sets`). The entered distributions
+point's own** ``cl``/``v``/``nz`` (:func:`wing_air_set`). The entered distributions
 are untouched and remain the FAR 23 deliverables -- this adds a case, it does not
 change one, and no Appendix A oracle moves.
 
@@ -228,18 +228,16 @@ from .applied import (  # noqa: F401
     INDUCED_ROLL_SOURCE,
     ROTATION_FIXED_SOURCES,
     _free_moments,
-    _wing_inertia_scale,
     body_axial_set,
     body_inertia,
     engine_member,
     htail_sets,
     hub_thrust_set,
-    place_wing_inertia,
     polar_alpha_trusted,
     reflect_load,
     vtail_sets,
-    wing_inertia_strips,
-    wing_sets,
+    wing_air_set,
+    wing_inertia,
 )
 from .closure import (  # noqa: F401
     _closure,
@@ -494,5 +492,6 @@ __all__ = [
     "unbalanced_rolling_moment",
     "vtail_load",
     "vtail_sets",
-    "wing_sets",
+    "wing_air_set",
+    "wing_inertia",
 ]

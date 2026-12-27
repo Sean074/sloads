@@ -39,6 +39,7 @@ from ..models import (
 )
 from ..registry import register
 from ..units import format_value
+from ..wing_panel import panel_shape
 from .airloads import air_load_distribution
 from .rolling import steady_roll_aero
 from .wing_geometry import chord_fraction_x
@@ -49,7 +50,6 @@ from .wing_inertia import (
     build_wing_inertia,
     case_mass_state,
     fold_units,
-    panel_shape,
     resolve_wing_cases,
     wing_case_ref,
     wing_case_sources,

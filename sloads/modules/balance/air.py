@@ -47,11 +47,11 @@ from .applied import (
     body_inertia,
     htail_sets,
     hub_thrust_set,
-    place_wing_inertia,
     rated_thrust_set,
     reflect_load,
     vtail_sets,
-    wing_sets,
+    wing_air_set,
+    wing_inertia,
 )
 from .closure import _closure, resultant6
 from .constants import (
@@ -142,8 +142,8 @@ def assemble(project: Project, condition: str, vn: VnPoint,
     wr = require_wing_reference(project)
     notes: List[str] = []
 
-    wing_r, panel_both, _cm_free = wing_sets(project, vn, sources)
-    wing_r, scale_notes = place_wing_inertia(wing_r, loading, project, panel_both, vn.nz)
+    wing_mass, scale_notes = wing_inertia(loading, project, vn.nz)
+    wing_r = wing_air_set(project, vn, sources) + wing_mass
     notes += scale_notes
 
     loads: List[BalancedLoad] = list(wing_r) + _mirror(wing_r)

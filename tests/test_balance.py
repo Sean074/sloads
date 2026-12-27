@@ -3050,7 +3050,7 @@ def test_the_high_alpha_lift_shortfall_is_the_two_resolution_terms(example):
     the convention would no longer be the measured one."""
     from sloads.constants import dynamic_pressure_psf
     from sloads.modules.airloads import schrenk_distribution
-    from sloads.modules.balance.applied import wing_sets
+    from sloads.modules.balance.applied import wing_air_set
     from sloads.modules.select import vn_points
 
     project = _project(example)
@@ -3061,7 +3061,7 @@ def test_the_high_alpha_lift_shortfall_is_the_two_resolution_terms(example):
     stalls = [vn for vn in vn_points(project) if vn.condition.startswith("STALL")]
     assert stalls, example
     for vn in stalls:
-        air = [ld for ld in wing_sets(project, vn)[0] if ld.source == "wing-air"]
+        air = wing_air_set(project, vn)
         fz = 2.0 * math.fsum(ld.fz for ld in air)
         fx = 2.0 * math.fsum(ld.fx for ld in air)
         qs = dynamic_pressure_psf(vn.v_eas_kt) * wr.s_sqft

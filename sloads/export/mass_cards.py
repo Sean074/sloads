@@ -52,7 +52,7 @@ conversion is the ``mass`` channel added at step C2
 (:func:`sloads.units.deliverable_units`), which is the only dimension in the
 suite whose Imperial factor is not 1.0 -- see :data:`sloads.units.LB_TO_SLINCH`.
 A mass set written with a weight-valued ``M`` is wrong by 386x in a file that
-parses cleanly, so :func:`_checked_mass_units` refuses a unit set that does not
+parses cleanly, so :func:`checked_mass_units` refuses a unit set that does not
 satisfy ``force / (mass x length) == g``.
 """
 
@@ -69,6 +69,7 @@ from ..mass_distribution import (
     oew_items,
 )
 from ..models import MassItem, MassItemKind, Project
+from ..rigid_body import SelfInertia
 from ..units import DeliverableUnits, Quantity, UnitSystem, unit_text
 from .bands import band
 from .coordinates import SBEAM_CID, to_grid
@@ -121,7 +122,7 @@ MASSSET_SID_BASE = _MASSSET_BAND.start
 GRAV_SID_BASE = _GRAV_BAND.start
 
 
-def _checked_mass_units(units: DeliverableUnits) -> DeliverableUnits:
+def checked_mass_units(units: DeliverableUnits) -> DeliverableUnits:
     """Reject a unit set whose mass pair is not dimensionally consistent (C-5).
 
     The mass analogue of ``coordinates._checked``, and needed for the same
@@ -172,6 +173,76 @@ class MassCard:
     case_index: Optional[int] = None
 
 
+@dataclass(frozen=True)
+class MassIncrement:
+    """One item a mass combination may add to the base mass.
+
+    ``case_index`` is ``None`` for a database row at its own weight, which any
+    case carrying it names, and the owning case's index for an item that exists
+    for one case alone: a row carried part-full, or the case's ballast.
+    """
+
+    item: MassItem
+    case_index: Optional[int] = None
+    ballast: bool = False
+
+    def aboard(self, loading: CaseLoading, index: int) -> bool:
+        """Does the ``index``-th loading carry this increment?
+
+        A shared row is matched on object identity, not on name: two rows may
+        share a name, and naming an increment twice would add its mass twice.
+        """
+        if self.case_index is not None:
+            return self.case_index == index
+        return any(it is self.item for it in loading.items)
+
+
+def _row_key(it: MassItem) -> Tuple:
+    """What a part-full copy shares with its database row: everything but weight
+    and inertia."""
+    return (it.name, it.kind, it.component, it.usable_fuel, it.x, it.y, it.z)
+
+
+def mass_increments(items: Sequence[MassItem], base: Sequence[MassItem],
+                    loadings: Sequence[CaseLoading]) -> List[MassIncrement]:
+    """Everything the loadings carry beyond ``base``: the shared rows in database
+    order, then each case's part-full rows, then each case's ballast.
+
+    The one selection both mass decks make (they differ in what is base). An
+    item no loading carries is not returned, so an increment no ``MASSSET``
+    names cannot be written. Raises when a loading leaves a base row off, or
+    carries it at another weight: a combination can only add to the base.
+    """
+    rows = {id(it) for it in items}
+    in_base = {id(it) for it in base}
+    # A scaled copy is a new object, so its row is found by what scaling keeps.
+    base_rows = {_row_key(it) for it in base}
+    carried = {id(it) for ld in loadings for it in ld.items}
+    out = [MassIncrement(it) for it in items
+           if id(it) not in in_base and id(it) in carried]
+    for i, loading in enumerate(loadings):
+        aboard = {id(it) for it in loading.items}
+        for it in loading.items:
+            if id(it) in rows or it is loading.ballast:
+                continue        # a database row at its own weight, or the ballast
+            if _row_key(it) in base_rows:
+                raise ValueError(
+                    f"weight/CG case '{loading.name}' carries '{it.name}' "
+                    f"part-full, but that row is {it.kind.value} and so sits in "
+                    "the base mass, which every case shares, and a mass "
+                    "combination can only add to it; a base row may not be "
+                    "part-full. Make the row discretionary, or carry it whole.")
+            out.append(MassIncrement(it, case_index=i))
+        off = [it.name for it in base if id(it) not in aboard]
+        if off:
+            raise ValueError(
+                f"weight/CG case '{loading.name}' leaves off {', '.join(off)}, which "
+                "the base mass holds, and a mass combination can only add to it")
+    out += [MassIncrement(ld.ballast, case_index=i, ballast=True)
+            for i, ld in enumerate(loadings) if ld.ballast is not None]
+    return out
+
+
 def mass_cards(project: Project) -> Tuple[List[MassCard], List[CaseLoading]]:
     """``(cards, loadings)`` -- the baseline + overlay ``CONM2`` set for ``project``.
 
@@ -197,10 +268,8 @@ def mass_cards(project: Project) -> Tuple[List[MassCard], List[CaseLoading]]:
     # card impossible to write; :func:`unreferenced_overlay_eids` is the guard
     # that keeps it that way.
     baseline = [it for it in items if it.kind != MassItemKind.DISCRETIONARY]
-    rows = {id(it) for it in items}
-    carried = {id(it) for ld in loadings for it in ld.items}
-    discretionary = [it for it in items
-                     if it.kind == MassItemKind.DISCRETIONARY and id(it) in carried]
+    increments = mass_increments(items, baseline, loadings)
+    discretionary = [inc.item for inc in increments if inc.case_index is None]
 
     cards: List[MassCard] = []
     for eid_band, group, overlay in ((_BASELINE_BAND, baseline, False),
@@ -219,25 +288,16 @@ def mass_cards(project: Project) -> Tuple[List[MassCard], List[CaseLoading]]:
     # exported mass model weighed *less* than the loading it declared (dhc8's MLW
     # case by 4,160 lb). It parsed, and it solved.
     part_full = 0
-    for i, loading in enumerate(loadings):
-        for it in loading.items:
-            if id(it) in rows or it is loading.ballast:
-                continue        # a database row at its own weight, or the ballast
-            if it.kind != MassItemKind.DISCRETIONARY:
-                raise ValueError(
-                    f"weight/CG case '{loading.name}' carries '{it.name}' "
-                    f"part-full, but that row is {it.kind.value} and so sits in "
-                    "the base mass, which every case shares, and a mass "
-                    "combination can only add to it; only a discretionary row may "
-                    "be part-full. Make the row discretionary, or carry it whole.")
-            cards.append(MassCard(eid=_PART_FULL_BAND.allocate(part_full), gid=0,
-                                  item=it, overlay=True, case_index=i))
-            part_full += 1
-    for i, loading in enumerate(loadings):
-        if loading.ballast is None:
+    for inc in increments:
+        if inc.case_index is None:
             continue
-        cards.append(MassCard(eid=_BALLAST_BAND.allocate(i), gid=0,
-                              item=loading.ballast, overlay=True, case_index=i))
+        if inc.ballast:
+            eid = _BALLAST_BAND.allocate(inc.case_index)
+        else:
+            eid = _PART_FULL_BAND.allocate(part_full)
+            part_full += 1
+        cards.append(MassCard(eid=eid, gid=0, item=inc.item, overlay=True,
+                              case_index=inc.case_index))
     # Every card gets its own GRID at its own item's CG (note 56 D-56.6),
     # numbered in the order the cards were built so a card's grid is stable for
     # a given database. Assigned here, once, rather than at each construction
@@ -284,30 +344,55 @@ def _overlay_eids(cards: Sequence[MassCard], loading: CaseLoading,
 # --------------------------------------------------------------------------- #
 # Card text
 # --------------------------------------------------------------------------- #
-def _conm2_lines(card: MassCard, u: DeliverableUnits) -> List[str]:
+def conm2_lines(eid: int, gid: int, weight_lb: float, inertia: SelfInertia,
+                offset: Tuple[float, float, float], u: DeliverableUnits) -> List[str]:
     """One ``CONM2``: the mass on the first line, the inertias on the second.
 
     Field 9 of the first line is blank and ``I11`` starts the continuation (QRG
     2024.1 PDF p.1449). One free-field line would put ``I11`` in field 9 and read
     every inertia one place off (note 81 M-2).
     """
-    m = card.item.weight_lb * u.mass.factor
     k = u.mass_inertia.factor
     # i21/i31/i32 are the products of inertia. ``MassItem`` carries none, and a
     # laterally symmetric airplane has Ixy = Iyz = 0 exactly; Ixz is generally
     # non-zero but the database has no field for it. Emitted as 0 with the
     # header's note rather than silently -- see plan 12 risk R2.
-    # Zero offset, always: the grid IS the item's CG (note 56 D-56.6).
-    return [f"CONM2, {card.eid}, {card.gid}, {SBEAM_CID}, {fmt(m)}, "
-            f"{fmt3(0.0, 0.0, 0.0)}",
-            f"+, {fmt(card.item.ixx * k)}, 0.0, {fmt(card.item.iyy * k)}, "
-            f"0.0, 0.0, {fmt(card.item.izz * k)}"]
+    return [f"CONM2, {eid}, {gid}, {SBEAM_CID}, {fmt(weight_lb * u.mass.factor)}, "
+            f"{fmt3(*to_grid(*offset, units=u))}",
+            f"+, {fmt(inertia.ixx * k)}, 0.0, {fmt(inertia.iyy * k)}, "
+            f"0.0, 0.0, {fmt(inertia.izz * k)}"]
 
 
-def _combination_block(cards: Sequence[MassCard], loadings: Sequence[CaseLoading],
-                       index: int, system: UnitSystem) -> List[str]:
-    loading = loadings[index]
-    eids = _overlay_eids(cards, loading, index)
+def _conm2_lines(card: MassCard, u: DeliverableUnits) -> List[str]:
+    """A card of this deck: zero offset, always -- the grid IS the item's CG
+    (note 56 D-56.6)."""
+    it = card.item
+    return conm2_lines(card.eid, card.gid, it.weight_lb,
+                       SelfInertia(it.ixx, it.iyy, it.izz), (0.0, 0.0, 0.0), u)
+
+
+def massset_lines(index: int, sections: Sequence[int]) -> List[str]:
+    """The ``index``-th case's ``MASSSET``: the base plus ``sections``, all at 1.0.
+
+    MASSSET, ID, S0, S1, ID1, S2, ID2 ...: S0 * sum(Si * M_IDi), ID 0 the base
+    (QRG 2024.1 PDF p.2018). S0 and Si default to 0.0, so every one is written.
+    """
+    data = [str(_MASSSET_BAND.allocate(index)), "1.0", "1.0", "0"]
+    for sid in sections:
+        data += ["1.0", str(sid)]
+    rows = [", ".join(data[k:k + 8]) for k in range(0, len(data), 8)]
+    return [f"MASSSET, {rows[0]}", *(f"+, {row}" for row in rows[1:])]
+
+
+def massid_line(section: int, item_name: str) -> str:
+    """The delimiter opening one increment's section. Its label is the item's
+    name with every character the line could misread replaced by ``_``."""
+    name = re.sub(r"[^A-Z0-9]+", "_", item_name.upper()).strip("_")[:32]
+    return f"BEGIN MASSID={section} LABEL='{name or section}'"
+
+
+def loading_caption(loading: CaseLoading, system: UnitSystem) -> str:
+    """One case's name, weight, CG and ballast, in the deck's own system."""
     # The caption is prose, so its numbers are stated in the deck's own system
     # (#338) -- the case name before the colon is an identifier and is not.
     caption = unit_text(
@@ -320,25 +405,19 @@ def _combination_block(cards: Sequence[MassCard], loadings: Sequence[CaseLoading
             Quantity(loading.ballast.x, "in"))
     else:
         caption += "; no ballast"
-    # MASSSET, ID, S0, S1, ID1, S2, ID2 ...: S0 * sum(Si * M_IDi), ID 0 the base
-    # (QRG 2024.1 PDF p.2018). S0 and Si default to 0.0, so every one is written.
-    data = [str(_MASSSET_BAND.allocate(index)), "1.0", "1.0", "0"]
-    for eid in eids:
-        data += ["1.0", str(eid)]
-    rows = [", ".join(data[k:k + 8]) for k in range(0, len(data), 8)]
-    return ["$ " + caption.render(system), f"MASSSET, {rows[0]}",
-            *(f"+, {row}" for row in rows[1:])]
+    return "$ " + caption.render(system)
+
+
+def _combination_block(cards: Sequence[MassCard], loadings: Sequence[CaseLoading],
+                       index: int, system: UnitSystem) -> List[str]:
+    return [loading_caption(loadings[index], system),
+            *massset_lines(index, _overlay_eids(cards, loadings[index], index))]
 
 
 def _section_lines(card: MassCard, u: DeliverableUnits) -> List[str]:
-    """One overlay card in its own ``BEGIN MASSID`` section (note 81 D-81.1).
-
-    The section's id is the card's EID. Its label is the item's name with every
-    character a bulk-data delimiter line could misread replaced by ``_``.
-    """
-    name = re.sub(r"[^A-Z0-9]+", "_", card.item.name.upper()).strip("_")[:32]
-    return [f"BEGIN MASSID={card.eid} LABEL='{name or card.eid}'",
-            *_conm2_lines(card, u)]
+    """One overlay card in its own ``BEGIN MASSID`` section (note 81 D-81.1),
+    numbered by the card's EID."""
+    return [massid_line(card.eid, card.item.name), *_conm2_lines(card, u)]
 
 
 def _header(project: Project, u: DeliverableUnits, cards: Sequence[MassCard]) -> List[str]:
@@ -412,7 +491,7 @@ def conm2_fragment(project: Project, *,
     :func:`mass_check_deck` (which embeds this fragment) from carrying two
     stamps.
     """
-    u = _checked_mass_units(solver_units(system))
+    u = checked_mass_units(solver_units(system))
     cards, loadings = mass_cards(project)
     if not cards:
         raise ValueError(
@@ -451,7 +530,7 @@ def oew_fragment(project: Project, *,
     nobody has tagged ``usable_fuel`` is visible in the file rather than
     silently aboard.
     """
-    u = _checked_mass_units(solver_units(system))
+    u = checked_mass_units(solver_units(system))
     oew = oew_items(project)
     if not oew.kept:
         raise ValueError(
@@ -505,7 +584,7 @@ def mass_properties(project: Project, loading: CaseLoading,  # noqa: ARG001  -- 
     not only to how much there is, which is the point of checking a distribution
     rather than a total.
     """
-    u = _checked_mass_units(solver_units(system))
+    u = checked_mass_units(solver_units(system))
     items = loading.items
     w = math.fsum(it.weight_lb for it in items)
     if not w:
@@ -556,7 +635,7 @@ def mass_check_deck(project: Project, *,
 
     Carries **no** ``FORCE``/``MOMENT`` cards, by construction (C-6).
     """
-    u = _checked_mass_units(solver_units(system))
+    u = checked_mass_units(solver_units(system))
     _, loadings = mass_cards(project)
     if not loadings:
         raise ValueError(

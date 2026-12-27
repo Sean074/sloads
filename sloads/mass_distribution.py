@@ -215,7 +215,7 @@ def reacted_parts(items: Sequence[MassItem], project: Project) -> List[MassItem]
 
 
 #: Components whose mass an **assembled balanced case spreads out** rather than
-#: carrying as a point. Today exactly one: ``WING``, which ``balance.wing_sets``
+#: carrying as a point. Today exactly one: ``WING``, which ``mass_points.place_rows``
 #: spreads over WINGINER's spanwise shape.
 #:
 #: The set exists because it is the predicate decision L-3 turns on, and a

@@ -49,6 +49,7 @@ from ..models import (
 )
 from ..picks import TIE_REL, extreme
 from ..power import base_label
+from ..wing_panel import PanelShape, panel_shape
 from .airloads import air_load_distribution
 from .rolling import (
     ACCEL_ROLL_SLOTS,
@@ -61,9 +62,7 @@ from .rolling import (
 )
 from .wing_inertia import (
     _InertiaUnits,
-    _PanelShape,
     fold_units,
-    panel_shape,
     wing_inertia_distribution,
 )
 
@@ -208,7 +207,7 @@ class _WingModel(NamedTuple):
     geom: SurfaceInput
     aero: AeroSurfaceInput
     plane: Tuple[float, float]
-    shape: _PanelShape
+    shape: PanelShape
 
 
 def _wing_model(project: Project) -> Union[_WingModel, str]:

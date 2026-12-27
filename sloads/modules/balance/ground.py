@@ -23,7 +23,7 @@ from ...units import format_value
 from ..airloads import air_load_distribution
 from ..landing import BALANCED_GROUND_CASES, GROUND_LIFT_CASES, GROUND_ONE_WHEEL_CASES, GROUND_SIDE_CASES
 from .air import _handed_ref, handed_twin
-from .applied import _mirror, _wing_slices, body_inertia, place_wing_inertia, wing_inertia_strips
+from .applied import _mirror, _wing_slices, body_inertia, wing_inertia
 from .closure import _closure, resultant6
 from .queries import is_handed, point_mass_self_inertia
 from .skipped import SkippedCondition, _GroundCondition, _skip
@@ -157,8 +157,7 @@ def assemble_ground(project: Project, gear: "GearCaseLoads", wheels: Sequence,
     ground case has no V-n point, so it has no ``cl``, no ``lt`` trim tail load
     and no ``m_wf`` -- three of the four things the flight assembly is built
     around. What the two share is everything that matters, and they share it as
-    code: :func:`wing_inertia_strips`, :func:`place_wing_inertia`,
-    :func:`body_inertia`, :func:`resultant6`, :func:`point_mass_self_inertia` and
+    code: :func:`wing_inertia`, :func:`body_inertia`, :func:`resultant6`, :func:`point_mass_self_inertia` and
     :func:`_closure`.
 
     **Nothing is applied at a flight load factor, because there is not one.** The
@@ -192,8 +191,7 @@ def assemble_ground(project: Project, gear: "GearCaseLoads", wheels: Sequence,
     wr = wing_reference(project)
     notes: List[str] = [GROUND_CLOSURE_NOTE]
 
-    inertia, panel_both = wing_inertia_strips(project, 0.0)
-    wing_r, scale_notes = place_wing_inertia(inertia, loading, project, panel_both, 0.0)
+    wing_r, scale_notes = wing_inertia(loading, project, 0.0)
     notes += scale_notes
 
     lift_lb = lift_factor * gear.weight_lb if gear.case in GROUND_LIFT_CASES else 0.0

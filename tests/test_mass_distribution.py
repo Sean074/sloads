@@ -284,9 +284,8 @@ def test_every_consumer_agrees_with_the_owner_on_the_wing_share(example):
     assert w_wing > w_rows_wing, "the fuel's wing share is not on the wing"
     body = balance.body_inertia(loading, p, nz=1.0)
     assert math.fsum(ld.weight_lb for ld in body) == pytest.approx(w_all - w_wing, rel=1e-9)
-    _, panel_both = balance.wing_inertia_strips(p, 1.0)
-    scale = balance._wing_inertia_scale(loading, p, panel_both)
-    assert scale * panel_both == pytest.approx(w_wing, rel=1e-9)
+    wing, _ = balance.wing_inertia(loading, p, nz=1.0)
+    assert 2.0 * math.fsum(ld.weight_lb for ld in wing) == pytest.approx(w_wing, rel=1e-9)
     cards, _ = mass_cards.mass_cards(p)
     card_wing = math.fsum(pt.weight_lb for c in cards
                           for pt in md.reacted_parts([c.item], p)

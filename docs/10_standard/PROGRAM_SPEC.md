@@ -1872,15 +1872,16 @@ the applied load set (`applied_loads("htail"|"vtail", ...)`), GID bands `4001+`
   where `<t>` is one of `lra` (the LRA beam model, the mission's primary
   deliverable, optionally onto an imported model with `--lra-import`), `oew`
   (the operating empty weight's CONM2 set — no payload, no fuel, no `MASSSET`;
-  note 67 D-67.9), `gear` (the landing gear interface load definition, a
+  note 67 D-67.9), `lra_mass` (the masses the balanced cases accelerate, as
+  `CONM2` on the `lra` deck's own grids; note 86), `gear` (the landing gear interface load definition, a
   **document** since D-56.1 and this its only headless route) or `mass` (the
   CONM2/MASSSET model; the same owner and the same file names as
   `--export-conm2`, which is kept because it shipped first). There is no default
-  target. **Ten targets became three, then four:** D-56.2 deleted the six that
+  target. **Ten targets became three, then five:** D-56.2 deleted the six that
   wrote per-component decks (`wing`, `body`, `tail`, `htail-span`, `vtail-span`,
-  `control`), D-56.8 unshipped `balanced`, and note 67 added `oew` so the Beam
-  Model page writes nothing the CLI cannot. Every file name is
-  `export/deliverables.SUFFIXES`', and the `lra`/`oew` texts are rendered and
+  `control`), D-56.8 unshipped `balanced`, and notes 67 and 86 added `oew` and
+  `lra_mass` so the Beam Model page writes nothing the CLI cannot. Every file name is
+  `export/deliverables.SUFFIXES`', and the `lra`/`lra_mass`/`oew` texts are rendered and
   written by the same `deliverables.render_set`/`write_set` the page calls.
   `cli.EXPORT_TARGETS` is the single list, handed to argparse and pinned against
   the CLI docstring by
@@ -2111,14 +2112,24 @@ the applied load set (`applied_loads("htail"|"vtail", ...)`), GID bands `4001+`
 - **CLI:** `--export-target lra` (`<prefix>.lra_model.bdf`); with
   `--lra-import MODEL.bdf` the loads land on the imported model instead
   (`<prefix>.lra_loads.bdf`).
+- **The distributed mass deck** (`<prefix>.lra_mass.bdf`, note 86;
+  `export/lra_mass.py`). `CONM2` cards on this model's grids, with offsets; it
+  defines no `GRID` and no `RBE2`, and is included **last**, after the beam
+  deck's bulk data. The base mass is the operating empty weight; every other row
+  is a `BEGIN MASSID` section (EIDs `16001+`; the base's are `14001+`) and each
+  derivable payload case one `MASSSET` (`9301+`). The masses are
+  `mass_points.place_rows`', so the deck and the balanced cases carry one set.
+  The header states what is spread, what is a point, and each state's mass and
+  inertia for the reader's own check. Tail mass sits on the fuselage grids, as in
+  the balanced cases. A wing point's entered own inertia is carried by neither.
 - **GUI: the Beam Model page** (note 67; a `NON_STEP_PAGES` row, not an
   analysis step). It shows each member's loads reference axis read-only
   (`lra_model.reference_axis_rows`, the same `LRA_SURFACES` the exporter
   refuses on), renders the `lra_mesh` counts (moved from Geometry, D-67.3;
   bounded 2–200, `LRA_GRID_BOUNDS`), draws the model in four views (the
   `lra_beam_model` figure family, which the oracle report also prints at the
-  head of Appendix G), and writes `<stem>.lra_model.bdf` and
-  `<stem>.oew_mass.bdf` into a chosen folder, stamped by
+  head of Appendix G), and writes `<stem>.lra_model.bdf`,
+  `<stem>.lra_mass.bdf` and `<stem>.oew_mass.bdf` into a chosen folder, stamped by
   `report.bundle_stamps`, byte-identical to the CLI's for the same `generated`
   (gate 1). A refused model is stated verbatim and nothing is drawn or written.
   The report package does not carry the deck (owner, 2026-09-14): the page and

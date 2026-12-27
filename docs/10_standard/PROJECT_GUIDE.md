@@ -212,6 +212,8 @@ FAR23LOADS/
 │   ├── picks.py                  # THE platform-stable keyed pick (`extreme`): ties go first-in-order, no built-in keyed max/min in the package (CONVENTIONS §7)
 │   ├── cg_cases.py               # the one resolver for weight/CG cases and the two design weights (step 10 piece 2)
 │   ├── mass_distribution.py      # MASS SSOT: weight.items -> per-component station inertia (B1/B-2)
+│   ├── mass_points.py            # where each mass is: weight rows -> the placed masses the balanced cases and the LRA mass deck both read (note 86)
+│   ├── wing_panel.py             # WINGINER's panel mass shape, below the modules so mass_points can read it (note 86 D-86.2)
 │   ├── derived_geometry.py       # single-source geometry derivations (wing/fuselage/carry-through; M2-6)
 │   ├── derived.py                # derived slices (`Project.mass` from `weight.items`) and their one refresher (#62)
 │   ├── selectors.py              # selector names (surface / CG case / coefficient set): seeds, uniqueness, `keyed` lookups (#63)
@@ -259,6 +261,7 @@ FAR23LOADS/
 │   │   ├── mass_cards.py         # CONM2/MASSSET mass model, as MSC mass combinations (C1–C5, note 81): a GRID at each item's own CG, unconnected by design, read by GPWG not by a solve (note 56 D-56.6); and the OEW set alone, no payload and no fuel (note 67 D-67.9)
 │   │   ├── balanced_deck.py      # the assembled full-span free-free set — an internal producer since note 56 D-56.8: the un-aggregated reference resultant the beam deck's transfer is gated against (B5)
 │   │   ├── lra_model.py          # the LRA beam model — the third deliverable (step 12): skeleton + transferred balanced cases
+│   │   ├── lra_mass.py           # the distributed mass as CONM2 on the LRA model's own grids: OEW base, one MASSSET per payload case (note 86)
 │   │   ├── lra_import.py         # loads onto an imported GRID/CBAR beam model, mapped by the $ SLOADS-NODE contract
 │   │   ├── deliverables.py       # THE delivered file names, one per artifact, for the CLI and the Beam Model page alike (note 67 D-67.8)
 │   │   ├── equilibrium.py        # deck-derived force/moment resultants: the export-boundary closure gate

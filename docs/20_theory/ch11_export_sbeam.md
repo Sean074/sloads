@@ -59,9 +59,9 @@ and is kept as the record — each part says what it now applies to.
   carry a statically determinate support; "reactions ≈ 0" is the free-free
   proof, computed from geometry sbeam derives itself (finding 2 in the
   round-trip section).
-- **`GRAV`-driven rotational inertia is not recoverable from a `CONM2` set**
-  (no `RFORCE` in sbeam): pitch/yaw inertia loading stays checked by
-  sloads-side closure (chapter 10 §CONM2).
+- **`GRAV` makes no rotational inertia load** (sbeam has no `RFORCE`). The
+  rotational field is checked on sbeam's mass matrix instead, grid by grid
+  (chapter 10 §The distributed mass).
 
 ## How it is validated — the record (moved from the theory hub)
 

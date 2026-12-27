@@ -327,6 +327,14 @@ BANDS: Tuple[Band, ...] = (
           "from the round-trip wrapper's test-only 900001+ band, which was "
           "retired with the wrapper at note 56 D-56.8 -- there is no "
           "elementless deck left to wrap.", clear_of_gids=True),
+    _band("lra-mass-base", IdKind.EID, 14001, 2000, "lra_mass.build_lra_mass",
+          "The operating empty weight's CONM2 cards on the LRA grids (note 86). "
+          "A spread row is one card per strip per side, so a band of the "
+          "item-CG deck's 100 would not hold one wing.",
+          clear_of_gids=True),
+    _band("lra-mass-increment", IdKind.EID, 16001, 3000, "lra_mass.build_lra_mass",
+          "The increments' cards, in one run. A BEGIN MASSID section is numbered "
+          "by its first card.", clear_of_gids=True),
     # ----------------------------------------------------------------- SIDs
     _band("spc", IdKind.SID, 1, 1, "deck_format.SPC_SID",
           "The constraint set. A different NASTRAN namespace from LOAD, but "
@@ -352,7 +360,7 @@ BANDS: Tuple[Band, ...] = (
           "ids in one file is a readability trap for no gain."),
     _band("balanced-subcase-port", IdKind.SID, 8101, 599,
           "case_ids.balanced_subcase_id", "Minted, port twin."),
-    _band("massset", IdKind.SID, 9301, 100, "mass_cards.mass_check_deck",
+    _band("massset", IdKind.SID, 9301, 100, "mass_cards.massset_lines",
           "MSC mass combinations. Their ids must differ from the MASSID section "
           "ids (QRG 2024.1 PDF p.2018), which are the overlay CONM2 EIDs."),
     _band("grav", IdKind.SID, 9401, 100, "mass_cards.mass_check_deck",
