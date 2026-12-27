@@ -109,7 +109,7 @@ dev = [
 # The weekly sbeam-drift workflow tracks `main` non-blockingly so drift is
 # visible without gating.
 solver = [
-    "sbeam @ git+https://github.com/Sean074/sbeam.git@1a308587bb762d1d4aa8e7fd34d3cab09e8f0850",
+    "sbeam @ git+https://github.com/Sean074/sbeam.git@8033a18635d29c40471d1cb4ff23dadf07257b3e",
 ]
 # The user's book (#427): the site generator `.github/workflows/docs.yml` runs
 # over the tree `scripts/build_book.py` stages. Not in `dev` -- staging and its

@@ -736,7 +736,7 @@ the bump is a deliberate act with a recorded result:
    `uv sync --locked --extra dev --extra solver` (the lock carries the SHA too, and CI
    refuses a lock that disagrees with `pyproject.toml`);
 3. `pytest -m roundtrip` must be green **before** the bump is committed;
-4. record the bump in `CHANGELOG.md` with the sbeam commit subject.
+4. record the bump in a `changes/` fragment with the sbeam commit subject.
 
 A red drift run is a notification that the pin needs a look — never a merge
 block, and it is delivered as an **issue** rather than as a square on the
