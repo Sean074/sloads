@@ -402,7 +402,10 @@ from .results import EnvelopeResult, LoadsResult, MassResult
 # v85 (design note 80, #441): ``Project.certification_basis`` replaces
 # ``include_far25``. ``_hop_84`` sets Part 25 where the flag was true or the dive
 # speed is on the Mach-margin route (Q2), with a migration note, and drops the key.
-SCHEMA_VERSION = 85
+# v86 (design note 86 D-86.6, #486): ``MassItem.carriage`` is optional, blank meaning
+# the component's own rule, and ``PANEL`` on a fuselage row spreads it along the body.
+# ``_hop_85`` blanks the unread tag every non-wing row carried, so no load moves.
+SCHEMA_VERSION = 86
 
 
 @dataclass

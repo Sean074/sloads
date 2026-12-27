@@ -1,11 +1,11 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "title": "sloads project file, schema version 85",
+ "title": "sloads project file, schema version 86",
  "description": "A sloads project file. Generated from the sloads data model; do not edit. Stored values are always Imperial, whatever unit_system says. Stations, butt lines and waterlines are in the airplane frame of docs/10_standard/CONVENTIONS.md section 1. x-unit is the stored unit ('-' in a pair: that member does not convert). x-class says what a supplied value does: required (the record cannot be read without it), input, override (blank takes the value of x-owner), ignored (x-owner always governs) or read-only (written by sloads). A default is what a missing key is read as, not a statement that the key is safe to omit: 0 or blank often means 'not entered'.",
  "type": "object",
  "properties": {
   "schema_version": {
-   "const": 85
+   "const": 86
   },
   "name": {
    "type": "string",
@@ -661,12 +661,19 @@
           "default": 0.0
          },
          "carriage": {
-          "enum": [
-           "panel",
-           "point"
+          "anyOf": [
+           {
+            "enum": [
+             "panel",
+             "point"
+            ]
+           },
+           {
+            "type": "null"
+           }
           ],
           "x-class": "input",
-          "default": "panel"
+          "default": null
          },
          "gear": {
           "anyOf": [
@@ -971,12 +978,19 @@
                   "default": 0.0
                  },
                  "carriage": {
-                  "enum": [
-                   "panel",
-                   "point"
+                  "anyOf": [
+                   {
+                    "enum": [
+                     "panel",
+                     "point"
+                    ]
+                   },
+                   {
+                    "type": "null"
+                   }
                   ],
                   "x-class": "input",
-                  "default": "panel"
+                  "default": null
                  },
                  "gear": {
                   "anyOf": [

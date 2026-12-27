@@ -67,8 +67,30 @@ project that cannot place the wing post is refused by name.
   balanced model (chapter 9). The beam's waterline is a structural statement
   distinct from where its masses sit, and neither coordinate enters this
   chapter's shear or bending (`CONVENTIONS.md` §7.2).
-- **Lumped station masses.** The longitudinal mass distribution is the
-  Ch 15 lumped table derived from the weight database; the entered
+- **Station masses.** The longitudinal mass distribution is the Ch 15 station
+  table derived from the weight database: each row at its own station, and a
+  structure row tagged `PANEL` as strips along the body outline (chapter 10). A
+  structure row left as one lump makes the bending depend on which side of the
+  spar the lump falls: on `atr42_300` it sits 16 in ahead of the front spar, and
+  the lump reads that spar's bending 36 % below the strips'. Shear (lb) and
+  bending (lb-in) at each spar, structure as one lump → as strips:
+
+  | Example | Condition | Front Sz | Front Myy | Rear Sz | Rear Myy |
+  |---|---|---|---|---|---|
+  | `ga6_normal` | MAX DOWN LOAD ON WING | −4,356 → −4,717 | −176,889 → −187,017 | −2,904 → −3,318 | −125,444 → −148,177 |
+  | `ga6_normal` | GREATEST NZ | −4,516 → −5,010 | −195,755 → −209,510 | −1,240 → −1,807 | −151,533 → −182,722 |
+  | `baron_58` | MAX DOWN LOAD ON WING | −4,226 → −5,457 | −145,965 → −189,897 | −2,027 → −2,819 | −201,715 → −239,785 |
+  | `baron_58` | GREATEST NZ | −5,034 → −6,305 | −194,239 → −239,763 | −6,104 → −6,922 | −364,733 → −403,983 |
+  | `atr42_300` | MAX DOWN LOAD ON WING | −29,251 → −22,802 | −2,375,094 → −3,701,275 | −8,558 → −14,277 | −2,435,468 → −3,479,091 |
+  | `atr42_300` | GREATEST NZ | −26,733 → −18,271 | −1,631,834 → −3,370,696 | −7,682 → −15,186 | −1,762,162 → −3,130,416 |
+  | `concept_regional_jet` | MAX DOWN LOAD ON WING | −41,179 → −36,427 | −3,019,638 → −3,986,084 | −45,371 → −49,358 | −7,704,888 → −8,408,745 |
+  | `concept_regional_jet` | GREATEST NZ | −39,123 → −32,495 | −2,758,888 → −4,104,344 | −24,385 → −29,945 | −6,948,325 → −7,927,960 |
+
+  The largest change is `atr42_300` GREATEST NZ, whose front spar bending doubles.
+  In AFT UP BENDING its rear spar bending changes sign (−48,393 → 340,849). Shear
+  can fall while bending rises, because part of the lump's weight moves to the
+  other side of the wing. The unbalanced moment moves with the beam's aft-most
+  station, which it is taken about; the fitting loads do not change. The entered
   `fuselage_mass.stations` override is reported against the derived table,
   never silently taken (chapter 10).
 - **The box is not analysed here.** Between the spars the body is the

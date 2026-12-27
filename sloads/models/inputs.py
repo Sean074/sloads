@@ -300,17 +300,16 @@ class MassItem:
     #: Written for the three fixtures whose wing-tank fuel sat inside an
     #: undivided ``"Fuel to gross"`` row and so rode both beams.
     wing_fraction: float = 0.0
-    #: How the **wing** reacts this row's wing-carried part (design note 63,
-    #: D-63.3): ``PANEL`` mass is spread along the span by WINGINER's tapered
-    #: density, ``POINT`` mass is a WINGINER concentrated mass at the row's own
-    #: ``x``/``y``/``z``. Read on WING-reacted parts only. The fifth orthogonal
-    #: tag on a row -- ``kind`` (when aboard), ``component`` (which beam),
-    #: ``consumable`` (burnable), ``wing_fraction`` (the wing's share) and this
-    #: (how the wing carries that share) -- the price of OV-1's typed tags over
-    #: heuristics. ``PANEL`` reproduces the balanced deck's scaling on every
-    #: row that predates the field; the v67 hop stamped ``POINT`` once on every
-    #: off-centreline WING row, so a row hung on the wing is typed as one.
-    carriage: WingCarriage = WingCarriage.PANEL
+    #: How the member that carries this row carries it (design note 63 D-63.3,
+    #: design note 86 D-86.6). ``PANEL`` spreads it: over the wing by WINGINER's
+    #: tapered density, over a tail surface by area, along the body outline for a
+    #: fuselage row. ``POINT`` keeps it at its own ``x``/``y``/``z``. Blank is the
+    #: component's rule (:func:`sloads.mass_distribution.carriage_of`): spread on
+    #: the wing and tail, a point on the fuselage, so a body shell is spread only
+    #: when it is tagged. The fifth orthogonal tag on a row -- ``kind`` (when
+    #: aboard), ``component`` (which beam), ``consumable`` (burnable),
+    #: ``wing_fraction`` (the wing's share) and this.
+    carriage: Optional[WingCarriage] = None
     #: Which landing-gear leg this row is part of, if any (#384): ``MAIN`` rows
     #: are the main-gear pair, ``NOSE`` rows the nose leg, and a leg's own mass
     #: in the gear report's free body (G-12a) derives from them

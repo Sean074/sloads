@@ -74,7 +74,12 @@ from ..derived_geometry import (
     require_wing_reference,
 )
 from ..joints import wing_station
-from ..mass_distribution import WingMassState, fuselage_beam_stations, wing_mass_state
+from ..mass_distribution import (
+    WingMassState,
+    aftmost_beam_mass,
+    fuselage_beam_stations,
+    wing_mass_state,
+)
 from ..models import (
     BodyLoadResult,
     BodyStationLoad,
@@ -341,7 +346,7 @@ def build_body_loads(project: Project) -> List[BodyLoadResult]:
     # is an input error, not a deck with no cases.
     vn: Dict[int, VnPoint] = {p.case: p for p in default_envelope(project).vn}
     require_wing_reference(project)
-    tail_x = _tail_station(project, max(s.x for s in beam))
+    tail_x = _tail_station(project, aftmost_beam_mass(project))
     # The wing reacts the body at the wing post (note 64 D-64.5). No post, no
     # beam: the register's own sentence is the refusal (§8 ruling 1).
     carry = carry_through(project)

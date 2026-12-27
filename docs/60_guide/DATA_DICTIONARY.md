@@ -2,7 +2,7 @@
 
 > **Generated file — do not edit by hand.** Produced by [`scripts/generate_data_dict.py`](../../scripts/generate_data_dict.py) from the `sloads/models/` dataclasses. Regenerate after any schema change: `.venv/bin/python scripts/generate_data_dict.py`.
 
-Schema version: **85**.
+Schema version: **86**.
 
 This dictionary covers the **input** slices of `Project` (`sloads/models/project.py`) — the fields that make up a `project.json`. The result slices (`envelope`, `mass`, `loads`) are computed outputs and are out of scope.
 
@@ -149,7 +149,7 @@ One row of the weight database: a component's weight and station.
 | `consumable` | `bool` |  | input | `False` |  |
 | `usable_fuel` | `bool` |  | input | `False` |  |
 | `wing_fraction` | `float` | a fraction of the ballast carried by the wing | input | `0.0` |  |
-| `carriage` | `WingCarriage` |  | input | `WingCarriage.PANEL` |  |
+| `carriage` | `Optional[WingCarriage]` |  | input | `None` |  |
 | `gear` | `Optional[GearLeg]` |  | input | `None` |  |
 | `required_crew` | `bool` |  | input | `False` |  |
 
@@ -654,5 +654,5 @@ How finely the LRA beam model is meshed -- one count per member.
 - **`RotorType`** — `COMPRESSOR` = `'C'`, `TURBINE` = `'T'`.
 - **`TailType`** — `CONVENTIONAL` = `'conventional'`, `T_TAIL` = `'t_tail'`, `V_TAIL` = `'v_tail'`, `CRUCIFORM` = `'cruciform'`. Empennage arrangement -- a **structural** classification (note 44 OR-134).
 - **`VdBasis`** — `SPEED_RATIO` = `'speed_ratio'`, `MACH_MARGIN` = `'mach_margin'`. Which regulatory route sets the design dive speed VD (F25-2).
-- **`WingCarriage`** — `PANEL` = `'panel'`, `POINT` = `'point'`. How the wing reacts a ``WING``-carried mass part (design note 63, D-63.3).
+- **`WingCarriage`** — `PANEL` = `'panel'`, `POINT` = `'point'`. How a member carries a mass row (design note 63 D-63.3, design note 86 D-86.6).
 

@@ -906,7 +906,7 @@ FIXED_NESTED_FIELDS: Dict[str, str] = {
     "weight.cg_cases[].loading.ballast.consumable": "no -- ballast is not burned",
     "weight.cg_cases[].loading.ballast.usable_fuel": "no -- ballast is not fuel",
     "weight.cg_cases[].loading.ballast.wing_fraction": "0 -- none of it rides the wing",
-    "weight.cg_cases[].loading.ballast.carriage": "panel -- read on WING parts only, so moot",
+    "weight.cg_cases[].loading.ballast.carriage": "blank, unless entered -- the body carries ballast as a point",
     "weight.cg_cases[].loading.ballast.gear": "none -- ballast is not a gear leg",
     "weight.cg_cases[].loading.ballast.required_crew": "no -- ballast is not crew",
 }
@@ -1486,7 +1486,10 @@ REGISTRY: Tuple[FieldEntry, ...] = (
        "is blank (gear_loads.leg_weight, G-12a). The original suite typed the leg's "
        "mass nowhere; a typed tag rather than a name match (note 63 OV-1)"),
     _E("weight.items[].carriage", _WT, _SLDS,
-       "how the wing reacts the row's wing-carried part (design note 63 D-63.3): PANEL is "
+       "how the member that carries the row carries it (design note 63 D-63.3, design note "
+       "86 D-86.6): blank is spread on the wing and tail and a point on the fuselage; PANEL "
+       "on a fuselage row spreads it along the body outline (tag the shell, not the people "
+       "or equipment). On the wing PANEL is "
        "spread by WINGINER's taper, POINT is a WINGINER concentrated mass at the row's own "
        "station -- the WINGINER `concentrated[]` entry the original asked for, now a tag on "
        "the one mass row instead of a second list. Load-bearing (G5): the Baron's engines, "

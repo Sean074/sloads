@@ -111,13 +111,20 @@ class GearLeg(str, Enum):
 
 
 class WingCarriage(str, Enum):
-    """How the wing reacts a ``WING``-carried mass part (design note 63, D-63.3).
+    """How a member carries a mass row (design note 63 D-63.3, design note 86 D-86.6).
+
+    On a **fuselage** row ``PANEL`` spreads it along the body outline
+    (:mod:`sloads.fuselage_panel`): the shell, tagged by hand. On a **tail** row
+    ``POINT`` keeps it at its own CG. On the **wing**:
 
     ``PANEL`` mass is spread along the span by WINGINER's tapered area density
     -- the outboard structure itself. ``POINT`` mass is a WINGINER concentrated
     mass at the part's own ``x``/``y``/``z`` (Ref 1 Ch 13, WINGINER.BAS
-    1180-1270): an engine, a nacelle, a gear leg, a tank. Read on WING-reacted
-    parts only; a row the fuselage carries ignores it.
+    1180-1270): an engine, a nacelle, a gear leg, a tank.
+
+    A blank carriage is the component's own rule
+    (:func:`sloads.mass_distribution.carriage_of`): spread on the wing and tail, a
+    point on the fuselage.
 
     A typed tag rather than a butt-line heuristic: the taper cannot tell an
     engine from a spar by inspection (the ATR fixture carried "Engines (2)" as

@@ -1594,9 +1594,9 @@ result that lacks what a deck needs is a stated error, never an empty column.
   *maneuver* load on a V-n point at `n_z ≈ 1`, the airplane is genuinely out of
   trim: the pre-closure `Fz`/`My` are that mismatch in full (−49.8 % of `n·W`,
   144 % of `n·W·MAC` on `ga6_normal`) and the vertical and pitch closure is the
-  motion it causes (Δn −0.496 g, q̇ +637 deg/s²). Reported, never gated — the
+  motion it causes (Δn −0.496 g, q̇ +643 deg/s²). Reported, never gated — the
   gated statement is that the case's **trim half**, with the trim load
-  restored, still closes inside 1 % (0.301 % on the ga6). Two closed forms check
+  restored, still closes inside 1 % (−0.015 % on the ga6). Two closed forms check
   the applied set: each half sums to SELECT's own RH/LH exactly, and the applied
   rolling moment is `(RH − LH)·ȳ` with `ȳ` the chord-weighted half-planform
   centroid. Handedness is decided by the **net applied rolling moment** in
@@ -2149,7 +2149,8 @@ the applied load set (`applied_loads("htail"|"vtail", ...)`), GID bands `4001+`
   derivable payload case one `MASSSET` (`9301+`). The masses are
   `mass_points.place_rows`', so the deck and the balanced cases carry one set.
   The header states what is spread, what is a point, and each state's mass and
-  inertia for the reader's own check. Wing and tail strips are on their own members'
+  inertia for the reader's own check. A fuselage row tagged `PANEL` is spread
+  along the body (`fuselage_panel.fuselage_strips`, D-86.7). Wing and tail strips are on their own members'
   grids, each with its chordwise inertia; points keep their entered inertia.
 - **GUI: the Beam Model page** (note 67; a `NON_STEP_PAGES` row, not an
   analysis step). It shows each member's loads reference axis read-only
@@ -2263,7 +2264,7 @@ Derived from **User's Guide Table 2.2** (the authoritative input→output map):
 | `aero` (tau, spanwise) | TAU, AIRLOADS/AIRLOAD4 | SELECT, NETLOADS (and AIRLOADS↔SELECT iterate) |
 | `envelope.vn / tail_balance` | FLTLOADS | SELECT, WINGINER |
 | `weight.cg_cases[].loading` (the case's mass state, D-25 / note 63 D-63.1) | the Payload Cases group of the Weight & Mass Properties page — the loading editor inside the case's row (#290, D-63.9: aboard, fractions, ballast, the D-25a echo; *Add loading* enters the searched one as found), else derived by `mass_distribution.derive_case_loadings` | WINGINER, NETLOADS (`wing_mass_state` per wing case), `body_loads` (per fuselage condition), `balance` (per assembled case), the CONM2 overlay cards |
-| `weight.items[].carriage` (PANEL / POINT, note 63 D-63.3) | Weight & Mass Properties page | `mass_distribution.wing_parts` — WINGINER's panel and point lists, the balanced deck's wing set |
+| `weight.items[].carriage` (PANEL / POINT / blank, note 63 D-63.3 and note 86 D-86.6) | Weight & Mass Properties page | `mass_distribution.carriage_of` — blank is spread on the wing and tail and a point on the fuselage. Read by `wing_parts` (WINGINER's panel and point lists, the balanced deck's wing set), `derived_fuselage_stations` and `mass_points.place_rows` |
 | `weight.items[].usable_fuel` (fuel the engines can draw, wherever it sits; unusable fuel and oil is not — note 67 D-67.10, schema v73) | Weight & Mass Properties page | `mass_distribution.oew_items` — the operating empty weight (`EMPTY` + `MINIMUM` less usable fuel), read by `mass_cards.oew_fragment`, the OEW mass set the Beam Model page and `--export-target oew` write; the zero-fuel estimates, `fuel_basis` and the `minimum_fuel_in_zero_fuel_weight` guard (note 75 §5). No load reads it; orthogonal to `consumable` (a `MINIMUM` half-hour row is usable and not consumable) |
 | `envelope.critical` | SELECT | AIRLOADS, AIRLOAD4, WINGINER, TAILDIST |
 | `envelope.critical.selected_case_ids` (opt-out GUI selection, Step D5) | Flight Envelope (V-n) page, Critical Loads tab (Step G3) | Results Review page (display filter only); Export page (fuselage/tail sbeam artifacts + case index only, Step D8.3 — structural calc modules keep reading `envelope.critical.conditions` unfiltered) |
