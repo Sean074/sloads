@@ -23,10 +23,10 @@ Every value is LIMIT as delivered; the SF column is the factor the case states a
 
 | Check | Result |
 | --- | --- |
-| Balanced cases assembled | 93 (66 flight, 27 ground) |
+| Balanced cases assembled | 115 (88 flight, 27 ground) |
 | Flight cases: inertia resultant ÷ (−n<sub>z</sub>·W) | 1.0000 to 1.0000 (LIMIT: no factor applied) |
-| Largest closure relief Δn on a flight case | -0.203 (UNSYMMETRICAL, fwd gross) |
-| LRA deck subcases whose six resultants close to zero | 93 of 93 |
+| Largest closure relief Δn on a flight case | -0.385 (UNCHECKED MAN DN, min weight) |
+| LRA deck subcases whose six resultants close to zero | 115 of 115 |
 
 Δn is the rigid-body load-factor increment the closure applied: how much of the balance was assumed rather than computed. The deck check re-reads the written `FORCE`/`MOMENT` cards (`sloads.export.equilibrium`).
 

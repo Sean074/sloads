@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import replace
-from typing import Collection, Dict, List, Optional, Sequence
+from typing import Collection, Dict, List, Optional, Sequence, Tuple
 
 from ... import safety_factors
 from ...case_ids import handed_case_id
@@ -29,12 +29,18 @@ from ...models import (
     VnPoint,
     WingLoadCase,
 )
-from ...power import STATE_ON, base_label
+from ...power import STATE_ON, family_label, is_substitute, substitute_label
 from ...resolution import scoped
 from ...tail_geometry import HTAIL, VTAIL
-from ...units import format_value
+from ...units import Quantity, format_value, unit_text
 from ..rolling import complete_rolling_case
-from ..select import default_critical, default_envelope
+from ..select import (
+    default_critical,
+    default_envelope,
+    flaps_by_config_name,
+    substitute_statement,
+    substitutes_cut,
+)
 from ..tail_span import build_tail_span
 from ..wing_inertia import WingCaseSources, resolve_wing_cases
 from .applied import (
@@ -58,14 +64,18 @@ from .applied import (
 from .closure import _closure, resultant6
 from .constants import (
     AILERON_COUPLE_NOTE,
+    BALANCED_FUSELAGE_CONDITIONS,
     BALANCED_HTAIL_CONDITIONS,
     BALANCED_VTAIL_CONDITIONS,
     BALANCED_WING_CONDITIONS,
+    CHECKED_INERTIA_NOTE,
     LATERAL_AERO_NOTE,
     ROLLING_WING_CONDITIONS,
+    UNSYMMETRICAL_HTAIL,
+    symmetric_htail_closure,
 )
 from .lateral import LateralAeroTerms, body_aero_loads, lateral_aero_case_note, lateral_aero_terms
-from .queries import is_handed, point_mass_self_inertia
+from .queries import carried_name, is_handed, point_mass_self_inertia, same_flight_condition
 from .skipped import SkippedCondition, _skip
 
 
@@ -117,9 +127,9 @@ def assemble(project: Project, condition: str, vn: VnPoint,
     longitudinal or pitching physics changes when a side load is added beside it,
     and ``test_the_symmetric_half_still_closes`` is the guard that it did not.
 
-    ``htail`` is the distributed horizontal-tail load of the 23.427(a)
-    unsymmetrical condition (D-R8, :func:`htail_sets`). It **replaces** the
-    trim tail load (:func:`trim_tail_set`): SELECT's ``RH + LH`` is the condition's whole tail
+    ``htail`` is the distributed horizontal-tail load of one of SELECT's own
+    h-tail conditions (D-R8, :func:`htail_sets`). It **replaces** the
+    trim tail load (:func:`trim_tail_set`): SELECT's total is the condition's whole tail
     load, and applying ``vn.lt`` beside it would carry the balancing part twice.
     The mismatch between the two is the maneuver -- see the module docstring --
     and the pitch degree of freedom of the closure is what reacts it.
@@ -152,16 +162,27 @@ def assemble(project: Project, condition: str, vn: VnPoint,
     if htail:
         loads += list(htail)
         applied_ht = math.fsum(ld.fz for ld in htail)
-        notes.append(
-            f"UNSYMMETRICAL (FAR 23.427(a)): the applied tail load is SELECT's "
-            f"own left/right split, {format_value(applied_ht, 'lb', signed=True)} lb, and it REPLACES the "
-            f"trim tail load {format_value(vn.lt, 'lb', signed=True)} lb this V-n point balances at. The "
-            f"difference is the maneuver -- 23.427(a) distributes a maneuver "
-            f"tail load, and the airplane is not in trim under it -- so the "
-            f"pre-closure Fz and My are that difference in full and are NOT a "
-            f"balance error: the vertical and pitch degrees of freedom of the "
-            f"closure are the motion it causes. The 1 % residual gate is on the "
-            f"case's trim half, which is unchanged")
+        if family_label(condition) != UNSYMMETRICAL_HTAIL:
+            far = f" (FAR {case_ref.far_reference})" if case_ref is not None else ""
+            notes.append(
+                f"{condition}{far}: the applied tail load is SELECT's own, "
+                f"{format_value(applied_ht, 'lb', signed=True)} lb, spread over the tail, and it REPLACES "
+                f"the trim tail load {format_value(vn.lt, 'lb', signed=True)} lb of this V-n point. The "
+                f"pre-closure Fz and My are the difference in full, NOT a balance error: "
+                f"{symmetric_htail_closure(condition)}. The 1 % residual gate does not apply")
+            if family_label(condition).startswith("CHECKED"):
+                notes.append(CHECKED_INERTIA_NOTE)
+        else:
+            notes.append(
+                f"UNSYMMETRICAL (FAR 23.427(a)): the applied tail load is SELECT's "
+                f"own left/right split, {format_value(applied_ht, 'lb', signed=True)} lb, and it REPLACES the "
+                f"trim tail load {format_value(vn.lt, 'lb', signed=True)} lb this V-n point balances at. The "
+                f"difference is the maneuver -- 23.427(a) distributes a maneuver "
+                f"tail load, and the airplane is not in trim under it -- so the "
+                f"pre-closure Fz and My are that difference in full and are NOT a "
+                f"balance error: the vertical and pitch degrees of freedom of the "
+                f"closure are the motion it causes. The 1 % residual gate is on the "
+                f"case's trim half, which is unchanged")
     else:
         loads += trim_tail_set(project, vn.lt, fl.xtc, wr.zw)
     loads += body_inertia(loading, project, vn.nz)
@@ -357,11 +378,16 @@ def _vtail_distributions(project: Project) -> dict:
 def _htail_distributions(project: Project) -> dict:
     """``{condition label: h-tail load set}`` for every h-tail condition (D-R8).
 
-    Only ``UNSYMMETRICAL`` is ever asked for (:data:`BALANCED_HTAIL_CONDITIONS`);
-    the whole table is built because the underlying span build produces it in one
-    pass either way.
+    One pass of the underlying span build produces the whole table;
+    :data:`BALANCED_HTAIL_CONDITIONS` says which of it is asked for.
     """
     return _tail_distributions(project, HTAIL, htail_sets)
+
+
+def _joined_at_note_88(cond: CriticalCondition) -> bool:
+    """The families design note 88 added, assembled after the rest (D-88.8)."""
+    return (is_substitute(cond.label) or cond.component == "fuselage"
+            or (cond.component == HTAIL and family_label(cond.label) != UNSYMMETRICAL_HTAIL))
 
 
 @scoped
@@ -372,16 +398,23 @@ def build_balanced_cases(
     """One :class:`BalancedCaseResult` per condition SELECT picked -- **two** for
     a condition that has a hand.
 
-    Three families, assembled by the same machinery (B8a-3, D-R8):
+    Four families, assembled by the same machinery (B8a-3, D-R8, note 88):
 
     * the **wing** conditions of :data:`BALANCED_WING_CONDITIONS` -- symmetric,
       plus ``ACRL``'s applied aileron couple;
     * the **vertical-tail** conditions of :data:`BALANCED_VTAIL_CONDITIONS` --
       the fin's distributed side load riding on the same symmetric case its V-n
       point already describes;
-    * the **horizontal-tail** condition of :data:`BALANCED_HTAIL_CONDITIONS` --
-      FAR 23.427(a)'s left/right split, distributed over the full-span tail in
-      place of the trim tail load every other case carries.
+    * the **horizontal-tail** conditions of :data:`BALANCED_HTAIL_CONDITIONS` --
+      SELECT's own tail load distributed over the full-span tail in place of the
+      trim tail load every other case carries;
+    * the **fuselage** conditions of :data:`BALANCED_FUSELAGE_CONDITIONS` -- the
+      plain symmetric case at the V-n point, unless a wing case already sits
+      there, in which case the record names it (D-88.4).
+
+    The symmetric h-tail conditions, the fuselage conditions and every
+    substitute follow the rest of the flight cases (D-88.8), so no case that
+    shipped before design note 88 moved.
 
     A condition is assembled only when the whole chain exists for it: SELECT
     named it, it has a V-n point, and its CG case resolves to a **derivable**
@@ -431,7 +464,12 @@ def build_balanced_cases(
 
     out: List[BalancedCaseResult] = []
     engine_out: List[CriticalCondition] = []
-    for cond in critical.conditions:
+    flapped = flaps_by_config_name(project)
+    cut: Optional[List[Tuple[str, str]]] = None
+    covering: Dict[Tuple[str, str], BalancedCaseResult] = {}
+    substituted: List[Tuple[int, CriticalCondition, VnPoint, CriticalCondition]] = []
+    labels = {(c.component, c.label): c for c in critical.conditions}
+    for cond in sorted(critical.conditions, key=_joined_at_note_88):
         if is_engine_out_condition(cond):
             # ONENGOUT's 23.367 conditions: a family of their own, appended
             # last (design note 66, #285).
@@ -441,7 +479,16 @@ def build_balanced_cases(
         lateral: Sequence[BalancedLoad] = ()
         htail: Sequence[BalancedLoad] = ()
         lateral_cond: Optional[CriticalCondition] = None
-        family = base_label(cond.label)
+        family = family_label(cond.label)
+        own = vn.get(cond.case) if cond.case is not None else None
+        if (cond.component in (HTAIL, "fuselage")
+                and (family.endswith("EXTENDED") or (own is not None and flapped.get(own.config)))):
+            # No flaps-down wing load exists to balance it against (D-88.7) --
+            # whatever its name: SELECT searches the flaps-down points too.
+            tail = cond.loads[0].value if cond.component == HTAIL or own is None else own.lt
+            record.append(_skip(cond, "flaps-extended", stated=unit_text(
+                " -- tail load ", Quantity(tail, "lb"))))
+            continue
         if cond.component == "wing" and family in BALANCED_WING_CONDITIONS:
             pass    # a rolling condition's couple is resolved at its V-n point below
         elif cond.component == VTAIL and cond.label in BALANCED_VTAIL_CONDITIONS:
@@ -456,8 +503,16 @@ def build_balanced_cases(
                 record.append(_skip(cond, "no-htail-loads"))
                 continue
         elif cond.component == HTAIL:
-            record.append(_skip(cond, "htail-symmetric"))
+            record.append(_skip(cond, "out-of-family"))
             continue
+        elif cond.component == "fuselage" and family in BALANCED_FUSELAGE_CONDITIONS:
+            same = same_flight_condition(out, cond.case)
+            if same is not None and same.case_ref is not None and cond.case in vn:
+                covering[cond.component, cond.label] = same
+                record.append(_skip(cond, "same-condition", stated=unit_text(
+                    f" = {same.case_ref.case_id} {same.label}, tail load ",
+                    Quantity(vn[cond.case].lt, "lb"), " in both")))
+                continue
         else:
             record.append(_skip(cond, "out-of-family"))
             continue
@@ -471,7 +526,18 @@ def build_balanced_cases(
             record.append(_skip(cond, "no-cg-case"))
             continue
         if not loading.derivable:
-            record.append(_skip(cond, "loading-not-derivable"))
+            stand_in = labels.get((cond.component, substitute_label(cond.label)))
+            if stand_in is None or stand_in.case_ref is None or stand_in.case not in vn:
+                if cut is None:
+                    cut = substitutes_cut(project, envelope, critical.conditions)
+                record.append(_skip(cond, "substitute-band-full"
+                                    if (cond.component, cond.label) in cut
+                                    else "loading-not-derivable"))
+            else:
+                # Worded after the loop: the substitute may itself turn out to be
+                # a case already in the deck, and that is the one to name.
+                substituted.append((len(record), cond, point, stand_in))
+                record.append(_skip(cond, "substituted"))
             continue
         if cond.component == "wing" and family in ROLLING_WING_CONDITIONS:
             unb = unbalanced_rolling_moment(project, cond.label, point, vn, sources)
@@ -486,6 +552,11 @@ def build_balanced_cases(
         out.append(case)
         if case.hand:
             out.append(handed_twin(case))
+    for i, cond, point, stand_in in substituted:
+        carrier = covering.get((stand_in.component, stand_in.label))
+        named = carried_name(carrier)
+        record[i] = _skip(cond, "substituted", stated=" -> " + substitute_statement(
+            cond, point, stand_in, vn[stand_in.case], named))  # type: ignore[index]  # checked above
     # The ground families join the same deck (decision G-1) -- they are balanced
     # free-free cases like every other, and building them in a per-component view
     # first would put the primary deliverable second. They are appended rather

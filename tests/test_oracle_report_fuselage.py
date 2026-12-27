@@ -46,6 +46,7 @@ from dataclasses import replace
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from sloads import io  # noqa: E402
+from sloads.power import is_substitute
 from sloads import registry  # noqa: E402
 from sloads.report.applied import applied_load_csv  # noqa: E402
 from sloads.field_registry import reduce_to_oracle_inputs  # noqa: E402
@@ -511,7 +512,8 @@ def test_body_loads_publishes_one_condition_per_printed_block():
         project = reduce_to_oracle_inputs(io.load_project(path))
         result = registry.get("body_loads")(project)
         labels = [c.case_ref.condition for c in result.conditions]
-        assert labels == list(_BLOCKS), path
+        # The twin's substitutes follow the printed blocks (design note 88).
+        assert [x for x in labels if not is_substitute(x)] == list(_BLOCKS), path
         for condition in result.conditions:
             assert condition.far_reference.startswith("23."), condition.title
             # The V-n point the condition was selected at is part of its

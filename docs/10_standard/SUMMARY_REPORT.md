@@ -372,7 +372,7 @@ results summary, containing:
   A maximum over a filtered set is honest only if the filter is visible, and the
   unfiltered maximum is not a verdict on the deliverable: a ground case's
   pre-closure residual is the applied gear reaction in full (100 % by
-  construction) and a 23.427(a) case's is the maneuver tail load (143.885 % on
+  construction) and an h-tail case's is the maneuver or gust tail load (143.885 % on
   `ga6_normal`) — reporting either as a failed gate is the CR-C-2 defect. The
   sentence SHALL NOT attribute a cause it has not measured.
 - **The handed twin pairs** — an asymmetric case ships as a starboard/port pair

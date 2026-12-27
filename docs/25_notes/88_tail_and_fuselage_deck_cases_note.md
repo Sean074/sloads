@@ -2,7 +2,7 @@
 
 **Owner:** @Sean074 · **Reviewers:** — *(design note 28 MD-6)*
 
-**Status: AGREED 2026-12-27.** The owner ruled Q1 to Q3 (§7) in session the same day it was
+**Status: SHIPPED 2026-12-27** (#490); AGREED 2026-12-27. The owner ruled Q1 to Q3 (§7) in session the same day it was
 PROPOSED.
 
 **Origin.** ssize's request `docs/requests/sloads_tail_fuselage_conditions.md` (ssize `176620a`):

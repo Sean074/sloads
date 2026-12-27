@@ -22,7 +22,9 @@ from sloads.modules.balance import build_balanced_cases
 from sloads.modules.balance.applied import HUB_THRUST_SOURCE
 from sloads.modules.body_loads import body_distribution, build_body_loads
 from sloads.modules.select import build_critical, split_power_states
+from sloads.case_ids import SUBSTITUTE_BANDS, band_last
 from sloads.power import (
+    is_substitute,
     STATE_ON,
     EngineThrust,
     PitchTerms,
@@ -83,7 +85,11 @@ def test_power_on_conditions_carry_their_own_bands_and_twins(name):
     bands = {"wing": range(40, 50), "htail": range(80, 100), "fuselage": range(50, 100)}
     for c in on:
         assert c.component in bands, c.label
-        assert int(c.case_ref.case_id.split("-")[1]) in bands[c.component], c.case_ref.case_id
+        band = bands[c.component]
+        if is_substitute(c.label):          # its own band (design note 88 D-88.6)
+            start = SUBSTITUTE_BANDS[c.component][1]
+            band = range(start, band_last(c.component, start) + 1)
+        assert int(c.case_ref.case_id.split("-")[1]) in band, c.case_ref.case_id
         point = vn[c.case]
         assert point.power_state == STATE_ON and is_power_on(point.condition)
 

@@ -48,8 +48,9 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 #: Assembled subcases per fixture, measured on the deck before the change
 #: (note 87 §1): the gate counts what it compared, so it cannot pass on nothing.
-_SUBCASES = {"atr42_300": 93, "concept_regional_jet": 74, "baron_58": 63,
-             "ga6_normal": 50, "concept_heavy": 8}
+#: The second figure is design note 88's tail and fuselage cases (#490, G-88.9).
+_SUBCASES = {"atr42_300": 93 + 22, "concept_regional_jet": 74 + 9, "baron_58": 63 + 28,
+             "ga6_normal": 50 + 10, "concept_heavy": 8 + 1}
 _PART25 = ("atr42_300", "concept_regional_jet")
 
 

@@ -57,6 +57,7 @@ from sloads.models import TailType  # noqa: E402
 from sloads.models.report import ReportSpec  # noqa: E402
 from sloads.modules.select import default_critical  # noqa: E402
 from sloads.modules.tail_span import build_tail_span  # noqa: E402
+from sloads.power import is_power_on  # noqa: E402
 from sloads.report import oracle_content as oc  # noqa: E402
 from sloads.report.render import format_value  # noqa: E402
 from sloads.tail_geometry import is_conventional_tail, is_t_tail, tail_layout  # noqa: E402
@@ -615,8 +616,11 @@ def test_the_two_airplanes_the_report_is_built_for_keep_their_loads_too():
         feathered = any(e.feather_travel_time_s is not None for e in project.engines)
         for component in ("htail", "vtail"):
             full = build_tail_span(project).get(component, [])
-            cut = build_tail_span(reduced).get(component, [])
-            for a, b in zip(full, cut):
+            cut = {r.case: r for r in build_tail_span(reduced).get(component, [])}
+            # By name: the reduction drops the power-on twins, and only those.
+            off = [a for a in full if not is_power_on(a.case)]
+            assert {a.case for a in off} == set(cut), (os.path.basename(path), component)
+            for a, b in ((a, cut[a.case]) for a in off):
                 if feathered and a.case.startswith("ONE ENGINE OUT"):
                     continue
                 for sa, sb in zip(a.stations, b.stations):

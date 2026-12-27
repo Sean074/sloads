@@ -620,9 +620,7 @@ hand: 23.427(a) takes the largest-magnitude symmetric tail load and applies
 100 % of half of it on one side and `pc = min(100 − 10(n−1), 80)` percent on the
 other. SELECT owns that split (`select_htail_unsymmetrical`, oracle-locked with
 the approved M1-4 deviation); the assembly **distributes** it and never
-recomputes it. Every other h-tail condition is symmetric and is already in the
-deliverable, as the `tail-air` trim load of every wing case — recorded as such
-in the assembly record rather than dropped (`SKIP_REASONS["htail-symmetric"]`).
+recomputes it. The symmetric conditions are assembled the same way (§8.1).
 
 **The tail load replaces the trim load.** `RH + LH` *is* the condition's whole
 tail load, so a case carrying `vn.lt` beside it would count the balancing part
@@ -677,6 +675,36 @@ about the wrong point leaves `−ω̇ × Σ wᵢrᵢ` of unclosed force: nothing
 trimmed case's ω̇, and **0.31 lb of `Fx`** at this case's 637 °/s². The reported
 residual is still stated about the CG; only the relief is solved where it is
 exact.
+
+### 8.1 The symmetric tail conditions and the fuselage conditions
+
+SELECT's flaps-retracted balancing (23.421), manoeuvre (23.423) and gust (23.425)
+loads are the trim load **plus** an increment the wing cases do not carry, so a
+tail or aft body sized on the wing cases alone is sized short (design note 88
+§1, with the measured shortfall per airplane). Each is assembled as above: its
+own total in place of `vn.lt`, no hand, emitted once. Two routes give the pitching
+moment of an unchecked manoeuvre: SELECT multiplies the elevator increment by its
+arm, and the closure sums every load of the assembled airplane. They agree within
+3 % (G-88.2); the trim half closes inside the same gates as a wing case.
+
+A **checked** manoeuvre is the one with a limit. Its load answers the pitch
+acceleration of 23.423(b), `39 n (n − 1.5) / V`, through SELECT's rod estimate of
+the pitch inertia, while the closure uses the inertia of the case's own masses.
+The case's acceleration is the rule's times the ratio of the two; the deck says
+so on each such case.
+
+No flaps-down wing load exists, so a tail or fuselage condition at a flaps-down
+V-n point is not assembled; the record states its tail load.
+
+A **fuselage** condition (Ch 9) is a V-n point and nothing more, so its case is
+the plain symmetric one there. Where a symmetric wing case already sits at that
+point the two are the same loads, and the record names the wing case instead.
+
+A condition on a loading the weight items cannot produce has no inertia to
+balance it with. Its **substitute** is the result of the same search over the
+derivable loadings: a real condition, less severe by an amount that depends on the
+airplane's loadings and is stated with both loads (2.5 % on `baron_58`'s critical down
+tail load, 24 % on its balancing one).
 
 ## 9. The ground families — FAR 23.471–23.499
 

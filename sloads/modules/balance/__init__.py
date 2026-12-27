@@ -161,9 +161,9 @@ Decision **D-R8** (2026-08-10), review finding **F-R5**. FAR **23.427(a)** is th
 one horizontal-tail condition with a genuine hand: SELECT takes the
 largest-magnitude symmetric tail load and puts 100 % of half of it on one side
 and ``pc = min(100 - 10(n-1), 80)`` percent on the other. Every other h-tail
-condition is symmetric and already rides the wing cases as the trim tail load
-``vn.lt``; this one has left/right content that a symmetric load cannot
-carry, and the full-span tail topology (plan 09 decision T-8) was built for it.
+condition is symmetric; this one has left/right content that a symmetric load
+cannot carry, and the full-span tail topology (plan 09 decision T-8) was built
+for it.
 
 **The applied tail load is SELECT's own, and it replaces the trim load** rather
 than adding to it: ``RH + LH`` *is* the condition's total tail load, and applying
@@ -191,6 +191,18 @@ SELECT's own ``RH``/``LH`` to the last digit, and its rolling moment about the
 centreline is the closed form ``(RH - LH) * y_bar`` with ``y_bar`` the
 chord-weighted centroid of the half planform -- ratio 1.000000000 on both
 fixtures.
+
+The symmetric tail and the fuselage conditions (design note 88, #490)
+--------------------------------------------------------------------
+SELECT's balancing, manoeuvre and gust h-tail conditions are assembled the same
+way: SELECT's own load in place of the trim load, no hand, emitted once. Until
+#490 they were left out as "already in every case, as the trim tail load", which
+is not so: a manoeuvre or gust load is the trim load **plus** an increment, and
+on four of five airplanes no case loaded the tail upward by more than a tenth of
+its critical load. A fuselage condition is a V-n point, so it is the plain
+symmetric case there, or the wing case already assembled at that point, which the
+record names. A condition on a loading the weight items cannot produce is
+represented by its **substitute** (:func:`~sloads.modules.select.substitute_conditions`).
 
 **The twins come from reflection, not recomputation** (decisions B-6/B-7). Every
 case with antisymmetric content is emitted as a handed pair, the port case being
@@ -252,6 +264,7 @@ from .closure import (  # noqa: F401
 # and the names outside it are exported because code already imports them.
 from .constants import (  # noqa: F401
     AILERON_COUPLE_NOTE,
+    BALANCED_FUSELAGE_CONDITIONS,
     BALANCED_HTAIL_CONDITIONS,
     BALANCED_VTAIL_CONDITIONS,
     BALANCED_WING_CONDITIONS,
@@ -289,10 +302,13 @@ from .queries import (  # noqa: F401
     hub_thrust,
     is_engine_mount,
     is_engine_out,
+    is_fuselage_condition,
     is_ground,
     is_handed,
+    is_htail_condition,
     is_lateral,
     is_powered,
+    is_symmetric_htail,
     is_unsymmetrical_htail,
     point_mass_self_inertia,
     residual_gate_applies,
@@ -354,17 +370,19 @@ def run(project: Project) -> ModuleResult:
                       key="balanced_roll_moment_pct"),
         ] if c.unbal_moment else []
         unsymmetrical = is_unsymmetrical_htail(c)
+        tail_condition = is_htail_condition(c)
         rh, lh = htail_side_loads(c)
         htail_values = [
             # The case's defining applied load and the split that gives it its
             # hand, reported before the motion the mismatch with trim causes.
             LoadValue("Applied horizontal-tail load", htail_load(c), "lb",
                       key="balanced_htail_load"),
-            LoadValue("Starboard half", rh, "lb", key="balanced_htail_rh"),
-            LoadValue("Port half", lh, "lb", key="balanced_htail_lh"),
+            *([LoadValue("Starboard half", rh, "lb", key="balanced_htail_rh"),
+               LoadValue("Port half", lh, "lb", key="balanced_htail_lh")]
+              if unsymmetrical else []),
             LoadValue("Pitch acceleration", degrees(radians_per_s2(
                 (0.0, c.q_dot, 0.0))[1]), "deg/s^2", key="balanced_q_dot"),
-        ] if unsymmetrical else []
+        ] if tail_condition else []
         # A powered case reports the entered thrust it carries and the
         # longitudinal acceleration that reacts it (backlog #10) -- and only a
         # powered case does, so an unpowered fixture's condition rows are
@@ -397,7 +415,9 @@ def run(project: Project) -> ModuleResult:
         ground = is_ground(c)
         # An engine-mount case cites the 23.361/23.371 paragraph ENGLOADS
         # minted it under (design note 66), like the lateral and ground families.
-        if lateral or unsymmetrical or ground or is_engine_mount(c):
+        # An h-tail or fuselage condition cites the paragraph SELECT picked it under.
+        if (lateral or tail_condition or ground or is_engine_mount(c)
+                or is_fuselage_condition(c)):
             far = (c.case_ref.far_reference if c.case_ref else "") or (
                 "23.471" if ground else "23.321")
         else:
@@ -442,6 +462,7 @@ register(MODULE_NAME, run)
 
 __all__ = [
     "AILERON_COUPLE_NOTE",
+    "BALANCED_FUSELAGE_CONDITIONS",
     "BALANCED_HTAIL_CONDITIONS",
     "BALANCED_VTAIL_CONDITIONS",
     "BALANCED_WING_CONDITIONS",
@@ -474,10 +495,13 @@ __all__ = [
     "hub_thrust_set",
     "is_engine_mount",
     "is_engine_out",
+    "is_fuselage_condition",
     "is_ground",
     "is_handed",
+    "is_htail_condition",
     "is_lateral",
     "is_powered",
+    "is_symmetric_htail",
     "is_unsymmetrical_htail",
     "reflect_load",
     "residual_gate_applies",

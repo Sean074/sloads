@@ -67,7 +67,7 @@ from ..models import (
     WingMassInput,
     WingStationLoad,
 )
-from ..power import base_label, is_power_on
+from ..power import family_label, is_power_on, is_substitute
 from ..registry import register
 from ..units import format_value
 from ..wing_panel import PanelShape, panel_shape
@@ -384,11 +384,12 @@ def resolve_wing_cases(project: Project, wm: WingMassInput,
         # Each entered slot's power-on twin follows it (design note 21 §10,
         # #226): the entry filters which slots run, and a slot with power on
         # runs in both states. The twin takes its own V-n point -- nothing the
-        # entry states (a speed, a couple) belongs to the power-on case.
+        # entry states (a speed, a couple) belongs to the power-on case. A slot's
+        # substitute (design note 88 D-88.5) follows it the same way.
         entered = {c.name for c in cases}
         cases += [WingLoadCase(name=c.label, case=c.case) for c in conditions
-                  if is_power_on(c.label) and c.case is not None
-                  and base_label(c.label) in entered and c.label not in entered]
+                  if (is_power_on(c.label) or is_substitute(c.label)) and c.case is not None
+                  and family_label(c.label) in entered and c.label not in entered]
     else:
         cases = [WingLoadCase(name=c.label, case=c.case) for c in conditions]
     return [complete_rolling_case(project, c, src.vn) for c in cases]

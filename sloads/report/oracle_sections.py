@@ -74,6 +74,7 @@ from ..models.results import (
 from ..modules.rolling import entered_rolling_case
 from ..modules.select import flaps_by_config_name
 from ..picks import extreme
+from ..power import is_substitute
 from ..units import UnitSystem, convert_results
 from .content import (
     _EXTRA_DIMENSIONS,
@@ -2169,6 +2170,56 @@ def _selection_table(conditions: Sequence[object],
               "its own wing case list and an entered list is used as entered."))
 
 
+def _substitute_table(project: Project, component: str,
+                      system: UnitSystem) -> Optional[Table]:
+    """The substitutes of one component, against the conditions they stand in for
+    (design note 88 D-88.5); ``None`` when the project has none."""
+    from ..modules.balance import build_balanced_cases
+    from ..modules.balance.queries import substitute_carrier
+    from ..modules.select import (
+        default_critical,
+        default_envelope,
+        substitute_pairs,
+        substitute_quantities,
+    )
+
+    try:
+        pairs = substitute_pairs(default_critical(project), default_envelope(project).vn)
+    except REFUSALS:
+        return None
+    u = Units(system)
+    rows = []
+    pairs = [p for p in pairs if p[0].component == component]
+    cases = []
+    if pairs and component == "fuselage":
+        try:
+            cases = build_balanced_cases(project)
+        except REFUSALS:
+            cases = []
+    for cond, point, alt, at in pairs:
+        carrier = substitute_carrier(cases, alt)
+        name = (getattr(alt.case_ref, "case_id", "") or "--") + (
+            f" (the deck's {carrier})" if carrier else "")
+        for what, units, critical, substitute in substitute_quantities(cond, point, alt, at):
+            cells = [u.load(v, "force", _required_sf(cond)) if units == "lb" else format_value(v, units)
+                     for v in (critical, substitute, substitute - critical)]
+            rows.append([getattr(cond.case_ref, "case_id", "") or "--", cond.label, point.cg,
+                         name, at.cg,
+                         f"{what} ({u.ult_label('force') if units == 'lb' else units})", *cells,
+                         sf_cell(_required_sf(cond))])
+    if not rows:
+        return None
+    return Table(
+        title="Substitute conditions (LIMIT)",
+        columns=["For case", "Condition", "Its loading", "Substitute", "Substitute's loading",
+                 "Quantity", "Critical", "Substitute value", "Difference", "SF"],
+        rows=rows,
+        note=("The itemized weights cannot produce the loading of the conditions in the first "
+              "column, so no balanced airplane case can carry them. The substitute is the worst "
+              "condition of the same kind on a loading they can produce. It stands in for the "
+              "critical one in the solver deck and differs from it as stated."))
+
+
 def _wing_case_table(project: Project, net: Sequence[object],
                      system: UnitSystem) -> Optional[Table]:
     """3.2's run register: one row per selected wing case."""
@@ -2502,6 +2553,7 @@ def _wing_cases(project: Project, *, system: UnitSystem,
     ]
     body = [paragraph for paragraph in body if paragraph]
     tables = [t for t in (table, _selection_table(conditions, run),
+                          _substitute_table(project, "wing", system),
                           variants,
                           _nomenclature_table(net, system))
               if t is not None]
@@ -3934,7 +3986,8 @@ def _body_critical(project: Project,
         "recomputed, so the two sections state the same numbers.",
     ]
     body += _body_advisories(plan)
-    tables = [t for t in (summary, pull_up) if t is not None]
+    tables = [t for t in (summary, _substitute_table(project, "fuselage", system), pull_up)
+              if t is not None]
     if not tables:
         return Section("", body=body,
                        absent_reason=("The fuselage analysis produced no "
@@ -4623,7 +4676,7 @@ _TAIL_METHOD = {
 
 
 def _tail_conditions_section(project: Project, component: str, *,
-                             system: UnitSystem,  # noqa: ARG001
+                             system: UnitSystem,
                              plan: Sequence[SectionPlan]) -> Section:  # noqa: ARG001
     """5.1 / 6.1 -- the design conditions and the search that produced them."""
     names = _TAIL_SURFACES[component]
@@ -4681,9 +4734,11 @@ def _tail_conditions_section(project: Project, component: str, *,
         return Section("", absent_reason=(
             f"no {names['surface']} design conditions were produced for this "
             "project, so there is nothing to state a method for."))
+    substitutes = _substitute_table(project, component, system)
     return Section("", body=body, tables=[
         _tail_category_table(conditions,
-                             short=_vtail_withheld(project, component))])
+                             short=_vtail_withheld(project, component)),
+        *([substitutes] if substitutes is not None else [])])
 
 
 def _tail_category_table(conditions: Sequence[CriticalCondition], *,
@@ -4700,7 +4755,11 @@ def _tail_category_table(conditions: Sequence[CriticalCondition], *,
         rows=[[_tail_case_id(c), getattr(c, "label", ""),
                getattr(c, "far_reference", "") or "--",
                format_value(_required_sf(c))] for c in conditions],
-        note=("One governing case per requirement, identified by the case "
+        note=("One governing case per requirement"
+              + (", and a substitute for each whose loading the itemized weights "
+                 "cannot produce" if any(is_substitute(getattr(c, "label", ""))
+                                         for c in conditions) else "")
+              + ", identified by the case "
               "reference every table in this section keys on. The safety factor "
               "is the one 14 CFR 23.303 prescribes for that requirement; it is "
               "stated here and with every load, and applied nowhere."

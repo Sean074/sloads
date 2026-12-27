@@ -39,9 +39,12 @@ physical cases (an outright collision, not merely a divergent sequence):
 
 * ``W-01``..``W-19`` -- the fixed :data:`WING_SLOTS` conditions (SELECT and the
   WINGINER/NETLOADS results derived from them: the same case, the same ID)
-* ``W-20``..``W-39`` -- :data:`WING_BAND_EXTRA`: a hand-authored
+* ``W-20``..``W-29`` -- :data:`WING_BAND_EXTRA`: a hand-authored
   ``WingMassInput.cases`` entry with no ``WING_SLOTS`` name (a concept-mode
   extra condition SELECT does not emit)
+* ``W-30``..``W-39`` -- :data:`SUBSTITUTE_BANDS`: a substitute for a critical
+  condition whose loading the weight items cannot produce (design note 88
+  D-88.6), power-on from ``W-35``. Its own id, because it is not that condition.
 * ``W-40``..``W-49`` -- :data:`WING_BAND_POWER`: the power-on twins of the
   :data:`WING_SLOTS` conditions (``PHAA-P`` is ``W-40``), fixed by slot like
   their power-off originals (design note 21 §10, #226)
@@ -52,7 +55,8 @@ physical cases (an outright collision, not merely a divergent sequence):
 * ``HT-20``..``HT-49`` -- :data:`HTAIL_BAND_TTAIL`: a T-tail h-tail condition
   carrying a fin condition's AC 23-9 induced rolling moment (``INDUCED ROLL --
   <fin condition>``, design note 51 D-51.12). Minted by ``tail_span``.
-* ``HT-50``..``HT-79`` -- a horizontal-tail-hosted tab
+* ``HT-50``..``HT-59`` -- a horizontal-tail-hosted tab
+* ``HT-60``..``HT-79`` -- substitutes, power-on from ``HT-70``
 * ``HT-80``..``HT-99`` -- :data:`HTAIL_BAND_POWER`: SELECT's power-on h-tail
   conditions (``... -P``, design note 21 §10)
 * ``VT-01``..``VT-19`` -- SELECT's rational v-tail conditions
@@ -65,7 +69,8 @@ physical cases (an outright collision, not merely a divergent sequence):
   counter, which would need cross-module allocator state and make IDs depend on
   module run order (M4-2 decision 5).
 * ``VT-50``..``VT-99`` -- a vertical-tail-hosted tab
-* ``F-01``..``F-49`` -- SELECT's critical fuselage conditions
+* ``F-01``..``F-29`` -- SELECT's critical fuselage conditions
+* ``F-30``..``F-49`` -- substitutes, power-on from ``F-40``
 * ``F-50``..``F-99`` -- :data:`FUSELAGE_BAND_POWER`: their power-on twins
 * ``EM-01``..``EM-49`` -- ENGLOADS' Part 23 conditions, engine by engine
 * ``EM-50``..``EM-99`` -- :data:`ENGINE_BAND_PART25`: its Part 25 conditions,
@@ -100,7 +105,7 @@ states id + ``LABEL`` + ``LOAD``/``SUBCASE`` together
 
 from __future__ import annotations
 
-from typing import Dict
+from typing import Dict, Tuple
 
 from .power import base_label, is_power_on
 
@@ -138,7 +143,7 @@ WING_SLOTS: Dict[str, int] = {
 # An allocator is pre-seeded at (band_start - 1) so its first next_id() call
 # yields band_start.
 WING_BAND_SLOTS = 1        # WING_SLOTS conditions: 1..19
-WING_BAND_EXTRA = 20       # hand-authored wing cases outside WING_SLOTS: 20..39
+WING_BAND_EXTRA = 20       # hand-authored wing cases outside WING_SLOTS: 20..29
 WING_BAND_POWER = 40       # the WING_SLOTS conditions' power-on twins: 40..49
 WING_BAND_AILERON = 50
 WING_BAND_FLAP = 60
@@ -164,6 +169,25 @@ FUSELAGE_BAND_POWER = 50
 # second allocator so the Part 23 ids are the same on either basis.
 ENGINE_BAND_PART25 = 50
 
+#: Substitute conditions (design note 88 D-88.6, #490): ``component -> (power-off
+#: band, power-on band)``.
+SUBSTITUTE_BANDS: Dict[str, Tuple[int, int]] = {
+    "wing": (30, 35),
+    "htail": (60, 70),
+    "fuselage": (30, 40),
+}
+
+#: The place of each tail and fuselage condition's substitute in its band, so an id
+#: names one condition whichever others a project has to substitute (the printed
+#: report and the deck are built on two projects). The wing's ten slots do not fit
+#: its five ids, so the wing's are handed out in order.
+SUBSTITUTE_SLOTS: Dict[str, Tuple[str, ...]] = {
+    "htail": ("BAL UP RETRACTED", "BAL DN RETRACTED", "UNCHECKED MAN DN", "UNCHECKED MAN UP",
+              "CHECKED MAN DN", "CHECKED MAN UP", "GUST UP RETRACTED", "GUST DN RETRACTED",
+              "UNSYMMETRICAL"),
+    "fuselage": ("MAX DOWN LOAD ON WING", "AFT DOWN BENDING", "AFT UP BENDING", "GREATEST NZ"),
+}
+
 #: The last sequence number of each band, by component and band start -- **the
 #: one owner of every band's top edge** (#366). A band ends where the next one
 #: starts, and the last band where the component's 100-wide deck subcase block
@@ -173,13 +197,13 @@ ENGINE_BAND_PART25 = 50
 #: band's first id -- a silent collision that would corrupt the case index and
 #: the deck's subcase numbering.
 BAND_LAST: Dict[str, Dict[int, int]] = {
-    "wing": {WING_BAND_SLOTS: WING_BAND_EXTRA - 1, WING_BAND_EXTRA: WING_BAND_POWER - 1,
+    "wing": {WING_BAND_SLOTS: WING_BAND_EXTRA - 1, WING_BAND_EXTRA: 29, 30: 34, 35: 39,
              WING_BAND_POWER: WING_BAND_AILERON - 1,
              WING_BAND_AILERON: WING_BAND_FLAP - 1, WING_BAND_FLAP: WING_BAND_TAB - 1,
              WING_BAND_TAB: 99},
     "htail": {1: HTAIL_BAND_TTAIL - 1, HTAIL_BAND_TTAIL: HTAIL_BAND_TAB - 1,
-              HTAIL_BAND_TAB: HTAIL_BAND_POWER - 1, HTAIL_BAND_POWER: 99},
-    "fuselage": {1: FUSELAGE_BAND_POWER - 1, FUSELAGE_BAND_POWER: 99},
+              HTAIL_BAND_TAB: 59, 60: 69, 70: 79, HTAIL_BAND_POWER: 99},
+    "fuselage": {1: 29, 30: 39, 40: 49, FUSELAGE_BAND_POWER: 99},
     "vtail": {1: VTAIL_BAND_TTAIL - 1, VTAIL_BAND_TTAIL: VTAIL_BAND_ONENGOUT - 1,
               VTAIL_BAND_ONENGOUT: VTAIL_BAND_TAB - 1, VTAIL_BAND_TAB: 99},
     "engine_mount": {1: ENGINE_BAND_PART25 - 1, ENGINE_BAND_PART25: 99},

@@ -10,19 +10,20 @@ table cannot disagree about what a case was.
 from __future__ import annotations
 
 import math
-from typing import Callable, List, Sequence, Tuple
+from typing import Callable, List, Optional, Sequence, Tuple
 
 from ...mass_distribution import CaseLoading
-from ...models import BalancedCaseResult, BalancedLoad, Project
-from ...power import base_label, is_power_on
+from ...models import BalancedCaseResult, BalancedLoad, CriticalCondition, Project
+from ...power import family_label, is_power_on
 from ...rigid_body import SelfInertia
 from .applied import HUB_THRUST_SOURCE, body_masses, wing_masses
 from .closure import PointSelfInertia
-from .constants import BALANCED_WING_CONDITIONS, HANDEDNESS_TOL
+from .constants import BALANCED_FUSELAGE_CONDITIONS, BALANCED_WING_CONDITIONS, HANDEDNESS_TOL
 
 
-def is_unsymmetrical_htail(case: BalancedCaseResult) -> bool:
-    """Does this case carry the distributed 23.427(a) tail load? (D-R8)
+def is_htail_condition(case: BalancedCaseResult) -> bool:
+    """Does this case carry one of SELECT's own h-tail loads in place of the trim
+    load? (D-R8; the symmetric conditions since design note 88.)
 
     The ``htail-air`` tag has one reader -- here -- so the deck header, the case
     table, the report and the gates all agree on what the family *is*, the same
@@ -31,11 +32,49 @@ def is_unsymmetrical_htail(case: BalancedCaseResult) -> bool:
     return any(ld.source == "htail-air" for ld in case.loads)
 
 
+def is_unsymmetrical_htail(case: BalancedCaseResult) -> bool:
+    """The h-tail condition with a hand: FAR 23.427(a) (D-R8)."""
+    return bool(case.hand) and is_htail_condition(case)
+
+
+def is_symmetric_htail(case: BalancedCaseResult) -> bool:
+    """A balancing, manoeuvre or gust h-tail condition (design note 88)."""
+    return not case.hand and is_htail_condition(case)
+
+
+def is_fuselage_condition(case: BalancedCaseResult) -> bool:
+    """One of SELECT's fuselage conditions, at its V-n point (design note 88)."""
+    return family_label(case.label) in BALANCED_FUSELAGE_CONDITIONS
+
+
+def same_flight_condition(cases: Sequence[BalancedCaseResult],
+                          vn_case: Optional[int]) -> Optional[BalancedCaseResult]:
+    """The symmetric wing or fuselage case at V-n point ``vn_case``: what a fuselage
+    condition at that point *is* (design note 88 D-88.4)."""
+    return next((c for c in cases if c.vn_case == vn_case and not c.hand
+                 and c.case_ref is not None
+                 and c.case_ref.component in ("wing", "fuselage")), None)
+
+
+def carried_name(case: Optional[BalancedCaseResult]) -> str:
+    """``"W-02 PLAA"``, or ``""`` for no case."""
+    return f"{case.case_ref.case_id} {case.label}" if case is not None and case.case_ref else ""
+
+
+def substitute_carrier(cases: Sequence[BalancedCaseResult],
+                       alt: CriticalCondition) -> str:
+    """The deck case that carries substitute ``alt`` when it is not a case itself."""
+    if alt.component != "fuselage" or any(
+            c.case_ref == alt.case_ref for c in cases if c.case_ref is not None):
+        return ""
+    return carried_name(same_flight_condition(cases, alt.case))
+
+
 def htail_load(case: BalancedCaseResult) -> float:
     """The **net** applied horizontal-tail load; ``0.0`` when there is no set.
 
     Equal to SELECT's ``RH + LH`` for a 23.427(a) case, which is the identity the
-    composition gate asserts. Use :func:`is_unsymmetrical_htail` to ask whether
+    composition gate asserts. Use :func:`is_htail_condition` to ask whether
     the case *has* the set: a tail load that happened to sum to zero would still
     be one, because it is the distribution that is handed.
     """
@@ -151,8 +190,8 @@ def residual_gate_applies(case: BalancedCaseResult) -> bool:
     full** and no arithmetic makes it comparable to 1 %:
 
     * :func:`is_ground` -- the gear reaction; nothing trims against a wheel.
-    * :func:`is_unsymmetrical_htail` -- the 23.427(a) maneuver tail load, which
-      replaces the trim load rather than adding to it.
+    * :func:`is_htail_condition` -- SELECT's own tail load, which replaces the
+      trim load rather than adding to it; the difference is the maneuver or gust.
     * :func:`is_powered` -- the thrust couple about the CG, applied at a
       thrust-free V-n point.
 
@@ -166,7 +205,7 @@ def residual_gate_applies(case: BalancedCaseResult) -> bool:
     fixture (worst 0.614 %), which is the check working, not an argument for
     turning it off.
     """
-    return not (is_ground(case) or is_unsymmetrical_htail(case) or is_powered(case)
+    return not (is_ground(case) or is_htail_condition(case) or is_powered(case)
                 or is_engine_mount(case) or is_engine_out(case))
 
 
@@ -177,6 +216,8 @@ _GATE_EXEMPTIONS = (
     (is_ground, "ground (FAR 23.471-23.499; the applied gear load in full)"),
     (is_unsymmetrical_htail,
      "unsymmetrical h-tail (FAR 23.427(a); the maneuver tail load in full)"),
+    (is_symmetric_htail,
+     "symmetric h-tail (FAR 23.421-23.425; the condition's own tail load in place of trim)"),
     (is_powered, "powered (the applied thrust couple in full)"),
     (is_engine_mount,
      "engine mount (a scaled flight case plus the engine's own loads; the "
@@ -282,7 +323,7 @@ def is_lateral(case: BalancedCaseResult) -> bool:
 
 def is_wing_condition(case: BalancedCaseResult) -> bool:
     """Is this one of SELECT's wing conditions, assembled on its V-n point?"""
-    return base_label(case.label) in BALANCED_WING_CONDITIONS
+    return family_label(case.label) in BALANCED_WING_CONDITIONS
 
 
 #: Every balanced family against the feasibility check (design note 73 D-73.10),
@@ -297,8 +338,10 @@ FEASIBILITY_FAMILIES: Tuple[Tuple[str, Callable[[BalancedCaseResult], bool], str
      "of its own; the delivered conditions it scales from are judged as themselves"),
     ("engine out", is_engine_out, "checked: the fin at the march's peak (D-73.6)"),
     ("unsymmetrical h-tail", is_unsymmetrical_htail, "checked: SELECT's h-tail state (D-73.2)"),
+    ("symmetric h-tail", is_symmetric_htail, "checked: SELECT's h-tail state (D-73.2)"),
     ("lateral fin", is_lateral, "checked: the fin angle of the 23.441/23.443 condition (D-73.6)"),
     ("wing", is_wing_condition, "checked: the rational balance at the V-n point (D-73.7)"),
+    ("fuselage", is_fuselage_condition, "checked: the rational balance at the V-n point (D-73.7)"),
 )
 
 

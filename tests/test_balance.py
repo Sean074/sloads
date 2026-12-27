@@ -98,10 +98,12 @@ from sloads.modules.balance import (
     htail_side_loads,
     is_engine_mount,
     is_engine_out,
+    is_fuselage_condition,
     is_ground,
     is_handed,
     is_lateral,
     is_powered,
+    is_symmetric_htail,
     is_unsymmetrical_htail,
     polar_alpha_trusted,
     residual_gate_applies,
@@ -233,6 +235,38 @@ def _power_on_twins(cases):
 for _example in ("atr42_300.project.json", "baron_58.project.json"):
     _EXPECTED_CASES[_example] = (_EXPECTED_CASES[_example]
                                  + _power_on_twins(_EXPECTED_CASES[_example]))
+
+#: What design note 88 (#490) added, after everything above (D-88.8): SELECT's
+#: symmetric flaps-retracted h-tail conditions, the fuselage conditions that are
+#: not a wing case under another name, and ``baron_58``'s substitutes. Read
+#: against SELECT's own set; which condition is mapped or substituted is
+#: ``test_tail_fuselage_cases.py``'s.
+_HTAIL_CASES = [(c, "") for c in (
+    "BAL UP RETRACTED", "BAL DN RETRACTED", "UNCHECKED MAN DN", "UNCHECKED MAN UP",
+    "CHECKED MAN DN", "CHECKED MAN UP", "GUST UP RETRACTED", "GUST DN RETRACTED")]
+_ATR_NOTE_88 = _HTAIL_CASES + [
+    ("MAX DOWN LOAD ON WING", ""), ("AFT DOWN BENDING", ""), ("AFT UP BENDING", "")]
+_NOTE_88_CASES = {
+    "ga6_normal.project.json": _HTAIL_CASES + [("AFT DOWN BENDING", ""), ("AFT UP BENDING", "")],
+    "atr42_300.project.json": _ATR_NOTE_88 + _power_on_twins(_ATR_NOTE_88),
+    "baron_58.project.json": [(c, "") for c in (
+        "BAL UP RETRACTED", "UNCHECKED MAN UP", "CHECKED MAN DN", "CHECKED MAN UP",
+        "GUST UP RETRACTED", "MAX DOWN LOAD ON WING", "AFT UP BENDING",
+        "BAL UP RETRACTED-P", "UNCHECKED MAN UP-P", "CHECKED MAN DN-P", "CHECKED MAN UP-P",
+        "GUST UP RETRACTED-P", "GUST DN RETRACTED-P", "MAX DOWN LOAD ON WING-P",
+        "AFT UP BENDING-P",
+        "PNZ SUBSTITUTE", "BAL DN RETRACTED SUBSTITUTE", "UNCHECKED MAN DN SUBSTITUTE",
+        "GUST DN RETRACTED SUBSTITUTE")] + [
+        ("UNSYMMETRICAL SUBSTITUTE", "R"), ("UNSYMMETRICAL SUBSTITUTE", "L")] + [(c, "") for c in (
+        "AFT DOWN BENDING SUBSTITUTE", "PNZ SUBSTITUTE-P", "BAL DN RETRACTED SUBSTITUTE-P",
+        "UNCHECKED MAN DN SUBSTITUTE-P")] + [
+        ("UNSYMMETRICAL SUBSTITUTE-P", "R"), ("UNSYMMETRICAL SUBSTITUTE-P", "L"),
+        ("AFT DOWN BENDING SUBSTITUTE-P", "")],
+    "concept_heavy.project.json": [("AFT DOWN BENDING", "")],
+    "concept_regional_jet.project.json": _HTAIL_CASES + [("AFT UP BENDING", "")],
+}
+for _example, _added in _NOTE_88_CASES.items():
+    _EXPECTED_CASES[_example] = _EXPECTED_CASES[_example] + _added
 
 #: The **symmetric** ground families: LANDLOAD cases 1-9 (level 3-/2-wheel,
 #: tail-down) and 13-18 (braked roll), each assembled once and unhanded. Both
@@ -463,7 +497,9 @@ _CLAMPED_BODY_AXIAL = {
                                           # NHAA re-points from 20,000 ft (case
                                           # 188, 1.60 %) to sea level (case 28),
                                           # past the 20 deg stop: 1.877 % / 0.651 %.
-                                          "NHAA": (0.0190, 0.0075)},
+                                          "NHAA": (0.0190, 0.0075),
+                                          # #490: its trim half (_trim_fractions).
+                                          "BAL UP RETRACTED": (0.0080, 0.0025)},
 }
 
 #: A forward non-wing axial force **inside** the trusted window is a fixture
@@ -510,8 +546,8 @@ def _ref_of(case) -> _Ref:
 
 
 def _family(case) -> str:
-    """``"ground"``, ``"lateral"``, ``"unsymmetrical"`` or ``"symmetric"`` --
-    which of the four balanced families a case belongs to.
+    """``"ground"``, ``"lateral"``, ``"unsymmetrical"``, ``"h-tail"`` or
+    ``"symmetric"`` -- which of the five balanced families a case belongs to.
 
     Named off the *applied* load set through balance's own readers, so the test
     suite cannot drift from what the deck header calls each family.
@@ -526,7 +562,29 @@ def _family(case) -> str:
         return "ground"
     if is_lateral(case):
         return "lateral"
+    if is_symmetric_htail(case):
+        return "h-tail"
     return "unsymmetrical" if is_unsymmetrical_htail(case) else "symmetric"
+
+
+def _trim_fractions(project, case):
+    """``(|Fz|/n*W, |My|/(n*W*MAC))`` before closure, of the balanced airplane.
+
+    A symmetric h-tail condition (design note 88) carries SELECT's load in place
+    of the trim load, so its own residual is that difference in full. The trim
+    load is put back here, which leaves the assembly every other case is gated
+    on -- and doubles the tail load if the condition's had been *added*.
+    """
+    if not is_symmetric_htail(case):
+        return case.force_residual_fraction, case.moment_residual_fraction
+    point = next(p for p in default_envelope(project).vn if p.case == case.vn_case)
+    loads = [ld for ld in case.loads
+             if not ld.source.startswith("closure-") and ld.source != "htail-air"]
+    loads.append(BalancedLoad(x=project.flight_loads.xtc, y=0.0,
+                              z=require_wing_reference(project).zw, fz=point.lt,
+                              source="tail-air", side="C"))
+    _, _, fz, _, my, _ = resultant6(loads, (case.cg_x, 0.0, case.cg_z))
+    return abs(fz) / case.n_w, abs(my) / (case.n_w * case.mac)
 
 
 def _flight_cases(project):
@@ -774,17 +832,12 @@ def test_the_record_names_the_conditions_a_loading_cannot_carry():
     not_derivable = [s for s in skipped if s.code == "loading-not-derivable"]
     assert not_derivable, skipped
     assert all(s.reason for s in not_derivable)
-    # The fuselage family is a deliberate exclusion, and is recorded as one
-    # rather than left to be inferred from its absence. The h-tail's *symmetric*
-    # conditions are a different statement since D-R8 -- they are already in
-    # every case, as the trim tail load -- and only 23.427(a) assembles.
-    # Read off the record as *shipped*: these codes are structural and permanent,
-    # and the perturbation above would add its own rows to both components.
+    # As shipped, every h-tail condition is a case, and the only fuselage ones
+    # that are not are the wing cases they repeat (design note 88, #490). Read
+    # off the record as *shipped*: the perturbation above adds its own rows.
     assert {s.code for s in shipped if s.component == "fuselage"} == {
-        "out-of-family"}
-    assert {s.code for s in shipped if s.component == "htail"} == {
-        "htail-symmetric"}
-    assert "UNSYMMETRICAL" not in {s.label for s in shipped}
+        "same-condition"}
+    assert not [s for s in shipped if s.component == "htail"]
 
 
 @pytest.mark.parametrize("example", EXAMPLES)
@@ -808,14 +861,16 @@ def test_the_note_62_slots_reach_the_deck_or_the_record(example):
     recorded = {s.label: s.code for s in skipped if s.label in named}
     assert assembled | set(recorded) == named, (named, assembled, recorded)
     assert not (assembled & set(recorded))
-    assert set(recorded.values()) <= {"loading-not-derivable"}, recorded
+    assert set(recorded.values()) <= {"loading-not-derivable", "substituted"}, recorded
     assert [(c.label, c.hand) for c in cases if c.label in named] == \
         _NOTE_62_CASES[example]
     for case in cases:
         if case.label in named:
             assert case.hand == "" and case.unbal_moment == 0.0, case.label
     if example == "baron_58.project.json":
-        assert set(recorded) == {"PNZ", "NNZ"}, recorded
+        # PNZ has a substitute since design note 88; NNZ coincides with NMAA on
+        # the derivable loadings, so SELECT names no other point for it.
+        assert recorded == {"PNZ": "substituted", "NNZ": "loading-not-derivable"}
 
 
 @pytest.mark.parametrize("example", _with_cases())
@@ -835,7 +890,7 @@ def test_the_deck_states_what_it_does_not_cover(example):
     # The block is line-wrapped, so it is compared as unwrapped text: every
     # recorded line, verbatim, has to be in there.
     block = " ".join(
-        ln.lstrip("$ ").lstrip("- ") for ln in _skipped_lines_of(text))
+        ln.removeprefix("$ - ").removeprefix("$ ") for ln in _skipped_lines_of(text))
     block = " ".join(block.split())
     for line in skipped_condition_lines(skipped):
         assert " ".join(line.split()) in block, (example, line)
@@ -897,6 +952,9 @@ def test_a_ground_row_cites_its_own_far_condition(example):
             # Design note 66: an engine-mount row cites ENGLOADS's paragraph.
             assert row.far_reference == case.case_ref.far_reference, row.title
             assert row.far_reference[3:6] in ("361", "371"), row.title
+        elif is_symmetric_htail(case) or is_fuselage_condition(case):
+            # Design note 88: the paragraph SELECT picked the condition under.
+            assert row.far_reference == case.case_ref.far_reference, row.title
         elif not (is_lateral(case) or is_unsymmetrical_htail(case)):
             assert row.far_reference in ("23.321", "23.349"), row.title
     assert ground == len(_EXPECTED_GROUND_CASES[example])
@@ -933,6 +991,7 @@ def test_the_residual_gate_family_is_the_predicates(example):
     cases = build_balanced_cases(_project(example), [])
     for case in cases:
         expected = not (is_ground(case) or is_unsymmetrical_htail(case)
+                        or is_symmetric_htail(case)
                         or is_powered(case) or is_engine_mount(case)
                         or is_engine_out(case))
         assert residual_gate_applies(case) is expected, f"{example} {case.label}"
@@ -951,7 +1010,8 @@ def test_the_residual_gate_family_is_the_predicates(example):
     # And the exemptions a surface states are the families actually present.
     stated = " ".join(residual_gate_exemptions(cases))
     assert ("ground" in stated) == any(is_ground(c) for c in cases)
-    assert ("h-tail" in stated) == any(is_unsymmetrical_htail(c) for c in cases)
+    assert (" unsymmetrical h-tail" in stated) == any(is_unsymmetrical_htail(c) for c in cases)
+    assert (" symmetric h-tail" in stated) == any(is_symmetric_htail(c) for c in cases)
     assert ("engine mount" in stated) == any(is_engine_mount(c) for c in cases)
     assert ("one engine out" in stated) == any(is_engine_out(c) for c in cases)
 
@@ -1026,9 +1086,14 @@ def test_the_pre_closure_residual_is_within_the_gate(example):
     thrust, to the last digit, rather than merely being small.
     """
     clamped_seen = set()
-    for case in _flight_cases(_project(example)):
+    project = _project(example)
+    for case in _flight_cases(project):
         if _family(case) == "unsymmetrical" or is_powered(case):
             continue
+        # A symmetric h-tail case is held to the symmetric family's gates on its
+        # trim half (design note 88), as 23.427(a) is by its own test.
+        family = "symmetric" if _family(case) == "h-tail" else _family(case)
+        force, pitch = _trim_fractions(project, case)
         where = f"{example} {case.label}{case.hand}"
         if case.body_axial_clamped:
             # Out of trim by the un-applied forward force and its couple; gated
@@ -1039,27 +1104,27 @@ def test_the_pre_closure_residual_is_within_the_gate(example):
                 f"{where}: the non-wing force is clamped but the case is not "
                 "recorded in _CLAMPED_BODY_AXIAL")
             f_ceiling, p_ceiling = recorded
-            assert case.force_residual_fraction < min(f_ceiling, FORCE_RESIDUAL_CEILING), (
-                f"{where}: force residual {case.force_residual_fraction * 100:.3f} % "
+            assert force < min(f_ceiling, FORCE_RESIDUAL_CEILING), (
+                f"{where}: force residual {force * 100:.3f} % "
                 f"over the clamped-case ceiling {f_ceiling * 100:.2f} %")
-            assert case.moment_residual_fraction < min(p_ceiling, CLAMPED_PITCH_CEILING), (
-                f"{where}: pitch residual {case.moment_residual_fraction * 100:.3f} % "
+            assert pitch < min(p_ceiling, CLAMPED_PITCH_CEILING), (
+                f"{where}: pitch residual {pitch * 100:.3f} % "
                 f"over the clamped-case ceiling {p_ceiling * 100:.2f} %")
             continue
-        force_ceiling = _FORCE_RESIDUAL_RATCHET[example][_family(case)]
-        assert case.force_residual_fraction < FORCE_RESIDUAL_CEILING, (
-            f"{where}: force residual {case.force_residual_fraction * 100:.3f} % "
+        force_ceiling = _FORCE_RESIDUAL_RATCHET[example][family]
+        assert force < FORCE_RESIDUAL_CEILING, (
+            f"{where}: force residual {force * 100:.3f} % "
             f"is over the hard ceiling {FORCE_RESIDUAL_CEILING * 100:.1f} %")
-        assert case.force_residual_fraction < force_ceiling, (
-            f"{where}: force residual {case.force_residual_fraction * 100:.3f} % "
-            f"is over the {_family(case)} ratchet {force_ceiling * 100:.2f} % "
+        assert force < force_ceiling, (
+            f"{where}: force residual {force * 100:.3f} % "
+            f"is over the {family} ratchet {force_ceiling * 100:.2f} % "
             "-- see _FORCE_RESIDUAL_RATCHET")
-        assert case.moment_residual_fraction < RESIDUAL_GATE, (
-            f"{where}: pitch residual {case.moment_residual_fraction * 100:.3f} %")
-        ratchet = _PITCH_RESIDUAL_RATCHET[example][_family(case)]
-        assert case.moment_residual_fraction < ratchet, (
-            f"{where}: pitch residual {case.moment_residual_fraction * 100:.4f} % "
-            f"is inside the 1 % gate but over the {_family(case)} ratchet "
+        assert pitch < RESIDUAL_GATE, (
+            f"{where}: pitch residual {pitch * 100:.3f} %")
+        ratchet = _PITCH_RESIDUAL_RATCHET[example][family]
+        assert pitch < ratchet, (
+            f"{where}: pitch residual {pitch * 100:.4f} % "
+            f"is inside the 1 % gate but over the {family} ratchet "
             f"{ratchet * 100:.2f} % -- see _PITCH_RESIDUAL_RATCHET")
     # The record cannot outlive the condition it excuses.
     for label in _CLAMPED_BODY_AXIAL.get(example, {}):
@@ -1081,7 +1146,7 @@ def test_the_closure_relief_is_small(example):
     header.
     """
     for case in _flight_cases(_project(example)):
-        if _family(case) == "unsymmetrical":
+        if _family(case) in ("unsymmetrical", "h-tail"):
             continue
         ceiling = _FORCE_RESIDUAL_RATCHET[example][_family(case)]
         # Against the gate load factor (1 g floor, results.gate_load_factor):
@@ -1200,7 +1265,8 @@ _DELTA_CD_BAND = {
     # ga6_normal re-pinned 2026-09-20 (#164): the fixture balances at Appendix
     # A's three altitudes, so ACRL governs at 12,000 ft (-0.0222; was -0.0208
     # at sea level); the upper edge is SIDE GUST at 12,000 ft, -0.0163.
-    'ga6_normal.project.json': (-0.0223, -0.0163),
+    # #490: BAL UP RETRACTED at alpha 15.2 deg, -0.0270.
+    'ga6_normal.project.json': (-0.0271, -0.0163),
     'cessna_210.project.json': (-0.0822, -0.0030),
     # atr42_300 measured 2026-11-01 (#403): PHAA -0.1379 at `mzfw aft`, the
     # clamped NHAA +0.0120. #422: the clamped NHAA at `mzfw fwd`, +0.0208.
@@ -1214,7 +1280,8 @@ _DELTA_CD_BAND = {
     # `mzfw aft`; NHAA (STALL -1G, 20,000 ft) no longer clamps, -0.0011.
     # #337 (design note 75): PHAA -0.0741 at `mzfw fwd`, the MZFW corners
     # rebuilt to the payload rule with the pilot aboard.
-    'baron_58.project.json': (-0.0745, -0.0010),
+    # #490: CHECKED MAN UP at 4.2 g, -0.0817.
+    'baron_58.project.json': (-0.0818, -0.0010),
     'dhc8_dash8.project.json': (-0.1061, -0.0018),
     # concept_heavy re-pinned 2026-09-20 (#291): polar re-entered with its
     # minimum at the zero-alpha CL; PHAA -0.0898, the clamped NHAA +0.0084
@@ -2074,8 +2141,9 @@ _CLOSURE_IZZ = {
     # 230 lb of fuel (it was searched: four occupants, 720 lb of wing fuel, no
     # pilot), so less wing fuel and a lower Izz; `mzfw fwd` is 5,270 lb at the
     # rows' forward extreme, and `mzfw aft` no longer governs a slot.
+    # #490: three h-tail substitutes sit on `mzfw aft`.
     'baron_58.project.json': {'aft gross': 6679.8, 'fwd gross': 7252.4,
-                              'mzfw fwd': 6236.8},
+                              'mzfw fwd': 6236.8, 'mzfw aft': 6232.4},
     'dhc8_dash8.project.json': {'fwd gross': 276188.3, 'min weight': 184928.0, 'aft gross': 269576.3, 'fwd regardless': 261441.6},
     'concept_heavy.project.json': {'CGmax': 43189.0},   # #424: reserve into the wing tanks (42104.0)
 #: The RJ's three moved on 2026-08-30: its CG cases were re-seeded to the
