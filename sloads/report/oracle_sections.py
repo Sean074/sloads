@@ -9131,9 +9131,7 @@ def _gear_appendix(project: Project, *, system: UnitSystem,
             page_break=True)
     return Section("", body=[
         "The landing gear's applied load set: what to apply, where, for which "
-        "case, at what factor. It is the same set as the file "
-        "``landing_gear_applied_loads.csv``, built from one call, so the page "
-        "and the file cannot disagree.",
+        "case, at what factor.",
         "No critical-case down-select has been applied. Cases 25-33 are the FAR "
         "23.499 supplementary nose-wheel family: gear design conditions with no "
         "airplane in equilibrium, which is why the assembled ground deck carries "
@@ -9616,11 +9614,14 @@ VN_CONDITIONS_CSV = "vn_conditions.csv"
 
 def vn_conditions_csv(project: Project, header_comment: str = "", *,
                       system: UnitSystem = UnitSystem.IMPERIAL) -> str:
-    """Appendix A as a file -- the balanced V-n conditions (note 44 OR-201).
+    """The balanced V-n conditions as a file (note 44 OR-201).
 
-    Built from :func:`_vn_rows`, the **same rows** the appendix prints, so the
-    file and the page cannot disagree; G-OR-136 asserts the identity in both
-    directions. It carries them in **one** flat row of nineteen columns -- the
+    Built from :func:`_vn_rows`, the **same row builder** the appendix prints
+    from, on the project it is given: G-OR-136 asserts that one project gives one
+    set of rows. The package gives it the project as entered, like the deck, and
+    the page is built on the FAR 23 reduction (design note 87 D-87.5).
+
+    It carries them in **one** flat row of nineteen columns -- the
     single table OR-196 asked for -- because a file has no page to overrun: the
     page splits those columns into two tables only to be typesettable, and the
     split is presentation, not data.
@@ -9636,18 +9637,6 @@ def vn_conditions_csv(project: Project, header_comment: str = "", *,
     Empty text when the project has no envelope, which is how every other
     optional bundle member states the same thing.
     """
-    # **Through the same reducer the document uses** (OR-21, G-OR-13).
-    # ``build_oracle_document`` builds from the oracle *projection*, not from the
-    # file, so a file built from the file would disagree with the page it claims
-    # to be: on ``concept_regional_jet`` the reduced project balances MAN D at
-    # 387.5 kt against the entered 350, and every load in the row moves with it.
-    # Found by G-OR-136 before this shipped, which is the gate working.
-    from ..field_registry import reduce_to_oracle_inputs
-
-    reduced = reduce_to_oracle_inputs(project)
-    # An already-reduced project (the document's own) is kept as the object it
-    # is, so the build's resolution scope answers for it (#452).
-    project = project if reduced == project else reduced
     env = _vn_envelope(project)
     if env is None:
         return ""
@@ -9829,6 +9818,28 @@ def _numbered(parent: str, subsections: Sequence[Section]) -> List[Section]:
             for index, child in enumerate(subsections)]
 
 
+def _load_file_note(section: Section) -> List[str]:
+    """The sentence an appendix with a named load file prints (note 87 D-87.7).
+
+    Fixed wording, whatever the project: a page may not move on a field outside
+    the FAR 23 inputs (G-OR-6), so it cannot say whether its rows and the file's
+    differ here -- only that they can, and which one goes with the deck.
+    """
+    def names(s: Section) -> List[str]:
+        own = [t.data_file for t in s.tables if t.data_file]
+        return own + [n for child in s.subsections for n in names(child)]
+
+    files = list(dict.fromkeys(names(section)))
+    if not files:
+        return []
+    listed = ", ".join(f"``data/{name}``" for name in files)
+    return [f"The package file {listed} is built on the project as entered, as the "
+            "exported deck is, and the package's own list of files says so if it "
+            "could not be built. This appendix is built on the FAR 23 programs' "
+            "inputs only, so the file can hold more cases, and different loads "
+            "for the same case. Use the file with the deck."]
+
+
 def build_appendix(project: Project, entry: SectionPlan,
                    results: Mapping[str, Optional[ModuleResult]], *,  # noqa: ARG001
                    system: UnitSystem,
@@ -9848,7 +9859,8 @@ def build_appendix(project: Project, entry: SectionPlan,
                        absent_lead=entry.lead or "Not analysed",
                        page_break=True)
     section = builder(project, system=system, plan=plan)
-    return Section(title, body=section.body, tables=section.tables,
+    return Section(title, body=section.body + _load_file_note(section),
+                   tables=section.tables,
                    figures=section.figures,
                    # An appendix' children are lettered from their parent by the
                    # same owner a section's are numbered from theirs, so "B.1"

@@ -67,6 +67,10 @@ physical cases (an outright collision, not merely a divergent sequence):
 * ``VT-50``..``VT-99`` -- a vertical-tail-hosted tab
 * ``F-01``..``F-49`` -- SELECT's critical fuselage conditions
 * ``F-50``..``F-99`` -- :data:`FUSELAGE_BAND_POWER`: their power-on twins
+* ``EM-01``..``EM-49`` -- ENGLOADS' Part 23 conditions, engine by engine
+* ``EM-50``..``EM-99`` -- :data:`ENGINE_BAND_PART25`: its Part 25 conditions,
+  engine by engine, so an id names one condition on either certification basis
+  (design note 87 D-87.1)
 
 ``tests/test_case_ids.py`` is the drift guard: it asserts every minted ID across
 a full run is unique, so a new minter that forgets its band fails there rather
@@ -156,6 +160,9 @@ VTAIL_BAND_ONENGOUT = 30
 # minted after every power-off condition from a second allocator.
 HTAIL_BAND_POWER = 80
 FUSELAGE_BAND_POWER = 50
+# ENGLOADS' Part 25 conditions (design note 87 D-87.1, #482), minted from a
+# second allocator so the Part 23 ids are the same on either basis.
+ENGINE_BAND_PART25 = 50
 
 #: The last sequence number of each band, by component and band start -- **the
 #: one owner of every band's top edge** (#366). A band ends where the next one
@@ -175,6 +182,7 @@ BAND_LAST: Dict[str, Dict[int, int]] = {
     "fuselage": {1: FUSELAGE_BAND_POWER - 1, FUSELAGE_BAND_POWER: 99},
     "vtail": {1: VTAIL_BAND_TTAIL - 1, VTAIL_BAND_TTAIL: VTAIL_BAND_ONENGOUT - 1,
               VTAIL_BAND_ONENGOUT: VTAIL_BAND_TAB - 1, VTAIL_BAND_TAB: 99},
+    "engine_mount": {1: ENGINE_BAND_PART25 - 1, ENGINE_BAND_PART25: 99},
 }
 
 

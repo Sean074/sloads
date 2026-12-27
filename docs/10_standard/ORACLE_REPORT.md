@@ -59,9 +59,25 @@ and the sidebar's whole-project results zip retired into it; no per-module
 replacement download is built, and a `download_button` anywhere in `oracle_app/`
 or `app_shell/` other than the project file is a gate failure.
 
-It **SHALL** carry, all built from the owners the document itself renders from
-and from the *same* built document, so a file and the page that summarises it
-cannot describe different analyses:
+The package holds two kinds of file, and each file's header says which it is
+(design note 87):
+
+- **Load files** — the per-module files and the named sets below — are built on
+  the project **as entered**, like the exported deck, so a case id names the same
+  case in both. They cover every step whatever sections the
+  issue prints, except that a deselected step has no `load_cases/` file. They
+  state the certification basis of the project as entered and carry its
+  fingerprint beside the report's.
+- **Page files** — figures and appendix tables — are the printed page's own
+  numbers, built on the FAR 23 reduction (§3.3.1).
+
+An appendix whose load set is also a named file **SHALL** say, in one fixed
+sentence, that the file can hold more cases and different loads and is the one to
+use with the deck. A load file the project as entered could not produce **SHALL**
+be listed in the package-files section with the reason.
+
+The package **SHALL** carry, all built from the owners the document itself renders
+from:
 
 - `load_cases/<module>.csv` — one per module that produced a result, through
   `io.load_cases_csv`, which is the call the retired button made and the call
@@ -81,7 +97,7 @@ cannot describe different analyses:
   and the emitter is generic so the next one needs no second finding.
 
 The body's own tables are **not** re-emitted one per table: they are printed in
-the document the package carries, and the module file is their superset.
+the document the package carries.
 
 Every file **SHALL** be self-describing to `SUMMARY_REPORT.md` §3.1 read as a
 detached file (**G-OR-15**): its units, the factor it states and does not apply
@@ -205,7 +221,8 @@ contents.
   row of the document-control table, which the author cannot edit (design note 80
   Q9). The report is built on the oracle reduction, which the basis is not part
   of, so the row is one statement, `sloads.basis.oracle_report_basis`: the Part 23
-  method on either basis, and where Part 25 rows are delivered. A project over the
+  method on either basis, and that Part 25 rows are delivered in the deck and the
+  package's load files. A project over the
   Part 23 applicability limits has them stated in the same row.
 - An empty field means *not yet edited*, not *empty section*: the renderer falls
   back to the same default, so a spec written before these fields existed still
@@ -485,7 +502,9 @@ Properties, 2.3 Structural Design Speeds, 2.4 Flight Envelope.
 `field_registry.reduce_to_oracle_inputs` before running anything — the same
 reducer the fingerprint hashes through (OR-21, G-OR-13). A field the oracle GUI
 cannot set therefore moves neither the hash nor the document, as one guarantee
-with one owner.
+with one owner. The one exception is the package-files section, which lists what
+the package holds. The package's load files are not part of the document: they are
+built on the project as entered (design note 87, §2).
 
 The projection keeps two kinds of sloads field besides the original suite's own:
 the `supplied` fields a delivered number depends on, and `KEPT_BY_REDUCTION` —
@@ -615,8 +634,9 @@ and one appendix, built from the `wing_loads` step
 - **B.1 SHALL be a view of the exported applied set, not a second assembler
   of it (OR-64).** The rows come from `report.applied.applied_loads`,
   the same owner behind the `wing_applied_loads.csv` download on the Wing Loads
-  page and in the Export bundle, so the appendix a stress analyst reads and the
-  file they build the model from cannot disagree about what is applied. The
+  page and in the Export bundle, so for one project the appendix and the
+  file hold the same rows; the package builds the file on the project as entered
+  and the appendix on the FAR 23 reduction (design note 87). The
   report converts and marks at its own boundary, as it does for every other
   export-owned row shape.
 - **Every concentrated wing mass SHALL reach B.1's load set.** `WINGINER` steps
@@ -1123,10 +1143,10 @@ one column set in one order:
   `fuselage_applied_loads.csv`, `htail_applied_loads.csv`,
   `vtail_applied_loads.csv`. One per surface, not one airframe file with a
   component column: a consumer loads the surface they are sizing.
-- **The appendix, the file and the deck are one list.** `applied_loads` is the
-  single entry point, with one producer per component; **G-OR-90** holds every
-  row to the card the deck writes at that grid, case by case, on three shipped
-  examples.
+- **The appendix, the file and the deck have one producer.** `applied_loads` is the
+  single entry point, with one producer per component. The file and the deck give
+  it the project as entered and the appendix the FAR 23 reduction (design note 87); **G-OR-90** holds the
+  appendix's rows to the file's for one project, grid by grid and case by case.
 - **A torsion symbol follows its surface's span axis.** §5.5 prints `Myy`, §6.5
   prints `Mzz`, and each notation table names the airplane axis rather than
   leaving the letter to carry it. §3.2 maps the beam symbols onto body axes two
@@ -1519,6 +1539,9 @@ cover, per §4.
   project file, which would fire on a concept-mode field, an sloads-only field or
   a re-save with different key ordering. Free-text document control is excluded
   for the same reason: renaming the engineer cannot move a load.
+- A load file of the package **SHALL** also state a fingerprint of the project as
+  entered (`fingerprint.project_fingerprint`), because it can move on a field the
+  report's fingerprint does not see (design note 87 D-87.9).
 - The fingerprint **SHALL** carry its own version, so a later milestone widening
   the projection makes existing reports say *"cannot compare"* rather than
   *"does not match"*. Those are different statements.

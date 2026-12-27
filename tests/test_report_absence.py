@@ -129,7 +129,7 @@ def test_a_nan_in_a_module_result_stops_the_package_naming_the_file(_ga6_doc, mo
     """The per-module load-case files: the loop that skipped a failing file."""
     from sloads.report import package_data
 
-    value = _ga6_doc.results["flight_envelope"].conditions[0].values[0]
+    value = _ga6_doc.entered_results["flight_envelope"].conditions[0].values[0]
     monkeypatch.setattr(value, "value", math.nan)
     with pytest.raises(NonFiniteValue, match=r"data/load_cases/flight_envelope\.csv"):
         package_data.data_files(_ga6_doc)

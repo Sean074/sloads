@@ -861,9 +861,9 @@ def applied_load_rows(arg: ResultsArg) -> List[AppliedLoad]:
     """The applied wing load set, one record per strip and per concentrated mass.
 
     The single owner of that row shape: the oracle report's Appendix B.1 table
-    and :func:`applied_load_csv` are both views of this list, so the table a
-    stress analyst reads and the file they load cannot disagree about what the
-    applied set is.
+    and :func:`applied_load_csv` are both views of this list. For one project
+    they are the same rows; the report gives the table the FAR 23 reduction and
+    the file the project as entered (design note 87).
 
     Sums back to the cumulative NETLOADS distributions exactly -- shear and
     drag by direct summation, bending and torsion once the model applies each
@@ -1211,9 +1211,9 @@ def applied_loads(component: str, arg,
                   project: Optional[Project] = None) -> List[AppliedLoad]:
     """The applied load set of ``component`` -- the one entry point (OR-141).
 
-    Every applied appendix and every applied CSV is a view of this call, so a
-    table a stress analyst reads, a file they load and the deck they solve
-    cannot disagree about what the applied set is.
+    Every applied appendix and every applied CSV is a view of this call, so for
+    one project they are the same rows. The file is given the project as entered,
+    like the deck, and the appendix the FAR 23 reduction (design note 87).
 
     **The rows are at the LRA grids** (note 56 D-56.9, ruling 13): the
     station-level set from :func:`station_applied_loads` is re-aggregated by
@@ -1393,9 +1393,9 @@ def applied_load_csv(arg: ResultsArg, header_comment: str = "", *,
     load to apply at the point the row states, and nothing in it is a running
     total.
 
-    The rows are :func:`applied_loads`, which is also what the appendix prints,
-    so the table and the file cannot disagree; **G-OR-90** holds both to the
-    cards the LRA deck writes.
+    The rows are :func:`applied_loads`, which is also what the appendix prints
+    from, on the FAR 23 reduction (design note 87). They are the applied loads
+    alone: the assembled deck adds the inertia that balances each case.
 
     Written in the solver unit channel, like the LRA deck it states the input
     to -- a set of applied loads is a solver companion, not a human-readable

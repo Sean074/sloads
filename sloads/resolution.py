@@ -19,8 +19,9 @@ refuses on a clean exit if the fingerprint moved, because a result resolved
 before the change would have been handed out after it. Enter a scope around a
 computation, never around code that edits the project.
 
-The shared result is the same object for every caller, which is already the
-case for a persisted ``Project.envelope``: consumers do not mutate it.
+The shared result is the same object for every caller. SELECT stamps case ids
+and feasibility flags onto it, so an owner whose answer is stored on the project
+hands a scope a copy (``select.default_envelope``, ``select.default_critical``).
 """
 
 from __future__ import annotations
@@ -38,10 +39,11 @@ F = TypeVar("F", bound=Callable[..., Any])
 
 
 class _Scope:
-    __slots__ = ("fingerprint", "memo", "project")
+    __slots__ = ("fingerprint", "memo", "outer", "project")
 
-    def __init__(self, project: Project) -> None:
+    def __init__(self, project: Project, outer: "Optional[_Scope]") -> None:
         self.project = project
+        self.outer = outer
         self.fingerprint = _fingerprint(project)
         self.memo: Dict[Hashable, object] = {}
 
@@ -66,13 +68,22 @@ def resolution_scope(project: Project) -> Iterator[None]:
     Re-entrant: a scope opened for the project an outer scope already holds
     joins it, so a report build that runs ``run_all_modules`` shares one set of
     results. A scope for a *different* project replaces the outer one for its
-    own block and restores it after.
+    own block and restores it after; inside it, a scope for the outer project
+    joins the outer one again. A report build holds two projects that way, the
+    one entered and its FAR 23 reduction, and resolves each once (#482).
     """
     outer = _ACTIVE.get()
-    if outer is not None and outer.project is project:
-        yield
+    held_by = outer
+    while held_by is not None and held_by.project is not project:
+        held_by = held_by.outer
+    if held_by is not None:
+        joined = _ACTIVE.set(held_by)
+        try:
+            yield
+        finally:
+            _ACTIVE.reset(joined)
         return
-    scope = _Scope(project)
+    scope = _Scope(project, outer)
     token = _ACTIVE.set(scope)
     try:
         yield
@@ -102,6 +113,14 @@ def resolved(project: Project, key: Hashable, build: Callable[[], T]) -> T:
     return scope.memo[key]  # type: ignore[return-value]
 
 
+def in_scope(project: Project) -> bool:
+    """Whether the **active** scope holds ``project``, so it may not be written
+    to. A project held only by an outer scope is not asked for here: a build
+    that turns back to it reopens its scope, which rejoins the outer one."""
+    scope = _ACTIVE.get()
+    return scope is not None and scope.project is project
+
+
 def scoped(fn: F) -> F:
     """``fn(project, ...)`` run inside a :func:`resolution_scope` for its first
     argument: the decorator for a build's entry point."""
@@ -121,5 +140,5 @@ def held(project: Project, key: Hashable) -> Optional[object]:
     return scope.memo.get(key)
 
 
-__all__ = ["ProjectChangedInScope", "held", "resolution_scope", "resolved",
+__all__ = ["ProjectChangedInScope", "held", "in_scope", "resolution_scope", "resolved",
            "scoped"]

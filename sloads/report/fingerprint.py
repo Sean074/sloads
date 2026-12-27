@@ -97,6 +97,60 @@ def fingerprint(project: Project) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+#: Version of the definition of :func:`project_fingerprint`'s projection.
+PROJECT_FINGERPRINT_VERSION = 1
+
+
+def _one_spelling(value: Any) -> Any:
+    """``value`` with every whole number as a float: a file that says ``45`` and
+    one that says ``45.0`` hold the same airplane."""
+    if isinstance(value, dict):
+        return {k: _one_spelling(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_one_spelling(v) for v in value]
+    if isinstance(value, int) and not isinstance(value, bool):
+        return float(value)
+    return value
+
+
+def _drop(node: Any, segments: List[str]) -> None:
+    """Remove the field at a registry path (``engines[].cg``) from a plain dict."""
+    from ..field_registry import LIST_MARKER
+
+    head, rest = segments[0], segments[1:]
+    if not isinstance(node, dict):
+        return
+    if head.endswith(LIST_MARKER):
+        for item in node.get(head[: -len(LIST_MARKER)]) or []:
+            _drop(item, rest)
+    elif rest:
+        _drop(node.get(head), rest)
+    else:
+        node.pop(head, None)
+
+
+def project_fingerprint(project: Project) -> str:
+    """SHA-256 over the project **as entered** (design note 87 D-87.9).
+
+    What a load file of the package states beside the report's fingerprint: the
+    file is built on the project as entered, so it can move on a field
+    :func:`fingerprint` does not see. The document-control keys, the stored
+    result slices and the display-only copies of other fields are left out,
+    because none of them moves a load: saving a project after a run must not
+    read as a changed airplane.
+    """
+    from .. import io as io_
+    from ..field_registry import RESULT_SLICES, display_only_paths
+
+    out = METADATA_KEYS | frozenset(RESULT_SLICES)
+    entered = {k: v for k, v in io_.project_to_dict(project).items() if k not in out}
+    for path in display_only_paths():
+        _drop(entered, path.split("."))
+    canonical = json.dumps(_one_spelling(entered), sort_keys=True,
+                           separators=(",", ":"), default=repr)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def category_name(code: str) -> str:
     """``"N"`` -> ``"Normal / commuter (N)"``, from the one category owner.
 

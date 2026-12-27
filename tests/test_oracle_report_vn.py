@@ -51,6 +51,7 @@ from sloads.aero_curves import inertia_drag_factor
 from sloads.cg_cases import flight_case_ids, flight_cases
 from sloads.models.report import ReportSpec
 import sloads.modules  # noqa: F401  (module registration)
+from sloads.field_registry import reduce_to_oracle_inputs
 from sloads.modules.select import default_critical, default_envelope
 from sloads.registry import run_all_modules
 from sloads.report import oracle_content as oc
@@ -426,7 +427,10 @@ def test_the_appendix_and_section_two_index_the_same_cases_by_the_same_id():
 # G-OR-136 -- the file and the page are one object
 # --------------------------------------------------------------------------- #
 def test_the_csv_carries_exactly_the_rows_the_appendix_prints():
-    """G-OR-136 *(OR-201)*. Same count, same order, same values -- the file is
+    """G-OR-136 *(OR-201)*, for one project: the page is built on the FAR 23
+    reduction and the shipped file on the project as entered (design note 87
+    D-87.5), so the reduction is what both are asked of here. Same count, same
+    order, same values -- the file is
     built from the same rows, joined back into the one flat table OR-196 asked
     for, which the page can only show as two."""
     for name in _ALL:
@@ -435,7 +439,7 @@ def test_the_csv_carries_exactly_the_rows_the_appendix_prints():
         state = _table(appendix, "the flight state")
         loads = _table(appendix, "balancing loads")
 
-        text = vn_conditions_csv(project)
+        text = vn_conditions_csv(reduce_to_oracle_inputs(project))
         # The file carries the two tables' own notes as a ``#`` block since
         # #242: nineteen columns, five of them defined nowhere else.
         body = "\n".join(ln for ln in text.splitlines() if not ln.startswith("#"))

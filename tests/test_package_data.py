@@ -78,7 +78,9 @@ def test_every_retired_per_module_csv_is_in_the_package_byte_for_byte(example):
     doc = _doc(example)
     files = {f.name: f.content for f in pd.data_files(doc)}
     checked = 0
-    for module, result in doc.results.items():
+    # The run on the project as entered, like the deck (design note 87, #482).
+    for module in doc.results:
+        result = doc.entered_results.get(module)
         if result is None:
             continue
         name = f"{pd.DATA_DIR}/{pd.LOAD_CASES_DIR}/{module}.csv"

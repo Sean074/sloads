@@ -98,7 +98,12 @@ def over_limit(project: Project) -> List[Exceedance]:
 
 #: The sentence that follows the exceedances on an over-limit Part 23 project.
 OVER_LIMIT_SENTENCE = (
-    "These loads are the Part 23 method extrapolated beyond its applicability. "
+    "These loads are the Part 23 method extrapolated beyond its applicability."
+)
+
+#: The advice after it, for a project that has not set the Part 25 basis. Not
+#: printed where the project as entered already has (design note 87 D-87.6).
+OVER_LIMIT_ADVICE = (
     "If the airplane is certified under Part 25, set certification_basis to "
     "part25 and speeds.category to C."
 )
@@ -116,5 +121,5 @@ def oracle_report_basis() -> str:
     refs = ", ".join(r.far_reference for r in PART25_ROWS)
     return ("14 CFR Part 23 method: this report replicates the FAR 23 suite on "
             "either certification basis. On a Part 25 project its Part 25 rows "
-            f"({refs}) are delivered in the exported deck only, not in this report "
-            "or its data files")
+            f"({refs}) are delivered in the exported deck and in the load files of "
+            "this package, not on these pages")

@@ -91,16 +91,17 @@ class Table:
     #: control tables inline, so "external" is a property of one table's data,
     #: never of the document.
     data_ref: str = ""
-    #: The ``data/`` file of the issue package that already carries this table's
-    #: numbers, or empty (#245).
+    #: The ``data/`` file of the issue package that carries this table's load
+    #: set, or empty (#245). The file is built on the project as entered and the
+    #: page on the FAR 23 reduction, so its rows can differ from the table's; the
+    #: appendix says so (design note 87 D-87.5, D-87.7).
     #:
     #: Set by the producer where a **named** deliverable covers the table --
     #: ``wing_applied_loads.csv`` covers Appendix B.1, ``vn_conditions.csv``
     #: covers Appendix A's two condition tables. The package's data emitter reads
-    #: it as "do not write this table again": a generically emitted copy of a
-    #: table a named file already carries would be a second file of the same
-    #: numbers under a name nothing cites, which is the duplication ``data/``
-    #: exists to end.
+    #: it as "do not write this table again": a generically emitted copy would be
+    #: a second file of the same cases, and where the two projects differ, of the
+    #: same case ids with different loads.
     #:
     #: Distinct from :attr:`data_ref`, which is a *typeset* ``.tex`` fragment the
     #: document ``\input``s. This names a CSV the reader opens; the two answer

@@ -23,6 +23,7 @@ to the wrong section (``SUMMARY_REPORT.md`` §4.7, review F-R2).
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import (
@@ -970,23 +971,22 @@ class OracleDocument:
     #: The project the document was built from -- the **oracle projection**, not
     #: the file (#245).
     #:
-    #: Carried so the issue package's ``data/`` files are built from the same
-    #: object the pages were. :func:`build_oracle_document` reduces the project
-    #: before it builds anything, and a data emitter handed the caller's
-    #: unreduced project would write files that disagree with the document they
-    #: are shipped inside -- which is the failure ``vn_conditions_csv`` already
-    #: had to guard against on its own (G-OR-136).
+    #: Carried so the figure and appendix-table files are built from the same
+    #: object the pages were. The load and index files are not: they match the
+    #: deck, and are built on :attr:`entered` (design note 87).
     project: Optional[Project] = None
     #: The module results the sections were built from, keyed as
     #: :func:`run_sections` keys them: step key for a step's own module, module
     #: name for a folded one (#245).
     #:
-    #: Here for the same reason :attr:`project` is, and for one more: the
-    #: package's per-module load-case files must come from the run the document
-    #: describes, not from a second run of the same modules. Two runs are two
-    #: analyses, and a package whose files and document came from different ones
-    #: is exactly what OR-6 forbids.
+    #: Here for the same reason :attr:`project` is.
     results: Dict[str, Optional[ModuleResult]] = field(default_factory=dict)
+    #: The project **as entered**, which the exported deck is built on, and one
+    #: run of every module against it (design note 87 D-87.4, #482). The
+    #: package's load and index files read these two; the pages, their figures
+    #: and their tables read :attr:`project` and :attr:`results`.
+    entered: Optional[Project] = None
+    entered_results: Dict[str, Optional[ModuleResult]] = field(default_factory=dict)
     #: The ``data/`` files this issue ships, in write order (#245, listed by the
     #: bundle-manifest section since #278).
     #:
@@ -1223,22 +1223,36 @@ def build_oracle_document(
     # the printed page through a module note, and G-OR-6 caught it (GUI review,
     # 2026-08-30). Avoiding that one field would have left every future section
     # free to find another; reducing once forecloses the class.
-    project = reduce_to_oracle_inputs(project)
-    # One build, one resolution of each shared result (#452): the sections ask
-    # for the V-n matrix and the critical set from every side.
-    with resolution_scope(project):
-        return _assemble(project, spec, implemented=implemented, anchors=anchors,
-                         fingerprint=fingerprint,
-                         fingerprint_version=fingerprint_version)
+    #
+    # The package's load and index files are the exception, by ruling: they are
+    # what a reader joins to the deck, so they are built on the project as
+    # entered, like the deck (design note 87, #482). A copy, because the caller
+    # keeps editing theirs.
+    entered = copy.deepcopy(project)
+    with resolution_scope(entered):
+        # Every step, whatever sections the issue prints: the index must name
+        # each case the deck carries, and the deck knows no section choice.
+        entered_results = run_sections(entered, replace(spec, excluded_steps=()),
+                                       implemented=implemented)
+        project = reduce_to_oracle_inputs(project)
+        # One build, one resolution of each shared result per project (#452):
+        # the sections ask for the V-n matrix and the critical set from every
+        # side, and the load files ask the outer scope for theirs.
+        with resolution_scope(project):
+            return _assemble(project, spec, implemented=implemented, anchors=anchors,
+                             fingerprint=fingerprint,
+                             fingerprint_version=fingerprint_version,
+                             entered=entered, entered_results=entered_results)
 
 
 def _assemble(project: Project, spec: ReportSpec, *, implemented: FrozenSet[str],
               anchors: Optional[List[Tuple[str, str]]], fingerprint: str,
-              fingerprint_version: int) -> OracleDocument:
+              fingerprint_version: int, entered: Project,
+              entered_results: Dict[str, Optional[ModuleResult]]) -> OracleDocument:
     """:func:`build_oracle_document`'s body, on the reduced project."""
     from .front_sections import package_files_section
     from .oracle_sections import build_appendix, build_section
-    from .package_data import data_files
+    from .package_data import package_files
 
     results = run_sections(project, spec, implemented=implemented)
     plan = section_plan(project, spec, implemented=implemented, results=results)
@@ -1305,18 +1319,20 @@ def _assemble(project: Project, spec: ReportSpec, *, implemented: FrozenSet[str]
         system=system,
         project=project,
         results=results,
+        entered=entered,
+        entered_results=entered_results,
     )
     # The files the issue ships, and the section that lists them -- built last
     # because the list is read off the document's own tables and figures, and
     # placed into the slot the plan already numbered for it. Re-walking after
     # this finds nothing new: a front-matter table is not an appendix table and
     # draws no figure.
-    data = tuple(data_files(doc))
+    data, withheld = package_files(doc)
     index = front_index("package_files")
     sections[index] = package_files_section(
-        sections[index].title, system=system, files=data,
+        sections[index].title, system=system, files=data, withheld=withheld,
         control=package_control_files(plan))
-    return replace(doc, sections=sections, data=data)
+    return replace(doc, sections=sections, data=tuple(data))
 
 
 __all__ = [

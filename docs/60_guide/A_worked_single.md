@@ -76,7 +76,10 @@ holds the formatted report and a `data/` folder. Headless, the same report:
 ```
 
 - **The case index** (`data/case_index.csv`) lists every load case once, with
-  its identity: condition, CG, speed, altitude and regulation. Each section of
+  its identity: condition, CG, speed, altitude and regulation. It and the load
+  files are built from the project as you entered it, like the exported deck, so a
+  case id means the same case in both. The printed report uses the FAR 23 inputs
+  only: where the two differ, use the files with the deck. Each section of
   the report names its cases by that identity
   ([`CONVENTIONS.md`](../10_standard/CONVENTIONS.md) §4).
 - **Every load is LIMIT.** The page, the report, the CSVs and the decks carry

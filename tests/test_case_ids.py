@@ -570,8 +570,14 @@ def test_a_full_band_is_refused_by_name_not_spilled_into_the_next():
 
     # An unbanded component's one band ends where its deck subcase block does.
     allocator = CaseIdAllocator()
-    assert [allocator.next_id("engine_mount") for _ in range(99)][-1] == "EM-99"
-    with pytest.raises(ValueError, match=r"EM-01\.\.EM-99 is full"):
+    assert [allocator.next_id("landing_gear") for _ in range(99)][-1] == "LG-99"
+    with pytest.raises(ValueError, match=r"LG-01\.\.LG-99 is full"):
+        allocator.next_id("landing_gear")
+
+    # ENGLOADS' two bands (design note 87 D-87.1).
+    allocator = CaseIdAllocator()
+    assert [allocator.next_id("engine_mount") for _ in range(49)][-1] == "EM-49"
+    with pytest.raises(ValueError, match=r"EM-01\.\.EM-49 is full"):
         allocator.next_id("engine_mount")
 
 

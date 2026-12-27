@@ -142,12 +142,27 @@ def _count_envelope_builds(monkeypatch):
 @pytest.mark.parametrize("path", _EXAMPLES, ids=_IDS)
 def test_a_report_build_resolves_the_vn_matrix_once(path, monkeypatch):
     """**The count guard.** No shipped fixture persists an envelope, so every
-    consumer in the document asks ``default_envelope`` to build one."""
+    consumer in the document asks ``default_envelope`` to build one. Once for
+    each of the build's two projects: the FAR 23 reduction the pages read, and
+    the project as entered the load files read (design note 87)."""
     project = io.load_project(path)
     assert project.envelope is None, "the fixture persists an envelope: count nothing"
     calls = _count_envelope_builds(monkeypatch)
     oc.build_oracle_document(project, ReportSpec())
-    assert len(calls) == 1
+    assert len(calls) == 2
+
+
+def test_a_scope_for_an_outer_project_joins_it_through_another():
+    """Two projects, one resolution each, however the scopes nest (#482)."""
+    a, b = io.load_project(_EXAMPLES[0]), io.load_project(_EXAMPLES[1])
+    with resolution_scope(a):
+        first = select.default_envelope(a)
+        with resolution_scope(b):
+            other = select.default_envelope(b)
+            with resolution_scope(a):
+                assert select.default_envelope(a) is first
+            assert select.default_envelope(b) is other
+        assert select.default_envelope(a) is first
 
 
 @pytest.mark.parametrize("path", _EXAMPLES, ids=_IDS)

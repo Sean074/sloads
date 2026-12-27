@@ -9,11 +9,15 @@ that file anywhere, while the applied sets shipped only from the retiring
 ``app/`` export page. An analyst holding the report could not obtain its
 appendices as files.
 
-**One generation path.** Every file here is built from the *same* owner the
-document renders from, and from the *same* object: :class:`OracleDocument`
-carries the reduced project and the module results the sections were built from,
-so a data file cannot describe a different analysis from the page that
-summarises it. There is no second run and no second formatter.
+**Two projects, one owner of which file reads which** (design note 87 D-87.4,
+D-87.5; #482). The *load files* -- the named sets and the per-module files --
+are what a reader joins to the exported deck, so they are built on the project
+**as entered**, like the deck: :attr:`OracleDocument.entered`. The *page files*
+-- a figure's numbers, an appendix table -- are the printed page's own, and the
+page is built on the FAR 23 reduction: :attr:`OracleDocument.project`. Until
+#482 every file was built on the reduction, and one case id named two different
+cases in the package and the deck. Each file's header states which it is.
+Formatters are shared: there is no second one.
 
 **What lands here, and why only this.** ``data/`` carries what a reader cannot
 otherwise get as numbers:
@@ -35,8 +39,7 @@ otherwise get as numbers:
   the next such curve should not need a second finding.
 
 The body's own tables are deliberately **not** re-emitted one by one: they are
-printed in the document the package carries, and the module file above is their
-superset. A per-printed-table file would put the same numbers in the package a
+printed in the document the package carries. A per-printed-table file would put the same numbers in the package a
 third time under a name nothing cites.
 
 The document's own list of these files is the bundle-manifest front section
@@ -56,7 +59,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Callable, List, Sequence, Tuple
 
 from .. import csv_text
-from ..models import REFUSALS, Project
+from ..models import REFUSALS, MissingInputError, Project
+from ..resolution import resolution_scope
 from .render import NonFiniteValue
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -104,6 +108,16 @@ class DataFile:
     contents: str
     units: str = "--"
     summarised_in: str = "--"
+    #: Built on the project as entered (a load file), not on the reduction.
+    entered: bool = False
+
+
+@dataclass(frozen=True)
+class WithheldFile:
+    """A load file this package does not carry, and why (#482)."""
+
+    name: str
+    reason: str
 
 
 def _path(*parts: str) -> str:
@@ -113,8 +127,14 @@ def _path(*parts: str) -> str:
 # --------------------------------------------------------------------------- #
 # The header every file carries (G-OR-15)
 # --------------------------------------------------------------------------- #
+#: What each kind of file says it was built on (design note 87 D-87.6).
+BUILT_ON_ENTERED = "the project as entered, as the exported deck is"
+BUILT_ON_REDUCTION = ("the project reduced to the FAR 23 programs' inputs, as the "
+                      "printed report is")
+
+
 def data_header(doc: "OracleDocument", *, name: str, step_key: str,
-                drawn_by: str) -> str:
+                drawn_by: str, entered: bool) -> str:
     """The ``#`` block that makes one ``data/`` file self-describing.
 
     ``SUMMARY_REPORT.md`` §3.1 applied to a detached file, which is what
@@ -130,12 +150,21 @@ def data_header(doc: "OracleDocument", *, name: str, step_key: str,
     fingerprint is the answer the report's own title page gives. A per-file hash
     would answer a question the manifest already answers, and answer the reader's
     one not at all.
+
+    ``entered`` says which project the file was built on. A load file is stamped
+    with the entered project's statement and states its fingerprint too, because
+    it can move on a field the report's fingerprint does not see (D-87.9).
     """
+    from .fingerprint import PROJECT_FINGERPRINT_VERSION, project_fingerprint
     from .methods import csv_comment_block
+
+    reduced = doc.project if doc.project is not None else Project()
+    source = doc.entered if entered and doc.entered is not None else reduced
 
     lines = [f"# DATA FILE: {name}",
              f"# PRODUCED BY: {step_key or 'the report generator'}",
-             f"# SUMMARISED IN: {drawn_by}"]
+             f"# SUMMARISED IN: {drawn_by}",
+             f"# BUILT ON: {BUILT_ON_ENTERED if entered else BUILT_ON_REDUCTION}"]
     if doc.fingerprint:
         lines.append(f"# ANALYSIS FINGERPRINT: {doc.fingerprint} "
                      f"(version {doc.fingerprint_version})")
@@ -145,11 +174,16 @@ def data_header(doc: "OracleDocument", *, name: str, step_key: str,
         # build that had none to give (a package assembled without the field
         # registry, which the CLI path can do).
         lines.append("# ANALYSIS FINGERPRINT: not computed for this build")
+    if entered:
+        lines.append(f"# PROJECT FINGERPRINT: {project_fingerprint(source)} "
+                     f"(version {PROJECT_FINGERPRINT_VERSION}, the project as entered)")
     lines.append("#")
     # In the document's own system (#321): without it every data file of an SI
     # package was stamped as the Imperial bundle it is not.
     return "\n".join(lines) + "\n" + csv_comment_block(
-        doc.project if doc.project is not None else Project(), system=doc.system)
+        source, system=doc.system,
+        # Never advise setting a basis the entered project already has.
+        advise_basis=not (doc.entered is not None and doc.entered.is_part25))
 
 
 # --------------------------------------------------------------------------- #
@@ -234,10 +268,9 @@ def _num(value: float) -> str:
 #: The files the report's own prose, and the retiring export bundle's manifest,
 #: already name -- ``(file name, step key, appendix title, what it contains)``.
 #:
-#: Named rather than derived because the *name* is the thing being kept: Appendix
-#: F says "the same set as the file ``landing_gear_applied_loads.csv``" in its
-#: printed prose, and a generated name would have let that sentence come to
-#: point at nothing -- which, until #245, is exactly what it did.
+#: Named rather than derived because the *name* is the thing being kept: the
+#: appendices cite these files in print, and a generated name would let a
+#: citation come to point at nothing -- which, until #245, is what one did.
 _APPLIED_SETS: Tuple[Tuple[str, str, str], ...] = (
     ("wing", "wing_loads", "Wing loads by station"),
     ("fuselage", "fuselage_loads", "Fuselage loads by station"),
@@ -277,7 +310,22 @@ def _ref(doc: "OracleDocument", step_key: str, appendix_title: str) -> str:
     return section_ref(doc.plan, step_key) if doc.plan else "the analysis sections"
 
 
-def _named_files(doc: "OracleDocument") -> List[DataFile]:
+def _why_empty(project: Project) -> str:
+    """Why a load set built on ``project`` has no rows, from the owner that refused."""
+    from ..modules.select import default_critical
+
+    problem = project.basis_problem()
+    if problem:
+        return problem
+    try:                    # what every distributed set is selected from
+        default_critical(project)
+    except REFUSALS as exc:
+        return str(exc)
+    return "the analysis produced no loads for it"
+
+
+def _named_files(doc: "OracleDocument",
+                 withheld: List[WithheldFile]) -> List[DataFile]:
     """The V-n conditions, the six applied sets, and the report's three tables."""
     from . import tables as rt
     from .applied import APPLIED_CSV_NAMES, applied_load_csv
@@ -287,7 +335,7 @@ def _named_files(doc: "OracleDocument") -> List[DataFile]:
         vn_conditions_csv,
     )
 
-    project = doc.project
+    project = doc.entered
     if project is None:
         return []
     system = doc.system
@@ -296,37 +344,43 @@ def _named_files(doc: "OracleDocument") -> List[DataFile]:
     def add(name: str, step_key: str, appendix_title: str, contents: str,
             units: str, build: Callable[[str], str], ref: str = "") -> None:
         ref = ref or _ref(doc, step_key, appendix_title)
-        header = data_header(doc, name=_path(name), step_key=step_key,
-                             drawn_by=ref)
         try:
-            content = build(header)
-        except REFUSALS:       # see ``run_sections``: a half-filled project
+            content = build(data_header(doc, name=_path(name), step_key=step_key,
+                                        drawn_by=ref, entered=True))
+        except REFUSALS as exc:  # see ``run_sections``: a half-filled project
             # must still build a package, and a producer that refuses one means
-            # that file is absent, not that the package is -- the section that
-            # owns the file states the refusal. Nothing wider is caught (#316):
-            # a NaN on its way into a cell raises NonFiniteValue naming the file
-            # (below), and any other exception is a defect.
+            # that file is absent, not that the package is. The refusal is
+            # listed in the package-files section: the page beside it is built
+            # on the reduction and may not have been refused (#482). Nothing
+            # wider is caught (#316): a NaN on its way into a cell raises
+            # NonFiniteValue naming the file (below), and any other exception is
+            # a defect.
+            withheld.append(WithheldFile(_path(name), str(exc)))
             return
         except NonFiniteValue as exc:
             raise NonFiniteValue(f"{_path(name)}: {exc}") from exc
         if not _has_rows(content):
+            withheld.append(WithheldFile(_path(name), _why_empty(project)))
             return
         out.append(DataFile(_path(name), content, contents=contents, units=units,
-                            summarised_in=ref))
+                            summarised_in=ref, entered=True))
 
     def _applied(component: str) -> Callable[[str], str]:
         """One component's builder, bound -- not a lambda closing over the loop."""
         def build(header: str) -> str:
-            return applied_load_csv(applied_set_source(project, component),
-                                    header, system=system, component=component,
-                                    project=project)
+            source = applied_set_source(project, component)
+            if source == []:        # the builders refuse with an empty list
+                raise MissingInputError(_why_empty(project))
+            return applied_load_csv(source, header, system=system,
+                                    component=component, project=project)
         return build
 
     def _case_index(header: str) -> str:
         groups: List[Sequence[object]] = [
             applied_set_source(project, c)
             for c in ("wing", "fuselage", "htail", "vtail")]
-        groups += [r.conditions for r in doc.results.values() if r is not None]
+        groups += [r.conditions for r in doc.entered_results.values()
+                   if r is not None]
         # The assembled cases, by the same route the deck writes them (design
         # note 17). Without them the index names none of the handed L/R cases
         # the LRA deck subcases are, and its "LOAD/SUBCASE (assembled)" column
@@ -365,10 +419,8 @@ def _named_files(doc: "OracleDocument") -> List[DataFile]:
             solver,
             _applied(component))
 
-    # Built from the live results, not from the project's persisted slices: the
-    # report recomputes every distribution it prints (the slices on a stored
-    # project are inputs, not a run), so a case index read off the file would
-    # name a different set of cases from the document beside it. The order is
+    # Built from the live results, not from the project's persisted slices (the
+    # slices on a stored project are inputs, not a run). The order is
     # the export page's -- distributions first, because first-seen defines a
     # row's flight condition.
     add(rt.CASE_INDEX_FILENAME, "", "",
@@ -399,7 +451,8 @@ def _named_files(doc: "OracleDocument") -> List[DataFile]:
 # --------------------------------------------------------------------------- #
 # The per-module load-case files (the retiring download buttons' channel)
 # --------------------------------------------------------------------------- #
-def _load_case_files(doc: "OracleDocument") -> List[DataFile]:
+def _load_case_files(doc: "OracleDocument",
+                     withheld: List[WithheldFile]) -> List[DataFile]:
     """One file per module that produced a result, through the same owner.
 
     :func:`sloads.io.load_cases_csv` is the call the per-module CSV button made
@@ -411,20 +464,25 @@ def _load_case_files(doc: "OracleDocument") -> List[DataFile]:
     """
     from .. import io as io_
 
-    project = doc.project
-    if project is None:
+    if doc.entered is None:
         return []
     out: List[DataFile] = []
-    for name in sorted(doc.results):
-        result = doc.results[name]
+    for name in sorted(doc.results):       # the steps this issue selected
+        result = doc.entered_results.get(name)
+        path = _path(LOAD_CASES_DIR, f"{name}.csv")
         if result is None:
+            if doc.results[name] is not None:   # printed, and refused as entered
+                refused = getattr(doc.entered_results, "refused", {})
+                withheld.append(WithheldFile(
+                    path, refused.get(name) or _why_empty(doc.entered)))
             continue
         ref = _ref(doc, name, "")
-        path = _path(LOAD_CASES_DIR, f"{name}.csv")
-        header = data_header(doc, name=path, step_key=name, drawn_by=ref)
         try:
+            header = data_header(doc, name=path, step_key=name, drawn_by=ref,
+                                 entered=True)
             content = io_.load_cases_csv(result, header, system=doc.system)
-        except REFUSALS:       # as in ``add``
+        except REFUSALS as exc:       # as in ``add``
+            withheld.append(WithheldFile(path, str(exc)))
             continue
         except NonFiniteValue as exc:
             raise NonFiniteValue(f"{path}: {exc}") from exc
@@ -489,7 +547,7 @@ def _document_files(doc: "OracleDocument") -> List[DataFile]:
             seen.add(name)
             out.append(DataFile(
                 name, data_header(doc, name=name, step_key=key,
-                                  drawn_by=where) + content,
+                                  drawn_by=where, entered=False) + content,
                 contents=contents, units=_MANIFEST_UNITS,
                 summarised_in=where))
 
@@ -514,6 +572,17 @@ def _document_files(doc: "OracleDocument") -> List[DataFile]:
     return out
 
 
+def package_files(doc: "OracleDocument"
+                  ) -> Tuple[List[DataFile], List[WithheldFile]]:
+    """The files of ``data/`` in write order, and the load files it lacks."""
+    withheld: List[WithheldFile] = []
+    if doc.entered is None:
+        return _document_files(doc), withheld
+    with resolution_scope(doc.entered):
+        loads = _named_files(doc, withheld) + _load_case_files(doc, withheld)
+    return loads + _document_files(doc), withheld
+
+
 def data_files(doc: "OracleDocument") -> List[DataFile]:
     """Every file the issue package's ``data/`` carries, in write order.
 
@@ -521,17 +590,21 @@ def data_files(doc: "OracleDocument") -> List[DataFile]:
     own units, basis, axes, step and build) and **G-OR-17** (no orphan in
     either direction between ``data/`` and the document).
     """
-    return _named_files(doc) + _load_case_files(doc) + _document_files(doc)
+    return package_files(doc)[0]
 
 
 __all__ = [
+    "BUILT_ON_ENTERED",
+    "BUILT_ON_REDUCTION",
     "DATA_DIR",
     "FIGURES_DIR",
     "FIGURE_COLUMNS",
     "LOAD_CASES_DIR",
     "DataFile",
+    "WithheldFile",
     "data_files",
     "data_header",
     "figure_csv",
+    "package_files",
     "table_csv",
 ]

@@ -23,7 +23,8 @@ import math
 from typing import List, Optional, Sequence, Tuple
 
 from ..basic import basic_int, basic_trunc3
-from ..case_ids import CaseIdAllocator
+from ..basis import is_part25_reference
+from ..case_ids import ENGINE_BAND_PART25, CaseIdAllocator
 from ..constants import (
     FT_LB_S_PER_HP,
     GYRO_VERTICAL_LOAD_FACTOR,
@@ -1025,7 +1026,12 @@ def run(project: Project) -> ModuleResult:
         raise MissingInputError("Project has no engines for the engine module")
 
     single = len(project.engines) == 1
-    allocator = CaseIdAllocator()
+    # Two bands, so an id names one condition on either certification basis: in
+    # one sequence the first engine's Part 25 cases pushed every later engine's
+    # Part 23 ids along (design note 87 D-87.1, #482). The list order is
+    # unchanged: engine by engine, as the per-engine slices count it (D-87.2).
+    part23, part25 = CaseIdAllocator(), CaseIdAllocator()
+    part25.seed("engine_mount", ENGINE_BAND_PART25)
     conditions: List[ConditionResult] = []
     resolved = resolved_engines(project)
     # Minted for the whole installation, not per engine: a tag is unique or it
@@ -1042,6 +1048,7 @@ def run(project: Project) -> ModuleResult:
             # index that cannot say which engine ``EM-04`` is, which is the same
             # defect the applied file had and not a separate one.
             title = cond.title if single else f"[{tags[i - 1]}] {cond.title}"
+            allocator = part25 if is_part25_reference(cond.far_reference) else part23
             ref = CaseRef(
                 case_id=allocator.next_id("engine_mount"),
                 component="engine_mount",
