@@ -63,6 +63,7 @@ import re
 from dataclasses import dataclass, replace
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from ..fuel_tanks import weight_rows
 from ..mass_distribution import (
     CaseLoading,
     derive_case_loadings,
@@ -252,10 +253,10 @@ def mass_cards(project: Project) -> Tuple[List[MassCard], List[CaseLoading]]:
     needing 20 % of the airplane as ballast is not a mass model and is reported,
     not exported.
     """
-    items = project.weight.items if project.weight is not None else []
+    items = weight_rows(project)
     if not items:
         return [], []
-    loadings = [ld for ld in derive_case_loadings(project) if ld.derivable]
+    loadings = [ld for ld in derive_case_loadings(project, rows=items) if ld.derivable]
 
     # The overlay set is built from what the loadings actually carry, not from
     # "every discretionary item" -- and that is structural, not tidiness.

@@ -30,6 +30,7 @@ from __future__ import annotations
 import math
 from typing import Dict, List, NamedTuple, Optional, Tuple
 
+from .fuel_tanks import weight_rows
 from .models import (
     GROUND_CASE_ROLE_ORDER,
     AnalysisKind,
@@ -544,7 +545,7 @@ def seed_flight_cases(project: Project) -> Tuple[List[CgCase], List[str]]:
     if env is None or not env.gross_weight or not env.fwd_regardless_weight:
         missing.append("the WTENV envelope with its gross and forward-regardless "
                        "weights (the Envelope group)")
-    items = weight.items if weight is not None else []
+    items = weight_rows(project)
     if not items:
         missing.append("the weight item database (the Items grid)")
     stations = _wtenv_stations(project) if not missing else None

@@ -309,6 +309,17 @@ def test_every_oracle_page_renders(key):
     assert not at.exception, [e.message for e in at.exception]
 
 
+@pytest.mark.parametrize("key", sorted(wf.oracle_step_keys()))
+def test_every_oracle_page_renders_on_a_tank_that_cannot_be_used(key):
+    """The analyses refuse such a tank (#111); the page where it is corrected, and every
+    other, must still open."""
+    project = io.load_project(os.path.join(os.path.dirname(__file__), "..", "examples",
+                                           "baron_58.project.json"))
+    project.geometry.tanks[0].outboard_y_in = project.geometry.tanks[0].inboard_y_in
+    at = _render(key, project)
+    assert not at.exception, [e.message for e in at.exception]
+
+
 def test_a_widget_that_flips_disabled_is_pinned_to_the_governing_value():
     """A display-only widget shows the value that governs, not stale state.
 
@@ -648,7 +659,7 @@ def test_deleted_surplus_rows_do_not_return_when_the_count_goes_back_up(page, pa
 # Design note 69: the Geometry page's sections and the engine rows' one owner
 # --------------------------------------------------------------------------- #
 def test_g_69_6_the_geometry_page_reads_in_the_agreed_order_with_one_heading_each():
-    """G-69.6 (D-69.5/D-69.18): Surfaces, Fuselage, Engines, Parametric, then
+    """G-69.6 (D-69.5/D-69.18): Surfaces, Fuselage, Tanks (#111), Engines, Parametric, then
     the empennage and the controls. The Fuselage section is two record prefixes
     (the outline's scalars and its sections[] table) and the Engines section
     two more (the root engine_layout and the engines[] locations), each under
@@ -656,7 +667,7 @@ def test_g_69_6_the_geometry_page_reads_in_the_agreed_order_with_one_heading_eac
     at = _render("configuration_layout")
     assert not at.exception, [e.message for e in at.exception]
     headings = [s.value for s in at.subheader]
-    assert headings[:4] == ["Surfaces", "Fuselage", "Engines", "Parametric"], headings
+    assert headings[:5] == ["Surfaces", "Fuselage", "Tanks", "Engines", "Parametric"], headings
     assert headings.count("Fuselage") == 1 and headings.count("Engines") == 1
     assert "Project" not in headings
     assert not any(p.startswith("geometry.parametric.") and p.rsplit(".", 1)[-1] in
@@ -2406,8 +2417,8 @@ def test_a_group_note_names_a_group_an_oracle_page_renders():
 
 def test_the_ballast_record_states_its_fixed_tags_and_the_cases_table_leads():
     """#387 (review B4): the Ballast record offers its mass and placement and
-    states the eight tags design note 25 fixes in one caption (note 75 adds
-    required_crew), never as
+    states the nine tags design note 25 fixes in one caption (note 75 adds
+    required_crew, note 86 tank), never as
     widgets; the registry rows stay, so the page definition is unchanged; the
     Mass cases table renders above the case expanders; the CG cases' seed is
     a registered table seed whose button names its source."""
@@ -2416,7 +2427,7 @@ def test_the_ballast_record_states_its_fixed_tags_and_the_cases_table_leads():
     fixed = fr.FIXED_NESTED_FIELDS
     assert set(fixed) == {f"weight.cg_cases[].loading.ballast.{f}" for f in (
         "kind", "component", "consumable", "usable_fuel", "wing_fraction", "carriage", "gear",
-        "required_crew")}
+        "required_crew", "tank")}
     rendered = {p for _prefix, paths in page_groups("weight_mass") for p in paths}
     assert set(fixed) <= rendered, "the registry still carries the rows"
     assert "weight.cg_cases[]" in GROUP_TABLE_FIRST

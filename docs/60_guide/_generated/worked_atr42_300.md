@@ -9,15 +9,15 @@ Every value is LIMIT as delivered; the SF column is the factor the case states a
 | --- | --- | --- | --- | --- |
 | [Weight & Mass Properties](../02_weight_mass.md) | Aft-gross weight (MTOW) | 36,817 | lb | N/A |
 | [Weight & Mass Properties](../02_weight_mass.md) | Aft-gross CG station | 390.8 | in | N/A |
-| [Weight & Mass Properties](../02_weight_mass.md) | Aft-gross pitch inertia IYY | 101,318 | slug-ft^2 | N/A |
+| [Weight & Mass Properties](../02_weight_mass.md) | Aft-gross pitch inertia IYY | 102,798 | slug-ft^2 | N/A |
 | [Structural Speeds](../04_structural_speeds.md) | Limit positive load factor n₊ (entered, category C) | 2.61 | — | N/A |
 | [Structural Speeds](../04_structural_speeds.md) | Limit negative load factor n₋ | -1.00 | — | N/A |
 | [Structural Speeds](../04_structural_speeds.md) | Maneuver speed VA | 163.9 | kt(EAS) | N/A |
 | [Structural Speeds](../04_structural_speeds.md) | Cruise speed VC (chosen) | 250.0 | kt(EAS) | N/A |
 | [Structural Speeds](../04_structural_speeds.md) | Dive speed VD (chosen) | 312.5 | kt(EAS) | N/A |
 | [Flight Envelope (V-n)](../05_flight_envelope.md) | SELECT's critical PMAA case: load factor | 2.832 | — | 1.5 |
-| [One Engine Out](../13_one_engine_out.md) | Engine failure at VD: side force on the fin | -21,467 | lb | 1.5 |
-| [One Engine Out](../13_one_engine_out.md) | Engine failure at VC (prescribed ultimate): side force | -15,073 | lb | 1.0 (already ultimate) |
+| [One Engine Out](../13_one_engine_out.md) | Engine failure at VD: side force on the fin | -21,331 | lb | 1.5 |
+| [One Engine Out](../13_one_engine_out.md) | Engine failure at VC (prescribed ultimate): side force | -14,998 | lb | 1.0 (already ultimate) |
 
 ### Closure (the check that stands in for an oracle)
 

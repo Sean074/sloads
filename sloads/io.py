@@ -63,6 +63,7 @@ from .models import (
     EnvelopeResult,
     FlapLoadsInput,
     FlightLoadsInput,
+    FuelTank,
     FuselageMassInput,
     FuselageMomentInput,
     FuselageOutline,
@@ -640,7 +641,20 @@ def geometry_from_dict(d: Dict[str, Any]) -> GeometryInput:
         fuselage=fuselage,
         empennage=empennage,
         landing_gear=landing_gear,
+        tanks=[_tank_from_dict(t) for t in d.get("tanks", []) or []],
     )
+
+
+def _tank_from_dict(d: Dict[str, Any]) -> FuelTank:
+    d = dict(_reject_nulls(FuelTank, d, "GeometryInput.tanks[]"))
+    if not d.get("name"):
+        raise ValueError("geometry.tanks[]: a fuel tank has no 'name'")
+    if "carrier" in d:
+        try:
+            d["carrier"] = MassComponent(d["carrier"])
+        except ValueError as exc:
+            raise ValueError(f"geometry.tanks[] '{d['name']}': carrier: {exc}") from exc
+    return FuelTank(**_filtered(FuelTank, d))
 
 
 def geometry_to_dict(inp: GeometryInput) -> Dict[str, Any]:
@@ -700,6 +714,7 @@ def geometry_to_dict(inp: GeometryInput) -> Dict[str, Any]:
             "nose_gear": _gear_to_dict(lg.nose_gear),
             "tread_in": lg.tread_in,
         }
+    out["tanks"] = [{**asdict(t), "carrier": t.carrier.value} for t in inp.tanks]
     return out
 
 
@@ -1226,6 +1241,7 @@ def wing_mass_from_dict(d: Dict[str, Any]) -> WingMassInput:
     D-63.2): the mass lives in the item database, and the reader, which reads
     the current schema only, ignores them.
     """
+    d = _reject_nulls(WingMassInput, d)
     raw = d.get("panel_weight_override_lb")
     return WingMassInput(
         tip_root_density_ratio=d.get("tip_root_density_ratio", 1.0),

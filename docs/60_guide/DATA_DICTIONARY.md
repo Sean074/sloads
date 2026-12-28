@@ -2,7 +2,7 @@
 
 > **Generated file — do not edit by hand.** Produced by [`scripts/generate_data_dict.py`](../../scripts/generate_data_dict.py) from the `sloads/models/` dataclasses. Regenerate after any schema change: `.venv/bin/python scripts/generate_data_dict.py`.
 
-Schema version: **86**.
+Schema version: **87**.
 
 This dictionary covers the **input** slices of `Project` (`sloads/models/project.py`) — the fields that make up a `project.json`. The result slices (`envelope`, `mass`, `loads`) are computed outputs and are out of scope.
 
@@ -23,7 +23,7 @@ The top-level `Project` fields. `name`/`engineer`/`date` are free-text metadata;
 | --- | --- | --- | --- | --- |
 | `engines` | `List[EngineInput]` | Engine Mount Loads / Geometry | `balance`, `engine`, `flap`, `one_engine_out`, `weight_estimate`, `wing_geometry` | Engine-mount inputs (one per engine) |
 | `engine_layout` | `Optional[EngineLayout] (enum)` | Geometry | `wing_geometry` | Engine layout constraint (enum) |
-| `weight` | `Optional[WeightInput]` | Weight & Mass Properties | `configuration`, `engine`, `select`, `weight_envelope`, `weight_estimate`, `weight_onecg` | Weight database (WTESTIMA / WTONECG / WTENV) |
+| `weight` | `Optional[WeightInput]` | Weight & Mass Properties | `configuration`, `select`, `weight_envelope`, `weight_estimate`, `weight_onecg` | Weight database (WTESTIMA / WTONECG / WTENV) |
 | `geometry` | `Optional[GeometryInput]` | Aerodynamic Data / Geometry / Weight & Mass Properties | `airloads`, `balance`, `configuration`, `flap`, `landing`, `net_loads`, `rolling`, `tail_span`, `weight_envelope`, `wing_geometry`, `wing_inertia`, `wing_variants` | Geometry single-source (WINGGEOM + fuselage + empennage) |
 | `speeds` | `Optional[StructuralSpeedsInput]` | Structural Speeds | `aileron`, `engine`, `flap`, `flight_envelope`, `mach_limit`, `one_engine_out`, `rolling`, `structural_speeds`, `tab` | Structural design speeds & load factors (STRSPEED) |
 | `aero` | `Optional[AeroInput]` | Wing Loads | `airloads`, `balance`, `net_loads`, `rolling`, `wing_variants` | Spanwise airload inputs (AIRLOADS) |
@@ -152,6 +152,7 @@ One row of the weight database: a component's weight and station.
 | `carriage` | `Optional[WingCarriage]` |  | input | `None` |  |
 | `gear` | `Optional[GearLeg]` |  | input | `None` |  |
 | `required_crew` | `bool` |  | input | `False` |  |
+| `tank` | `str` |  | input | `''` |  |
 
 ### `WeightEnvelopeInput`
 
@@ -205,6 +206,7 @@ The single geometry source of truth (Step G1): parametric layout, the WINGGEOM l
 | `fuselage` | `Optional[FuselageOutline]` |  |  | `None` |  |
 | `empennage` | `Optional[EmpennageInput]` |  |  | `None` |  |
 | `landing_gear` | `Optional[LandingGearGeometry]` |  |  | `None` |  |
+| `tanks` | `List[FuelTank]` |  |  | `[] (factory)` |  |
 
 ### `SurfaceInput`
 
@@ -269,6 +271,23 @@ Single-source landing-gear geometry (Step G6b).
 | `main_gear` | `LandingGearInput` |  |  | `LandingGearInput() (factory)` |  |
 | `nose_gear` | `LandingGearInput` |  |  | `LandingGearInput() (factory)` |  |
 | `tread_in` | `float` | in | input | `0.0` | TREAD (distance between main wheels) |
+
+### `FuelTank`
+
+One fuel tank: where it starts and ends (design note 86 D-86.14, #111).
+
+| Field | Type | Unit | Class | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `name` | `str` |  | required | `**required**` |  |
+| `carrier` | `MassComponent` |  | input | `MassComponent.WING` |  |
+| `inboard_y_in` | `float` | in | input | `0.0` |  |
+| `outboard_y_in` | `float` | in | input | `0.0` |  |
+| `front_chord_frac` | `float` | chord fraction | input | `0.0` |  |
+| `rear_chord_frac` | `float` | chord fraction | input | `0.0` |  |
+| `forward_x_in` | `float` | in | input | `0.0` |  |
+| `aft_x_in` | `float` | in | input | `0.0` |  |
+| `capacity_lb` | `float` | lb | input | `0.0` |  |
+| `extents_assumed` | `bool` |  | input | `False` |  |
 
 ### `FuselageSection`
 

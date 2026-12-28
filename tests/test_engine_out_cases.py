@@ -318,12 +318,14 @@ def test_an_entered_coefficient_keeps_the_closure_yaw_onengouts(name):
     _assert_closure_yaw_is_the_marchs(_with_cd(_project(name), [0.25, 0.25]))
 
 
-@pytest.mark.parametrize("cd, want", [(None, 21_467.0), (0.25, 16_669.0), (0.10, 13_814.0)])
+@pytest.mark.parametrize("cd, want", [(None, 21_331.0), (0.25, 16_560.0), (0.10, 13_722.0)])
 def test_the_atr_vd_fin_load_follows_the_entered_coefficient(cd, want):
     """Note 66 §13's gate (D-66.12b): on a constructed ATR copy the VD peak fin
-    load, each engine, is the bound's 21,467 lb blank and 16,669 / 13,814 lb at
-    an entered C_D,disc of 0.25 / 0.10 -- re-measured 2026-12-07 on the one
-    ATR fixture (#444: VD 312.5, the sized fin; 20,413 / 15,590 / 12,470 on
+    load, each engine, is the bound's 21,331 lb blank and 16,560 / 13,722 lb at
+    an entered C_D,disc of 0.25 / 0.10 -- re-measured 2026-12-27 with the fuel in its
+    tank, a yaw inertia 3.3 % lower (#111; 21,467 / 16,669 / 13,814 with it a point at
+    BL 250, 2026-12-07 on the one
+    ATR fixture, #444: VD 312.5, the sized fin; 20,413 / 15,590 / 12,470 on
     the former build with ONENGOUT.BAS's own large-deflection chart, #453;
     19,079 / 14,257 / 11,388 on SELECT.BAS's, 2026-11-02, with the
     fixture's pilot feather from 2 s over 1.0 s [E], design note 74 D-74.3,

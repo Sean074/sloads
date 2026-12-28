@@ -85,6 +85,8 @@ _T_TAILS = ("concept_regional_jet", "atr42_300")
 #: 127.0 sq ft, the fin's aspect ratio 1.56): the four 23.441/23.443 rows rise
 #: 7 %, the engine-out rows move -8 to +1 % (the fin's steeper lift slope
 #: makes the same load a smaller angle).
+#: #111: the engine-out rows move under 1 % with the airplane's yaw inertia, 3.3 % lower
+#: with the fuel in its tank (mean square butt line 241 in, where the point had 250).
 _M_R = {
     "concept_regional_jet": {
         "SUDDEN RUDDER": 266_727, "YAW TO SIDESLIP": 137_013,
@@ -95,12 +97,12 @@ _M_R = {
         "YAW 15 NEUTRAL": 261_561, "SIDE GUST": 330_465,
         # (214,395 / 102,253 / 243,576 / 308,431 and 475,120 / 685,156 /
         # 216,948 on the former build, #453.)
-        "ONE ENGINE OUT — VC (ultimate) (engine 1)": 478_873,
-        "ONE ENGINE OUT — VD (limit) (engine 1)": 682_025,
-        "ONE ENGINE OUT — VS (engine 1)": 200_123,
-        "ONE ENGINE OUT — VC (ultimate) (engine 2)": 478_873,
-        "ONE ENGINE OUT — VD (limit) (engine 2)": 682_025,
-        "ONE ENGINE OUT — VS (engine 2)": 200_123,
+        "ONE ENGINE OUT — VC (ultimate) (engine 1)": 476_508,
+        "ONE ENGINE OUT — VD (limit) (engine 1)": 677_708,
+        "ONE ENGINE OUT — VS (engine 1)": 200_748,
+        "ONE ENGINE OUT — VC (ultimate) (engine 2)": 476_508,
+        "ONE ENGINE OUT — VD (limit) (engine 2)": 677_708,
+        "ONE ENGINE OUT — VS (engine 2)": 200_748,
     },
 }
 
@@ -118,8 +120,8 @@ _ROOT_WITH_TIP = {
         # 11.6 in taller.
         "SUDDEN RUDDER": -776_117, "YAW TO SIDESLIP": +370_127,
         "YAW 15 NEUTRAL": +881_726, "SIDE GUST": -903_702,
-        "ONE ENGINE OUT — VD (limit) (engine 1)": +2_330_918,
-        "ONE ENGINE OUT — VD (limit) (engine 2)": -2_330_918,
+        "ONE ENGINE OUT — VD (limit) (engine 1)": +2_316_164,
+        "ONE ENGINE OUT — VD (limit) (engine 2)": -2_316_164,
     },
 }
 
@@ -136,13 +138,13 @@ _INDUCED_BENDING = {
     # 202,202 and 257,439 / 354,586 / 113,082 on the former build).
     "atr42_300": {
         "SUDDEN RUDDER": 130_452, "YAW TO SIDESLIP": 70_234,
-        "YAW 15 NEUTRAL": 146_116, "SIDE GUST": 216_355,
-        "ONE ENGINE OUT — VC (ultimate) (engine 1)": 250_571,
-        "ONE ENGINE OUT — VD (limit) (engine 1)": 343_366,
-        "ONE ENGINE OUT — VS (engine 1)": 100_138,
-        "ONE ENGINE OUT — VC (ultimate) (engine 2)": 250_571,
-        "ONE ENGINE OUT — VD (limit) (engine 2)": 343_366,
-        "ONE ENGINE OUT — VS (engine 2)": 100_138,
+        "YAW 15 NEUTRAL": 146_116, "SIDE GUST": 216_210,
+        "ONE ENGINE OUT — VC (ultimate) (engine 1)": 249_423,
+        "ONE ENGINE OUT — VD (limit) (engine 1)": 341_262,
+        "ONE ENGINE OUT — VS (engine 1)": 100_385,
+        "ONE ENGINE OUT — VC (ultimate) (engine 2)": 249_423,
+        "ONE ENGINE OUT — VD (limit) (engine 2)": 341_262,
+        "ONE ENGINE OUT — VS (engine 2)": 100_385,
     },
 }
 
@@ -151,12 +153,12 @@ _INDUCED_BENDING = {
 #: re-pinned at #389: 233,122 -> 329,026 on the airplane's tails.
 _GOVERNING = {
     "concept_regional_jet": ("GUST DN RETRACTED", 349_563),   # #422: limit-point loadings (349,920)
-    "atr42_300": (f"{INDUCED_ROLL_LABEL} — ONE ENGINE OUT — VD (limit) (engine 1)", 343_366),   # #444
+    "atr42_300": (f"{INDUCED_ROLL_LABEL} — ONE ENGINE OUT — VD (limit) (engine 1)", 341_262),   # #111 (343,366 at #444)
 }
 
 #: G-51.1 / G-51.2: the 23.427(a) case's net roll about the centreline. The
 #: ATR's re-pinned at #389 (-30,622 -> -57,894 on the 125.0 sq ft stabiliser).
-_UNSYM_ROLL = {"concept_regional_jet": 72_547, "atr42_300": -62_982}   # #444: the one ATR fixture (-59,973 on the former build)
+_UNSYM_ROLL = {"concept_regional_jet": 72_547, "atr42_300": -62_953}   # #111: the trim tail load follows the case waterline (-62,982)
 
 
 def _project(name):
@@ -430,8 +432,8 @@ def test_each_induced_roll_condition_bends_the_htail_as_measured(name):
 @pytest.mark.parametrize("name", _T_TAILS)
 def test_the_governing_htail_bending_moves_on_the_atr_alone(name):
     """G-51.14 (replaces G-51.9): the ATR's governing per-side h-tail root
-    bending is ONE ENGINE OUT VD's 343,366 lb-in, +3.8 % on UNSYMMETRICAL's
-    330,797 (#444, the one ATR fixture; 354,586 on 311,137 on the former
+    bending is ONE ENGINE OUT VD's 341,262 lb-in, +3.2 % on UNSYMMETRICAL's
+    330,657 (#111; 343,366 on 330,797 at #444, the one ATR fixture; 354,586 on 311,137 on the former
     build);
     the RJ's stays GUST DN RETRACTED's 349,920."""
     spans = build_tail_span(_project(name))

@@ -405,7 +405,9 @@ from .results import EnvelopeResult, LoadsResult, MassResult
 # v86 (design note 86 D-86.6, #486): ``MassItem.carriage`` is optional, blank meaning
 # the component's own rule, and ``PANEL`` on a fuselage row spreads it along the body.
 # ``_hop_85`` blanks the unread tag every non-wing row carried, so no load moves.
-SCHEMA_VERSION = 86
+# v87 (design note 86 D-86.14, #111): ``GeometryInput.tanks`` and ``MassItem.tank``. An
+# identity hop: no file names a tank, so every fuel row stays the point it was.
+SCHEMA_VERSION = 87
 
 
 @dataclass

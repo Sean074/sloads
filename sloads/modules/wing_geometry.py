@@ -89,7 +89,7 @@ def surface_top_outline(
     return [(xs, list(ys)), (xs, [-v for v in ys])]
 
 
-def interp_x(polyline: List, y: float) -> float:
+def interp_x(polyline: Sequence, y: float) -> float:
     """Fuselage station X on an edge polyline at span coordinate ``y``.
 
     ``y`` is the surface's own span coordinate -- a butt line on a

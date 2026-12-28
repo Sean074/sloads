@@ -40,6 +40,7 @@ from ..constants import (
     G,
     reciprocating_torque_factor,
 )
+from ..fuel_tanks import weight_rows
 from ..load_keys import FZ_VERTICAL_A2, gyro_key, parse_gyro_key
 from ..models import (
     CaseRef,
@@ -71,8 +72,7 @@ def selected_mass_row(project: Project, selector: str, engine_label: str,
     load-bearing-blank pattern: an engine that claims a database linkage which
     does not resolve must not fall back silently to whatever is typed beside it.
     """
-    weight = project.weight
-    rows = weight.items if weight is not None else []
+    rows = weight_rows(project)
     for row in rows:
         if same_name(row.name, selector):
             return row

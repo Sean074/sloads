@@ -477,7 +477,7 @@ _PROJECT_FIELD_KIND = {
     "hub_weight_lb": "mass", "max_landing_weight_lb": "mass", "panel_weight_lb": "mass",
     "panel_weight_override_lb": "mass",
     "prop_weight_lb": "mass", "weight_lb": "mass", "wing_weight_lb": "mass",
-    "max_takeoff_weight_lb": "mass", "max_zero_fuel_weight_lb": "mass",
+    "capacity_lb": "mass", "max_takeoff_weight_lb": "mass", "max_zero_fuel_weight_lb": "mass",
     # force (lb -> N)
     "load_lb": "force", "tail_load_lb": "force", "thrust_lb": "force",
     "fx": "force", "fy": "force", "fz": "force", "sx": "force", "sy": "force", "sz": "force",
@@ -493,6 +493,7 @@ _PROJECT_FIELD_KIND = {
     "xcg": "length_in", "zcg": "length_in",
     "actuator_span_in": "length_in", "hinges_span_in": "length_in",
     "inboard_y_in": "length_in", "outboard_y_in": "length_in",
+    "forward_x_in": "length_in", "aft_x_in": "length_in",
     "sob_y_in": "length_in",
     # The wing carry-through, entered as a fuselage station (note 50 OR-121).
     # A *length*, unlike the chord fractions it replaced, which were
@@ -621,6 +622,7 @@ AVIATION_STANDARD: Dict[str, str] = {
 _DIMENSIONLESS_RULES: Tuple[Tuple[str, str, str], ...] = (
     (r"_deg$", "an angle in degrees -- the same number in both systems", "deg"),
     (r"_pct$|_pct_mac$", "a percentage", "%"),
+    (r"_chord_frac$", "a fraction of the local chord", "chord fraction"),
     (r"ratio$", "a ratio of two like quantities", "ratio"),
     (r"_rad_s$", "an angular rate, rad/s in both systems", "rad/s"),
     (r"_s$", "a time in seconds", "s"),

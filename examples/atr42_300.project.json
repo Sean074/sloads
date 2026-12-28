@@ -1,5 +1,5 @@
 {
-  "schema_version": 86,
+  "schema_version": 87,
   "name": "ATR 42-300 (\"ATR 42-100\" prototype designation never entered production; -300 is the closest PW120-powered production analog) \u2014 2x PW120 (concept, category C)",
   "description": "ATR 42-300, 48-seat regional turboprop twin (concept mode, category C), sized by sconfig (2026-10-30): wing LE root 349.0 in, Sh 127.0 ft2, Sv 125.5 ft2, fuselage 892.8 in; inputs corrected at #403 and #420. Published data cited, everything else estimated -- sources: examples/atr42_300.sources.md",
   "engines": [
@@ -153,7 +153,8 @@
         "wing_fraction": 0.0,
         "carriage": "panel",
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Fuselage structure",
@@ -171,7 +172,8 @@
         "wing_fraction": 0.0,
         "carriage": "panel",
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Engine, left",
@@ -189,7 +191,8 @@
         "wing_fraction": 0.0,
         "carriage": "point",
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Engine, right",
@@ -207,7 +210,8 @@
         "wing_fraction": 0.0,
         "carriage": "point",
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Propeller, left",
@@ -225,7 +229,8 @@
         "wing_fraction": 0.0,
         "carriage": "point",
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Propeller, right",
@@ -243,7 +248,8 @@
         "wing_fraction": 0.0,
         "carriage": "point",
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Nacelle, left",
@@ -261,7 +267,8 @@
         "wing_fraction": 0.0,
         "carriage": "point",
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Nacelle, right",
@@ -279,7 +286,8 @@
         "wing_fraction": 0.0,
         "carriage": "point",
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Systems",
@@ -297,7 +305,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Furnishings",
@@ -315,7 +324,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Avionics",
@@ -333,7 +343,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Air conditioning / pressurization",
@@ -351,7 +362,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Unusable fuel",
@@ -369,7 +381,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Captain + First officer",
@@ -387,7 +400,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": true
+        "required_crew": true,
+        "tank": ""
       },
       {
         "name": "Cargo, fwd hold",
@@ -405,7 +419,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Cargo, aft hold",
@@ -423,7 +438,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Wing fuel, left",
@@ -441,7 +457,8 @@
         "wing_fraction": 0.0,
         "carriage": "point",
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": "Wing tanks"
       },
       {
         "name": "Wing fuel, right",
@@ -459,7 +476,8 @@
         "wing_fraction": 0.0,
         "carriage": "point",
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": "Wing tanks"
       },
       {
         "name": "Horizontal tail",
@@ -477,7 +495,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Vertical tail",
@@ -495,7 +514,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Main gear",
@@ -513,7 +533,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": "main",
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Nose gear",
@@ -531,7 +552,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": "nose",
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Passengers, fwd cabin (24)",
@@ -549,7 +571,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Passengers, aft cabin (24)",
@@ -567,7 +590,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       }
     ],
     "envelope": {
@@ -587,7 +611,7 @@
         "name": "aft gross",
         "weight_lb": 36817.0,
         "xcg": 390.8,
-        "zcg": 143.0610970257162,
+        "zcg": 142.96,
         "analyses": [
           "flight"
         ],
@@ -600,8 +624,8 @@
             "Wing fuel, right"
           ],
           "fractions": {
-            "Cargo, fwd hold": 0.12269852010515073,
-            "Passengers, aft cabin (24)": 0.6244124901445339
+            "Cargo, fwd hold": 0.21689981980895565,
+            "Passengers, aft cabin (24)": 0.5782353824465903
           }
         }
       },
@@ -609,7 +633,7 @@
         "name": "fwd gross",
         "weight_lb": 36817.0,
         "xcg": 367.54,
-        "zcg": 142.39325166916774,
+        "zcg": 141.94,
         "analyses": [
           "flight"
         ],
@@ -622,8 +646,10 @@
             "Wing fuel, right"
           ],
           "fractions": {
-            "Cargo, aft hold": 0.12466694135421796,
-            "Passengers, fwd cabin (24)": 0.3230881948988895
+            "Cargo, aft hold": 0.0015766139067668404,
+            "Passengers, fwd cabin (24)": 0.4451112822686126,
+            "Wing fuel, left": 0.9570589426777395,
+            "Wing fuel, right": 0.9570589426777395
           }
         }
       },
@@ -656,7 +682,8 @@
             "wing_fraction": 0.0,
             "carriage": null,
             "gear": null,
-            "required_crew": false
+            "required_crew": false,
+            "tank": ""
           }
         }
       },
@@ -674,7 +701,7 @@
         "name": "mid gross",
         "weight_lb": 36817.0,
         "xcg": 379.17,
-        "zcg": 134.87267702420075,
+        "zcg": 134.87,
         "analyses": [
           "flight"
         ],
@@ -688,8 +715,8 @@
             "Wing fuel, right"
           ],
           "fractions": {
-            "Cargo, fwd hold": 0.7207083688171785,
-            "Cargo, aft hold": 0.5976387706094048,
+            "Cargo, fwd hold": 0.7430838383205951,
+            "Cargo, aft hold": 0.5230538722646833,
             "Wing fuel, left": 0.3349199918979137,
             "Wing fuel, right": 0.3349199918979137
           }
@@ -735,10 +762,30 @@
         }
       },
       {
+        "name": "full fuel fwd",
+        "weight_lb": 36817.0,
+        "xcg": 368.48,
+        "zcg": 142.43,
+        "analyses": [
+          "flight"
+        ],
+        "loading": {
+          "aboard": [
+            "Cargo, fwd hold",
+            "Passengers, fwd cabin (24)",
+            "Wing fuel, left",
+            "Wing fuel, right"
+          ],
+          "fractions": {
+            "Passengers, fwd cabin (24)": 0.341421568627451
+          }
+        }
+      },
+      {
         "name": "aft max landing",
         "weight_lb": 36155.0,
         "xcg": 390.79610337334503,
-        "zcg": 143.51786548889325,
+        "zcg": 143.41,
         "analyses": [
           "ground"
         ],
@@ -752,8 +799,8 @@
             "Wing fuel, right"
           ],
           "fractions": {
-            "Cargo, fwd hold": 0.008748081226610508,
-            "Passengers, aft cabin (24)": 0.5180156464575438
+            "Cargo, fwd hold": 0.10294938093041542,
+            "Passengers, aft cabin (24)": 0.47183853875960025
           }
         }
       },
@@ -761,7 +808,7 @@
         "name": "fwd max landing",
         "weight_lb": 36155.0,
         "xcg": 367.5357460389017,
-        "zcg": 143.11944867886177,
+        "zcg": 141.65,
         "analyses": [
           "ground"
         ],
@@ -769,26 +816,16 @@
         "loading": {
           "aboard": [
             "Cargo, fwd hold",
+            "Cargo, aft hold",
+            "Passengers, fwd cabin (24)",
             "Wing fuel, left",
             "Wing fuel, right"
           ],
-          "ballast": {
-            "name": "Ballast (fwd max landing)",
-            "weight_lb": 731.0,
-            "x": 286.0020219377445,
-            "y": 0.0,
-            "z": 143.11944867886103,
-            "ixx": 0.0,
-            "iyy": 0.0,
-            "izz": 0.0,
-            "kind": "discretionary",
-            "component": "fuselage",
-            "consumable": false,
-            "usable_fuel": false,
-            "wing_fraction": 0.0,
-            "carriage": null,
-            "gear": null,
-            "required_crew": false
+          "fractions": {
+            "Cargo, aft hold": 0.008747133890014951,
+            "Passengers, fwd cabin (24)": 0.4043509116828408,
+            "Wing fuel, left": 0.906420903382621,
+            "Wing fuel, right": 0.906420903382621
           }
         }
       },
@@ -822,7 +859,8 @@
             "wing_fraction": 0.0,
             "carriage": null,
             "gear": null,
-            "required_crew": false
+            "required_crew": false,
+            "tank": ""
           }
         }
       }
@@ -1292,7 +1330,21 @@
         ]
       },
       "tread_in": 161.4
-    }
+    },
+    "tanks": [
+      {
+        "name": "Wing tanks",
+        "carrier": "wing",
+        "inboard_y_in": 53.0,
+        "outboard_y_in": 435.3,
+        "front_chord_frac": 0.1485,
+        "rear_chord_frac": 0.604,
+        "forward_x_in": 0.0,
+        "aft_x_in": 0.0,
+        "capacity_lb": 0.0,
+        "extents_assumed": true
+      }
+    ]
   },
   "speeds": {
     "category": "C",
@@ -1417,11 +1469,11 @@
         "weight_lb": 36817.0,
         "cg_x": 390.8,
         "cg_y": 0.0,
-        "cg_z": 143.0610970257162,
-        "ixx": 760276318.756324,
-        "iyy": 469413416.17692405,
-        "izz": 1123797257.4206,
-        "ixz": 71029360.61042096,
+        "cg_z": 142.95875158778938,
+        "ixx": 717055049.0257021,
+        "iyy": 476269923.90842545,
+        "izz": 1087010324.0175912,
+        "ixz": 74286161.4207947,
         "gear_down": true,
         "ceiling": false
       },
@@ -1430,11 +1482,11 @@
         "weight_lb": 36817.0,
         "cg_x": 367.54,
         "cg_y": 0.0,
-        "cg_z": 142.39325166916774,
-        "ixx": 761639833.7474896,
-        "iyy": 474190405.1422898,
-        "izz": 1127210731.3948002,
-        "ixz": 95450831.07602242,
+        "cg_z": 141.9381652669451,
+        "ixx": 693334211.9099569,
+        "iyy": 474406897.84834707,
+        "izz": 1059598197.601799,
+        "ixz": 97917768.63640273,
         "gear_down": true,
         "ceiling": false
       },
@@ -1470,10 +1522,10 @@
         "cg_x": 379.17,
         "cg_y": 0.0,
         "cg_z": 134.87267702420075,
-        "ixx": 346499557.2579525,
-        "iyy": 541789428.6447525,
-        "izz": 789075031.3868,
-        "ixz": 83128158.96899998,
+        "ixx": 331953193.12837017,
+        "iyy": 541558692.2380326,
+        "izz": 774297930.8504977,
+        "ixz": 84353064.21862881,
         "gear_down": true,
         "ceiling": false
       },
@@ -1504,15 +1556,28 @@
         "ceiling": false
       },
       {
+        "name": "full fuel fwd",
+        "weight_lb": 36817.0,
+        "cg_x": 368.4757713272528,
+        "cg_y": 0.0,
+        "cg_z": 142.43388516174593,
+        "ixx": 718125456.7375004,
+        "iyy": 473243241.1429114,
+        "izz": 1082913233.540279,
+        "ixz": 97729263.23764066,
+        "gear_down": true,
+        "ceiling": false
+      },
+      {
         "name": "aft max landing",
         "weight_lb": 36155.0,
         "cg_x": 390.79610337334503,
         "cg_y": 0.0,
-        "cg_z": 143.51786548889325,
-        "ixx": 759797022.9888995,
-        "iyy": 454745315.46371555,
-        "izz": 1109608452.474816,
-        "ixz": 70111979.19095571,
+        "cg_z": 143.41364610047805,
+        "ixx": 716579188.4517664,
+        "iyy": 461605258.3887057,
+        "izz": 1072821519.0718071,
+        "ixz": 73368765.31863764,
         "gear_down": true,
         "ceiling": false
       },
@@ -1521,11 +1586,11 @@
         "weight_lb": 36155.0,
         "cg_x": 367.5357460389017,
         "cg_y": 0.0,
-        "cg_z": 143.11944867886177,
-        "ixx": 761117774.0743326,
-        "iyy": 468944864.2160626,
-        "izz": 1122487250.1417298,
-        "ixz": 94756433.80059533,
+        "cg_z": 141.65126218761773,
+        "ixx": 663899113.3980154,
+        "iyy": 473385209.2783136,
+        "izz": 1029910266.1858552,
+        "ixz": 97418015.69088322,
         "gear_down": true,
         "ceiling": false
       },
@@ -1545,13 +1610,13 @@
       {
         "name": "Database ceiling (every row aboard)",
         "weight_lb": 44184.0,
-        "cg_x": 378.8178123302553,
+        "cg_x": 380.13169276107794,
         "cg_y": 0.0,
         "cg_z": 139.2554623845736,
-        "ixx": 764008990.8101535,
-        "iyy": 583622172.1862932,
-        "izz": 1234273341.3761396,
-        "ixz": 85659482.7044941,
+        "ixx": 720576635.3775874,
+        "iyy": 586035596.210079,
+        "izz": 1193254409.9673593,
+        "ixz": 87328174.77192181,
         "gear_down": true,
         "ceiling": true
       }

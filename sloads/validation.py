@@ -24,6 +24,12 @@ Checks (14 CFR / Reference-1 context in each predicate):
                              WINGGEOM planform area by more than a tolerance.
 - ``cg_outside_envelope`` -- the WTONECG centre of gravity outside the WTENV
                              structural CG envelope (14 CFR 23.23; Reference 1 Ch 3).
+                             Silent when the rows together weigh more than MTOW:
+                             that sum is no loading of the airplane (#111).
+- ``fuel_tank_invalid`` / ``fuel_tank_assumed`` / ``fuel_tank_no_capacity`` /
+  ``fuel_tanks_overlap`` / ``fuel_tank_moves_row`` / ``fuel_without_tank``
+                          -- the fuel tanks and the rows that name them (design
+                             note 86). See ``_check_fuel_tanks``.
 - ``cg_case_without_weight`` -- a weight/CG case stating no weight, which every
                              balance divides by (the flight envelope refuses to
                              run while one is present). See
@@ -107,6 +113,7 @@ from typing import TYPE_CHECKING, Callable, Dict, List, Optional
 from . import cg_cases, mass_distribution
 from .constants import ULTIMATE_FACTOR
 from .cross_check import CROSS_CHECK_REL, cross_check_disagrees
+from .fuel_tanks import placed_rows, rows_in, tank_faults, untanked_fuel, usable, weight_rows
 from .fuselage_panel import fuselage_strips
 from .models import (
     GROUND_CASE_ROLE_ORDER,
@@ -117,6 +124,7 @@ from .models import (
     MassItemKind,
     MissingInputError,
     Project,
+    same_name,
 )
 from .modules.wing_geometry import interp_x
 from .picks import extreme
@@ -387,12 +395,18 @@ def _check_cg_envelope(project: Project) -> List[ConsistencyWarning]:
     fwd, aft = limits
     from .modules.weight_onecg import weights_and_inertia
     try:
-        result = weights_and_inertia(project.weight.items)
+        result = weights_and_inertia(weight_rows(project))
     # refusal: WTONECG refuses; its own page names why
     except (ValueError, ZeroDivisionError):
         return []
     xbar = next((v.value for v in result.values if v.key == "xbar_fus_station"), None)
     if xbar is None:
+        return []
+    # Every row aboard is a loading only when it weighs no more than the airplane may
+    # (note 70): the Baron's rows sum to 6,540 lb on a 5,500 lb airplane.
+    mtow = cg_cases.max_takeoff_weight(project, required=False)
+    aboard = math.fsum(it.weight_lb for it in project.weight.items)
+    if mtow and aboard > mtow + mass_distribution.echo_weight_tolerance(mtow):
         return []
     if xbar < fwd - 1e-6 or xbar > aft + 1e-6:
         return [ConsistencyWarning(
@@ -484,7 +498,7 @@ def _check_mass_items_in_body(project: Project) -> List[ConsistencyWarning]:
     nose = min(sec.x for sec in sections)
     tail = max(sec.x for sec in sections)
     out: List[ConsistencyWarning] = []
-    for item in weight.items:
+    for item in weight_rows(project):
         if item.component != MassComponent.FUSELAGE:
             continue
         if item.x < nose - 1e-6 or item.x > tail + 1e-6:
@@ -1252,7 +1266,7 @@ def _check_wing_mass_states(project: Project) -> List[ConsistencyWarning]:
     # The database itself (#301): every case no loading reaches falls back to
     # it, so a one-sided wing row there refuses every such case at once.
     try:
-        mass_distribution.half_span(weight.items, project)
+        mass_distribution.half_span(weight_rows(project), project)
     except mass_distribution.WingAsymmetric as exc:
         out.append(ConsistencyWarning(
             "wing_mass_asymmetric",
@@ -1767,7 +1781,6 @@ def _check_derive_overrides(project: Project) -> List[ConsistencyWarning]:
     ``gross_weight`` vs MTOW keeps its existing ``mtow_representation_drift``
     warning (:func:`_check_weight_case_model`).
     """
-    from .models import same_name
 
     out: List[ConsistencyWarning] = []
     si, ail = project.select_input, project.aileron_loads
@@ -2231,8 +2244,71 @@ def consistency_warnings(project: Project) -> List[ConsistencyWarning]:
     from .resolution import resolution_scope
 
     # The checks that run an analysis share one resolution of its inputs (#452).
-    with resolution_scope(project):
-        return _consistency_warnings(project)
+    # A tank that cannot be used is named, and the rest is checked without it: the
+    # pages a tank is corrected on must open while it is wrong (#111).
+    checked = usable(project)
+    with resolution_scope(checked):
+        return _check_fuel_tanks(project) + _consistency_warnings(checked)
+
+
+def _check_fuel_tanks(project: Project) -> List[ConsistencyWarning]:
+    """The fuel tanks and the rows that name them (design note 86 D-86.14 to D-86.17).
+
+    * ``fuel_tank_invalid`` -- a tank or a row that names one is refused: ends off the
+      wing or body or out of order, no such tank, a tank on another member than the
+      row's, or more fuel than its capacity. No load is built until it is corrected.
+    * ``fuel_tank_assumed`` -- a tank's extents are marked assumed.
+    * ``fuel_tank_no_capacity`` -- a tank in use states no capacity, so the fuel in it
+      is not checked.
+    * ``fuel_tank_moves_row`` -- a row's entered station or butt line is not its tank's,
+      which is what is used.
+    * ``fuel_without_tank`` -- usable fuel that names no tank is carried as a point.
+    * ``fuel_tanks_overlap`` -- two wing tanks in use share span and chord, so the same
+      space holds fuel twice. Body tanks may lie one above the other, and a body tank
+      has no height to tell, so they are not checked.
+    """
+    rows = list(project.weight.items) if project.weight is not None else []
+    out = [ConsistencyWarning("fuel_tank_invalid", unit_text(
+        fault + ". No weight, CG or load is built on it until it is corrected."), PAGE_WEIGHT_CG)
+        for fault in tank_faults(project)]
+    tanks = project.geometry.tanks if project.geometry is not None else []
+    for tank in tanks:
+        if not rows_in(tank, rows):
+            continue
+        if tank.extents_assumed:
+            out.append(ConsistencyWarning("fuel_tank_assumed", unit_text(
+                f"The extents of fuel tank '{tank.name}' are marked ASSUMED, so the wing or body "
+                "loads its fuel relieves rest on an estimate. Enter the airplane's own tank ends "
+                "and clear the mark."), PAGE_WEIGHT_CG))
+        if not tank.capacity_lb:
+            out.append(ConsistencyWarning("fuel_tank_no_capacity", unit_text(
+                f"Fuel tank '{tank.name}' states no capacity, so the fuel entered in it is not "
+                "checked against what it holds."), PAGE_WEIGHT_CG))
+    if any(w.code == "fuel_tank_invalid" for w in out):
+        return out
+    wing = [t for t in tanks if t.carrier is MassComponent.WING and rows_in(t, rows)]
+    for i, a in enumerate(wing):
+        for b in wing[i + 1:]:
+            if (max(a.inboard_y_in, b.inboard_y_in) < min(a.outboard_y_in, b.outboard_y_in)
+                    and max(a.front_chord_frac, b.front_chord_frac)
+                    < min(a.rear_chord_frac, b.rear_chord_frac)):
+                out.append(ConsistencyWarning("fuel_tanks_overlap", unit_text(
+                    f"Fuel tanks '{a.name}' and '{b.name}' overlap in span and in chord, so the "
+                    "same space holds fuel twice. Correct their ends."), PAGE_WEIGHT_CG))
+    for it, placed in zip(rows, placed_rows(rows, project)):
+        if max(abs(it.x - placed.x), abs(it.y - placed.y)) > mass_distribution.MIRROR_POSITION_TOL:
+            out.append(ConsistencyWarning("fuel_tank_moves_row", unit_text(
+                f"Weight item '{it.name}' is entered at station ", _in(it.x), ", butt line ",
+                _in(it.y), f", and its tank '{it.tank}' puts the fuel at station ", _in(placed.x),
+                ", butt line ", _in(placed.y), ". The tank's position is used for the weight, the "
+                "CG and the loads (design note 86 Q9)."), PAGE_WEIGHT_CG))
+    points = untanked_fuel(rows)
+    if points:
+        out.append(ConsistencyWarning("fuel_without_tank", unit_text(
+            f"{', '.join(it.name for it in points)}: usable fuel that names no tank, so it is "
+            "carried as a point at its entered position. Enter the tank on the Geometry page and "
+            "name it on the row to spread the fuel along it."), PAGE_WEIGHT_CG))
+    return out
 
 
 def _consistency_warnings(project: Project) -> List[ConsistencyWarning]:

@@ -1,5 +1,5 @@
 {
-  "schema_version": 86,
+  "schema_version": 87,
   "name": "GA 6-place single (Appendix A) \u2014 Continental IO-520-BB",
   "engines": [
     {
@@ -85,7 +85,8 @@
         "wing_fraction": 0.0,
         "carriage": "panel",
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Horiz tail",
@@ -103,7 +104,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Vert tail",
@@ -121,7 +123,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Main gear wheel",
@@ -139,7 +142,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": "main",
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Main gear structure",
@@ -157,7 +161,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": "main",
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Nose gear wheel",
@@ -175,7 +180,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": "nose",
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Nose gear structure",
@@ -193,7 +199,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": "nose",
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Flight control",
@@ -211,7 +218,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Nacelle",
@@ -229,7 +237,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Engine install",
@@ -247,7 +256,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Propeller",
@@ -265,7 +275,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Systems",
@@ -283,7 +294,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Furnishings",
@@ -301,7 +313,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Unusable fuel",
@@ -319,7 +332,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Fuselage structure",
@@ -337,7 +351,8 @@
         "wing_fraction": 0.0,
         "carriage": "panel",
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Pilot",
@@ -355,7 +370,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": true
+        "required_crew": true,
+        "tank": ""
       },
       {
         "name": "30 min fuel",
@@ -373,7 +389,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Copilot",
@@ -391,7 +408,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "3rd person",
@@ -409,7 +427,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "4th person",
@@ -427,7 +446,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "5th person",
@@ -445,7 +465,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "6th person",
@@ -463,7 +484,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Fuel to gross wt",
@@ -481,7 +503,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Ballast",
@@ -499,7 +522,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       }
     ],
     "envelope": {
@@ -1006,7 +1030,8 @@
         ]
       },
       "tread_in": 114.5
-    }
+    },
+    "tanks": []
   },
   "speeds": {
     "category": "N",

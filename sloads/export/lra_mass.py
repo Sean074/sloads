@@ -25,6 +25,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import List, NamedTuple, Sequence, Tuple
 
+from ..fuel_tanks import assumed_tanks, untanked_fuel, weight_rows
 from ..mass_distribution import (
     CaseLoading,
     component_of,
@@ -113,13 +114,13 @@ def build_lra_mass(project: Project) -> LraMass:
     """Every card of the deck. Raises ``LraRefusal`` where the beam model does,
     and ``ValueError`` when the data base has no operating empty weight."""
     model = build_lra_model(project)
-    items = project.weight.items if project.weight is not None else []
-    base_rows = oew_items(project).kept
+    items = weight_rows(project)
+    base_rows = oew_items(project, items).kept
     if not base_rows:
         raise ValueError(
             "Project has no empty or minimum-flight-weight rows in "
             "'weight.items' to export as the operating empty weight")
-    loadings = [ld for ld in derive_case_loadings(project) if ld.derivable]
+    loadings = [ld for ld in derive_case_loadings(project, rows=items) if ld.derivable]
     increments = [inc for inc in mass_increments(items, base_rows, loadings)
                   if _massive(inc.item)]
     rows = [*base_rows, *(inc.item for inc in increments)]
@@ -165,7 +166,8 @@ def _names(rows: Sequence[MassItem]) -> str:
 
 def _header(project: Project, deck: LraMass, u: DeliverableUnits) -> List[str]:
     rows = [*deck.base_rows, *(s.increment.item for s in deck.sections)]
-    wing_points = wing_parts(rows, project, WingCarriage.POINT)
+    # A tank's fuel is a point to WINGINER's panel and spread here: it has its own line.
+    wing_points = [it for it in wing_parts(rows, project, WingCarriage.POINT) if not it.tank.strip()]
     bare = unspread_tail_rows(rows, project)
     points = [it for it, _ in bare]
     tail = [it for it in reacted_parts(rows, project)
@@ -210,6 +212,14 @@ def _header(project: Project, deck: LraMass, u: DeliverableUnits) -> List[str]:
         "row's own CG is kept; a modelling assumption, not a cited method): "
         + _names([it for it in reacted_parts(rows, project)
                   if is_spread_on_body(it, project)]) + ".")
+    lines += comment(
+        "SPREAD along fuel tanks (a wing tank by chord squared between its ends, a body "
+        "tank evenly; at the row's waterline): "
+        + _names([it for it in rows if it.tank.strip()]) + "."
+        + ("" if not assumed_tanks(rows, project) else
+           " Tank extents ASSUMED, not the airplane's own data: "
+           + ", ".join(assumed_tanks(rows, project)) + ".")
+        + " Fuel that names no tank, carried as a point: " + _names(untanked_fuel(rows)) + ".")
     lines += comment(
         "A wing or tail spread card carries w c^2/12 in pitch and in yaw, a uniform chordwise "
         "line of mass; the row's entered inertia is dropped because the spread "

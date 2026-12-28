@@ -42,6 +42,25 @@ the empennage inertia is built on, and the exported `CONM2` mass model.
   inertia is kept, because strips on one line have none. What each strip resists
   about its own centre in pitch and yaw is left out: a ring's is `w·r²/2`, at most
   11 % of the spread's on `ga6_normal` and 3 % on `atr42_300`. Owner `sloads/fuselage_panel.py`.
+- **Fuel lies in its tank.** A fuel row names the tank it is in, and the tank gives
+  the row its station and butt line; the row keeps its waterline. Along a wing
+  tank the fuel per inch of span is
+
+      w(y) ∝ c(y)²    between the tank's ends
+
+  at the middle of its chord fractions, on 24 strips each at its own centroid.
+  A tank section of constant thickness ratio and constant chord fractions has an
+  area proportional to `c²`: that is geometry, and the constant ratio is an
+  **assumption** (design note 86 D-86.16, Q8). Along a body tank it is uniform.
+  Fuel burned scales the whole tank, so its CG does not move with quantity, and
+  dihedral is not taken. In the weight and CG the row turns as fuel lying along
+  the tank does, not as a point at its centroid: the engine-out march divides by
+  that yaw inertia. A row that names no tank is a point, and validation says
+  so: no extent is ever assumed. On a constant-chord wing the strips reproduce a
+  uniform band's closed forms: with `W` a side between butt lines `a` and `b`, the
+  root shear is `W`, the bending `W(a+b)/2` and the roll inertia of the pair
+  `2W[((a+b)/2)² + (b−a)²/12]` (`tests/test_fuel_tanks.py`). Owner
+  `sloads/fuel_tanks.py`.
 - **A surface's inertia acts along its own normal axis** — which is why the
   vertical tail, spanning `z`, takes both a lateral bending term and a
   vertical axial term (chapter 2 §2.9; the closure below).

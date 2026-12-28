@@ -167,12 +167,13 @@ def test_the_rating_is_eta_p_over_v_capped_by_static_thrust():
 # --------------------------------------------------------------------------- #
 # G10-3 -- the ATR pin
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("name, ratio", [("atr42_300", 1.0310),
+@pytest.mark.parametrize("name, ratio", [("atr42_300", 1.0323),
                                          ("baron_58", 0.9933)])
 def test_g10_3_the_governing_balancing_tail_load_moves_by_the_measured_share(name, ratio):
     """G10-3: the power-on governing balancing tail load against the power-off
     one -- +6.45 % on the ATR 42-100, the number that ranked the term (note 21
-    §10.2a, Q6); the seed +3.1 %; the Baron, whose hubs sit on its CG line,
+    §10.2a, Q6); the seed +3.2 % (+3.1 % before #111
+    lowered `fwd gross` 0.45 in: the thrust line is higher over its CG); the Baron, whose hubs sit on its CG line,
     -0.7 %."""
     off, on = split_power_states(fe.build_envelope(_load(name)))
     gov = max(abs(p.lt) for p in off.vn)

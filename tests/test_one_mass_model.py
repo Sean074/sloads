@@ -24,17 +24,18 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from imperial_baseline import EXAMPLES  # noqa: E402
+from imperial_baseline import EXAMPLES
 
-from sloads import io  # noqa: E402
-from sloads import mass_distribution as md  # noqa: E402
-from sloads.cg_cases import flight_cases, ground_cases  # noqa: E402
-from sloads.models import MassComponent, WingCarriage  # noqa: E402
-from sloads.power import is_power_on, is_substitute  # noqa: E402
-from sloads.modules import body_loads  # noqa: E402
-from sloads.modules.net_loads import build_net_loads  # noqa: E402
-from sloads.modules.select import build_critical, default_envelope  # noqa: E402
-from sloads.modules.wing_inertia import build_wing_inertia, resolve_mass_case  # noqa: E402
+from sloads import io
+from sloads import mass_distribution as md
+from sloads.cg_cases import flight_cases, ground_cases
+from sloads.fuel_tanks import weight_rows
+from sloads.models import MassComponent, WingCarriage
+from sloads.modules import body_loads
+from sloads.modules.net_loads import build_net_loads
+from sloads.modules.select import build_critical, default_envelope
+from sloads.modules.wing_inertia import build_wing_inertia, resolve_mass_case
+from sloads.power import is_power_on, is_substitute
 
 _EXAMPLES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "examples")
 _GA = "ga6_normal.project.json"
@@ -254,7 +255,7 @@ def test_the_migrated_fixture_carries_its_wing_mass_in_the_items_alone(example):
             assert it.carriage is (WingCarriage.POINT if it.y else WingCarriage.PANEL), it.name
     state = md.database_mass_state(p)
     n, total = _POINT_ROWS[example]
-    assert len(state.point_masses) == n
+    assert len(state.point_rows) == n
     assert math.fsum(m.weight_lb for m in state.point_masses) == pytest.approx(total)
     assert all(m.y > 0 for m in state.point_masses)
     assert md.wing_state_tie(state).ok
@@ -426,6 +427,7 @@ def test_a_repointed_slot_says_so_and_a_project_without_a_wing_keeps_its_air_pic
     project the wing analysis cannot run on (no ``wing_mass``) delivers the
     air picks unchanged with an empty table stating why."""
     from dataclasses import replace
+
     from sloads.modules.select import air_picks
     from sloads.modules.wing_variants import wing_variant_table
 
@@ -463,6 +465,7 @@ def test_the_wing_register_states_what_it_cannot_build_rather_than_dropping_it()
     variant table's own reason; with a mass state the half-span models refuse
     (#301) the mass sentence names the part. Any other exception propagates."""
     from dataclasses import replace
+
     from sloads.models import MassItem, MassItemKind, WingCarriage
     from sloads.report.oracle_sections import (
         _variant_table,
@@ -549,7 +552,7 @@ def test_the_atr_mzfw_corners_are_note_76s_and_are_entered_from_birth():
         ld = derive_case_loadings(p, [case])[0]
         assert ld.entered and ld.derivable and ld.weight_lb == pytest.approx(case.weight_lb, abs=0.05)
     # The fixture carries exactly the seed (its own drift guard is test_cg_cases).
-    assert [c.name for c in flight_cases(p)][-2:] == ["mzfw aft", "mzfw fwd"]
+    assert [c.name for c in flight_cases(p)][-3:] == ["mzfw aft", "mzfw fwd", "full fuel fwd"]
 
 def test_mzfw_is_a_design_weight_in_the_mlw_shape():
     """``0`` = not entered and refuses when required; the ordering chain
@@ -581,7 +584,7 @@ def test_entering_a_searched_loading_as_found_changes_nothing(example):
     the searched item set, weight and CG exactly -- so entering a case as the
     search found it moves no load, and every later edit is the user's."""
     project = _project(example)
-    items = project.weight.items
+    items = weight_rows(project)
     all_cases = list(project.weight.cg_cases)
     before = {ld.name: ld for ld in md.derive_case_loadings(project, all_cases)}
     checked = 0
@@ -630,7 +633,7 @@ def test_the_mass_cases_summary_reads_its_owners_and_computes_nothing(example):
             assert row.panel_weight_lb == state.panel_weight_lb
             assert row.point_weight_lb == pytest.approx(
                 math.fsum(it.weight_lb for it in state.point_masses))
-            assert row.point_count == len(state.point_masses)
+            assert row.point_count == len(state.point_rows)
         else:
             assert row.panel_weight_lb is None
             assert row.source == ("entered" if ld.entered else "searched")
@@ -650,5 +653,5 @@ def test_the_wing_parts_view_is_the_mass_state_panel_first(example):
         assert mine[0].weight_lb == state.panel_weight_lb
         assert mine[0].carriage == WingCarriage.PANEL.value
         assert [(r.part, r.weight_lb, r.y) for r in mine[1:]] == \
-            [(it.name, it.weight_lb, it.y) for it in state.point_masses]
+            [(it.name, it.weight_lb, it.y) for it in state.point_rows]
         assert {r.source for r in mine} == {state.source}

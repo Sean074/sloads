@@ -251,8 +251,10 @@ def test_the_baron_s_substitutes_are_the_worst_derivable_conditions():
         if c.component == "htail":
             assert abs(c.loads[0].value) < abs(
                 originals["htail", substituted_label(label)].loads[0].value)
+    # GREATEST NZ's power-off substitute is another case's point; its power-on one, at
+    # `full fuel aft` since #111, is its own.
     assert {c.label for c in cases if is_substitute(c.label)} == {
-        label for label in subs if "GREATEST NZ" not in label}
+        label for label in subs if label != "GREATEST NZ SUBSTITUTE"}
 
 
 def test_a_project_whose_loadings_all_derive_has_no_substitute():

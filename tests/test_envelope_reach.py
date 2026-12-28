@@ -29,6 +29,7 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from sloads import io
+from sloads.fuel_tanks import weight_rows
 from sloads.mass_distribution import (
     BALLAST_CREDIBLE_FRACTION,
     case_loading_checks,
@@ -153,7 +154,7 @@ def test_a_witness_is_a_loading_of_the_database(name):
                                fractions={k: v for k, v in r.fractions.items() if v < 1.0})
         case = CgCase(name=r.name, weight_lb=r.weight_lb, xcg=r.xcg, zcg=0.0,
                       loading=ld)
-        got = entered_loading(p.weight.items, case)
+        got = entered_loading(weight_rows(p), case)
         assert got.weight_lb == pytest.approx(r.weight_lb, abs=1e-6), r
         assert abs(got.cg_x - r.xcg) <= cg_match_tolerance() + 1e-9, r
         for a in r.fractions:
@@ -172,7 +173,7 @@ def test_baron_fwd_gross_is_entered_and_reaches_the_deck():
     p = _project("baron_58")
     case = next(c for c in p.weight.cg_cases if c.name == "fwd gross")
     assert case.loading is not None and case.loading.ballast is None
-    got = entered_loading(p.weight.items, case)
+    got = entered_loading(weight_rows(p), case)
     assert got.weight_lb == pytest.approx(5500.0, abs=0.5)
     assert got.cg_x == pytest.approx(78.3, abs=1e-3)
     assert got.cg_z == pytest.approx(case.zcg, abs=0.01)          # its own waterline

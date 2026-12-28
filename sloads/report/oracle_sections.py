@@ -56,6 +56,7 @@ from ..derived_geometry import (
     wing_reference,
 )
 from ..export.deck_format import case_sf
+from ..fuel_tanks import tank_faults, tank_of, tank_strips, weight_rows
 from ..models import REFUSALS, MissingInputError, Project
 from ..models.enums import AnalysisKind
 from ..models.inputs import EngineInput, FuselageStation
@@ -2401,7 +2402,8 @@ def _point_load_note(net: Sequence[object]) -> str:
         "Fx into the shears, and their moments about that station's axis into "
         "Mxx and Myy. It carries no free moment of its own, because every "
         "moment it produces is that force acting through an arm the geometry "
-        "already states.")
+        "already states. Fuel in a tank enters as a row of such forces along the "
+        "tank, one per strip of it.")
 
 
 def _wing_mass_tie_sentence(project: Project, system: UnitSystem,
@@ -7992,8 +7994,10 @@ def _mass_view_figure(project: Project, *, frame: str, key: str,
     from ..validation import wtenv_cg_limits
     from .content import _EXTRA_DIMENSIONS, _ITEM_KINDS
 
-    weight = project.weight
-    items = list(weight.items) if weight is not None else []
+    faults = tank_faults(project, in_use=True)
+    if faults:
+        return Figure(key=key, title=title, absent_reason="; ".join(faults))
+    items = list(weight_rows(project))
     if not items:
         return Figure(key=key, title=title, absent_reason=(
             "this airplane has no itemized weight data base, so there is no "
@@ -10319,6 +10323,9 @@ def _wing_mass_span_figure(project: Project, system: UnitSystem) -> Figure:
     # refusal: no wing plane, no strip sweep; the absence is stated
     except ValueError as exc:
         return Figure(key=key, title=title, absent_reason=f"the wing plane cannot be resolved: {exc}")
+    faults = tank_faults(project, in_use=True)
+    if faults:
+        return Figure(key=key, title=title, absent_reason="; ".join(faults))
 
     cases = flight_cases(project)
     names: List[Optional[str]] = [c.name for c in cases] if cases else [None]
@@ -10356,7 +10363,18 @@ def _wing_mass_span_figure(project: Project, system: UnitSystem) -> Figure:
         density = [wi / dy * mass_f / scale if dy else 0.0 for wi, dy in zip(w, widths)]
         series.append(Series(" / ".join(labels), [y * scale for y in ye], density,
                              style=styles[index % len(styles)]))
-        for pm in state.point_masses:
+        # One curve per tank: a dry bay between two is a gap, not a line across it.
+        tanks: Dict[str, Dict[float, float]] = {}
+        for it in state.point_rows:
+            tank = tank_of(it, project)
+            for strip in tank_strips(tank, project) if tank is not None else []:
+                fuel = tanks.setdefault(tank.name, {}) if tank is not None else {}
+                fuel[strip.y] = fuel.get(strip.y, 0.0) + strip.fraction * it.weight_lb / strip.length
+        for tank_name, fuel in tanks.items():
+            series.append(Series(f"Fuel in {tank_name} ({' / '.join(labels)})",
+                                 [y * scale for y in sorted(fuel)],
+                                 [fuel[y] * mass_f / scale for y in sorted(fuel)], style="dashed"))
+        for pm in (it for it in state.point_rows if not it.tank.strip()):
             points.append((f"{pm.name} ({labels[0]})", pm.y * scale, pm.weight_lb * mass_f))
     if not series:
         return Figure(key=key, title=title, absent_reason=(
@@ -10376,6 +10394,8 @@ def _wing_mass_span_figure(project: Project, system: UnitSystem) -> Figure:
         "the inertia loads come from one sweep. "
         + ("Each diamond on the axis is a point mass the case hangs on the wing, "
            "its area the weight. " if points else "")
+        + ("Each fuel curve is the fuel lying in one tank, between the tank's ends "
+           "(design note 86). " if any(s.name.startswith("Fuel in ") for s in series) else "")
         + "Not a load: nothing is scaled and no factor applies.")
     return Figure(key=key, title=title,
                   data=PlotData(f"Butt line Y ({length_units})",

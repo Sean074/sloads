@@ -383,6 +383,12 @@ def _hop_85(d: Dict[str, Any]) -> Dict[str, Any]:
     return d
 
 
+def _hop_86(d: Dict[str, Any]) -> Dict[str, Any]:
+    """v86 -> v87 (design note 86 D-86.14, #111): fuel tanks. An identity: a tank's
+    extent is an input and is never inferred, so the fuel stays where it was entered."""
+    return d
+
+
 #: ``{from_version: hop}`` -- applied in ascending order, each turning a file of
 #: version *n* into version *n+1* shape.
 MIGRATIONS: Dict[int, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
@@ -402,6 +408,7 @@ MIGRATIONS: Dict[int, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
     83: _hop_83,
     84: _hop_84,
     85: _hop_85,
+    86: _hop_86,
 }
 
 #: The oldest project version this build reads: the oldest released schema, or

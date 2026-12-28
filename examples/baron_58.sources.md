@@ -125,6 +125,23 @@ the guide enters and reads this example in **SI** (UG-12).
   kept as entered and flagged (`envelope_point_unreachable`, the 2.2 case
   table): FLTLOADS balances its weight and CG, no assembled case carries it,
   and its waterline 99.0 has no source and no loading to take one from.
+- **Fuel tanks (#111, 2026-12-27)**: `Main wing tanks`, BL 21.0 (half the
+  fuselage width) to 204.3 (90 % semispan), 20 % to 60 % chord: the owner's
+  extents [E], **marked assumed in every stamped file** (design note 86 Q7). Their
+  centroid, station 92.9 and BL 96.6, places the fuel (Q9); the [A] arm, +82, stays
+  on the rows as entered and validation states the difference. The unusable
+  fuel and oil rows name no tank: they include engine oil. Every case that
+  carries fuel keeps its weight, fuel and fore-and-aft CG, and its payload was
+  re-placed (owner's ruling; the CG had moved aft 0.46 in on `aft gross`, 1.43 on
+  `fwd gross` and `full fuel aft`, 0.26 on `aft max landing`, 1.46 on
+  `fwd max landing`). This replaces the hold and seat fractions given above for
+  those five: `aft gross` nose 0.208 and aft seats 0.081; `aft max landing` 0.190
+  and 0.097; `fwd gross` nose 0.745 and mid seats 0.343; `fwd max landing` 0.678
+  and 0.108; `full fuel aft` front seat 0.318 and mid seats 0.341. `full fuel aft`
+  stays at 85.37, where it was the rows' aft extreme with the fuel at +82; with the
+  fuel in the tank full fuel can reach the aft limit, 86.0. Wing loads at the side of
+  body: TORS bending 414,739 to 414,213 lb-in (-0.1 %), torsion -59,147 to
+  -55,628 (-5.9 %); PHAA carries no fuel and does not move.
 - **Gear geometry**: axle stations/waterlines, 8-in oleo stroke, 20-in tire —
   statistical; tread is the published 115 in [B], oleo strut type per the
   Baron's air-oil gear.

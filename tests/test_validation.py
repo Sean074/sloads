@@ -49,7 +49,8 @@ def _codes(project, page=None):
 
 def test_ga_fixture_is_clean():
     project = sloads_io.load_project(_GA)
-    assert consistency_warnings(project) == []
+    # Its fuel is a point on the body by ruling (design note 86 Q2), and that is said.
+    assert [w.code for w in consistency_warnings(project)] == ["fuel_without_tank"]
 
 
 def test_taper_gt_1_fires():
@@ -164,10 +165,13 @@ def test_a_typed_control_area_is_warned_apart_from_the_drawn_control_past_one_pe
 def test_cg_outside_envelope_fires():
     project = sloads_io.load_project(_GA)
     # Push the loading CG far aft with a heavy tail-boom mass well behind any limit.
-    project.weight.items.append(MassItem(
-        name="ballast", weight_lb=5000.0, x=100000.0, y=0.0, z=0.0,
-        ixx=0.0, iyy=0.0, izz=0.0, kind=MassItemKind.DISCRETIONARY))
+    project.weight.items[0].x += 5000.0
     assert "cg_outside_envelope" in _codes(project, page="weight_mass")
+    # Rows that sum to more than the airplane may weigh are no loading, so their CG is
+    # not one: the Baron's 6,540 lb of rows on a 5,500 lb airplane (#111).
+    project.weight.items.append(MassItem(name="spare", weight_lb=1000.0, x=90.0, y=0.0, z=0.0,
+                                         kind=MassItemKind.DISCRETIONARY))
+    assert "cg_outside_envelope" not in _codes(project)
 
 
 def test_cg_check_skipped_without_envelope():

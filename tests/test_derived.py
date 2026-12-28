@@ -12,6 +12,7 @@ on every render without dirtying a project it only visited.
 from __future__ import annotations
 
 import glob
+import json
 import os
 
 import pytest
@@ -32,6 +33,11 @@ def test_every_example_stores_the_mass_it_derives(path):
     second source of the same fact, and gate G5 compares at exact equality."""
     project = io.load_project(path)
     assert project.mass == build_mass(project), os.path.basename(path)
+    # Loading refreshes the slice, so what the FILE holds is read past the loader: another
+    # program reads it as written (#111: two examples carried a stale yaw inertia).
+    with open(path, encoding="utf-8") as fh:
+        stored = json.load(fh)["mass"]
+    assert stored == io.project_to_dict(project)["mass"], os.path.basename(path)
     assert refresh_derived(project) == []
 
 

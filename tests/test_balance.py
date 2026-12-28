@@ -261,7 +261,8 @@ _NOTE_88_CASES = {
         "AFT DOWN BENDING SUBSTITUTE", "PNZ SUBSTITUTE-P", "BAL DN RETRACTED SUBSTITUTE-P",
         "UNCHECKED MAN DN SUBSTITUTE-P")] + [
         ("UNSYMMETRICAL SUBSTITUTE-P", "R"), ("UNSYMMETRICAL SUBSTITUTE-P", "L"),
-        ("AFT DOWN BENDING SUBSTITUTE-P", "")],
+        ("AFT DOWN BENDING SUBSTITUTE-P", ""),
+        ("GREATEST NZ SUBSTITUTE-P", "")],   # #111: at `full fuel aft`, whose payload moved
     "concept_heavy.project.json": [("AFT DOWN BENDING", "")],
     "concept_regional_jet.project.json": _HTAIL_CASES + [("AFT UP BENDING", "")],
 }
@@ -2137,7 +2138,11 @@ _CLOSURE_IZZ = {
     # #424: no reserve fuel in `min weight` (158270.0 before).
     # #422 (design note 76): the limit points carry full fuel and no ballast, and the
     # lateral cases assemble at the new `mzfw fwd` corner.
-    'atr42_300.project.json': {'fwd gross': 360734.0, 'aft gross': 359997.2,
+    # #111: the fuel is in its tank. The mean square butt line of chord-squared fuel from
+    # BL 53 to 435 is 241 in where the point had 250, so 9,874 lb of it takes 9,400
+    # slug-ft^2 off the gross cases; the re-placed payload makes up the rest (and `fwd
+    # gross` carries 424 lb less fuel). The cases with no fuel do not move.
+    'atr42_300.project.json': {'fwd gross': 346140.5, 'aft gross': 352057.1, 'mid gross': 284561.2,
                                     'min weight': 210529.3, 'mzfw fwd': 241915.8},
     # The Baron's two MZFW loadings first assemble at #292 (note 63 D-63.5/
     # D-63.7), measured 2026-09-18; the RJ's `fwd regardless` likewise (NMAA).
@@ -2147,7 +2152,10 @@ _CLOSURE_IZZ = {
     # pilot), so less wing fuel and a lower Izz; `mzfw fwd` is 5,270 lb at the
     # rows' forward extreme, and `mzfw aft` no longer governs a slot.
     # #490: three h-tail substitutes sit on `mzfw aft`.
-    'baron_58.project.json': {'aft gross': 7136.9, 'fwd gross': 7709.5,
+    # #111: chord-squared fuel from BL 21 to 204 has a mean square butt line of 109 in where
+    # the point had 95, so 720 lb adds 450 slug-ft^2 to `fwd gross` and 230 lb 140 to `aft
+    # gross`; the nose hold, fuller to hold the CG, adds the rest.
+    'baron_58.project.json': {'aft gross': 7289.5, 'fwd gross': 8243.1, 'full fuel aft': 8367.3,
                               'mzfw fwd': 6693.9, 'mzfw aft': 6689.5},
     'dhc8_dash8.project.json': {'fwd gross': 276188.3, 'min weight': 184928.0, 'aft gross': 269576.3, 'fwd regardless': 261441.6},
     'concept_heavy.project.json': {'CGmax': 43189.0},   # #424: reserve into the wing tanks (42104.0)
@@ -2443,16 +2451,16 @@ _LATERAL_CASE_NUMBERS = {
     # POINT rows instead of spread to the tip, so Izz fell 40 % and r_dot
     # rose by the reciprocal.
     'baron_58.project.json': {
-        'SIDE GUST': (1015.6257, +0.184659, +138.601663, -40.420576),
+        'SIDE GUST': (1015.6257, +0.184659, +129.695265, -37.507662),
         # #331 (2026-10-03): the three VA cases move x1.151 = (172.8/161.0)^2
         # with the POH's 4.2 entered as chosen n; SIDE GUST (VC) is unmoved.
         # #337 (design note 75): `aft gross` is entered as the MZFW payload
         # plus 230 lb of fuel; with less wing fuel its Izz falls 7,369 ->
         # 6,564 slug ft^2, so the three VA cases' r_dot and p_dot rise (+12 %)
         # while the fin loads and Ny stay put.
-        'SUDDEN RUDDER': (1482.1685, +0.269485, +223.883432, -69.343439),
-        'YAW 15 NEUTRAL': (-1562.3846, -0.284070, -221.870385, +73.455443),
-        'YAW TO SIDESLIP': (-548.9314, -0.099806, -64.548069, +26.148637),
+        'SUDDEN RUDDER': (1482.1685, +0.269485, +219.254203, -67.295846),
+        'YAW 15 NEUTRAL': (-1562.3846, -0.284070, -217.286883, +71.268222),
+        'YAW TO SIDESLIP': (-548.9314, -0.099806, -63.218744, +25.352843),
     },
     # The three fixtures with a published fuselage outline (T-8a). Backlog Pri 1
     # gave the "fuselage-top" branch of vtail_root_waterline its body datum --
@@ -2512,10 +2520,11 @@ _LATERAL_CASE_NUMBERS = {
     'atr42_300.project.json': {
         # #422 (design note 76): fin loads and Ny hold; the accelerations move
         # with the no-ballast loadings at the limit points.
-        'SIDE GUST': (7609.7147, +0.206690, +40.580057, -18.992332),
-        'SUDDEN RUDDER': (7246.6208, +0.196828, +39.439949, -17.045816),
-        'YAW 15 NEUTRAL': (-8232.6923, -0.223611, -41.794919, +19.576757),
-        'YAW TO SIDESLIP': (-3455.8791, -0.093866, -14.893445, +8.403968),
+        # #111: fin loads and Ny hold; the fuel in its tank turns more easily.
+        'SIDE GUST': (7609.7147, +0.206690, +42.189946, -20.158336),
+        'SUDDEN RUDDER': (7246.6208, +0.196828, +40.268995, -17.619829),
+        'YAW 15 NEUTRAL': (-8232.6923, -0.223611, -42.667293, +20.253540),
+        'YAW TO SIDESLIP': (-3455.8791, -0.093866, -15.198486, +8.709773),
     },
     'dhc8_dash8.project.json': {
         'SIDE GUST': (4527.1258, +0.131221, +32.818008, -12.523604),
@@ -2676,7 +2685,7 @@ def test_the_symmetric_half_of_a_lateral_case_still_closes(example):
 _UNSYMMETRICAL_SPLIT = {
     'ga6_normal.project.json': (-700.2880318468195, -504.20738292971004, 72.0),
     'cessna_210.project.json': (-687.2978354106667, -494.85444149568, 72.0),
-    'atr42_300.project.json': (-4791.917492396811, -3833.533993917449, 80.0),   # #403: Sh 127.0 sq ft, n 2.61; #420: the 12 % forward line; #404: IT -1.0; #422: the governing tail load's CG case re-entered (-0.009 %)
+    'atr42_300.project.json': (-4789.757347277615, -3831.805877822092, 80.0),   # #403: Sh 127.0 sq ft, n 2.61; #420: the 12 % forward line; #404: IT -1.0; #422: the governing tail load's CG case re-entered (-0.009 %); #111: that case's waterline (-0.045 %)
     'dhc8_dash8.project.json': (-3302.095528143376, -2641.6764225147012, 80.0),
     # D-69.17: the RJ's elevator is now an entered polyline whose integrated
     # hinge areas land on the former typed 4.0/30.0 within the construction

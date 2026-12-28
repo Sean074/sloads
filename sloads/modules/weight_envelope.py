@@ -63,6 +63,7 @@ from typing import List, NamedTuple, Optional, Tuple
 
 from ..cg_cases import max_takeoff_weight
 from ..derived_geometry import pct_mac_to_station, require_mac_reference
+from ..fuel_tanks import weight_rows
 from ..models import (
     ConditionResult,
     LoadValue,
@@ -239,7 +240,7 @@ def loading_envelope(project: Project, *, aft: bool = False) -> List[EnvelopeVer
     same sweep with the sort reversed, exactly as ``WTENV.BAS`` calls one
     subroutine twice. Empty for a project with no weight data base.
     """
-    items = project.weight.items if project.weight else []
+    items = weight_rows(project)
     if not items:
         return []
     empty, minimum, discretionary = _item_buckets(items)
@@ -258,7 +259,7 @@ def loading_envelope_points(project: Project) -> List[Tuple[float, float]]:
 
 def envelope(project: Project, inp: WeightEnvelopeInput) -> List[ConditionResult]:
     """Compute the weight/CG envelope, structural limits and ballast."""
-    items = project.weight.items if project.weight else []
+    items = weight_rows(project)
     if not items:
         raise MissingInputError("WTENV needs the itemized weight data base (weight.items)")
 
