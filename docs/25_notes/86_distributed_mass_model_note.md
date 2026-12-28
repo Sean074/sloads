@@ -4,7 +4,13 @@
 
 **Status: AGREED 2026-12-26 — steps 1 to 3 SHIPPED 2026-12-26 (#484, #483, #485), step 4 SHIPPED 2026-12-27 (#486); the owner
 ruled on #485 that D-86.8's strip inertia acts in yaw as well as pitch, and on #486 (2026-12-27) that a spread
-fuselage row keeps its entered roll inertia: strips on one line have none, so only pitch and yaw are dropped.** The owner ruled R-1 to R-7 (§3) and Q1 to Q9 (§6) in
+fuselage row keeps its entered roll inertia: strips on one line have none, so only pitch and yaw are dropped.
+Step 5 SHIPPED 2026-12-27 (#111); the owner ruled that the Baron and ATR cases keep their weight and fore-and-aft CG
+and the payload is re-placed, with the ATR's `full fuel fwd` corner added (each airplane's `examples/*.sources.md` gives the cases and loads that moved). A body tank's waterline is its
+row's (Q6), and the owner ruled on 2026-12-27 that the C210 fixture (Q5, Q7) is left out:
+its file is another project's, and the Baron, the ATR and a synthetic wing cover wing fuel.
+For step 6 (#487) the owner ruled on 2026-12-27 that each analysis uses the inertia of the payload case it assesses, so
+the engine-out march runs for every FLIGHT payload case, and that an entered `izz_slugft2` acts only on `rod_estimate`.** The owner ruled R-1 to R-7 (§3) and Q1 to Q9 (§6) in
 session the same day it was PROPOSED.
 
 **Origin.** ssize's request `docs/requests/sloads_distributed_mass.md` (ssize repository): its

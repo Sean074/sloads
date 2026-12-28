@@ -44,6 +44,7 @@ NAME_SEEDS: Dict[str, Callable[[int], str]] = {
     # Mirrors the geometry seed: an aero row pairs with the planform of the
     # same name (#98; note 36 OV-8 derives rows for unpaired planforms).
     "aero.surfaces[].name": lambda i: "wing" if i == 0 else f"surface{i + 1}",
+    "geometry.tanks[].name": lambda i: f"tank{i + 1}",
     "weight.cg_cases[].name": lambda i: f"CG{i + 1}",
     "aero_coeffs.cruise.name": lambda _i: "CRUISE",
     "aero_coeffs.flaps_down.name": lambda _i: "LANDING",
@@ -88,6 +89,7 @@ def selector_groups(project: Project) -> List[Tuple[str, List[str]]]:
     groups: List[Tuple[str, List[str]]] = []
     if project.geometry is not None:
         groups.append(("Geometry surface", [s.name for s in project.geometry.surfaces]))
+        groups.append(("Fuel tank", [t.name for t in project.geometry.tanks]))
     if project.aero is not None:
         groups.append(("Aerodynamic surface", [s.name for s in project.aero.surfaces]))
     if project.weight is not None:

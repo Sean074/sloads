@@ -68,6 +68,15 @@ set it on people, equipment, engines or gear. It needs the fuselage sections on
 the Geometry page. Set `point` on a wing row that is a single item, such as an
 engine or a gear leg; it does the same on a tail row.
 
+**Tank: which tank the fuel is in.** Type the name of a fuel tank entered on the
+Geometry page, on every row whose fuel is in it: trapped, reserve and mission
+alike, left and right. The tank then places the row fore and aft and along the
+span, in the weight and CG as well as the loads, and spreads its fuel between the
+tank's ends. The row keeps its own waterline, and the sign of its butt line still
+says which side it is on. The page tells you when that moves a row from where you
+typed it: check the CG cases, because their loadings move with it. Leave the tank
+blank and the fuel stays a point where you typed it.
+
 **Weight & CG cases.** The discrete loading points the analyses run at.
 Flight-tagged cases are the CG points `FLTLOADS` balances at; ground-tagged
 cases are the three roled landing loadings (`aft max landing`,
@@ -117,7 +126,9 @@ this suite is oracle-locked against.
 ## Worked example — twin (`baron_58`)
 
 The design weights and every arm are the type certificate's: MTOW 5,500 lb,
-MLW 5,400 lb, seats at stations 75/117/150, fuel at 82, nose baggage at 15.
+MLW 5,400 lb, seats at stations 75/117/150, fuel at 82, nose baggage at 15. The fuel rows name
+the wing tanks, whose ends are an estimate marked assumed, so the loads and the CG
+use the tank's centroid, station 92.9, and not the 82.
 The empty-weight **split** is a marked estimate (the certificate publishes
 the total, 4,010 lb, not the breakdown), with the engines and propellers on
 wing rows at the estimated nacelle butt line ±66 in so the wing carries

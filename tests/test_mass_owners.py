@@ -83,7 +83,7 @@ def _v79(**over):
 
 
 def test_the_v79_hop_deletes_the_fin_weight_and_moves_the_waterline_and_the_control_fields():
-    assert applied_hops(79) == [79, 80, 81, 82, 83, 84, 85]  # v86: note 86 (#486); v80: note 73 (#404); v81: note 74 (#405); v82: note 75 (#337); v83: note 21 (#226); v84: note 80 (#441)
+    assert applied_hops(79) == [79, 80, 81, 82, 83, 84, 85, 86]  # v87: note 86 (#111); v86: note 86 (#486); v80: note 73 (#404); v81: note 74 (#405); v82: note 75 (#337); v83: note 21 (#226); v84: note 80 (#441)
     out = migrate(_v79())
     assert out["schema_version"] == SCHEMA_VERSION
     vtail = out["geometry"]["empennage"]["vtail"]
@@ -205,8 +205,10 @@ def test_the_wing_mass_span_figure_is_catalogued_and_integrates_to_the_panel():
         assert figure.data is not None or figure.absent_reason, path
         if figure.data is None:
             continue
-        curves = [s for s in figure.data.series if not s.marker]
+        curves = [s for s in figure.data.series if not s.marker and not s.name.startswith("Fuel in ")]
         assert curves, path
+        tanked = [it for it in wing_mass_state(project, None).point_rows if it.tank]
+        assert bool(tanked) == any(s.name.startswith("Fuel in ") for s in figure.data.series)
         name = project.wing_mass.surface
         surface = project.geometry.by_name(name)
         state = wing_mass_state(project, None)
@@ -220,8 +222,9 @@ def test_the_wing_mass_span_figure_is_catalogued_and_integrates_to_the_panel():
             total = math.fsum(d * w for d, w in zip(curve.y, widths))
             assert total > 0.0
         points = [s for s in figure.data.series if s.marker]
-        if state.point_masses:
-            assert points and points[0].sizes and len(points[0].sizes) >= len(state.point_masses)
+        markers = [it for it in state.point_rows if not it.tank]
+        if markers:
+            assert points and points[0].sizes and len(points[0].sizes) >= len(markers)
         assert "Not a load" in figure.caption
 
 

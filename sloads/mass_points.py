@@ -32,6 +32,9 @@ What is spread, and how:
   (:mod:`sloads.fuselage_panel`), at the row's own ``y`` and waterline, centred on
   its own CG. Only a row tagged so: a blank carriage is a point here, because most
   fuselage rows are people and equipment (D-86.6);
+* a row whose fuel is in a tank (``MassItem.tank``): along the tank
+  (:mod:`sloads.fuel_tanks`), at the row's own waterline. A row at a positive butt
+  line is the right tank, at a negative one the left, on the centreline both;
 * everything else: a point at its own CG, with its entered self-inertia.
 
 A spread strip carries ``w c^2/12`` about its own centre in pitch and in yaw: a
@@ -40,6 +43,8 @@ row's entered inertia is dropped, because the spread represents it, and keeping
 both would count it twice (plan 13 decision L-3, design note 86 D-86.8). A
 fuselage strip carries only its share of the row's entered **roll** inertia: the
 spread along the body is the row's pitch and yaw inertia, and says nothing of roll.
+A wing tank's strip is a line of fuel as wide as the tank, so its ``c`` is the tank's
+width there; a body tank's strip is treated as the body shell's is.
 
 The spread is computed on every read and never written back to
 ``weight.items`` (D-86.12): stored strips would be a second source.
@@ -52,6 +57,7 @@ from dataclasses import dataclass
 from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from .derived_geometry import wing_plane
+from .fuel_tanks import tank_of, tank_strips
 from .fuselage_panel import fuselage_strips
 from .mass_distribution import (
     MIRROR_POSITION_TOL,
@@ -62,7 +68,14 @@ from .mass_distribution import (
     panel_weight,
     reacted_parts,
 )
-from .models import MassComponent, MassItem, MissingInputError, Project, WingCarriage
+from .models import (
+    FuelTank,
+    MassComponent,
+    MassItem,
+    MissingInputError,
+    Project,
+    WingCarriage,
+)
 from .rigid_body import InertiaTensor, PointMass, SelfInertia, inertia_tensor
 from .tail_geometry import HTAIL, VTAIL, resolve_tail_planform, strip_spans
 from .wing_panel import panel_shape
@@ -258,6 +271,18 @@ def _spread_body(it: MassItem, project: Project) -> List[PlacedMass]:
             for x, w in fuselage_strips(it, project)]
 
 
+def _spread_tank(it: MassItem, tank: FuelTank, project: Project) -> List[PlacedMass]:
+    strips = tank_strips(tank, project)
+    if tank.carrier is MassComponent.FUSELAGE:
+        return [PlacedMass(s.x, it.y, it.z, s.fraction * it.weight_lb, BODY_INERTIA_SOURCE, "C",
+                           it.name, SelfInertia(it.ixx * s.fraction, 0.0, 0.0)) for s in strips]
+    sides = ([(math.copysign(1.0, it.y), 1.0)] if it.y else [(1.0, 0.5), (-1.0, 0.5)])
+    return [PlacedMass(s.x, sign * s.y, it.z, share * s.fraction * it.weight_lb,
+                       WING_INERTIA_SOURCE, "R" if sign > 0.0 else "L", it.name,
+                       _strip_inertia(share * s.fraction * it.weight_lb, s.width))
+            for sign, share in sides for s in strips]
+
+
 def unspread_tail_rows(items: Sequence[MassItem], project: Project) -> List[Tuple[MassItem, str]]:
     """The tail rows carried as points, each with where and why."""
     rows = [(it, component_of(it, project)) for it in reacted_parts(items, project)]
@@ -281,6 +306,11 @@ def place_rows(items: Sequence[MassItem], project: Project,
     tails: Dict[MassComponent, Optional[TailStrips]] = {}
     for it in reacted_parts(items, project):
         component = component_of(it, project)
+        tank = tank_of(it, project)
+        if tank is not None:
+            if it.weight_lb:
+                out += _spread_tank(it, tank, project)
+            continue
         if component is MassComponent.WING:
             if carriage_of(it, component) is WingCarriage.POINT:
                 out += _wing_point(it)

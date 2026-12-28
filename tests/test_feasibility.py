@@ -190,9 +190,9 @@ def test_the_oracle_airplane_flags_only_what_the_regulation_prescribes():
 #: they sat inside them.
 _ATR_FLAGS = {
     "atr42_300": {"wing PHAA": [-26.70], "wing NHAA": [16.68],
-                       "htail BAL DN RETRACTED": [-27.54],
+                       "htail BAL DN RETRACTED": [-27.59],   # #111: `fwd gross` waterline (-27.54)
                        # The same V-n point as a case of the deck (#490).
-                       "fuselage AFT DOWN BENDING": [-27.54]},
+                       "fuselage AFT DOWN BENDING": [-27.59]},
 }
 
 

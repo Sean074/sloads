@@ -144,8 +144,10 @@ _COUPLE_NODES = {
     # engine/prop/nacelle at BL 161, fuel at BL 250 (#260). Since #424 (note 75
     # D-75.8) no reserve rides in every loading, so a zero-fuel case (`mzfw`,
     # `min weight`) brackets the engine strip alone: both counts occur.
-    "atr42_300.project.json": {1, 2},
-    "baron_58.project.json": {4},       # engine/gear/fuel/systems, four strips
+    # Fuel in a tank (#111) is a load in every strip the tank crosses: the ATR's
+    # 16 and the Baron's 17 of 20.
+    "atr42_300.project.json": {1, 16},
+    "baron_58.project.json": {4, 17},   # engine/gear/systems/unusable fuel, four strips
     "concept_heavy.project.json": {1},  # engine + fuel, one strip
 }
 

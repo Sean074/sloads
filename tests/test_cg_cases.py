@@ -278,6 +278,14 @@ def test_ground_coverage_matches_what_the_plan_measured():
 _SEEDED = ("atr42_300", "concept_regional_jet")
 
 
+#: The cases whose loading is the owner's and not the seed's (#111, 2026-12-27): full fuel
+#: in the tank no longer reaches the forward line, so they fly less fuel and no ballast.
+#: Weight and station are still the seed's; the waterline is the loading's own.
+#: `fwd light` keeps the loading it had, with no fuel; a search now finds another.
+_OWN_LOADING = {("atr42_300", "fwd gross"), ("atr42_300", "fwd max landing"),
+                ("atr42_300", "fwd light")}
+
+
 @pytest.mark.parametrize("name", _SEEDED)
 def test_the_fixture_flight_cases_are_the_wtenv_seed(name):
     """D-27 drift guard: a fixture's FLIGHT cases are exactly what
@@ -297,7 +305,8 @@ def test_the_fixture_flight_cases_are_the_wtenv_seed(name):
     assert len(got) == len(want), (name, [g[0] for g in got], names)
     for g, w in zip(got, want):
         assert g[0] == w[0]
-        assert g[1:] == pytest.approx(w[1:], abs=0.011), (name, g, w)
+        n = 2 if (name, g[0]) in _OWN_LOADING else 3
+        assert g[1:1 + n] == pytest.approx(w[1:1 + n], abs=0.011), (name, g, w)
 
 
 @pytest.mark.parametrize("name", _SEEDED)
@@ -310,7 +319,8 @@ def test_the_fixture_ground_cases_are_the_landing_seed(name):
     got = [(c.name, c.role, c.weight_lb, c.xcg, c.zcg) for c in ground_cases(project)]
     for g, w in zip(got, seeded):
         assert (g[0], g[1]) == (w.name, w.role)
-        assert g[2:] == pytest.approx((w.weight_lb, w.xcg, w.zcg), abs=0.011), (name, g)
+        n = 2 if (name, g[0]) in _OWN_LOADING else 3
+        assert g[2:2 + n] == pytest.approx((w.weight_lb, w.xcg, w.zcg)[:n], abs=0.011), (name, g)
     assert len(got) == len(seeded) == 3
 
 

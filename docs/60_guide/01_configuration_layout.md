@@ -48,6 +48,15 @@ govern unless you have a reason.
 to tail. They bound the body for the fuselage load distribution and the mass
 checks; the first section's station is the nose, the last the tail.
 
+**Fuel tanks.** One entry for each left and right pair of wing tanks, or for one
+fuselage tank. A wing tank needs its inboard and outboard butt lines and its
+front and rear walls as fractions of the local chord (the spars, usually); a
+fuselage tank needs its forward and aft stations. Enter two tanks to leave a dry
+bay between them. The capacity is optional: enter it and the fuel rows are
+checked against it. Tick *extents assumed* when the ends are your estimate, and
+every stamped file says so. A tank does nothing until a fuel row on the
+Weight & Mass page names it.
+
 **Empennage.** The tail quantities the original programs asked for as
 scalars: areas, spans, aspect ratios, the elevator and rudder areas each
 side of the hinge, the deflection limits, and the chordwise stations

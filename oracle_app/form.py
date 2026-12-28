@@ -84,6 +84,7 @@ from sloads.applicability import step_not_applicable
 from sloads.cross_check import CROSS_CHECK_REL, cross_check_disagrees
 from sloads.derived import refresh_derived
 from sloads.derived_geometry import tail_cp_suggestion
+from sloads.fuel_tanks import usable, weight_rows
 from sloads.mass_distribution import (
     cg_match_tolerance,
     derive_case_loadings,
@@ -335,6 +336,10 @@ def _tail_mass_group_note(project: Any) -> str:
     weight = getattr(project, "weight", None)
     if weight is None or not weight.items:
         return ""
+    try:
+        weight_rows(project)
+    except ValueError as exc:       # a fuel tank that cannot be used: its own field says so too
+        return f"⚠ No weight derives until the fuel tank is corrected: {exc}"
     parts = [f"{surface} {_shown('weight.items.weight_lb', derived_tail_surface_weight(project, surface))}"
              for surface in ("htail", "vtail")]
     return ("With no row here each surface's weight derives from the rows tagged to "
@@ -1271,7 +1276,7 @@ def _loading_echo_note(project: Any, case: Any, loading: Any) -> str:
     if weight is None or not weight.items:
         return "No weight items yet -- the loading has nothing to sum."
     try:
-        ld = entered_loading(weight.items, case)
+        ld = entered_loading(weight_rows(project), case)
     except ValueError as exc:
         return f"\u26a0 {exc}"
     system = active_system()
@@ -1435,6 +1440,8 @@ def _mass_database_tables(project: Project, system: UnitSystem) -> Optional[List
     weight = project.weight
     if weight is None or not weight.items:
         return None
+    # A refused tank is a warning in the last table, not a page that will not open.
+    entered, project = project, usable(project)
     u = Units(system)
     mass, length = u.label("mass"), u.label("length")
 
@@ -1442,7 +1449,7 @@ def _mass_database_tables(project: Project, system: UnitSystem) -> Optional[List
                f"Xcg ({length})": u.plain(k.xcg, "length") if k.xcg is not None else "\u2014",
                f"Zcg ({length})": u.plain(k.zcg, "length") if k.zcg is not None else "\u2014",
                "Order": ""} for k in md.loading_kind_totals(project)]
-    codes = {w.code for w in consistency_warnings(project)}
+    codes = {w.code for w in consistency_warnings(entered)}
     chain_ok = "weight_order_chain" not in codes
     for label, value in (("Max zero-fuel weight (MZFW)", max_zero_fuel_weight(project, required=False)),
                          ("Max landing weight (MLW)", max_landing_weight(project, required=False)),

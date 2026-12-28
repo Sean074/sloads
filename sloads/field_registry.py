@@ -782,10 +782,14 @@ def external_value(path: str, project: Project, record: object = None):
     """The governing value behind an external copy, or ``None`` if there is none.
 
     ``record`` is the row instance for a ``[]`` path (which engine, which aero
-    surface); scalar-path resolvers ignore it.
+    surface); scalar-path resolvers ignore it. A fuel tank still being entered is left
+    out (:func:`sloads.fuel_tanks.usable`): this value is shown beside a field, on the
+    page where that tank is corrected, and the analyses refuse the tank themselves.
     """
+    from sloads.fuel_tanks import usable
+
     resolver = EXTERNAL_VALUES.get(path)
-    return None if resolver is None else resolver(project, record)
+    return None if resolver is None else resolver(usable(project), record)
 
 
 #: Page-section titles that follow the **quantity**, not the dataclass (#95,
@@ -908,6 +912,7 @@ FIXED_NESTED_FIELDS: Dict[str, str] = {
     "weight.cg_cases[].loading.ballast.wing_fraction": "0 -- none of it rides the wing",
     "weight.cg_cases[].loading.ballast.carriage": "blank, unless entered -- the body carries ballast as a point",
     "weight.cg_cases[].loading.ballast.gear": "none -- ballast is not a gear leg",
+    "weight.cg_cases[].loading.ballast.tank": "none -- ballast is not fuel",
     "weight.cg_cases[].loading.ballast.required_crew": "no -- ballast is not crew",
 }
 
@@ -1131,6 +1136,39 @@ REGISTRY: Tuple[FieldEntry, ...] = (
     _E("geometry.fuselage.sections[].z_centre", _GEO, _SLDS,
        "body outline model: the section's waterline centre, which sloads needs to place fuselage mass and drag in "
        "three dimensions (Step G1)"),
+
+    # ----------------------------------------------------------------- #
+    # geometry.tanks -- where the fuel is (design note 86 D-86.14, #111)
+    # ----------------------------------------------------------------- #
+    _E("geometry.tanks[].name", _GEO, _SLDS,
+       "a fuel tank, named by the fuel rows of the weight page that are in it; the original "
+       "suite hung fuel as one concentrated weight and had no tank (design note 86 D-86.14)",
+       supplied=True),
+    _E("geometry.tanks[].carrier", _GEO, _SLDS,
+       "the member that carries the tank, wing or fuselage; it says which of the ends below "
+       "are read (D-86.14)"),
+    _E("geometry.tanks[].inboard_y_in", _GEO, _SLDS,
+       "wing tank: the butt line of its inboard end, one side; the entry is a left and right "
+       "pair (D-86.14)"),
+    _E("geometry.tanks[].outboard_y_in", _GEO, _SLDS,
+       "wing tank: the butt line of its outboard end (D-86.14). A dry bay is the gap between "
+       "two tanks"),
+    _E("geometry.tanks[].front_chord_frac", _GEO, _SLDS,
+       "wing tank: its forward wall as a fraction of the local chord, often the front spar "
+       "(D-86.14)"),
+    _E("geometry.tanks[].rear_chord_frac", _GEO, _SLDS,
+       "wing tank: its aft wall as a fraction of the local chord (D-86.14)"),
+    _E("geometry.tanks[].forward_x_in", _GEO, _SLDS,
+       "fuselage tank: the station of its forward end; the fuel is spread evenly from here to "
+       "its aft end (D-86.14)"),
+    _E("geometry.tanks[].aft_x_in", _GEO, _SLDS,
+       "fuselage tank: the station of its aft end, where the evenly spread fuel stops (D-86.14)"),
+    _E("geometry.tanks[].capacity_lb", _GEO, _SLDS,
+       "the fuel weight the tank holds, both sides together, which the rows in it may not "
+       "exceed; blank is not checked, and said so (D-86.17)"),
+    _E("geometry.tanks[].extents_assumed", _GEO, _SLDS,
+       "marks tank ends that are an estimate, so every stamped file says ASSUMED "
+       "(design note 86 Q7)"),
 
     # ----------------------------------------------------------------- #
     # Engines -- the arrangement and every engine's location (design note 69
@@ -1495,6 +1533,11 @@ REGISTRY: Tuple[FieldEntry, ...] = (
        "the one mass row instead of a second list. Load-bearing (G5): the Baron's engines, "
        "gear and fuel are POINT rows, and as PANEL they would be smeared along the span",
        supplied=True),
+    _E("weight.items[].tank", _WT, _SLDS,
+       "the fuel tank (Geometry page) this row's fuel is in: the tank gives the row its "
+       "station and butt line and spreads it along the wing or body, and the row keeps its "
+       "waterline (design note 86 D-86.15). Blank is a point where entered, as the original "
+       "suite's one concentrated weight was"),
     _E("weight.envelope.gross_weight", _WT, _ORIG, "WTENV gross weight", "max take-off weight",
        "weight.max_takeoff_weight_lb (blank derives from the MTOW SSOT, note 36 OV-2; C210-13)",
        governs=True),
@@ -1581,6 +1624,9 @@ REGISTRY: Tuple[FieldEntry, ...] = (
     # speeds -- STRSPEED + MACHLIM (structural_speeds)
     # ----------------------------------------------------------------- #
     _E("speeds.category", _SPD, _ORIG, "STRSPEED category, UG Table 7.1"),
+    _E("weight.cg_cases[].loading.ballast.tank", _WT, _SLDS,
+       "the ballast row is a weight-database row like any other, so it carries the fuel-tank "
+       "name too; ballast is not fuel and names none (design note 86 D-86.15)"),
     _E("certification_basis", _SPD, _SLDS,
        "the certification basis (design note 80): part25 adds the Part 25 rows sloads builds "
        "(sloads.basis.PART25_ROWS) and every deliverable states which; the FAR 23 suite this GUI "
@@ -2280,6 +2326,11 @@ KEPT_BY_REDUCTION: Dict[str, str] = {
         "the fuel flag: reset, every tank reads as payload, the per-case fuel "
         "falls to zero and no loading has a zero-fuel state (#221: 9,874 lb -> 0 "
         "at MTOW on the ATR fixture)",
+    "weight.items[].tank":
+        "the tank the fuel is in: reset, the fuel goes back to a point at its entered "
+        "station, so the CG and the wing loads are another airplane's (#111)",
+    "geometry.tanks[]":
+        "the tanks those rows name: dropped, every row that names one is refused",
     "weight.cg_cases[].loading":
         "the entered loading, the authoritative mass state of its case (D-25a, "
         "design note 63 D-63.1): dropped, the case is searched instead and the "
@@ -2289,9 +2340,10 @@ KEPT_BY_REDUCTION: Dict[str, str] = {
 
 
 def kept_paths() -> Set[str]:
-    """Registry paths :data:`KEPT_BY_REDUCTION` names, record prefixes expanded."""
+    """Registry paths :data:`KEPT_BY_REDUCTION` names, record prefixes expanded. A
+    ``supplied`` one is left out: the oracle input set holds it already."""
     return {e.path for e in REGISTRY
-            if any(e.path == key or e.path.startswith(key + ".")
+            if not e.supplied and any(e.path == key or e.path.startswith(key + ".")
                    for key in KEPT_BY_REDUCTION)}
 
 

@@ -207,15 +207,16 @@ def test_an_entered_speed_list_is_not_swept():
 
 # --- G-74.7: the ATR re-derived ---------------------------------------------- #
 @pytest.mark.parametrize("prefix, want, before", [
-    ("VC", 15_073.0, None),       # (a)(2): takes no feather (D-74.5)
-    ("VD", 21_467.0, 21_903.0),   # (a)(1): the feather from 2 s
-    ("VS", 6_299.0, 6_321.0),     # the low end: the feather from 2 s
+    ("VC", 14_998.0, None),       # (a)(2): takes no feather (D-74.5)
+    ("VD", 21_331.0, 21_720.0),   # (a)(1): the feather from 2 s
+    ("VS", 6_319.0, 6_338.0),     # the low end: the feather from 2 s
 ])
 def test_the_atr_fin_cases_re_derived(prefix, want, before):
     """G-74.7, re-measured 2026-12-07 on the one ATR fixture (#444): VC 250
     and VD 312.5 raise q by 8.5 %, and the fin arm is 7 % longer, so VC and VD
     rise 6.5 % and 5.2 % and the low end, at the same VS, falls 2.5 %
-    (14,155 / 20,413 / 6,463 on the former build, #453). ``before`` is the
+    (14,155 / 20,413 / 6,463 on the former build, #453). Re-measured 2026-12-27 with
+    the fuel in its tank (#111), a yaw inertia 3.3 % lower: under 1 % on each. ``before`` is the
     same march with the feather withheld. The fin load peaks at 2.15-2.5 s on
     every twin, just after the feather starts, so the feather trims it rather
     than removing it."""
@@ -225,6 +226,16 @@ def test_the_atr_fin_cases_re_derived(prefix, want, before):
         held = _case(_unfeathered(_project("atr42_300")), prefix)
         assert held.summary.max_tail_load_lb == pytest.approx(before, rel=1e-3)
         assert fc.summary.max_tail_load_lb < before
+
+
+def test_the_fuel_tank_moves_the_fin_load_through_the_yaw_inertia_alone():
+    """#111: with the yaw inertia the point fuel gave (242,561 slug-ft^2) entered, the
+    march returns the loads it gave then (#444), so nothing else moved them. Which way a
+    peak moves is not predicted: it is a matter of its timing against the pilot's rudder."""
+    project = _project("atr42_300")
+    project.one_engine_out = replace(project.one_engine_out, izz_slugft2=242_561.0)
+    for prefix, was in (("VC", 15_073.0), ("VD", 21_467.0), ("VS", 6_299.0)):
+        assert _case(project, prefix).summary.max_tail_load_lb == pytest.approx(was, rel=1e-4)
 
 
 # --- Q1 (a): the bound is stated on a turboprop ------------------------------ #

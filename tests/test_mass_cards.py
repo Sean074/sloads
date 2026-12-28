@@ -178,7 +178,7 @@ _DERIVABLE = {
     "ga6_normal.project.json": ["CG1", "CG2", "CG3", "CG4"],
     # #420: on the certified 38 % aft line the full-fuel search lands on
     # the `aft gross` limit point itself, so D-63.5 writes no `full fuel aft`.
-    "atr42_300.project.json": _WTENV_FLIGHT + ["mzfw aft", "mzfw fwd"],
+    "atr42_300.project.json": _WTENV_FLIGHT + ["mzfw aft", "mzfw fwd", "full fuel fwd"],
     # #309 (2026-09-29): `fwd gross` is entered as the no-ballast loading two
     # part-filled rows give; `fwd regardless` is no loading of the airplane.
     "baron_58.project.json": ["aft gross", "fwd gross"] + _MZFW_BARON,
@@ -201,7 +201,7 @@ _DERIVABLE = {
 #: stays searched and underivable, flagged ``envelope_point_unreachable``.
 _ENTERED = {
     "concept_heavy.project.json": ["CGmax"],
-    "atr42_300.project.json": _WTENV_FLIGHT + ["mzfw aft", "mzfw fwd"],   # #403 re-entered as found; #420 no full fuel aft
+    "atr42_300.project.json": _WTENV_FLIGHT + ["mzfw aft", "mzfw fwd", "full fuel fwd"],   # #403 re-entered as found; #420 no full fuel aft
     # #337 (design note 75): `aft gross` is entered too -- with the pilot aboard
     # the search needed 110 lb of ballast.
     "baron_58.project.json": ["aft gross", "fwd gross"] + _MZFW_BARON,

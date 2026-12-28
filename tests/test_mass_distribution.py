@@ -598,8 +598,11 @@ def test_the_search_refuses_a_no_ballast_loading_off_the_case_waterline():
     (four occupants, no pilot). Since note 75 the shipped case is entered."""
     from dataclasses import replace
     project = _project("baron_58.project.json")
-    project.weight.items = [replace(it, kind=MassItemKind.DISCRETIONARY, required_crew=False)
-                            if it.name == "Pilot" else it for it in project.weight.items]
+    # ... and before #111, when its fuel was a point at station 82.
+    project.weight.items = [replace(it, tank="", **({"kind": MassItemKind.DISCRETIONARY,
+                                                     "required_crew": False}
+                                                    if it.name == "Pilot" else {}))
+                            for it in project.weight.items]
     case = next(c for c in project.weight.cg_cases if c.name == "aft gross")
     case.loading, case.zcg = None, 95.88
     found = {ld.name: ld for ld in md.derive_case_loadings(project)}

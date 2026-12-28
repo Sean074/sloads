@@ -26,6 +26,7 @@ from ...export.coordinates import (
     tail_station_to_airplane,
     tail_torsion_to_airplane,
 )
+from ...fuel_tanks import assumed_tanks
 from ...mass_distribution import (
     CaseLoading,
     component_of,
@@ -199,11 +200,20 @@ def wing_inertia(loading: CaseLoading, project: Project,
             f"loading's WING PANEL items ({format_value(panel_lb, 'lb')} lb); WINGINER's "
             f"integrated panel mass is {format_value(shape.both_sides_lb, 'lb')} lb")
     points = half_span(loading.items, project).points
+    tanked = [p for p in points if p.tank.strip()]
+    points = [p for p in points if not p.tank.strip()]
     if points:
         notes.append(
             f"{len(points)} wing POINT mass(es) applied at their own stations, "
             f"{format_value(2.0 * math.fsum(p.weight_lb for p in points), 'lb')} lb both sides "
             "(design note 63 D-63.3)")
+    if tanked:
+        assumed = assumed_tanks(tanked, project)
+        notes.append(
+            f"{format_value(2.0 * math.fsum(p.weight_lb for p in tanked), 'lb')} lb of fuel (both "
+            f"sides) spread along {', '.join(dict.fromkeys(p.tank for p in tanked))}"
+            + (f"; tank extents ASSUMED: {', '.join(assumed)}" if assumed else "")
+            + " (design note 86 D-86.16)")
     return [_inertia_load(m, nz) for m in
             starboard_wing(loading.items, project, shape)], notes
 

@@ -18,6 +18,7 @@ import pytest
 
 from sloads import io
 from sloads.cg_cases import max_takeoff_weight, max_zero_fuel_weight
+from sloads.fuel_tanks import weight_rows
 from sloads.mass_distribution import entered_loading, loading_kind_totals
 from sloads.migrations import MIGRATIONS
 from sloads.models.enums import MassItemKind
@@ -134,7 +135,7 @@ def test_the_baron_landing_cases_sit_on_the_limits_with_a_real_loading():
         assert case.loading is not None and case.loading.ballast is None
         found = limit_point_loading(project, case.weight_lb, case.xcg)
         assert found is not None and found[1] == rule, (case.name, found)
-        loading = entered_loading(project.weight.items, case)
+        loading = entered_loading(weight_rows(project), case)
         assert math.isclose(loading.weight_lb, 5400.0, abs_tol=0.5)
         assert math.isclose(loading.cg_x, case.xcg, abs_tol=0.01)
 

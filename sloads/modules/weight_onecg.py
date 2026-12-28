@@ -29,6 +29,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Dict, List, NamedTuple, Optional, Tuple
 
 from ..constants import LBIN2_PER_SLUGFT2
+from ..fuel_tanks import tank_faults, weight_rows
 from ..models import (
     CgCase,
     ConditionResult,
@@ -218,11 +219,11 @@ def case_mass_properties(project: Project) -> CaseMassProperties:
         conditions.append(condition)
         rows.append(_mass_case(condition, case.name, ceiling=False))
     ceiling = replace(
-        weights_and_inertia(weight.items), title=CEILING_TITLE,
+        weights_and_inertia(weight_rows(project)), title=CEILING_TITLE,
         note=("Every row of the weight data base aboard at once -- the ceiling of "
               "OEW <= MLW <= MTOW <= the item total, not a loading the airplane flies "
               "unless its data base sums to one. The Appendix A p137 figures are "
-              "this row. " + weights_and_inertia(weight.items).note))
+              "this row. " + weights_and_inertia(weight_rows(project)).note))
     conditions.append(ceiling)
     rows.append(_mass_case(ceiling, CEILING_TITLE, ceiling=True))
     return CaseMassProperties(rows, conditions, skipped)
@@ -307,6 +308,12 @@ def refresh_mass(project: Project) -> bool:
     try:
         fresh = build_mass(project)
     except MissingInputError:
+        fresh = None
+    # refusal: a fuel tank that cannot be used leaves no CG to state; validation
+    # names it, and the page it is corrected on must still open (#111)
+    except ValueError:
+        if not tank_faults(project, in_use=True):
+            raise
         fresh = None
     if fresh == project.mass:
         return False

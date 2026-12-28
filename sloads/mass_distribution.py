@@ -92,6 +92,14 @@ from dataclasses import dataclass
 from typing import Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from .cg_cases import flight_cases
+from .fuel_tanks import (
+    assumed_tanks,
+    part_full,
+    tank_of,
+    tank_strips,
+    untanked_fuel,
+    weight_rows,
+)
 from .fuselage_panel import fuselage_strips
 from .models import (
     REFUSALS,
@@ -264,7 +272,7 @@ def distribution(project: Project) -> MassDistribution:
     """
     by: Dict[MassComponent, List[MassItem]] = {c: [] for c in MassComponent}
     inferred: List[str] = []
-    items = project.weight.items if project.weight is not None else []
+    items = weight_rows(project)
     for it in reacted_parts(items, project):
         if it.component is None:
             inferred.append(it.name)
@@ -329,6 +337,17 @@ def beam_rows(project: Project, items: Optional[Sequence[MassItem]] = None) -> L
             if component_of(it, project) in BEAM_COMPONENTS]
 
 
+def _body_masses(it: MassItem, project: Project) -> List[Tuple[float, float]]:
+    """``it`` as ``(x, weight)`` along the body: strips of the shell or of its tank,
+    else the one point it is."""
+    if is_spread_on_body(it, project):
+        return fuselage_strips(it, project)
+    tank = tank_of(it, project)
+    if tank is not None:
+        return [(s.x, s.fraction * it.weight_lb) for s in tank_strips(tank, project)]
+    return [(it.x, it.weight_lb)]
+
+
 def derived_fuselage_stations(project: Project,
                               items: Optional[Sequence[MassItem]] = None
                               ) -> List[FuselageStation]:
@@ -337,7 +356,7 @@ def derived_fuselage_stations(project: Project,
     Each non-wing item lumps at its own ``x``, except a fuselage row spread along
     the body outline (:func:`is_spread_on_body`), which is its strips
     (:func:`~sloads.fuselage_panel.fuselage_strips`, the same ones the airplane
-    model's masses are); items within
+    model's masses are), and fuel in a body tank, which is the tank's; items within
     :data:`STATION_MERGE_TOL` of each other become one node. Nose->tail. Empty
     when the project has no item data base.
 
@@ -369,8 +388,7 @@ def derived_fuselage_stations(project: Project,
     body = beam_rows(project, items)
     lumps: List[Tuple[float, float, float, float]] = sorted(
         ((x, w, it.y, it.z) for it in body
-         for x, w in (fuselage_strips(it, project) if is_spread_on_body(it, project)
-                      else [(it.x, it.weight_lb)])),
+         for x, w in _body_masses(it, project)),
         key=lambda p: p[0],
     )
     merged: List[List[float]] = []
@@ -513,6 +531,8 @@ def carriage_of(it: MassItem, component: MassComponent) -> WingCarriage:
     """How ``component`` carries ``it``: the row's tag, or the component's own rule
     where it is blank -- spread on the wing and tail, a point on the fuselage, whose
     rows are mostly people and equipment (design note 86 D-86.6)."""
+    if it.tank.strip():
+        return WingCarriage.POINT             # in a tank: spread by the tank, never by the member
     if it.carriage is not None:
         return it.carriage
     return WingCarriage.POINT if component is MassComponent.FUSELAGE else WingCarriage.PANEL
@@ -535,8 +555,7 @@ def derived_panel_weight(project: Project,
     the whole database -- the project-level panel, which is the shape's target;
     a case's loading gives that case's own panel.
     """
-    src = items if items is not None else (
-        project.weight.items if project.weight is not None else [])
+    src = items if items is not None else weight_rows(project)
     return 0.5 * math.fsum(it.weight_lb for it in wing_parts(src, project, WingCarriage.PANEL))
 
 
@@ -576,6 +595,9 @@ class WingMassState:
     items: List[MassItem]
     panel_weight_lb: float
     point_masses: List[MassItem]
+    #: ``point_masses`` before fuel in a tank was spread along it: one per row, for a
+    #: table or a count that names rows.
+    point_rows: List[MassItem]
     wing_weight_lb: float
     label: str
     #: The loading behind the state, when one was derived (``None`` for the
@@ -622,6 +644,18 @@ class HalfSpan:
 
     panel_lb: float
     points: List[MassItem]
+    #: ``points`` as the masses they are carried as: a row in a tank is its tank's
+    #: strips (design note 86 D-86.16), every other row itself.
+    masses: List[MassItem]
+
+
+def _tank_masses(it: MassItem, project: Project) -> List[MassItem]:
+    """A starboard POINT part as its masses: its tank's strips, or itself."""
+    tank = tank_of(it, project)
+    if tank is None:
+        return [it]
+    return [dataclasses.replace(it, x=s.x, y=s.y, weight_lb=s.fraction * it.weight_lb,
+                                ixx=0.0, iyy=0.0, izz=0.0) for s in tank_strips(tank, project)]
 
 
 def _mirrors(a: MassItem, b: MassItem) -> bool:
@@ -693,7 +727,8 @@ def half_span(items: Sequence[MassItem], project: Project) -> HalfSpan:
             points.append(it)
         elif it.y == 0.0:
             points.append(dataclasses.replace(it, weight_lb=0.5 * it.weight_lb))
-    return HalfSpan(panel_lb=derived_panel_weight(project, items), points=points)
+    return HalfSpan(panel_lb=derived_panel_weight(project, items), points=points,
+                    masses=[m for it in points for m in _tank_masses(it, project)])
 
 
 class OewPartition(NamedTuple):
@@ -711,7 +746,8 @@ class OewPartition(NamedTuple):
     fuel: List[MassItem]
 
 
-def oew_items(project: Project) -> OewPartition:
+def oew_items(project: Project,
+              rows: Optional[Sequence[MassItem]] = None) -> OewPartition:
     """The operating empty weight's rows -- the one partition (note 67 D-67.11).
 
     OEW is the ``EMPTY`` rows plus the ``MINIMUM`` rows (crew, unusable fuel and
@@ -723,7 +759,7 @@ def oew_items(project: Project) -> OewPartition:
     "drawable fuel" wherever it sits -- and listed in ``fuel`` with the rest.
     Returns two empty lists for a project with no weight database.
     """
-    items = project.weight.items if project.weight is not None else []
+    items = list(rows) if rows is not None else weight_rows(project)
     operating = [it for it in items if it.kind != MassItemKind.DISCRETIONARY]
     return OewPartition(kept=[it for it in operating if not it.usable_fuel],
                         fuel=[it for it in operating if it.usable_fuel])
@@ -736,7 +772,8 @@ class FuelBasis(NamedTuple):
     23.25(b)(3) half-hour fuel inside the minimum flight weight, kept on the
     Appendix A airplane because McMaster's oracle prints it -- and
     ``zero_fuel_cases`` the FLIGHT cases whose loading carries no usable fuel.
-    ``lines`` is the three-sentence statement every stamped artifact carries.
+    ``lines`` is the statement every stamped artifact carries: those two, the reserve
+    fuel, and where the fuel sits (note 86 D-86.15, Q7).
     Names only, never a number, so the statement reads the same in either unit
     system.
     """
@@ -764,6 +801,8 @@ def fuel_basis(project: Project) -> FuelBasis:
       The FLIGHT cases that fly with none are named; when none does (the
       Appendix A airplane, whose program has no zero-fuel condition), the
       statement says the case is not run and is assumed not critical.
+    * **where the fuel is** -- the tanks whose ends are marked assumed, and the
+      usable fuel that names no tank and is carried as a point.
     """
     minimum_fuel = [it.name for it in oew_items(project).fuel]
     zero = []
@@ -788,8 +827,22 @@ def fuel_basis(project: Project) -> FuelBasis:
         coverage = ("Zero-fuel case: not run; assumed not critical. The zero-fuel "
                     "end of the fuel range (23.343(a), 25.343(a)) is not "
                     "analysed.")
+    rows = project.weight.items if project.weight is not None else []
+    assumed, points = assumed_tanks(rows, project), untanked_fuel(rows)
+    where = "Fuel position: " + ("; ".join(
+        ([f"tank extents ASSUMED, not the airplane's own data, for {', '.join(assumed)}"]
+         if assumed else [])
+        + ([f"carried as a point, with no tank entered, for {', '.join(dict.fromkeys(it.name for it in points))}"]
+           if points else [])) or ("every usable-fuel row lies in an entered tank"
+            if any(it.usable_fuel and it.weight_lb for it in rows) else "no usable fuel is entered")) + "."
     return FuelBasis(minimum_fuel=minimum_fuel, zero_fuel_cases=zero,
-                     lines=[rule, reserve, coverage])
+                     lines=[rule, reserve, coverage, where])
+
+
+def _assumed_tanks_clause(items: Sequence[MassItem], project: Project) -> str:
+    """What a result says of the fuel tanks whose ends nobody measured (note 86 Q7)."""
+    names = assumed_tanks(items, project)
+    return f"; fuel tank extents ASSUMED: {', '.join(names)}" if names else ""
 
 
 def database_mass_state(project: Project, reason: str = "",
@@ -802,14 +855,15 @@ def database_mass_state(project: Project, reason: str = "",
     (the search's note, with its pounds) goes on ``WingMassState.reason`` for
     the validator, never into the label.
     """
-    items = list(project.weight.items) if project.weight is not None else []
+    items = list(weight_rows(project))
     half = half_span(items, project)
     label = "item database (every row aboard)" + (f"; {reason}" if reason else "")
     return WingMassState(
         case="", source="database", items=items,
-        panel_weight_lb=_state_panel(project, half), point_masses=half.points,
+        panel_weight_lb=_state_panel(project, half), point_masses=half.masses,
+        point_rows=half.points,
         wing_weight_lb=math.fsum(it.weight_lb for it in wing_parts(items, project)),
-        label=label, reason=detail)
+        label=label + _assumed_tanks_clause(items, project), reason=detail)
 
 
 def loading_mass_state(project: Project, loading: "CaseLoading") -> WingMassState:
@@ -819,9 +873,10 @@ def loading_mass_state(project: Project, loading: "CaseLoading") -> WingMassStat
     return WingMassState(
         case=loading.name, source="entered" if loading.entered else "searched",
         items=items, panel_weight_lb=_state_panel(project, half),
-        point_masses=half.points,
+        point_masses=half.masses, point_rows=half.points,
         wing_weight_lb=math.fsum(it.weight_lb for it in wing_parts(items, project)),
-        label=f"loading '{loading.name}' ({'entered' if loading.entered else 'searched'})",
+        label=f"loading '{loading.name}' ({'entered' if loading.entered else 'searched'})"
+        + _assumed_tanks_clause(items, project),
         loading=loading)
 
 
@@ -1155,13 +1210,16 @@ def entered_loading(items: Sequence[MassItem], case: CgCase) -> CaseLoading:
 
     loading = [it for it in items
                if it.kind != MassItemKind.DISCRETIONARY or it.name in ld.aboard]
-    loading = [dataclasses.replace(it, weight_lb=it.weight_lb * ld.fractions[it.name])
+    loading = [part_full(it, ld.fractions[it.name])
                if it.name in ld.fractions else it
                for it in loading]
     ballast = ld.ballast
     if ballast is not None:
         if ballast.kind != MassItemKind.DISCRETIONARY:
             _fail("the entered ballast row must be a discretionary item")
+        if ballast.tank.strip():
+            _fail(f"the entered ballast names fuel tank '{ballast.tank}'; ballast is not fuel -- "
+                  "clear its tank")
         loading = [*loading, ballast]
 
     w, cx, cz = _wx(loading)
@@ -1191,8 +1249,12 @@ def _symmetric_or_refused(loading: CaseLoading, project: Project) -> CaseLoading
 
 def derive_case_loadings(project: Project,
                          cases: Optional[Sequence[CgCase]] = None, *,
-                         match_waterline: bool = True) -> List[CaseLoading]:
+                         match_waterline: bool = True,
+                         rows: Optional[Sequence[MassItem]] = None) -> List[CaseLoading]:
     """One :class:`CaseLoading` per weight/CG case.
+
+    ``rows`` is the caller's own :func:`~sloads.fuel_tanks.weight_rows`, for one that
+    matches a loading's rows to the data base by identity (the mass decks).
 
     ``cases`` defaults to the ``FLIGHT``-tagged cases -- what this used to read
     off ``flight_loads.cg_cases``. Decision G-3 generalized it to *any* case list
@@ -1254,7 +1316,7 @@ def derive_case_loadings(project: Project,
     pre-v50 file (and any case still without a loading) runs on, bit-for-bit.
     """
     targets = list(cases) if cases is not None else flight_cases(project)
-    items = project.weight.items if project.weight is not None else []
+    items = list(rows) if rows is not None else weight_rows(project)
     if not targets or not items:
         return []
 
@@ -1387,7 +1449,7 @@ def _burn_down(items: List[MassItem], target_lb: float) -> Optional[List[MassIte
         left = it.weight_lb * fraction
         if left <= _BALLAST_EPS:
             continue
-        out.append(dataclasses.replace(it, weight_lb=left))
+        out.append(part_full(it, left / it.weight_lb))
     return out
 
 
@@ -1417,7 +1479,7 @@ def _corner_rows(project: Project) -> Tuple[List[MassItem], List[MassItem], List
     """``(base, tanks, payload)``: the rows aboard by definition, the consumable
     discretionary rows the fuel is spread over (G-5), and the rest of the
     discretionary rows -- the payload the solver places."""
-    items = project.weight.items if project.weight is not None else []
+    items = weight_rows(project)
     base = [it for it in items if it.kind != MassItemKind.DISCRETIONARY]
     tanks = [it for it in items if it.kind == MassItemKind.DISCRETIONARY and it.consumable]
     payload = [it for it in items if it.kind == MassItemKind.DISCRETIONARY and not it.consumable]
@@ -1544,13 +1606,13 @@ def place_payload(project: Project, weight_lb: float, fuel_lb: float, x_target: 
             aboard.append(it.name)
             if frac < 1.0 - _BALLAST_EPS:
                 fractions[it.name] = frac
-            rows.append(dataclasses.replace(it, weight_lb=it.weight_lb * frac))
+            rows.append(part_full(it, frac))
     if fuel_frac > _BALLAST_EPS:
         for it in tanks:
             aboard.append(it.name)
             if fuel_frac < 1.0 - _BALLAST_EPS:
                 fractions[it.name] = fuel_frac
-            rows.append(dataclasses.replace(it, weight_lb=it.weight_lb * fuel_frac))
+            rows.append(part_full(it, fuel_frac))
     w, cx, cz = _wx(rows)
     if not on_target:
         notes.append(f"the rows' {side} extreme, {format_value(abs(cx - x_target), 'in')} in "
@@ -1872,7 +1934,7 @@ def envelope_point_reach(project: Project) -> List[PointReach]:
     resolve.
     """
     weight = project.weight
-    items = list(weight.items) if weight is not None else []
+    items = list(weight_rows(project))
     if weight is None or not items:
         return []
     from .modules.weight_envelope import (
@@ -2109,7 +2171,7 @@ def mass_case_summary(project: Project) -> List[MassCaseSummary]:
             state = wing_mass_state(project, case.name)
             panel = state.panel_weight_lb
             points = math.fsum(it.weight_lb for it in state.point_masses)
-            count = len(state.point_masses)
+            count = len(state.point_rows)
             source = state.source
             reason = state.reason or ld.note
         out.append(MassCaseSummary(
@@ -2161,10 +2223,11 @@ def wing_parts_summary(project: Project) -> List[WingPartRow]:
             case=case.name, source=state.source, part="panel (per side)",
             carriage=WingCarriage.PANEL.value, weight_lb=state.panel_weight_lb,
             x=None, y=None, z=None))
-        for it in state.point_masses:
+        for it in state.point_rows:
             out.append(WingPartRow(
                 case=case.name, source=state.source, part=it.name,
-                carriage=WingCarriage.POINT.value, weight_lb=it.weight_lb,
+                carriage=(f"tank '{it.tank}'" if it.tank.strip() else WingCarriage.POINT.value),
+                weight_lb=it.weight_lb,
                 x=it.x, y=it.y, z=it.z))
     return out
 
@@ -2190,8 +2253,7 @@ def loading_kind_totals(project: Project) -> List[KindTotal]:
     weight's rows), the DISCRETIONARY rows alone, and every row -- the ceiling
     (G-14), a loading only when the data base equals one. Empty when there is
     no data base."""
-    weight = project.weight
-    items = list(weight.items) if weight is not None else []
+    items = list(weight_rows(project))
     if not items:
         return []
 

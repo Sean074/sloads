@@ -214,6 +214,7 @@ FAR23LOADS/
 │   ├── mass_distribution.py      # MASS SSOT: weight.items -> per-component station inertia (B1/B-2)
 │   ├── mass_points.py            # where each mass is: weight rows -> the placed masses the balanced cases and the LRA mass deck both read (note 86)
 │   ├── wing_panel.py             # WINGINER's panel mass shape, below the modules so mass_points can read it (note 86 D-86.2)
+│   ├── fuel_tanks.py             # where a fuel tank is and how fuel lies in it; `weight_rows`, the one read of a row's position (note 86 D-86.14)
 │   ├── fuselage_panel.py         # a fuselage structure row as strips along the body outline (note 86 D-86.6)
 │   ├── derived_geometry.py       # single-source geometry derivations (wing/fuselage/carry-through; M2-6)
 │   ├── derived.py                # derived slices (`Project.mass` from `weight.items`) and their one refresher (#62)

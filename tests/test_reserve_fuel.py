@@ -78,20 +78,22 @@ def test_every_zero_fuel_case_carries_no_usable_fuel(path):
 
 @pytest.mark.parametrize("path", _PATHS, ids=os.path.basename)
 def test_every_artifact_states_the_fuel_basis(path):
-    """G-75.9: the three sentences are in the methods statement, so in the
+    """G-75.9: the sentences are in the methods statement, so in the
     report, METHODS.txt and both stamps (CSV and deck), in either unit system."""
     project = io.load_project(path)
     basis = fuel_basis(project)
-    assert len(basis.lines) == 3
+    assert len(basis.lines) == 4
     assert basis.lines[0].startswith("Minimum flight weight:")
     assert basis.lines[1].startswith("Structural reserve fuel: not selected")
     assert basis.lines[2].startswith("Zero-fuel case:")
+    assert basis.lines[3].startswith("Fuel position: ")
     for system in UnitSystem:
         text = methods_statement(project, system=system)
         assert "FUEL BASIS: " + " ".join(basis.lines) in text
         for stamp in bundle_stamps(project, system):
             flat = " ".join(ln[2:] for ln in stamp.splitlines())
             assert "FUEL BASIS:" in flat and "Structural reserve fuel: not selected" in flat
+            assert basis.lines[3] in flat
 
 
 def test_the_oracle_states_its_rule_and_its_assumption():

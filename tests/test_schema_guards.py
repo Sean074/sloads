@@ -452,7 +452,10 @@ def fields_hash() -> str:
 #: v85 (design note 80, #441): ``Project.certification_basis`` replaces
 #: ``include_far25``. ``_hop_84`` sets Part 25 where the flag was true or the
 #: dive speed is on the Mach-margin route; no delivered number moves.
-EXPECTED_FIELDS_HASH = "f0a29fa9aeb9698a"
+#: v87 (design note 86 D-86.14, #111): ``GeometryInput`` gains ``tanks`` and
+#: ``MassItem`` gains ``tank``. ``_hop_86`` is an identity: no file names a tank. The
+#: ATR's and Baron's digests move by the tanks typed into those two files.
+EXPECTED_FIELDS_HASH = "42927078ac1846c8"
 
 
 def test_persisted_dataclass_shapes_are_unchanged():

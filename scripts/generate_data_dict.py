@@ -658,7 +658,7 @@ ATR42_FIGURES = (
     WorkedFigure("structural_speeds", "Dive speed VD (chosen)", "structural_speeds",
                  "Structural design speeds", "dive_speed_vd", 1),
     WorkedFigure("flight_envelope", "SELECT's critical PMAA case: load factor", "select",
-                 "Critical wing load PMAA (case 270)", "load_factor_nz", 3),
+                 "Critical wing load PMAA (case 290)", "load_factor_nz", 3),
     WorkedFigure("one_engine_out", "Engine failure at VD: side force on the fin", "one_engine_out",
                  "One engine out — VD (limit) (engine 1)", "fy_side", 0),
     WorkedFigure("one_engine_out", "Engine failure at VC (prescribed ultimate): side force",

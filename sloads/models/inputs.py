@@ -327,6 +327,12 @@ class MassItem:
     #: a name match (note 63 OV-1): the v82 hop infers nothing. Not ``crew``:
     #: that is :class:`WeightEstimationInput`'s numeric crew count.
     required_crew: bool = False
+    #: The fuel tank this row's fuel is in, by name (``geometry.tanks``; design note 86
+    #: D-86.15, #111). The tank then gives the row its ``x`` and ``y``, in the weight and
+    #: CG as in the loads, and the fuel is spread along it; the row keeps its ``z``. The
+    #: sign of ``y`` still says which side, and 0 is both. Blank: a point where entered.
+    #: A row in a tank is not spread any other way, so its ``carriage`` is not read.
+    tank: str = ""
 
 
 @dataclass
@@ -654,6 +660,37 @@ class FuselageOutline:
 
 
 @dataclass
+class FuelTank:
+    """One fuel tank: where it starts and ends (design note 86 D-86.14, #111).
+
+    One entry is a left and right **pair** of wing tanks, or one body tank. A dry bay
+    is the gap between two tanks. Which fuel is in it is the weight rows' to say
+    (``MassItem.tank``); how it lies in the tank is :mod:`sloads.fuel_tanks`.
+
+    A wing tank runs from ``inboard_y_in`` to ``outboard_y_in`` (butt lines, in) and
+    from ``front_chord_frac`` to ``rear_chord_frac`` of the local chord. A body tank
+    runs from ``forward_x_in`` to ``aft_x_in`` (fuselage stations, in). The other
+    member's fields are not read.
+    """
+
+    name: str
+    #: The member that carries the tank: the wing or the fuselage.
+    carrier: MassComponent = MassComponent.WING
+    inboard_y_in: float = 0.0
+    outboard_y_in: float = 0.0
+    front_chord_frac: float = 0.0
+    rear_chord_frac: float = 0.0
+    forward_x_in: float = 0.0
+    aft_x_in: float = 0.0
+    #: The fuel weight the tank holds (lb), both sides together. 0: not entered, so the
+    #: rows are not checked against it, and validation says so.
+    capacity_lb: float = 0.0
+    #: The ends are an estimate, not taken from the airplane's own data. Every result
+    #: that reads the tank says so.
+    extents_assumed: bool = False
+
+
+@dataclass
 class GeometryInput:
     """The single geometry source of truth (Step G1): parametric layout, the
     WINGGEOM lifting-surface planforms, and the fuselage outline.
@@ -679,6 +716,9 @@ class GeometryInput:
     fuselage: Optional[FuselageOutline] = None
     empennage: Optional["EmpennageInput"] = None
     landing_gear: Optional["LandingGearGeometry"] = None
+    #: The fuel tanks (design note 86 D-86.14). A project with none carries its fuel
+    #: as points.
+    tanks: List[FuelTank] = field(default_factory=list)
 
     def by_name(self, name: str) -> Optional[SurfaceInput]:
         for s in self.surfaces:
@@ -2225,6 +2265,7 @@ __all__ = [
     "EngineInput",
     "FlapLoadsInput",
     "FlightLoadsInput",
+    "FuelTank",
     "FuselageMassInput",
     "FuselageMomentInput",
     "FuselageOutline",

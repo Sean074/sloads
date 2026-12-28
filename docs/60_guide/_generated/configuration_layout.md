@@ -27,6 +27,16 @@ Generated from `sloads/field_registry.py` — the registry of record for where e
 | `geometry.fuselage.sections[].width` | `float` | in | `**required**` | sloads (supplied) | body outline model, Step G1; structurally required |
 | `geometry.fuselage.sections[].height` | `float` | in | `**required**` | sloads (supplied) | body outline model, Step G1; structurally required |
 | `geometry.fuselage.sections[].z_centre` | `Optional[float]` | in | `None` | sloads | body outline model: the section's waterline centre, which sloads needs to place fuselage mass and drag in three dimensions (Step G1) |
+| `geometry.tanks[].name` | `str` |  | `**required**` | sloads (supplied) | a fuel tank, named by the fuel rows of the weight page that are in it; the original suite hung fuel as one concentrated weight and had no tank (design note 86 D-86.14) |
+| `geometry.tanks[].carrier` | `MassComponent` |  | `MassComponent.WING` | sloads | the member that carries the tank, wing or fuselage; it says which of the ends below are read (D-86.14) |
+| `geometry.tanks[].inboard_y_in` | `float` | in | `0.0` | sloads | wing tank: the butt line of its inboard end, one side; the entry is a left and right pair (D-86.14) |
+| `geometry.tanks[].outboard_y_in` | `float` | in | `0.0` | sloads | wing tank: the butt line of its outboard end (D-86.14). A dry bay is the gap between two tanks |
+| `geometry.tanks[].front_chord_frac` | `float` | chord fraction | `0.0` | sloads | wing tank: its forward wall as a fraction of the local chord, often the front spar (D-86.14) |
+| `geometry.tanks[].rear_chord_frac` | `float` | chord fraction | `0.0` | sloads | wing tank: its aft wall as a fraction of the local chord (D-86.14) |
+| `geometry.tanks[].forward_x_in` | `float` | in | `0.0` | sloads | fuselage tank: the station of its forward end; the fuel is spread evenly from here to its aft end (D-86.14) |
+| `geometry.tanks[].aft_x_in` | `float` | in | `0.0` | sloads | fuselage tank: the station of its aft end, where the evenly spread fuel stops (D-86.14) |
+| `geometry.tanks[].capacity_lb` | `float` | lb | `0.0` | sloads | the fuel weight the tank holds, both sides together, which the rows in it may not exceed; blank is not checked, and said so (D-86.17) |
+| `geometry.tanks[].extents_assumed` | `bool` |  | `False` | sloads | marks tank ends that are an estimate, so every stamped file says ASSUMED (design note 86 Q7) |
 | `engine_layout` | `Optional[EngineLayout]` |  | `None` | sloads (supplied) | multi-engine layout constraint, Step C5 -- the arrangement the entered engines already describe, where the original ran one program per fixed layout. Load-bearing (G5): omitting it moves the twins' nacelle geometry |
 | `engines[].mounted_on` | `Optional[str]` | "fuselage" \| "wing" | `None` | sloads | which structure carries the engine, fuselage or wing, so sloads can route the mount loads into the right beam; the suite took mount loads and carried them nowhere (Step C5) |
 | `engines[].engine_cg` | `Tuple[float, float, float]` | XENG, YENG, ZENG | `(0.0, 0.0, 0.0)` | original | ENGLOADS XENG/YENG/ZENG; quantity: *engine station*; override of `external: the weight database (decision D-25 mass SSOT; review N1 instance 5: regional jet 130 in apart)` |

@@ -66,8 +66,11 @@ def _independent_extreme(project, weight_lb, fuel_lb, aft_first):
 
 
 def test_the_solver_reproduces_the_baron_corners_337_entered():
-    """G-76.1: the corners #337 entered by hand come out of the solver."""
+    """G-76.1: the corners #337 entered by hand come out of the solver, on the airplane
+    #337 had: its fuel a point at station 82 (a tank since #111)."""
     project = _load("baron_58")
+    for it in project.weight.items:
+        it.tank = ""
     seeded = {c.name: c for c in seed_flight_cases(project)[0]}
     for name, (w, x) in {"mzfw fwd": (5270.0, 79.61), "mzfw aft": (5270.0, 86.00),
                          "full fuel aft": (5500.0, 85.37)}.items():

@@ -1,5 +1,5 @@
 {
-  "schema_version": 86,
+  "schema_version": 87,
   "name": "Concept commuter twin (>12,500 lb, category C)",
   "weight": {
     "estimation": {
@@ -31,7 +31,8 @@
         "wing_fraction": 0.0,
         "carriage": "panel",
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Fuselage structure",
@@ -49,7 +50,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Tail",
@@ -67,7 +69,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Landing gear",
@@ -85,7 +88,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Engines (2)",
@@ -103,7 +107,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Systems",
@@ -121,7 +126,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Furnishings",
@@ -139,7 +145,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Pilot",
@@ -157,7 +164,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": true
+        "required_crew": true,
+        "tank": ""
       },
       {
         "name": "Copilot",
@@ -175,7 +183,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": true
+        "required_crew": true,
+        "tank": ""
       },
       {
         "name": "Passengers",
@@ -193,7 +202,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Baggage",
@@ -211,7 +221,8 @@
         "wing_fraction": 0.0,
         "carriage": null,
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Wing fuel, left",
@@ -229,7 +240,8 @@
         "wing_fraction": 0.0,
         "carriage": "point",
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       },
       {
         "name": "Wing fuel, right",
@@ -247,7 +259,8 @@
         "wing_fraction": 0.0,
         "carriage": "point",
         "gear": null,
-        "required_crew": false
+        "required_crew": false,
+        "tank": ""
       }
     ],
     "cg_cases": [
@@ -315,7 +328,8 @@
       "tail_type": "conventional",
       "h_tail_z": 0.0,
       "htail_dihedral_deg": 0.0
-    }
+    },
+    "tanks": []
   },
   "speeds": {
     "category": "C",
