@@ -63,7 +63,9 @@ side of the hinge, the deflection limits, and the chordwise stations
 `xt25`/`xt50` (`xv25`/`xv50` for the fin) where the balancing programs place
 the tail load. These scalars must agree with the tail planform you drew
 above — the tool refuses a tail whose stated 25 %-MAC station disagrees with
-its own polyline, because a load cannot sit on two lever arms.
+its own polyline, because a load cannot sit on two lever arms, and it warns
+when the stated 50 %-MAC station is not a quarter chord aft of that one. Leave
+the stations blank to take them from the drawing.
 
 **Aileron and flap.** The control-surface areas each side of the hinge line,
 chord ratio and deflection limits used by the simplified control-surface

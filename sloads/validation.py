@@ -1783,6 +1783,11 @@ def _check_derive_overrides(project: Project) -> List[ConsistencyWarning]:
       number the data base cannot check, or stays open with the mass sitting in
       the data base untagged.
 
+    * ``htail_station_mismatch`` / ``vtail_station_mismatch`` -- a typed 50 %
+      MAC station (``xt50`` / ``xv50``) whose distance from the 25 % station is
+      not a quarter of the drawn tail's mean chord (#493). A tail with no drawn
+      outline has nothing to compare.
+
     ``gross_weight`` vs MTOW keeps its existing ``mtow_representation_drift``
     warning (:func:`_check_weight_case_model`).
     """
@@ -1874,6 +1879,39 @@ def _check_derive_overrides(project: Project) -> List[ConsistencyWarning]:
                           f"apart, band {format_value(band * 100, '%')} %). {program} reads the typed value. "
                           "Blank it to derive from the drawn surface (design note 69), or fix "
                           "whichever is wrong."),
+                PAGE_CONFIGURATION))
+
+    # A typed 50 % MAC station against the drawn tail (#493). The 25 % station
+    # is already held to the outline (tail_geometry.validate_tail_planform);
+    # nothing held the 50 % one, so a tail load could be sized on one arm and
+    # applied on another. Same band: PLANFORM_TOLERANCE of the mean chord.
+    from .tail_geometry import HTAIL, PLANFORM_TOLERANCE, VTAIL, boundary_derived_scalars
+    for code, component, what, x25_name, x50_name, x25, x50 in (
+        ("htail_station_mismatch", HTAIL, "horizontal tail", "xt25", "xt50",
+         ti.xt25 if ti else 0.0, ti.xt50 if ti else 0.0),
+        ("vtail_station_mismatch", VTAIL, "vertical tail", "xv25", "xv50",
+         vt.xv25 if vt else 0.0, vt.xv50 if vt else 0.0),
+    ):
+        if not x50:
+            continue
+        try:
+            drawn = boundary_derived_scalars(project, component)
+        # refusal: an outline that does not integrate is refused by name elsewhere
+        except ValueError:
+            continue
+        if x50_name not in drawn:
+            continue
+        quarter = drawn[x50_name] - drawn[x25_name]
+        entered = x50 - (x25 or drawn[x25_name])
+        if abs(entered - quarter) > PLANFORM_TOLERANCE * 4.0 * quarter:
+            out.append(ConsistencyWarning(
+                code,
+                unit_text(f"The typed 50 % MAC station of the {what} ({x50_name}) is ",
+                          _in(entered), " aft of its 25 % station, but a quarter of the drawn "
+                          "tail's mean chord is ", _in(quarter), ". Tail loads are sized on the "
+                          "typed station and applied on the drawn tail, so the two act on "
+                          f"different arms. Blank {x50_name} to derive it (",
+                          _in(drawn[x50_name]), "), or fix whichever is wrong (#493)."),
                 PAGE_CONFIGURATION))
 
     from .modules.engine import engine_name
