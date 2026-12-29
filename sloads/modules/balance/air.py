@@ -14,6 +14,7 @@ from dataclasses import replace
 from typing import Collection, Dict, List, Optional, Sequence, Tuple
 
 from ... import safety_factors
+from ...airplane_inertia import is_distributed
 from ...case_ids import handed_case_id
 from ...cg_cases import flight_cases
 from ...derived_geometry import require_wing_reference
@@ -170,7 +171,7 @@ def assemble(project: Project, condition: str, vn: VnPoint,
                 f"the trim tail load {format_value(vn.lt, 'lb', signed=True)} lb of this V-n point. The "
                 f"pre-closure Fz and My are the difference in full, NOT a balance error: "
                 f"{symmetric_htail_closure(condition)}. The 1 % residual gate does not apply")
-            if family_label(condition).startswith("CHECKED"):
+            if family_label(condition).startswith("CHECKED") and not is_distributed(project):
                 notes.append(CHECKED_INERTIA_NOTE)
         else:
             notes.append(

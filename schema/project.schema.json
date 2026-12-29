@@ -1,11 +1,11 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "title": "sloads project file, schema version 87",
+ "title": "sloads project file, schema version 88",
  "description": "A sloads project file. Generated from the sloads data model; do not edit. Stored values are always Imperial, whatever unit_system says. Stations, butt lines and waterlines are in the airplane frame of docs/10_standard/CONVENTIONS.md section 1. x-unit is the stored unit ('-' in a pair: that member does not convert). x-class says what a supplied value does: required (the record cannot be read without it), input, override (blank takes the value of x-owner), ignored (x-owner always governs) or read-only (written by sloads). A default is what a missing key is read as, not a statement that the key is safe to omit: 0 or blank often means 'not entered'.",
  "type": "object",
  "properties": {
   "schema_version": {
-   "const": 87
+   "const": 88
   },
   "name": {
    "type": "string",
@@ -1072,6 +1072,11 @@
        "x-class": "input",
        "x-unit": "lb",
        "default": 0.0
+      },
+      "inertia_basis": {
+       "type": "string",
+       "x-class": "input",
+       "default": "distributed"
       }
      },
      "additionalProperties": false
@@ -1638,7 +1643,7 @@
               "izz_slugft2": {
                "type": "number",
                "x-class": "override",
-               "x-owner": "external: the rod-estimate default IZZ, two slender rods over the span and airplane length (select.default_side_gust_izz, SELECT.BAS 8884; WTONECG's per-case database IZZ -- the mass-basis FLIGHT loading's row, design note 70 D-70.7 -- is disclosed beside the results, not consumed: switching the default is M4-4's oracle deviation)",
+               "x-owner": "external: on rod_estimate, the program's own IZZ, two slender rods over the span and airplane length (select.default_side_gust_izz, SELECT.BAS 8884); not read on distributed",
                "x-unit": "slug-ft²",
                "default": 0.0
               },

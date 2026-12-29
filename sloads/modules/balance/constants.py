@@ -81,7 +81,8 @@ def symmetric_htail_closure(label: str) -> str:
     return f"the airplane is not in trim, and the closure is the motion the {cause} causes"
 
 
-#: Stated on every checked-manoeuvre case until #487 (design note 88 §6).
+#: Stated on every checked-manoeuvre case of a project on the rod inertia basis
+#: (design note 88 §6). On the distributed basis the two inertias are one (#487).
 CHECKED_INERTIA_NOTE = (
     "the checked maneuver's tail load was found with SELECT's rod estimate of the "
     "pitch inertia, and this case is accelerated with the inertia of its own masses, "

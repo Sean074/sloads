@@ -989,13 +989,12 @@ What follows is what is true of the vertical tail and of nothing else.
   would have section 6 borrowing section 5's method to describe an absence that
   is not its own. (Found by the OR-131 gate on the first build of the mirror —
   the shared boilerplate had carried it across.)
-- **The yaw inertia states whether it was entered or estimated (OR-135).**
-  `vtail_loads.izz_slugft2` blank selects `select.default_side_gust_izz`, a
-  uniform-rod estimate measured **49 %** over WTONECG's database value on the
-  Cessna 210 with nothing on the page saying an estimate was in play (C210-25).
-  The lateral gust load of 23.443(b) varies with it, so 6.2 **SHALL** state the
-  basis in the same table as the value. The field *is* the provenance — blank is
-  what selects the estimate — so this is a read, not a second derivation.
+- **The inertia states where it came from (OR-135; design note 86 D-86.9).** The
+  checked-manoeuvre and lateral gust loads vary with it, so 5.2 and 6.2 **SHALL**
+  state the basis in the same table as the value: the distributed mass model at the
+  condition's payload case, naming any case that took the rod estimate, or on
+  `rod_estimate` the original program's estimate or the entered value. The
+  one-engine-out section **SHALL** state each case's governing loading, CG and `IZZ`.
 - **Non-conventional arrangements: the withholding, in full (OR-133/OR-134).**
   Stated here because this is where the loads are withheld; section 5 carries a
   pointer and says its own loads are unaffected. On a `V_TAIL` or a

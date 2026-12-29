@@ -1,5 +1,5 @@
 {
-  "schema_version": 87,
+  "schema_version": 88,
   "name": "Concept commuter twin (>12,500 lb, category C)",
   "weight": {
     "estimation": {
@@ -282,7 +282,8 @@
         }
       }
     ],
-    "max_takeoff_weight_lb": 18000.0
+    "max_takeoff_weight_lb": 18000.0,
+    "inertia_basis": "distributed"
   },
   "geometry": {
     "surfaces": [

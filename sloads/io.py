@@ -505,11 +505,13 @@ def weight_from_dict(d: Dict[str, Any]) -> WeightInput:
     env = d.get("envelope")
     envelope = WeightEnvelopeInput(**_filtered(WeightEnvelopeInput, env)) if env else None
     cg_cases = [_cg_case_from_dict(c) for c in d.get("cg_cases", []) or []]
+    _reject_nulls(WeightInput, {k: d[k] for k in ("inertia_basis",) if k in d}, "weight")
     return WeightInput(
         estimation=estimation, items=items, envelope=envelope, cg_cases=cg_cases,
         max_landing_weight_lb=float(d.get("max_landing_weight_lb", 0.0) or 0.0),
         max_takeoff_weight_lb=float(d.get("max_takeoff_weight_lb", 0.0) or 0.0),
         max_zero_fuel_weight_lb=float(d.get("max_zero_fuel_weight_lb", 0.0) or 0.0),
+        inertia_basis=str(d.get("inertia_basis", "distributed")),
     )
 
 
@@ -534,6 +536,7 @@ def weight_to_dict(inp: WeightInput) -> Dict[str, Any]:
         out["max_takeoff_weight_lb"] = inp.max_takeoff_weight_lb
     if inp.max_zero_fuel_weight_lb:
         out["max_zero_fuel_weight_lb"] = inp.max_zero_fuel_weight_lb
+    out["inertia_basis"] = inp.inertia_basis
     return out
 
 

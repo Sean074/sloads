@@ -213,6 +213,7 @@ FAR23LOADS/
 │   ├── cg_cases.py               # the one resolver for weight/CG cases and the two design weights (step 10 piece 2)
 │   ├── mass_distribution.py      # MASS SSOT: weight.items -> per-component station inertia (B1/B-2)
 │   ├── mass_points.py            # where each mass is: weight rows -> the placed masses the balanced cases and the LRA mass deck both read (note 86)
+│   ├── airplane_inertia.py       # THE pitch and yaw inertia of a payload case for SELECT and the engine-out march, or the rod basis (note 86 D-86.9, #487)
 │   ├── wing_panel.py             # WINGINER's panel mass shape, below the modules so mass_points can read it (note 86 D-86.2)
 │   ├── fuel_tanks.py             # where a fuel tank is and how fuel lies in it; `weight_rows`, the one read of a row's position (note 86 D-86.14)
 │   ├── fuselage_panel.py         # a fuselage structure row as strips along the body outline (note 86 D-86.6)

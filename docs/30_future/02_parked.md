@@ -202,27 +202,13 @@ and a net moment of `-Iyy*θ̈`; i.e. the mass-weighted form of a linear
 distribution with net moment and no net shear. **Not a closure mechanism:** for
 the balanced trim points `θ̈ = 0`, so M4-1 (shipped) stands on its own. Needs `θ̈`,
 hence `Iyy` and an unbalanced pitching condition (`build_envelope` emits only
-balanced trim points today) — pairs naturally with **M4-4**.
+balanced trim points today); `Iyy` per loading is `airplane_inertia.flight_inertias`.
 **Rule 6 — the number that parks it is 0** (stated 2026-09-08, #190): the term
 is `-m_i·θ̈·(x_i - x_cg)` and every condition `build_envelope` emits is a
 balanced trim point with `θ̈ = 0`, so on every delivered case the term
 evaluates to exactly zero — its consumer (an unbalanced 23.423 pitching
 condition in the envelope) does not exist. Activation: arrives with that
 condition, at which point the number to state is `-Iyy·θ̈` per case.
-
-### [V] M4-4 — Per-CG precise inertia in SELECT
-Wire the persisted WTONECG per-CG inertia into SELECT's checked-maneuver `Iyy`
-and v-tail `IZZ` (currently the Ch 9 approximations, which match the oracle).
-**Rule 6 — the number** (measured 2026-09-08, #190): the Ch 9 slender-rod
-`Iyy = W·(LF/12)²/g/12·0.44` exceeds the per-CG precise value by **+32 %** on
-`ga6_normal` (2726 vs 2058 slug-ft²) and **+123 %** on `baron_58` (6076 vs
-2730), and the checked-maneuver tail increment `T = Iyy·θ̈/arm` scales linearly
-with it — first-order on that one increment, but in the **conservative**
-direction (the approximation over-predicts the delivered tail load), and the
-Ch 9 value is what Appendix A prints, so replacing it is an oracle deviation
-needing the owner's approval and a `02_approved_corrections.md` entry, not a
-drop-in. Parked on that pair — conservative sign plus oracle lock — not on
-size; a promotion is a fidelity decision, not a defect fix.
 
 ### [V] M4-3 — ONENGOUT data-flow + turboprop gate
 (a) v-tail geometry provenance (`vtail_loads` slice vs `geometry`) — derive or

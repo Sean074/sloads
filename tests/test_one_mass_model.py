@@ -428,6 +428,7 @@ def test_a_repointed_slot_says_so_and_a_project_without_a_wing_keeps_its_air_pic
     air picks unchanged with an empty table stating why."""
     from dataclasses import replace
 
+    from sloads.models import MissingInputError
     from sloads.modules.select import air_picks
     from sloads.modules.wing_variants import wing_variant_table
 
@@ -442,7 +443,11 @@ def test_a_repointed_slot_says_so_and_a_project_without_a_wing_keeps_its_air_pic
     for c in moved:
         assert "net-governing run" in c.note and f"V-n case {picks[c.label]}" in c.note, c.label
         assert "nan" not in c.note, c.label
-    bare = replace(p, wing_mass=None)
+    # On the distributed inertia basis the tail loads need the placed masses, so the
+    # same project is refused by name (design note 86 D-86.10, #487).
+    with pytest.raises(MissingInputError, match="wing_mass.*rod_estimate"):
+        build_critical(replace(p, wing_mass=None), envelope)
+    bare = replace(p, wing_mass=None, weight=replace(p.weight, inertia_basis="rod_estimate"))
     table = wing_variant_table(bare, envelope)
     assert not table.variants and "wing_mass" in table.reason
     delivered = {c.label: c.case for c in build_critical(bare, envelope).conditions

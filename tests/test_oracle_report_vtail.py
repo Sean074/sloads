@@ -255,6 +255,8 @@ def test_the_side_gust_row_states_where_its_yaw_inertia_came_from():
     assert izz, "no condition states a yaw inertia"
     text = _prose(_section(doc, "vtail_loads"))
     assert "estimate" in text.lower() or "entered" in text.lower()
+    spread = _prose(_section(_doc(path=_T_TAIL), "vtail_loads"))
+    assert "distributed mass model" in spread and "uniform-rod" not in spread
 
 
 # --------------------------------------------------------------------------- #

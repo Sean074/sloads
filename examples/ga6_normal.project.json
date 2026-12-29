@@ -1,5 +1,5 @@
 {
-  "schema_version": 87,
+  "schema_version": 88,
   "name": "GA 6-place single (Appendix A) \u2014 Continental IO-520-BB",
   "engines": [
     {
@@ -607,7 +607,8 @@
       }
     ],
     "max_landing_weight_lb": 3230.0,
-    "max_takeoff_weight_lb": 3400.0
+    "max_takeoff_weight_lb": 3400.0,
+    "inertia_basis": "rod_estimate"
   },
   "geometry": {
     "surfaces": [

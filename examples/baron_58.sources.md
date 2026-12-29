@@ -165,7 +165,7 @@ the guide enters and reads this example in **SI** (UG-12).
   engine.
 - The one limit it cannot reach is warned on load (`envelope_point_unreachable`
   for `fwd regardless`, the case and the entered limit, with
-  `wing_case_loading_not_derivable` for its inertia) and nothing else: loading CG inside the WTENV
+  `wing_case_loading_not_derivable` and `inertia_rod_fallback` for its inertia) and nothing else: loading CG inside the WTENV
   envelope, the G-4/G-14 weight chain, the note-29 wing-mass tie
   (items tagged `wing` = 2 × (WINGINER panel + concentrated)) all close.
 - The oracle **reduction reproduces it exactly** (`tests/test_oracle_inputs.py`
@@ -175,3 +175,13 @@ the guide enters and reads this example in **SI** (UG-12).
   The one declared exception is the pilot feather (design note 74), a sloads
   input that moves the one-engine-out fin cases
   (`test_oracle_inputs.PILOT_FEATHER`).
+
+## At #487 (2026-12-28): the tail loads use the distributed inertia
+
+Total tail load, lb LIMIT (the VC engine-out load is the prescribed ultimate):
+
+| Condition | Was | Now |
+|---|---|---|
+| CHECKED MAN UP, DN | 1,175, -945 | 853, -915 (-27.4 %, -3.1 %); DN now at `fwd regardless`, on the rod estimate because its loading cannot be derived |
+| SIDE GUST | 1,016 | 1,016, now at `mzfw fwd` |
+| ONE ENGINE OUT VC, VD, VS | 1,551, 2,172, 732 | 1,598, 2,231, 797 (+3.0 %, +2.7 %, +8.9 %), all at `full fuel aft` |

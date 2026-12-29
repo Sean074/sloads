@@ -96,6 +96,7 @@ from typing import (
 )
 
 from ..aero_curves import inertia_drag_factor
+from ..airplane_inertia import ROD_STATEMENT, LoadingInertia, flight_inertias
 from ..case_ids import (
     FUSELAGE_BAND_POWER,
     HTAIL_BAND_POWER,
@@ -1089,7 +1090,8 @@ def _htail_condition(label: str, far: str, p: VnPoint, total_lt: float,
                      lt50: Optional[float] = None,
                      alpha_tail_deg: Optional[float] = None,
                      delta_deg: Optional[float] = None,
-                     ti: Optional[TailLoadsInput] = None) -> CriticalCondition:
+                     ti: Optional[TailLoadsInput] = None,
+                     note: str = "") -> CriticalCondition:
     """Build an htail :class:`CriticalCondition` whose first load is the total.
 
     ``lt25``/``lt50`` are the angle-of-attack (25% MAC) and camber (50% MAC) split
@@ -1120,7 +1122,7 @@ def _htail_condition(label: str, far: str, p: VnPoint, total_lt: float,
         component="htail", label=label, far_reference=far, case=p.case,
         loads=loads,
         lt25=lt25, lt50=lt50, alpha_tail_deg=alpha_tail_deg, delta_deg=delta_deg,
-        q_psf=dynamic_pressure_psf(p.v_eas_kt))
+        q_psf=dynamic_pressure_psf(p.v_eas_kt), note=note)
 
 
 def _ef(defl: float, se2st: float) -> float:
@@ -1234,12 +1236,16 @@ def select_htail_maneuver(project: Project,
                 alpha_tail_deg=b.at, delta_deg=sign * edefl, ti=ti))
 
     # Checked: pitch-acceleration increment T = Iyy*theta_ddot/(arm) at VC/VD.
+    inertias = flight_inertias(project)
+
     def iyy(p: VnPoint) -> float:
+        own = inertias[p.cg].iyy if inertias is not None else None
+        if own is not None:
+            return own               # the point's own loading (design note 86, #487)
         # Slender rod I = m*L^2/12 (the 12 is geometric, not in/ft), x0.44.
         # Oracle-locked: the manual's own estimate, "Iyy=.44*W*L^2/32/12 rather
         # than the precise Iyy calculated by the program WTONECG.BAS", which it
-        # calls slightly conservative (Ref 1 p75). The mass model's Iyy is not
-        # read here (#446).
+        # calls slightly conservative (Ref 1 p75).
         return cg_map[p.cg].weight_lb * (lf_in / IN_PER_FT) ** 2 / G / 12.0 * 0.44
 
     def theta_ddot(p: VnPoint) -> float:
@@ -1266,7 +1272,7 @@ def select_htail_maneuver(project: Project,
             # Trim AT only; delta_deg stays None -- the 23.423(b) increment is
             # the pitching-acceleration inertia term, no delta in the method
             # (AS-2/AS-4; the display states the reason).
-            alpha_tail_deg=b.at))
+            alpha_tail_deg=b.at, note=_inertia_note("Pitch", inertias, p)))
     if man_cd:
         p = extreme(man_cd, lambda p: bal(p).lt + increment(p))   # largest up
         b = bal(p)
@@ -1276,7 +1282,8 @@ def select_htail_maneuver(project: Project,
             LoadValue("Pitch inertia Iyy", iyy(p), "slug-ft^2", key="pitch_inertia_iyy"),
             LoadValue("Unbalanced moment about CG", pitch_moment(p, increment(p)),
                       "lb-in", key="unbalanced_moment_about_cg")],
-            lt25=b.lt25 + increment(p), lt50=b.lt50, alpha_tail_deg=b.at, ti=ti))
+            lt25=b.lt25 + increment(p), lt50=b.lt50, alpha_tail_deg=b.at, ti=ti,
+            note=_inertia_note("Pitch", inertias, p)))
     return out
 
 
@@ -1470,6 +1477,14 @@ def _avt(vt: VTailLoadsInput) -> float:
     return lift_curve_slope(vt.aspect_ratio_vtail)
 
 
+def _inertia_note(axis: str, inertias: Optional[Dict[str, LoadingInertia]], p: VnPoint,
+                  entered: bool = False) -> str:
+    """The statement a condition makes of the inertia it used (D-86.9)."""
+    source = (inertias[p.cg].statement if inertias is not None
+              else "the entered value" if entered else ROD_STATEMENT)
+    return f"{axis} inertia: {source}."
+
+
 def _default_izz(vt: VTailLoadsInput, gw: float, lf_in: float) -> float:
     """Default airplane yaw inertia IZZ (slug-ft^2): wing mass on the span and the
     rest of the empty weight on the airplane length ``lf_in`` (SELECT.BAS 8884;
@@ -1477,15 +1492,16 @@ def _default_izz(vt: VTailLoadsInput, gw: float, lf_in: float) -> float:
     w_wing = WING_WEIGHT_STAND_IN_FRACTION * gw
     # Two slender rods, I = m*L^2/12 each (the 12 is geometric, not in/ft).
     # Oracle-locked: the listing's own default (SELECT.BAS 8884). An entered
-    # ``izz_slugft2`` replaces it (#446).
+    # ``izz_slugft2`` replaces it on the rod basis (#446, #487).
     return ((w_wing / G) * (vt.wing_span_in / IN_PER_FT) ** 2 / 12.0
             + ((0.62 * gw - w_wing) / G) * (lf_in / IN_PER_FT) ** 2 / 12.0)
 
 
 def default_side_gust_izz(project: Project) -> Optional[float]:
-    """The rod-estimate IZZ the side-gust search falls back on, or ``None``.
+    """SELECT.BAS's rod-estimate IZZ, or ``None``.
 
-    The number a blank ``vtail.izz_slugft2`` uses (:func:`_default_izz` with
+    On ``rod_estimate`` the number a blank ``vtail.izz_slugft2`` uses, and on
+    ``distributed`` that of a case with no derivable loading (:func:`_default_izz` with
     the same effective inputs the search resolves), exposed so the registry
     resolver shows the value the calc computes with rather than a second
     spelling of it (#95, C210-25 -- the rod estimate measured +49 % over
@@ -1600,7 +1616,15 @@ def select_vtail(project: Project, envelope: Optional[EnvelopeResult] = None) ->
     # owner (G-14); the typed override every fixture carried at exactly MTOW
     # was deleted at v80 (design note 71 D-71.4).
     gw = max_takeoff_weight(project, required=False)
-    izz = vt.izz_slugft2 or _default_izz(vt, gw, airplane_length_in(project))
+    inertias = flight_inertias(project)
+    entered = inertias is None and bool(vt.izz_slugft2)
+
+    def izz(p: VnPoint) -> float:
+        own = inertias[p.cg].izz if inertias is not None else None
+        if own is not None:
+            return own               # the point's own loading (design note 86 Q3, #487)
+        return (vt.izz_slugft2 if entered else
+                _default_izz(vt, gw, airplane_length_in(project)))
     cy_vtail, cn_vtail = vtail_sideslip_derivatives(project, vt)
     out: List[CriticalCondition] = []
 
@@ -1660,13 +1684,13 @@ def select_vtail(project: Project, envelope: Optional[EnvelopeResult] = None) ->
         q_psf=dynamic_pressure_psf(p3.v_eas_kt)))
 
     # 4. Lateral gust at VC (FAR 23.443(b)) -- largest.
-    p4 = extreme(bal_c, lambda p: _vt_side_gust(p, cg_map[p.cg], vt, izz))
-    gust_load, gust_beta = _vt_side_gust_terms(p4, cg_map[p4.cg], vt, izz)
+    p4 = extreme(bal_c, lambda p: _vt_side_gust(p, cg_map[p.cg], vt, izz(p)))
+    gust_load, gust_beta = _vt_side_gust_terms(p4, cg_map[p4.cg], vt, izz(p4))
     out.append(CriticalCondition(
         component="vtail", label="SIDE GUST", far_reference="23.443(b)", case=p4.case,
         loads=[LoadValue("Total tail load (cp 25%)", gust_load, "lb",
             key="total_tail_load_cp_25_pct"),
-               LoadValue("Yaw inertia IZZ", izz, "slug-ft^2", key="yaw_inertia_izz"),
+               LoadValue("Yaw inertia IZZ", izz(p4), "slug-ft^2", key="yaw_inertia_izz"),
                # Rudder neutral in a gust, so the same angle-of-attack share the
                # yaw-15 case carries (OR-132). Appended after the pre-existing
                # values rather than beside the load it belongs with, so the
@@ -1680,7 +1704,8 @@ def select_vtail(project: Project, envelope: Optional[EnvelopeResult] = None) ->
         # The effective gust AoA on the fin, -beta in the SC-1 hand -- the very
         # Kgt*Ude/V that made the load, so lt25 = alpha*AVT/57.3*q*SV holds
         # exactly. q_psf stays None: 23.443(b) is linear in V, no q term (AS-4).
-        alpha_tail_deg=-gust_beta, delta_deg=0.0))
+        alpha_tail_deg=-gust_beta, delta_deg=0.0,
+        note=_inertia_note("Yaw", inertias, p4, entered)))
     return out
 
 

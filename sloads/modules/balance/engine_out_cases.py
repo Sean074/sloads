@@ -13,8 +13,8 @@ the instant of peak total fin load ONENGOUT already names (OR-175), taken
 quasi-statically, which is what every other fin condition is. Each case is
 
 * a **1 g parent** (D-66.11) -- FLTLOADS's ``BAL C`` / ``BAL D`` /
-  ``STALL 1G`` for the VC / VD / VS case, at the heaviest FLIGHT CG case with
-  a derivable loading and the V-n altitude nearest ONENGOUT's;
+  ``STALL 1G`` for the VC / VD / VS case, at the FLIGHT CG case whose march
+  governs (design note 86, #487) and the V-n altitude nearest ONENGOUT's;
 * the **fin distribution** at the peak, the one ``tail_span`` already builds
   for the condition (the B8a-3 lateral machinery);
 * the **engine pair** at that instant (D-66.12) -- the live engine's thrust
@@ -93,7 +93,7 @@ _MIRROR_LOAD_REL = 1e-6
 _HUB_ARM_TOL_IN = 1e-6
 
 __all__ = ["ENGINE_OUT_PREFIX", "OEI_FAILED_ENGINE_SOURCE", "OEI_L7_NOTE",
-           "OEI_LIVE_THRUST_SOURCE", "OEI_PARENT", "build_engine_out_cases",
+           "OEI_LIVE_THRUST_SOURCE", "OEI_PARENT", "YAW_INERTIA_NOTE", "build_engine_out_cases",
            "is_engine_out_condition", "oei_parent_point", "speed_label_of"]
 
 
@@ -120,7 +120,7 @@ def _parent_name(label: str) -> Optional[str]:
 
 def oei_parent_point(project: Project, speed_label: str, altitude_ft: float,
                      vn_points: Sequence[VnPoint], cgs: Dict[str, CgCase],
-                     loadings: Dict[str, CaseLoading],
+                     loadings: Dict[str, CaseLoading], march_case: str = "",
                      ) -> Tuple[Optional[VnPoint], Optional[CgCase]]:
     """The 1 g V-n point a one-engine-out case is assembled on (D-66.11).
 
@@ -129,13 +129,15 @@ def oei_parent_point(project: Project, speed_label: str, altitude_ft: float,
     case's T-tail transfer with it, so the fin view and the deck cannot put
     one transient on two different flight states. ``speed_label`` is the
     ONENGOUT case's (``"VC (ultimate)"``...), mapped by :data:`OEI_PARENT`;
-    the point is that parent condition at the heaviest FLIGHT CG case with a
-    derivable loading (ONENGOUT's own mass basis) and at the balanced altitude
-    nearest ``altitude_ft``. ``(None, cg)`` -- or ``(None, None)`` with no
+    the point is that parent condition at ``march_case`` -- the FLIGHT case the
+    delivered march was flown at (``CaseRef.cg``), so the case is one airplane
+    state -- and at the balanced altitude nearest ``altitude_ft``. With no
+    ``march_case`` (an entered inertia and CG) it is ONENGOUT's mass basis, the
+    heaviest FLIGHT CG case with a derivable loading. ``(None, cg)`` -- or ``(None, None)`` with no
     usable loading -- when no parent resolves; the deck records that as
     ``no-parent``.
     """
-    cg = _heaviest_derivable(project, loadings, cgs)
+    cg = cgs.get(march_case) if march_case else _heaviest_derivable(project, loadings, cgs)
     parent_name = _parent_name(speed_label)
     if parent_name is None or cg is None:
         return None, cg
@@ -155,9 +157,8 @@ def speed_label_of(cond: CriticalCondition) -> str:
 
 def _heaviest_derivable(project: Project, loadings: Dict[str, CaseLoading],
                         cgs: Dict[str, CgCase]) -> Optional[CgCase]:
-    """ONENGOUT's own mass basis (:func:`~sloads.modules.one_engine_out.mass_basis`,
-    #333 ruling 4), so the deck assembles the case on the CG case the march
-    took its IZZ and CG from -- one airplane state, not two."""
+    """ONENGOUT's own mass basis (:func:`~sloads.modules.weight_onecg.mass_basis`,
+    #333 ruling 4), for a march whose IZZ and CG are both entered."""
     from ..one_engine_out import mass_basis
 
     basis = mass_basis(project, loadings)
@@ -193,6 +194,11 @@ def _thrust_replaced(project: Project) -> Tuple[str, ...]:
     and the dead one a thrust it no longer makes.
     """
     return tuple(engine_member(i) for i in range(1, len(project.engines or []) + 1))
+
+
+#: Opens the note that names a case's loading, its yaw inertia and any loading that did
+#: not recover; the LRA deck prints that note under the case.
+YAW_INERTIA_NOTE = "YAW INERTIA (design note 86)"
 
 
 def _hub(eng) -> Tuple[float, float, float]:
@@ -252,7 +258,12 @@ def build_engine_out_cases(project: Project, conditions: Sequence[CriticalCondit
     reflected twin (note 66 D-66.10…D-66.16). ``conditions`` are SELECT's
     23.367 conditions; ``vtails`` the fin distributions by label."""
     from ..engine import resolved_engines
-    from ..one_engine_out import entered_windmill_cd, vtail_cases
+    from ..one_engine_out import (
+        entered_windmill_cd,
+        substitute_statement,
+        substitutes,
+        vtail_cases,
+    )
     from .air import assemble, handed_twin
 
     record: List[SkippedCondition] = skipped if skipped is not None else []
@@ -288,9 +299,18 @@ def build_engine_out_cases(project: Project, conditions: Sequence[CriticalCondit
             record.append(_skip(cond, "hub-off-arm"))
             continue
         point, cg = oei_parent_point(project, fc.load_case.label, fc.inputs.alt_ft,
-                                     list(vn.values()), cgs, loadings)
+                                     list(vn.values()), cgs, loadings, fc.mass_case)
         if point is None or cg is None:
             record.append(_skip(cond, "no-parent"))
+            continue
+        if cg.name not in loadings or not loadings[cg.name].derivable:
+            stand_in = next((s for c, s in substitutes(marches) if c.case_id == fc.case_id), None)
+            if stand_in is None:
+                record.append(_skip(cond, "substitute-band-full" if fc.substitute_cut
+                                    else "loading-not-derivable"))
+            else:
+                record.append(_skip(cond, "substituted",
+                                    stated=" -> " + substitute_statement(fc, stand_in)))
             continue
         lateral = vtails.get(label, ())
         if not lateral:
@@ -305,6 +325,8 @@ def build_engine_out_cases(project: Project, conditions: Sequence[CriticalCondit
                        notes=list(case.notes) + [
                            OEI_L7_NOTE,
                            _windmill_note(project, fc),
+                           f"{YAW_INERTIA_NOTE}: {fc.inertia}. "
+                           f"{fc.loading_note}".strip(),
                            f"The instant of peak total fin load, t = {format_value(fc.peak.time, 's')} s "
                            f"(ONENGOUT OR-175), on the 1 g point {point.case} "
                            f"({point.condition}, {point.cg}, {format_value(point.altitude_ft, 'ft')} ft) "
@@ -336,6 +358,7 @@ def _mirror_of(fc: "VtailCase", marches: Sequence["VtailCase"],
                 and abs(other.inputs.bleng - fc.inputs.bleng) <= _MIRROR_ARM_TOL_IN
                 and abs(other.summary.max_tail_load_lb - fc.summary.max_tail_load_lb)
                 <= _MIRROR_LOAD_REL * max(1.0, fc.summary.max_tail_load_lb)
+                and other.mass_case == fc.mass_case
                 and other.inputs.windmill_cd == fc.inputs.windmill_cd):
             return by_label.get(f"{ENGINE_OUT_PREFIX} — {other.load_case.label}{other.engine_label}")
     return None

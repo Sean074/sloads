@@ -551,6 +551,27 @@ The method, with figures, is theory chapter 5 §Control-surface effectiveness.
 `test_selects_elevator_curves_are_the_listed_ones_and_sit_below_the_figure`
 (all `tests/test_one_engine_out.py`).
 
+### The airplane's inertia comes from its distributed masses *(approved 2026-12-26, design note 86, #487)*
+
+Three tail loads need the airplane's pitch or yaw inertia. The manual estimates it:
+SELECT takes `Iyy = 0.44·W·LF²/12g` (Reference 1 p. 75) "rather than the precise Iyy
+calculated by the program WTONECG.BAS", and two slender rods for `IZZ` (`SELECT.BAS`
+8884), one value for every weight; ONENGOUT takes one entered `IZZ`.
+
+`weight.inertia_basis` `distributed`, the default, takes instead the tensor of the masses
+the balanced case of the same loading carries, for the loading each condition is assessed
+at, and marches the engine failure at every FLIGHT loading. The manual's route is
+`rod_estimate`. `ga6_normal` is on it, so every Appendix A figure is unchanged at ±0.1 %.
+
+The rod is not conservative everywhere: its `Iyy` is 0.76 of the distributed one for a light
+loading of `concept_regional_jet`. Nor does more yaw inertia move the engine-out fin load
+one way: on `atr42_300` it raises VC and VD and lowers VS.
+
+**Authority.** The prescribed quantity of 23.423(b) is a pitch *acceleration*; on the
+distributed basis the assembled airplane has it, and on the manual's it has 28 to 38 %
+more on `ga6_normal`. **Guards.** `tests/test_airplane_inertia.py`; the yaw half is
+`tests/test_engine_out_cases.py::test_the_closure_yaw_is_onengouts`.
+
 ## Withdrawn from scope
 
 **A third category, and not a deviation.** The entries above say *the manual's

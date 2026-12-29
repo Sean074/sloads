@@ -389,6 +389,32 @@ def _hop_86(d: Dict[str, Any]) -> Dict[str, Any]:
     return d
 
 
+#: How the Appendix A airplane is known in a file: its title, which every release's
+#: fixture and the bundled example carry.
+_APPENDIX_A_TITLE = "(Appendix A)"
+
+
+def _hop_87(d: Dict[str, Any]) -> Dict[str, Any]:
+    """v87 -> v88 (design note 86 D-86.9, #487): ``weight.inertia_basis``.
+
+    The Appendix A airplane keeps the original program's rod estimate, which its printed
+    loads were made with (R-6). Every other airplane takes the distributed mass model's
+    inertia, so its loads move and a note says which.
+    """
+    weight = d.get("weight")
+    if not isinstance(weight, dict):
+        return d
+    if _APPENDIX_A_TITLE in str(d.get("name") or ""):
+        weight["inertia_basis"] = "rod_estimate"
+        return d
+    weight["inertia_basis"] = "distributed"
+    d.setdefault("migration_notes", []).append(
+        "weight.inertia_basis set to distributed at v88 (design note 86 D-86.9): the checked "
+        "manoeuvre, side gust and engine-out tail loads now use each payload case's own "
+        "inertia, so they move. Set it to rod_estimate for the original program's.")
+    return d
+
+
 #: ``{from_version: hop}`` -- applied in ascending order, each turning a file of
 #: version *n* into version *n+1* shape.
 MIGRATIONS: Dict[int, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
@@ -409,6 +435,7 @@ MIGRATIONS: Dict[int, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
     84: _hop_84,
     85: _hop_85,
     86: _hop_86,
+    87: _hop_87,
 }
 
 #: The oldest project version this build reads: the oldest released schema, or

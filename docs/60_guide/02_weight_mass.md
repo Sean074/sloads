@@ -11,7 +11,7 @@ horsepower, engines). `WTONECG` sums an itemized weight database into total
 weight, CG and moments of inertia. `WTENV` builds the structural CG envelope
 — the weight-vs-CG boundary the load analyses are run at. Everything mass
 that any later page uses — the wing inertia relief, the fuselage mass
-distribution, the landing CG cases, the one-engine-out yaw inertia — reads
+distribution, the landing CG cases, the tail loads' airplane inertia — reads
 from what you enter here.
 
 ## Before this page
@@ -67,6 +67,12 @@ entered pitch and yaw inertia is then not used, because the spread is it. Do not
 set it on people, equipment, engines or gear. It needs the fuselage sections on
 the Geometry page. Set `point` on a wing row that is a single item, such as an
 engine or a gear leg; it does the same on a tail row.
+
+**Inertia basis: whose inertia the tail loads use.** Leave it on `distributed`: the
+checked manoeuvre, side gust and engine-out loads then use the pitch and yaw inertia
+of each payload case's own masses, and a typed yaw inertia is not read (a warning
+names it). `rod_estimate` is the original program's estimate from weight and length,
+or your typed yaw inertia; the Appendix A example uses it to match the printed loads.
 
 **Tank: which tank the fuel is in.** Type the name of a fuel tank entered on the
 Geometry page, on every row whose fuel is in it: trapped, reserve and mission
@@ -174,5 +180,5 @@ wing-loads page doesn't carry are each stated in words.
   weight/CG the rows can actually produce; the page tells you when they
   cannot.
 - **Forgetting inertias on the heavy items.** Zeros are accepted, but the
-  one-engine-out yaw inertia and the gyroscopic terms are only as good as
-  the Izz your database implies.
+  gyroscopic terms and the inertia of every row carried as a point are only
+  as good as what you enter. Spread rows supply their own.

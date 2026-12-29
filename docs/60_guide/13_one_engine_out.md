@@ -20,9 +20,9 @@ is no condition to analyse ([Appendix C](C_troubleshooting.md)).
 
 [Engine Mount](12_engine_mount.md) must carry the engines — the failed
 engine's power, propeller disc and butt line are the forcing function — and
-the yaw inertia and CG default from the heaviest FLIGHT loading on
-[Weight & Mass Properties](02_weight_mass.md) (the aft-most, where several
-tie at the design weight). The speeds evaluated come from
+the yaw inertia and CG come from the FLIGHT loadings on
+[Weight & Mass Properties](02_weight_mass.md): the failure is run at every
+one of them, and the result names the loading that governs. The speeds evaluated come from
 [Structural Speeds](04_structural_speeds.md).
 
 ## The inputs
@@ -55,11 +55,12 @@ minimum control is a take-off condition.
 
 **State overrides.** Evaluation speeds (blank runs the design-speed set),
 the altitude VC and VD are flown at (blank: the shoulder), and the yaw
-inertia and CG. Blank derives both from the heaviest FLIGHT loading, which
-is why the database's inertias matter
-([Weight & Mass Properties](02_weight_mass.md)). With no FLIGHT case whose
-loading the database can produce, the page refuses rather than size the
-condition on every item at once.
+inertia and CG. Blank takes both from each FLIGHT loading's own masses
+([Weight & Mass Properties](02_weight_mass.md)). A typed yaw inertia is read
+only when that page's **Inertia basis** is `rod_estimate`; then blank derives
+both from the heaviest FLIGHT loading. With no FLIGHT case whose loading the
+database can produce, the page refuses rather than size the condition on every
+item at once.
 
 ## Screenshots
 

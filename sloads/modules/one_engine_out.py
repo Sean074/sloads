@@ -42,10 +42,12 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
-from typing import List, NamedTuple, Optional, Tuple
+from typing import List, NamedTuple, Optional, Sequence, Tuple
 
+from ..airplane_inertia import flight_inertias
 from ..applicability import engine_failure_not_applicable
-from ..case_ids import VTAIL_BAND_ONENGOUT, CaseIdAllocator
+from ..case_ids import VTAIL_BAND_ONENGOUT, CaseIdAllocator, band_last
+from ..cg_cases import flight_cases
 from ..constants import (
     CORRECTIVE_DELAY_S,
     DEG_PER_RAD,
@@ -62,6 +64,7 @@ from ..constants import (
     dynamic_pressure_psf,
     standard_atmosphere,
 )
+from ..mass_distribution import derive_case_loadings
 from ..models import (
     CaseRef,
     ConditionResult,
@@ -76,8 +79,10 @@ from ..models import (
     VTailLoadsInput,
 )
 from ..picks import extreme
+from ..power import SUBSTITUTE_SUFFIX
 from ..registry import register
-from ..units import format_value
+from ..resolution import resolved
+from ..units import Quantity, UnitText, format_value, unit_text
 from ._vtail import large_deflection_factor, lift_curve_slope, rudder_effectiveness
 from .weight_onecg import mass_basis
 
@@ -632,9 +637,76 @@ def condition_altitude_ft(cond: CriticalCondition) -> float:
     return float(ref.altitude_ft)
 
 
+class MarchState(NamedTuple):
+    """The airplane one march is flown with: a FLIGHT loading's CG (in) and yaw
+    inertia (slug-ft^2), and where that inertia came from. ``loading`` is ``""`` when
+    both are entered."""
+
+    loading: str
+    xcg: float
+    izz: float
+    inertia: str
+    #: Whether the weight items can produce the loading, so a balanced case can.
+    derivable: bool = True
+
+
+def march_states(project: Project) -> List[MarchState]:
+    """The loadings the transient is marched at, the mass basis first.
+
+    On the distributed basis every FLIGHT case, each with its own CG and the yaw
+    inertia of its placed masses (design note 86, owner's ruling 2026-12-27): a heavier
+    loading resists the yaw more but recovers later, and which one governs is not
+    predicted, so all are marched. A case whose loading cannot be derived takes the rod
+    estimate at its entered CG (Q4). On the rod basis the one loading, or the entered
+    values, the original program used (:func:`_mass_state`).
+
+    The mass basis leads so that a tie, and a case that recovers at no loading, is
+    delivered at the loading it always was. An entered ``xcg_in`` is the CG of all.
+    """
+    from .select import default_side_gust_izz
+
+    oeo = project.one_engine_out
+    assert oeo is not None                                  # caller-checked
+    inertias = flight_inertias(project)
+    if inertias is None:
+        if oeo.izz_slugft2 and oeo.xcg_in:
+            return [MarchState("", oeo.xcg_in, oeo.izz_slugft2, "the entered value")]
+        case = _mass_state(project)
+        return [MarchState(
+            case.name, oeo.xcg_in or case.cg_x,
+            oeo.izz_slugft2 or case.izz / LBIN2_PER_SLUGFT2,
+            "the entered value" if oeo.izz_slugft2 else
+            f"the weight data base's items at loading '{case.name}'")]
+    loadings = {ld.name: ld for ld in derive_case_loadings(project, flight_cases(project))}
+    basis = mass_basis(project, loadings)
+    if basis is None:
+        raise MissingInputError(_NO_BASIS)
+    first = basis[0].name
+    out: List[MarchState] = []
+    for name, own in sorted(inertias.items(), key=lambda kv: kv[0] != first):
+        izz = own.izz if own.izz is not None else default_side_gust_izz(project)
+        if izz is None:
+            raise MissingInputError(
+                f"one_engine_out: loading '{name}' cannot be derived ({own.why_none}), and "
+                "the rod estimate that stands in needs the wing span and the airplane "
+                "length -- enter its loading, or the geometry")
+        # An underivable loading carries the case's own entered CG.
+        out.append(MarchState(name, oeo.xcg_in or loadings[name].cg_x, izz, own.statement,
+                              derivable=own.izz is not None))
+    return out
+
+
+_NO_BASIS = (
+    "one_engine_out: no FLIGHT weight/CG case has a loading the weight "
+    "database can produce, so the airplane state the engine-failure "
+    "cases are sized at is not defined -- add a FLIGHT case at the "
+    "design weight, or enter its loading; or set weight.inertia_basis to "
+    "rod_estimate and enter both izz_slugft2 and xcg_in")
+
+
 def _mass_state(project: Project) -> MassCase:
-    """The mass-basis loading's weight, CG and inertia -- the row WTONECG's
-    one owner, :func:`~sloads.modules.weight_onecg.case_mass_properties`,
+    """The rod basis' airplane: the mass-basis loading's weight, CG and inertia, the row
+    WTONECG's one owner, :func:`~sloads.modules.weight_onecg.case_mass_properties`,
     computes for that case (design note 70 D-70.2; G-70.3 holds the identity).
     Refused by name when no FLIGHT loading is derivable: the state the failure
     cases are sized at is then undefined, and falling back to the all-items
@@ -643,11 +715,7 @@ def _mass_state(project: Project) -> MassCase:
 
     basis = mass_basis(project)
     if basis is None:
-        raise MissingInputError(
-            "one_engine_out: no FLIGHT weight/CG case has a loading the weight "
-            "database can produce, so the airplane state the engine-failure "
-            "cases are sized at is not defined -- add a FLIGHT case at the "
-            "design weight, or enter its loading")
+        raise MissingInputError(_NO_BASIS)
     cg, _loading = basis
     for row in case_mass_properties(project).rows:
         if row.name == cg.name and not row.ceiling:
@@ -659,7 +727,7 @@ def _mass_state(project: Project) -> MassCase:
 def _case_inputs(project: Project, v_kt: float,
                  engine_index: Optional[int] = None, *,
                  alt_ft: Optional[float] = None,
-                 mass: Optional[MassCase] = None,
+                 mass: Optional[MarchState] = None,
                  mech_failure: bool = False) -> CaseInputs:
     """Assemble the scalar simulation inputs for one speed from the project slices.
 
@@ -668,8 +736,8 @@ def _case_inputs(project: Project, v_kt: float,
     passed explicitly by :func:`run`, which fails **each** entered engine in turn
     (note 44 OR-173): one engine gives the fin one sense of load, and a fin is
     sized for both. ``alt_ft`` is the case's :func:`load_case_altitude_ft`
-    (``None``: :func:`case_altitude_ft`); ``mass`` is :func:`_mass_state`,
-    passed by a caller marching several cases so the loading is derived once.
+    (``None``: :func:`case_altitude_ft`); ``mass`` is the loading marched
+    (``None``: the first of :func:`march_states`).
     ``mech_failure`` marks the 23.367(a)(2) case: the thrust decays over
     ``mech_failure_decay_time_s`` at a step of at most half of it, and no
     feather is credited (design note 74 D-74.5).
@@ -707,15 +775,12 @@ def _case_inputs(project: Project, v_kt: float,
             f"({eng.engine_designation or 'unnamed'}) has no propeller diameter -- "
             + PROPELLER_ONLY_NOTE)
 
-    if oeo.izz_slugft2 and oeo.xcg_in:
-        izz, xcg = oeo.izz_slugft2, oeo.xcg_in
-    else:
-        case = mass if mass is not None else _mass_state(project)
-        izz = oeo.izz_slugft2 or (case.izz / LBIN2_PER_SLUGFT2)
-        xcg = oeo.xcg_in or case.cg_x
+    state = mass if mass is not None else march_states(project)[0]
+    izz, xcg = state.izz, state.xcg
     alt = case_altitude_ft(project) if alt_ft is None else float(alt_ft)
     if izz <= 0:
-        raise MissingInputError("one_engine_out needs a non-zero IZZ (the mass-basis FLIGHT loading or izz_slugft2)")
+        raise MissingInputError(
+            "one_engine_out needs a non-zero IZZ (a FLIGHT loading's, or izz_slugft2 on the rod basis)")
 
     decay, dt = oeo.thrust_decay_time_s, oeo.time_step_s
     if mech_failure:
@@ -802,20 +867,61 @@ class VtailCase(NamedTuple):
     peak: HistoryRow
     sense: float
     case_id: str
-    #: The FLIGHT case the march's IZZ and CG come from (:func:`mass_basis`);
-    #: ``""`` when both are entered on the input slice.
+    #: The FLIGHT case the march's IZZ and CG come from (:func:`march_states`, the
+    #: governing one); ``""`` when both are entered on the rod basis.
     mass_case: str = ""
+    #: Where the yaw inertia came from (``MarchState.inertia``).
+    inertia: str = ""
+    #: How many loadings were marched, and which of them did not recover.
+    loadings_marched: int = 1
+    not_recovered_at: Tuple[str, ...] = ()
     #: The speed sweep's statement (design note 74 D-74.6), ``""`` unswept.
     sweep_note: str = ""
+    #: On a **substitute** (design note 88 D-88.5): the governing case it stands in for,
+    #: whose loading the weight items cannot produce. ``engine_label`` then ends in
+    #: ``SUBSTITUTE_SUFFIX``, so every label made from it says so.
+    stands_in_for: Optional["VtailCase"] = None
+    #: Whether the weight items can produce ``mass_case``, and whether a substitute was
+    #: found for one they cannot but the id band had no room for it.
+    derivable: bool = True
+    substitute_cut: bool = False
+
+    @property
+    def case_label(self) -> str:
+        """The speed case, marked when this is a substitute: the report's table cell."""
+        return self.load_case.label + (SUBSTITUTE_SUFFIX if self.stands_in_for else "")
 
     @property
     def statements(self) -> str:
-        """What the case says beyond its basis: the sweep, then the feather
-        assumption when one acts (``FEATHER_ASSUMPTION``)."""
-        parts = [self.sweep_note] if self.sweep_note else []
+        """What the case says beyond its basis: the loadings, the sweep, then the
+        feather assumption when one acts (``FEATHER_ASSUMPTION``)."""
+        parts = [t for t in (self.loading_note, self.sweep_note) if t]
         if self.inputs.feather_travel_s is not None:
             parts.append(FEATHER_ASSUMPTION)
         return " ".join(parts)
+
+    @property
+    def loading_note(self) -> str:
+        """Which loading governs, and any that did not recover (design note 86)."""
+        if self.loadings_marched < 2:
+            return ""
+        lost = ", ".join(f"'{n}'" for n in self.not_recovered_at)
+        if self.stands_in_for is not None:
+            # No case id: the reflected twin carries this text for the other engine.
+            return (f"SUBSTITUTE: the weight items cannot produce the governing loading "
+                    f"'{self.stands_in_for.mass_case}', and this is the largest fin load over "
+                    f"the FLIGHT loadings they can, at '{self.mass_case}'." + self._lost(lost))
+        if not self.recovered:
+            return (f"Marched at each of the {self.loadings_marched} FLIGHT loadings and "
+                    f"recovered at none; stated at '{self.mass_case}'.")
+        return (f"Marched at each of the {self.loadings_marched} FLIGHT loadings; "
+                f"'{self.mass_case}' governs."
+                + self._lost(lost))
+
+    @staticmethod
+    def _lost(names: str) -> str:
+        return (f" The yaw did NOT recover at loading {names}, which is referred to "
+                "stability and control and sets no load here." if names else "")
 
     @property
     def recovered(self) -> bool:
@@ -897,6 +1003,12 @@ def vtail_cases(project: Project) -> List[VtailCase]:
 
 
 def _vtail_cases(project: Project) -> List[VtailCase]:
+    """:func:`_march_all`, once per resolution scope: every loading is marched, and
+    validation, the report and the deck each ask."""
+    return list(resolved(project, "vtail_cases", lambda: _march_all(project)))
+
+
+def _march_all(project: Project) -> List[VtailCase]:
     """Every engine's failure at every speed, marched, with its case ID minted.
 
     The order is engine-major so that one engine's speed sweep reads as a block
@@ -920,13 +1032,13 @@ def _vtail_cases(project: Project) -> List[VtailCase]:
     allocator.seed("vtail", VTAIL_BAND_ONENGOUT)
     from .engine import effective_engine
 
-    # One mass state for every case, derived once (#333 ruling 4); an airplane
-    # with no engine-failure case is left to :func:`_case_inputs` to refuse.
-    mass = (_mass_state(project)
-            if not (oeo.izz_slugft2 and oeo.xcg_in)
-            and not engine_failure_not_applicable(project) else None)
+    # The loadings are derived once for every case; an airplane with no
+    # engine-failure case is left to :func:`_case_inputs` to refuse.
+    states: Sequence[Optional[MarchState]] = (
+        march_states(project) if not engine_failure_not_applicable(project) else [None])
 
     cases: List[VtailCase] = []
+    stand_ins: List[VtailCase] = []
     for index in indices:
         label = _engine_label(project, index, len(indices))
         entered = project.engines[index] if 0 <= index < len(project.engines or []) else None
@@ -934,23 +1046,69 @@ def _vtail_cases(project: Project) -> List[VtailCase]:
         # right-hand fin sense before, masked only by ``_case_inputs`` refusing next.
         sense = _vtail_sense(effective_engine(project, entered).engine_cg[1]) if entered else 1.0
         for lc in _load_cases(project, oeo):
-            c = _case_inputs(project, lc.v_hi_kt, index,
-                             alt_ft=load_case_altitude_ft(project, lc), mass=mass,
-                             mech_failure=lc.mech_failure)
-            c, rows, summary, sweep_note = _swept(c, lc, oeo)
-            # OR-175: the chordwise split is the pair standing together at the
-            # instant of greatest *total* load, not each quantity's own maximum
-            # -- which would combine two instants the airplane never occupies.
-            # ``picks.extreme`` for the tie rule, as every published pick uses.
-            peak = extreme(rows, lambda r: r.lt) if rows else HistoryRow(
-                0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
-            cases.append(VtailCase(
-                engine_index=index, engine_label=label, load_case=lc, inputs=c,
-                summary=summary, peak=peak, sense=sense,
-                case_id=allocator.next_id("vtail"),
-                mass_case=mass.name if mass is not None else "",
-                sweep_note=sweep_note))
-    return cases
+            top = _case_inputs(project, lc.v_hi_kt, index,
+                               alt_ft=load_case_altitude_ft(project, lc), mass=states[0],
+                               mech_failure=lc.mech_failure)
+            marches = [(s, _swept(replace(top, izz=s.izz, xcg=s.xcg), lc, oeo))
+                       for s in states if s is not None]
+            # The largest recovered peak governs. A loading that does not recover
+            # sets no load (OR-174) and is named on the case (``not_recovered_at``).
+            back = [m for m in marches if m[1][2].recovered]
+            governs = extreme(back, lambda m: m[1][2].max_tail_load_lb) if back else marches[0]
+
+            def delivered(march, engine_label: str = label, lc: _LoadCase = lc,
+                          index: int = index, sense: float = sense,
+                          marches=marches) -> VtailCase:
+                state, (c, rows, summary, sweep_note) = march
+                # OR-175: the chordwise split is the pair standing together at the
+                # instant of greatest *total* load, not each quantity's own maximum
+                # -- which would combine two instants the airplane never occupies.
+                # ``picks.extreme`` for the tie rule, as every published pick uses.
+                peak = extreme(rows, lambda r: r.lt) if rows else HistoryRow(
+                    0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+                return VtailCase(
+                    engine_index=index, engine_label=engine_label, load_case=lc, inputs=c,
+                    summary=summary, peak=peak, sense=sense, case_id="",
+                    mass_case=state.loading, inertia=state.inertia, derivable=state.derivable,
+                    loadings_marched=len(marches),
+                    not_recovered_at=tuple(s.loading for s, m in marches if not m[2].recovered),
+                    sweep_note=sweep_note)
+
+            case = delivered(governs)._replace(case_id=allocator.next_id("vtail"))
+            cases.append(case)
+            # No balanced case can carry a loading the weight items cannot produce, so
+            # the largest load over those they can stands in for it, stated (design note
+            # 88 D-88.5: one rule for one cause).
+            real = [m for m in back if m[0].derivable]
+            if back and not governs[0].derivable and real:
+                stand_ins.append(delivered(
+                    extreme(real, lambda m: m[1][2].max_tail_load_lb),
+                    label + SUBSTITUTE_SUFFIX)._replace(stands_in_for=case))
+    # After every governing case, so no governing case's id depends on them, and only
+    # as far as the band goes: the smallest loads are cut, and their cases say so.
+    room = max(band_last("vtail", VTAIL_BAND_ONENGOUT) - VTAIL_BAND_ONENGOUT + 1 - len(cases), 0)
+    left = list(stand_ins)
+    for _ in range(min(room, len(left))):
+        left.remove(extreme(left, lambda s: s.summary.max_tail_load_lb))
+    cut = {s.stands_in_for.case_id for s in left if s.stands_in_for}
+    return [c._replace(substitute_cut=c.case_id in cut) for c in cases] + [
+        s._replace(case_id=allocator.next_id("vtail")) for s in stand_ins
+        if s.stands_in_for and s.stands_in_for.case_id not in cut]
+
+
+def substitutes(cases: Sequence[VtailCase]) -> List[Tuple[VtailCase, VtailCase]]:
+    """``(governing case, its substitute)`` for each case that has one."""
+    return [(c.stands_in_for, c) for c in cases if c.stands_in_for is not None]
+
+
+def substitute_statement(critical: VtailCase, stand_in: VtailCase) -> UnitText:
+    """Both fin loads, both loadings and the difference (design note 88 D-88.5): the one
+    wording the deck and the case index use."""
+    was = critical.sense * critical.summary.max_tail_load_lb
+    now = stand_in.sense * stand_in.summary.max_tail_load_lb
+    return unit_text(f"{stand_in.case_id} on '{stand_in.mass_case}' in place of "
+                     f"'{critical.mass_case}', fin load ", Quantity(now, "lb"), " against ",
+                     Quantity(was, "lb"), ", difference ", Quantity(now - was, "lb"))
 
 
 def sweep_speeds_kt(lc: _LoadCase, oeo: OneEngineOutInput) -> List[float]:
@@ -1069,7 +1227,7 @@ def vtail_conditions(project: Project) -> List[CriticalCondition]:
             case_ref=CaseRef(
                 case_id=fc.case_id, component="vtail",
                 condition=f"one engine out — {fc.load_case.label}{fc.engine_label}",
-                speed_kt=c.v_kt, altitude_ft=c.alt_ft,
+                cg=fc.mass_case, speed_kt=c.v_kt, altitude_ft=c.alt_ft,
                 far_reference=fc.load_case.far_reference),
             safety_factor=fc.load_case.safety_factor,
             beta_deg=-sense * fc.peak.theta,      # nose toward the failed engine
@@ -1143,7 +1301,7 @@ def run(project: Project) -> ModuleResult:
             case_ref=CaseRef(
                 case_id=fc.case_id, component="vtail",
                 condition=f"one engine out — {fc.load_case.label}{fc.engine_label}",
-                speed_kt=c.v_kt, altitude_ft=c.alt_ft,
+                cg=fc.mass_case, speed_kt=c.v_kt, altitude_ft=c.alt_ft,
                 far_reference=fc.load_case.far_reference),
             values=[
                 LoadValue("V (EAS)", c.v_kt, "kt(EAS)", key="v_eas"),
@@ -1170,9 +1328,10 @@ def run(project: Project) -> ModuleResult:
                   # line is recovered the same way the report recovers it.
                   + f"Failed engine {fc.engine_index + 1} at butt line "
                   f"{butt_line} in; "
-                  f"IZZ {format_value(c.izz, 'slug-ft^2')} slug-ft^2"
-                  + (f" and CG of the FLIGHT loading '{fc.mass_case}'" if fc.mass_case else
-                     " and CG as entered")
+                  f"IZZ {format_value(c.izz, 'slug-ft^2')} slug-ft^2 from {fc.inertia}"
+                  + (", CG as entered" if project.one_engine_out is not None
+                     and project.one_engine_out.xcg_in else
+                     f", CG of loading '{fc.mass_case}'")
                   + f"; marched at {format_value(c.alt_ft, 'ft')} ft. "
                   f"Peak total load at t = {format_value(fc.peak.time, 's')} s."
                   + ("" if s.recovered else
