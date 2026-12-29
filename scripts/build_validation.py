@@ -141,8 +141,11 @@ class _Recorder:
 
 def _patched(recorder: _Recorder):
     """Install the recording wrappers; return a function that removes them."""
-    from _pytest.python_api import ApproxScalar
+    import pytest
 
+    # The class is taken from the public call: the private module that holds it
+    # moved in pytest 9.2 (#492).
+    ApproxScalar = type(pytest.approx(1.0))
     real_isclose = math.isclose
     real_eq = ApproxScalar.__eq__
 

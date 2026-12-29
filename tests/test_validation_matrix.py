@@ -16,10 +16,15 @@ The hand-written baselines this replaces stopped at 0.7.0 because nothing
 failed when one was skipped.
 """
 
+import math
 import os
 import re
+import runpy
 import sys
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -55,8 +60,40 @@ def test_the_matrix_covers_every_gate_in_order():
         ".venv/bin/python scripts/build_validation.py")
 
 
+def test_the_recording_wrappers_install_record_and_come_off():
+    """The script wraps pytest's scalar comparison and nothing else in the suite
+    runs it, so the pytest 9.2 update that moved the class passed CI and stopped
+    the script at the release cut (#492)."""
+    script = runpy.run_path(str(_ROOT / "scripts" / "build_validation.py"),
+                            run_name="build_validation")
+    scalar = type(pytest.approx(1.0))
+    before = math.isclose, scalar.__eq__
+
+    recorder = script["_Recorder"]()
+    recorder.item = SimpleNamespace(
+        path=Path(__file__), nodeid="probe",
+        originalname="test_the_recording_wrappers_install_record_and_come_off")
+    undo = script["_patched"](recorder)
+    try:
+        results = [math.isclose(10.0, 10.5, rel_tol=0.1),  # band: probes of the recorder, not figures
+                   pytest.approx(10.0, rel=0.1) == 10.5,
+                   pytest.approx(10.0, abs=0.2) == 10.5,
+                   pytest.approx(10.0) == 10.0]
+    finally:
+        undo()
+
+    assert (math.isclose, scalar.__eq__) == before
+    assert results == [True, True, False, True]
+    # (computed or first, expected or second, rel, abs, passed, from approx)
+    assert [(a, b, rel, abs_, ok, approx) for _, _, a, b, rel, abs_, ok, approx, _
+            in recorder.raw["probe"]] == [
+        (10.0, 10.5, 0.1, 0.0, True, False),
+        (10.5, 10.0, 0.1, 1e-12, True, True),
+        (10.5, 10.0, 0.0, 0.2, False, True),
+        (10.0, 10.0, 1e-6, 1e-12, True, True)]
+
+
 if __name__ == "__main__":
-    import pytest
     raise SystemExit(pytest.main([os.path.abspath(__file__), "-q", "-n", "0"]))
 
 
