@@ -1,5 +1,5 @@
 {
-  "schema_version": 87,
+  "schema_version": 88,
   "name": "RJ-50 concept \u2014 50-seat regional jet (concept mode, Part 25)",
   "engines": [
     {
@@ -698,7 +698,8 @@
     ],
     "max_landing_weight_lb": 31000.0,
     "max_takeoff_weight_lb": 33000.0,
-    "max_zero_fuel_weight_lb": 29500.0
+    "max_zero_fuel_weight_lb": 29500.0,
+    "inertia_basis": "distributed"
   },
   "geometry": {
     "surfaces": [

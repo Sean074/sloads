@@ -1419,7 +1419,7 @@ def build_tail_span(project: Project) -> Dict[str, List[TailSpanResult]]:
             cgs, loadings = mass_basis[0]
             parents[cond.label] = oei_parent_point(
                 project, speed_label_of(cond), condition_altitude_ft(cond),
-                vn_points, cgs, loadings)[0]
+                vn_points, cgs, loadings, cond.case_ref.cg if cond.case_ref else "")[0]
         return parents[cond.label]
 
     mass_basis: List[Tuple[Dict, Dict]] = []

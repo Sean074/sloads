@@ -945,8 +945,9 @@ def test_the_limitations_prefill_drops_the_tool_blocks_but_the_owner_keeps_them(
     # and the zero-fuel assumption are a statement about every load, like BASIS.
     # POWER BASIS likewise (#226, design note 21 §10): which end of 25.321(b)'s
     # thrust range the flight cases carry.
-    assert labels(prefill) == {"STATUS", "BASIS", "FUEL BASIS", "POWER BASIS", "AXES",
-                               "KNOWN LIMITATIONS"}
+    # INERTIA BASIS likewise (#487): whose inertia the tail loads use.
+    assert labels(prefill) == {"STATUS", "BASIS", "FUEL BASIS", "INERTIA BASIS", "POWER BASIS",
+                               "AXES", "KNOWN LIMITATIONS"}
     assert not (labels(prefill) & dropped)
     assert dropped <= labels(shared), (
         "a block was dropped from the shared statement instead of from the "

@@ -442,6 +442,8 @@ class WeightInput:
     max_zero_fuel_weight_lb: float = 0.0  # MZFW -- SSOT (note 63 D-63.5); 0 = not entered.
                                           # Stored since v67 (#289); the seeds it drives
                                           # ("mzfw aft"/"mzfw fwd"/"full fuel aft") are #292
+    inertia_basis: str = "distributed"    # Iyy, IZZ for 23.423(b), 23.443(b) and 23.367:
+                                          # "distributed" / "rod_estimate" (note 86 D-86.9)
 
     def database_totals(self) -> Tuple[float, float, float]:
         """``(database total, empty weight, useful)`` summed directly from ``items``.
@@ -853,6 +855,14 @@ STABILISER_TYPES: Dict[str, str] = {
 POWER_CASE_CHOICES: Dict[str, str] = {
     "off": "Power off only -- zero thrust, the oracle's cases",
     "off_and_on": "Power off and on -- zero and maximum continuous thrust, 25.321(b)",
+}
+
+
+#: ``WeightInput.inertia_basis`` -- where the loads analysis takes the airplane's pitch
+#: and yaw inertia (design note 86 D-86.9, #487; owner :mod:`sloads.airplane_inertia`).
+INERTIA_BASIS_CHOICES: Dict[str, str] = {
+    "distributed": "Distributed mass model -- each payload case's own inertia",
+    "rod_estimate": "Rod estimate -- the original program's, or an entered yaw inertia",
 }
 
 
@@ -1573,9 +1583,10 @@ class VTailLoadsInput:
     reduction. At 1.0 the rudder-deflection loads are 0.9 % below the page and
     conservative against the chart (theory ch 5 §Control-surface effectiveness);
     the angle-of-attack and gust loads are independent of it and match tightly.
-    ``izz_slugft2`` overrides the default airplane yaw inertia
-    ``IZZ = (Wwing/g)*B^2/12 + ((0.62*GW - Wwing)/g)*LF^2/12`` (``Wwing = 0.09*GW``).
-    The per-CG IZZ override is a later refinement.
+    ``izz_slugft2`` acts only when ``WeightInput.inertia_basis`` is ``rod_estimate``: it
+    replaces the program's own ``IZZ = (Wwing/g)*B^2/12 + ((0.62*GW - Wwing)/g)*LF^2/12``
+    (``Wwing = 0.09*GW``). On ``distributed`` the inertia is each payload case's own,
+    always calculated, and validation names an entered one (#487).
 
     **Two groups of fields** (note 54 D-54.1 / #25), the same seam as
     :class:`TailLoadsInput`: the planform-geometry group derives from the
@@ -1610,7 +1621,7 @@ class VTailLoadsInput:
     # ``gross_weight_lb`` (SELECT GW) deleted at v80 (design note 71 D-71.4):
     # the fin's design weight is the airplane's MTOW, read from its one owner.
     rudder_large_deflection_factor: float = 1.0  # EFV, entered (not the chart; #453)
-    izz_slugft2: float = 0.0                   # 0 -> compute the default IZZ
+    izz_slugft2: float = 0.0                   # read on inertia_basis rod_estimate only; 0 -> the rods
     # Waterline of the fin root (in). **0 -> derive it** (see
     # ``tail_geometry.vtail_root_waterline``); the derived value is marked
     # ``assumed`` and stated in-band. Plan 13 decision L-1: the fin's height above
@@ -1877,9 +1888,12 @@ class OneEngineOutInput:
         (max-continuous HP, propeller diameter, engine butt line ``y``);
       * vertical-tail geometry (ARVT, area, rudder area, full deflection, 25%/50% MAC
         stations) <- ``Project.vtail_loads`` (the ``xv50`` station added with this step);
-      * yaw inertia ``IZZ`` and the CG station <- the heaviest derivable FLIGHT
-        loading, aft-most among ties (#333 ruling 4; WTONECG's inertia of that
-        loading's items), unless overridden here;
+      * yaw inertia ``IZZ`` and the CG station <- every FLIGHT loading in turn, each
+        with its own from the distributed mass model, the governing one delivered
+        (design note 86, #487). On ``WeightInput.inertia_basis`` ``rod_estimate`` they
+        are the original program's: WTONECG's for the heaviest derivable FLIGHT
+        loading, aft-most among ties (#333 ruling 4), or ``izz_slugft2`` entered here.
+        An entered ``xcg_in`` is the CG station on either basis;
       * the speeds <- ``Project.speeds`` (VC ultimate / VD limit) and the low
         end: ``vmc_kt`` when entered, else VS as the manual's substitute (Ref 1
         Ch 11 p87). VC and VD run at ``altitude_ft`` (blank: the shoulder); the
@@ -1901,8 +1915,8 @@ class OneEngineOutInput:
     use_takeoff_power: bool = False            # MAXHP = take-off HP (else max-continuous)
     altitude_ft: Optional[float] = None        # VC/VD; default: Project.speeds.shoulder_altitude_ft
     speeds_kt: List[float] = field(default_factory=list)  # default: [VC, VD, VMC or VS] from speeds
-    izz_slugft2: float = 0.0                   # 0 -> from the mass-basis FLIGHT loading
-    xcg_in: float = 0.0                        # 0 -> from the mass-basis FLIGHT loading
+    izz_slugft2: float = 0.0                   # read on inertia_basis rod_estimate only; 0 -> from the loading
+    xcg_in: float = 0.0                        # 0 -> from each FLIGHT loading marched
     vmc_kt: Optional[float] = None             # minimum control speed, KEAS, cited; blank -> VS substituted
     takeoff_altitude_ft: float = 0.0           # the low-end (VMC/VS) case's altitude
     # v82 (design note 74 D-74.5, #405): the 23.367(a)(2) mechanical failure's
@@ -2247,6 +2261,7 @@ class LayoutInput:
 __all__ = [
     "CATEGORIES",
     "HTAIL_BOUNDARY_DERIVED",
+    "INERTIA_BASIS_CHOICES",
     "LRA_DEFAULT_GRIDS",
     "POWER_CASE_CHOICES",
     "REFUSALS",

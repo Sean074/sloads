@@ -2,7 +2,7 @@
 
 > **Generated file — do not edit by hand.** Produced by [`scripts/generate_data_dict.py`](../../scripts/generate_data_dict.py) from the `sloads/models/` dataclasses. Regenerate after any schema change: `.venv/bin/python scripts/generate_data_dict.py`.
 
-Schema version: **87**.
+Schema version: **88**.
 
 This dictionary covers the **input** slices of `Project` (`sloads/models/project.py`) — the fields that make up a `project.json`. The result slices (`envelope`, `mass`, `loads`) are computed outputs and are out of scope.
 
@@ -112,6 +112,7 @@ The single shared weight database read by every mass-properties module.
 | `max_landing_weight_lb` | `float` | lb | input | `0.0` | MLW -- SSOT (G-4); moved off LandingInput |
 | `max_takeoff_weight_lb` | `float` | lb | input | `0.0` | MTOW -- SSOT (G-14); a single CG-independent |
 | `max_zero_fuel_weight_lb` | `float` | lb | input | `0.0` | MZFW -- SSOT (note 63 D-63.5); 0 = not entered. |
+| `inertia_basis` | `str` |  | input | `'distributed'` | Iyy, IZZ for 23.423(b), 23.443(b) and 23.367: |
 
 ### `WeightEstimationInput`
 
@@ -347,7 +348,7 @@ Geometry/aero inputs for SELECT's rational vertical-tail loads (Ch 9).
 | `wing_span_in` | `float` | in | override | `0.0` | [D] B (inches; IZZ uses B_ft = B_in/12; from the wing planform) |
 | `rudder_deflection_deg` | `float` | deg | input | `0.0` | RD (full rudder) |
 | `rudder_large_deflection_factor` | `float` | a chart factor (EFV) | input | `1.0` | EFV, entered (not the chart; #453) |
-| `izz_slugft2` | `float` | slug-ft² | override | `0.0` | 0 -> compute the default IZZ |
+| `izz_slugft2` | `float` | slug-ft² | override | `0.0` | read on inertia_basis rod_estimate only; 0 -> the rods |
 | `vtail_root_waterline_z` | `float` | in | input | `0.0` | 0 -> derived, marked assumed |
 | `vtail_stall_alpha_deg` | `Optional[float]` | deg | input | `None` | \|alpha_vtail\| limit, deg |
 
@@ -627,8 +628,8 @@ Inputs for ONENGOUT (FAR 23.367, Reference 1 Ch 11; ONENGOUT.BAS).
 | `use_takeoff_power` | `bool` |  | input | `False` | MAXHP = take-off HP (else max-continuous) |
 | `altitude_ft` | `Optional[float]` | ft | input | `None` | VC/VD; default: Project.speeds.shoulder_altitude_ft |
 | `speeds_kt` | `List[float]` | KEAS | input | `[] (factory)` | default: [VC, VD, VMC or VS] from speeds |
-| `izz_slugft2` | `float` | slug-ft² | input | `0.0` | 0 -> from the mass-basis FLIGHT loading |
-| `xcg_in` | `float` | in | input | `0.0` | 0 -> from the mass-basis FLIGHT loading |
+| `izz_slugft2` | `float` | slug-ft² | input | `0.0` | read on inertia_basis rod_estimate only; 0 -> from the loading |
+| `xcg_in` | `float` | in | input | `0.0` | 0 -> from each FLIGHT loading marched |
 | `vmc_kt` | `Optional[float]` | KEAS | input | `None` | minimum control speed, KEAS, cited; blank -> VS substituted |
 | `takeoff_altitude_ft` | `float` | ft | input | `0.0` | the low-end (VMC/VS) case's altitude |
 | `mech_failure_decay_time_s` | `float` | s | input | `0.02` |  |

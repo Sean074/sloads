@@ -34,6 +34,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional, Tuple
 
+from ..airplane_inertia import basis_statement as inertia_basis_statement
 from ..applicability import Exceedance, far23_applicability
 from ..basis import OVER_LIMIT_ADVICE, OVER_LIMIT_SENTENCE, basis_lines, over_limit
 from ..constants import ULTIMATE_FACTOR
@@ -173,6 +174,14 @@ APPROVED_CORRECTIONS = (
      "which the printed unchecked-manoeuvre loads were computed from and "
      "which gives the larger load. The static rudder conditions take no "
      "large-deflection reduction."),
+    ("The airplane's inertia comes from its distributed masses",
+     "23.423(b) / 23.443(b) / 23.367",
+     "Airplane inertia: on the distributed inertia basis the checked-"
+     "manoeuvre, side-gust and engine-out loads use the pitch and yaw "
+     "inertia of the payload case's own masses, and the engine failure is "
+     "run at every flight payload case; the manual estimates both from "
+     "weight and length as slender rods. The INERTIA BASIS line says which "
+     "basis this project is on."),
 )
 
 #: Limitations that hold for every run, regardless of project content, as
@@ -634,6 +643,11 @@ def methods_statement(
     # not taken and whether a zero-fuel case was run are as much a statement
     # about every load as the factor is, so they travel the same way.
     L.append("FUEL BASIS: " + " ".join(fuel_basis(project).lines))
+    L.append("")
+
+    # Inertia basis: whose pitch and yaw inertia the tail loads use (design note
+    # 86 D-86.9, #487), a statement about those loads as the fuel basis is.
+    L.append("INERTIA BASIS: " + inertia_basis_statement(project))
     L.append("")
 
     # 1a''. Power basis -------------------------------------------------------- #

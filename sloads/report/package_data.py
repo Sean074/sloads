@@ -412,6 +412,15 @@ def _named_files(doc: "OracleDocument",
                     default_critical(project), default_envelope(project).vn)]
         except REFUSALS:
             stated = []
+        # The engine-out cases name no V-n point, so ONENGOUT pairs its own.
+        from ..modules import one_engine_out as oeo
+        try:
+            marches = oeo.vtail_cases(project)
+        except REFUSALS:       # no 23.367 condition, or one ONENGOUT refuses
+            marches = []
+        stated += [f"{c.case_id} {c.title}: substitute "
+                   + oeo.substitute_statement(c, s).render(system)
+                   for c, s in oeo.substitutes(marches)]
         header += "".join(csv_text.note_block(s) for s in stated)
         return rt.case_index_csv_from(*groups, header_comment=header,
                                       assembled=assembled)

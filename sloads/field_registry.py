@@ -97,6 +97,7 @@ CODED_FIELDS: Dict[str, Mapping[str, str]] = {
     "geometry.landing_gear.nose_gear.strut": _models.STRUT_TYPES,
     "geometry.empennage.htail.stabiliser": _models.STABILISER_TYPES,
     "aero_coeffs.power_cases": _models.POWER_CASE_CHOICES,
+    "weight.inertia_basis": _models.INERTIA_BASIS_CHOICES,
 }
 
 #: Fixed-vocabulary **row selectors** (#98, C210-46): ``str`` fields on list
@@ -658,9 +659,11 @@ def _wing_span(project: Project, _record: object = None) -> Optional[float]:
 
 
 def _side_gust_izz(project: Project, _record: object = None) -> Optional[float]:
+    from sloads.airplane_inertia import is_distributed
     from sloads.modules.select import default_side_gust_izz
 
-    return default_side_gust_izz(project)
+    # On the distributed basis the field is not read, so no one value stands behind it.
+    return None if is_distributed(project) else default_side_gust_izz(project)
 
 
 def _derived_panel_weight(project: Project, _record: object = None) -> Optional[float]:
@@ -1332,15 +1335,12 @@ REGISTRY: Tuple[FieldEntry, ...] = (
     # ``geometry.empennage.vtail.gross_weight_lb`` (SELECT GW) deleted at v80: the
     # fin's design weight is MTOW, read from its one owner (design note 71 D-71.4).
     _E("geometry.empennage.vtail.izz_slugft2", _WT, _ORIG,
-       "SELECT IZZ; 0 -> the SELECT.BAS rod estimate, now disclosed (#95, "
-       "C210-25: it measured +49 % over WTONECG's database IZZ on the C210 "
-       "with nothing saying an estimate was in play)",
-       derived_from=EXTERNAL + "the rod-estimate default IZZ, two slender "
+       "SELECT IZZ, read only when weight.inertia_basis is rod_estimate (0 -> the "
+       "SELECT.BAS rods); on distributed each payload case's own inertia is always "
+       "calculated and an entered value is named by validation (design note 86, #487)",
+       derived_from=EXTERNAL + "on rod_estimate, the program's own IZZ, two slender "
        "rods over the span and airplane length (select.default_side_gust_izz, "
-       "SELECT.BAS 8884; WTONECG's per-case database IZZ -- the mass-basis "
-       "FLIGHT loading's row, design note 70 D-70.7 -- is disclosed beside "
-       "the results, not consumed: switching the default is M4-4's oracle "
-       "deviation)",
+       "SELECT.BAS 8884); not read on distributed",
        governs=True),
     _E("geometry.empennage.vtail.xv25", _GEO, _ORIG, "SELECT 25% v-tail MAC station"),
     _E("geometry.empennage.vtail.xv50", _GEO, _ORIG, "ONENGOUT camber-load station"),
@@ -1450,6 +1450,11 @@ REGISTRY: Tuple[FieldEntry, ...] = (
     # ----------------------------------------------------------------- #
     _E("weight.max_takeoff_weight_lb", _WT, _ORIG, "MTOW, every module's design weight", "max take-off weight"),
     _E("weight.max_landing_weight_lb", _WT, _ORIG, "MLW, LANDLOAD design landing weight"),
+    _E("weight.inertia_basis", _WT, _SLDS,
+       "where the checked manoeuvre (23.423(b)), side gust (23.443(b)) and engine-out (23.367) "
+       "tail loads take the airplane's pitch and yaw inertia: 'distributed' (each payload "
+       "case's own, from the distributed mass model) or 'rod_estimate' (the original program's; "
+       "design note 86 D-86.9, #487)"),
     _E("weight.max_zero_fuel_weight_lb", _WT, _SLDS,
        "MZFW, the Part 25 zero-fuel design weight (25.321; design note 63 D-63.5): stored "
        "since v67, 0 = not entered; when entered the flight-case seed adds mzfw aft / "
@@ -2054,7 +2059,8 @@ REGISTRY: Tuple[FieldEntry, ...] = (
     _E("one_engine_out.takeoff_altitude_ft", _OEI, _SLDS,
        "the altitude the low-end (VMC or VS) case is flown at: VMC is a take-off condition, where ONENGOUT "
        "ran every speed at one altitude (#333)"),
-    _E("one_engine_out.izz_slugft2", _OEI, _ORIG, "ONENGOUT IZZ (0 -> from mass)"),
+    _E("one_engine_out.izz_slugft2", _OEI, _ORIG,
+       "ONENGOUT IZZ, read only when weight.inertia_basis is rod_estimate (0 -> from mass)"),
     _E("one_engine_out.xcg_in", _OEI, _ORIG, "ONENGOUT XCG (0 -> from mass)"),
 
     # ----------------------------------------------------------------- #
@@ -2322,6 +2328,9 @@ def omitted_records() -> Set[str]:
 #: supplied-set dial are untouched). Guard: ``tests/test_oracle_inputs.py``
 #: holds every case's mass state equal on the full and reduced fixtures.
 KEPT_BY_REDUCTION: Dict[str, str] = {
+    "weight.inertia_basis":
+        "whose inertia the tail loads use: reset, the Appendix A airplane leaves the rod "
+        "estimate its printed loads were made with (#487)",
     "weight.items[].consumable":
         "the fuel flag: reset, every tank reads as payload, the per-case fuel "
         "falls to zero and no loading has a zero-fuel state (#221: 9,874 lb -> 0 "

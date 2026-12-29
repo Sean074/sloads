@@ -16,8 +16,8 @@ Every value is LIMIT as delivered; the SF column is the factor the case states a
 | [Structural Speeds](../04_structural_speeds.md) | Cruise speed VC (chosen) | 250.0 | kt(EAS) | N/A |
 | [Structural Speeds](../04_structural_speeds.md) | Dive speed VD (chosen) | 312.5 | kt(EAS) | N/A |
 | [Flight Envelope (V-n)](../05_flight_envelope.md) | SELECT's critical PMAA case: load factor | 2.832 | — | 1.5 |
-| [One Engine Out](../13_one_engine_out.md) | Engine failure at VD: side force on the fin | -21,331 | lb | 1.5 |
-| [One Engine Out](../13_one_engine_out.md) | Engine failure at VC (prescribed ultimate): side force | -14,998 | lb | 1.0 (already ultimate) |
+| [One Engine Out](../13_one_engine_out.md) | Engine failure at VD: side force on the fin | -23,651 | lb | 1.5 |
+| [One Engine Out](../13_one_engine_out.md) | Engine failure at VC (prescribed ultimate): side force | -16,324 | lb | 1.0 (already ultimate) |
 
 ### Closure (the check that stands in for an oracle)
 

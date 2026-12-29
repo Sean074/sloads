@@ -118,11 +118,12 @@ from ..modules.balance import (
     skipped_conditions,
 )
 from ..modules.balance.constants import CHECKED_INERTIA_NOTE, symmetric_htail_closure
+from ..modules.balance.engine_out_cases import YAW_INERTIA_NOTE
 from ..modules.select import default_envelope
 from ..modules.tail_span import ATTACH_STRIP_PAIR, build_tail_span, htail_attachment
 from ..modules.wing_geometry import require_integrable_planform
 from ..picks import extreme
-from ..power import family_label, is_substitute, substituted_label
+from ..power import is_substitute, substituted_label
 from ..resolution import scoped
 from ..tail_geometry import HTAIL, VTAIL, h_tail_waterline, resolve_tail_planform
 from ..units import DeliverableUnits, Quantity, UnitSystem, UnitText, unit_text
@@ -1325,8 +1326,9 @@ def _applied_tail_sentence(case: BalancedCaseResult, u: DeliverableUnits,
         if trim is not None:
             out += f", {to_force(0.0, 0.0, trim, u)[2]:.1f} {u.force.label}"  # note 65 exempt: solver channel
         out += "."
-        if family_label(case.label).startswith("CHECKED"):
+        if CHECKED_INERTIA_NOTE in case.notes:
             out += " Limit: " + CHECKED_INERTIA_NOTE + "."
+    out += "".join(f" {n}" for n in case.notes if n.startswith(YAW_INERTIA_NOTE))
     if is_substitute(case.label):
         out += (f" SUBSTITUTE for {substituted_label(case.label)}, a critical condition "
                 "on a loading the weight items cannot produce: both loads are under "

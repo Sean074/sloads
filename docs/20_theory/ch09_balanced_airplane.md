@@ -688,10 +688,12 @@ arm, and the closure sums every load of the assembled airplane. They agree withi
 3 % (G-88.2); the trim half closes inside the same gates as a wing case.
 
 A **checked** manoeuvre is the one with a limit. Its load answers the pitch
-acceleration of 23.423(b), `39 n (n − 1.5) / V`, through SELECT's rod estimate of
-the pitch inertia, while the closure uses the inertia of the case's own masses.
-The case's acceleration is the rule's times the ratio of the two; the deck says
-so on each such case.
+acceleration of 23.423(b), `39 n (n − 1.5) / V`, through the pitch inertia of the
+case's own masses, which is also what the closure divides by. So the assembled
+airplane accelerates as the rule says, less the few per cent between the 50 % chord
+arm SELECT sizes the increment on and the 25 % chord it applies it at. On the
+`rod_estimate` inertia basis the case's acceleration is the rule's times the ratio of
+the rod inertia to the masses'; the deck says so on each such case.
 
 No flaps-down wing load exists, so a tail or fuselage condition at a flaps-down
 V-n point is not assembled; the record states its tail load.

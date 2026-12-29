@@ -564,13 +564,15 @@ def test_the_low_end_flies_at_the_takeoff_altitude():
 
 
 def test_the_mass_basis_is_the_heaviest_flight_loading_aft_most_among_ties():
-    """#333 ruling 4, on the ATR: eight FLIGHT cases, four at MTOW; the march
+    """#333 ruling 4, on the ATR and the rod basis, the original program's: eight
+    FLIGHT cases, four at MTOW; the march
     takes ``aft gross`` (the aft-most of those), and its IZZ and CG are
     WTONECG's inertia of that loading's items -- not the all-items loading,
     17.6 % over MTOW."""
     from sloads.modules.weight_onecg import weights_and_inertia
 
     p = io.load_project(os.path.join(_EXAMPLES, "atr42_300.project.json"))
+    p.weight.inertia_basis = "rod_estimate"
     cg, loading = oeo.mass_basis(p)
     assert cg.name == "aft gross"
     v = {lv.key: lv.value for lv in weights_and_inertia(list(loading.items)).values}
@@ -600,8 +602,8 @@ def test_the_march_reads_its_mass_state_from_wtonecgs_one_owner():
 
 
 def test_the_march_and_the_deck_parent_share_one_mass_basis():
-    """One airplane state: the balanced deck's OEI parent CG case is the
-    march's mass basis (``engine_out_cases._heaviest_derivable`` delegates)."""
+    """With no march loading named, the deck's OEI parent CG case is the mass basis
+    (``engine_out_cases._heaviest_derivable`` delegates)."""
     from sloads.cg_cases import flight_cases
     from sloads.mass_distribution import derive_case_loadings
     from sloads.modules.balance.engine_out_cases import _heaviest_derivable

@@ -407,7 +407,9 @@ from .results import EnvelopeResult, LoadsResult, MassResult
 # ``_hop_85`` blanks the unread tag every non-wing row carried, so no load moves.
 # v87 (design note 86 D-86.14, #111): ``GeometryInput.tanks`` and ``MassItem.tank``. An
 # identity hop: no file names a tank, so every fuel row stays the point it was.
-SCHEMA_VERSION = 87
+# v88 (design note 86 D-86.9, #487): ``WeightInput.inertia_basis``. ``_hop_87`` puts the
+# Appendix A airplane on ``rod_estimate``; every other file takes ``distributed`` and is told.
+SCHEMA_VERSION = 88
 
 
 @dataclass

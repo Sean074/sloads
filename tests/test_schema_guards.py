@@ -455,7 +455,10 @@ def fields_hash() -> str:
 #: v87 (design note 86 D-86.14, #111): ``GeometryInput`` gains ``tanks`` and
 #: ``MassItem`` gains ``tank``. ``_hop_86`` is an identity: no file names a tank. The
 #: ATR's and Baron's digests move by the tanks typed into those two files.
-EXPECTED_FIELDS_HASH = "42927078ac1846c8"
+#: v88 (design note 86 D-86.9, #487): ``WeightInput`` gains ``inertia_basis``.
+#: ``_hop_87`` puts the Appendix A airplane on ``rod_estimate`` and every other file on
+#: ``distributed``, whose tail loads move by the ruling.
+EXPECTED_FIELDS_HASH = "1e4248ad812c8193"
 
 
 def test_persisted_dataclass_shapes_are_unchanged():

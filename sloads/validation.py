@@ -85,6 +85,11 @@ Checks (14 CFR / Reference-1 context in each predicate):
                              stated with its drag power against the engine's
                              rating at the 23.367(a)(1) case (design note 74
                              Q1 (a), review A-3). See ``_check_windmill_drag_bound``.
+- ``entered_inertia_ignored`` / ``inertia_rod_fallback`` -- an entered yaw inertia the
+                             distributed basis does not read, and a FLIGHT case that
+                             takes the rod estimate because its loading cannot be
+                             derived (design note 86 D-86.9, Q4). See
+                             ``_check_inertia_basis`` (#487).
 - ``flap_ng_fallback``    -- the flaps-extended gust load factor fell back to 0
                              (blank ``gust_load_factor`` and no envelope answer),
                              so the 23.345 gust at VF condition is not critical;
@@ -2140,6 +2145,7 @@ def _check_windmill_drag_bound(project: Project) -> List[ConsistencyWarning]:
     for fc in cases:
         eng = project.engines[fc.engine_index]
         if (fc.load_case.far_reference != "23.367(a)(1)" or not eng.is_turboprop
+                or fc.stands_in_for is not None
                 or fc.inputs.windmill_cd is not None):
             continue
         thrust = engine_thrust_and_drag(fc.inputs)[0]
@@ -2158,6 +2164,41 @@ def _check_windmill_drag_bound(project: Project) -> List[ConsistencyWarning]:
     return out
 
 
+def _check_inertia_basis(project: Project) -> List[ConsistencyWarning]:
+    """Whose inertia the tail loads use (design note 86 D-86.9, #487).
+
+    * ``entered_inertia_ignored`` -- a yaw inertia is entered and the basis is
+      ``distributed``, which always calculates it (owner's ruling 2026-12-27);
+    * ``inertia_rod_fallback`` -- a FLIGHT case whose loading cannot be derived takes
+      the rod estimate on the distributed basis (Q4).
+    """
+    from .airplane_inertia import ignored_entries, rod_fallbacks
+
+    try:
+        entered = ignored_entries(project)
+        rods = rod_fallbacks(project)
+    # refusal: no weight items, or a loading refused; the analyses name it
+    except (MissingInputError, ValueError):
+        return []
+    out = [ConsistencyWarning(
+        "entered_inertia_ignored",
+        unit_text(f"{path} is entered ({format_value(value, 'slug-ft^2')} slug-ft^2) and is not "
+                  "used: weight.inertia_basis is distributed, so the yaw inertia is calculated "
+                  "for each payload case. Clear it, or set the basis to rod_estimate."),
+        PAGE_WEIGHT_CG if path.startswith("geometry") else PAGE_ONE_ENGINE_OUT)
+        for path, value in entered]
+    if rods:
+        names = ", ".join(f"'{r.case}'" for r in rods)
+        out.append(ConsistencyWarning(
+            "inertia_rod_fallback",
+            unit_text(f"The loading of FLIGHT case {names} cannot be derived from the weight items, "
+                      "so its tail loads use the original program's rod estimate of the "
+                      "airplane's inertia, not the distributed mass model's. Enter the "
+                      "case's loading to replace it."),
+            PAGE_WEIGHT_CG))
+    return out
+
+
 def _check_oei_not_recovered(project: Project) -> List[ConsistencyWarning]:
     """``oei_case_not_recovered`` -- a 23.367 speed the regulation requires that
     did not recover within the simulated time (#333 ruling 2).
@@ -2167,10 +2208,8 @@ def _check_oei_not_recovered(project: Project) -> List[ConsistencyWarning]:
     the only trace was a line in the one-engine-out section, and a required
     speed was absent with nothing said. Named with the same numbers the deck's
     record carries (``engine_out_cases.unrecovered_detail``) and the fix.
-    Silent where ONENGOUT does not run. The march is re-run here rather than
-    read from a published result, because ``Project`` carries none: it costs
-    5 ms on the ATR and 9 ms on the Baron (2026-10-04, #367), against 0.27 s
-    and 0.14 s for the whole of ``consistency_warnings``, so it is not memoised.
+    Silent where ONENGOUT does not run. The marches are
+    ONENGOUT's own, held once per resolution scope (``_vtail_cases``).
     """
     from .modules.balance.engine_out_cases import ENGINE_OUT_PREFIX, unrecovered_detail
     from .modules.one_engine_out import vtail_cases
@@ -2182,7 +2221,13 @@ def _check_oei_not_recovered(project: Project) -> List[ConsistencyWarning]:
     # refusal: ONENGOUT refuses; its own page names why
     except (MissingInputError, ValueError):
         return []
-    return [ConsistencyWarning(
+    out = [ConsistencyWarning(
+        "oei_case_not_recovered",
+        f"{ENGINE_OUT_PREFIX} — {fc.load_case.label}{fc.engine_label}: "
+        + unit_text(fc.loading_note + " Check the rudder power at that loading."),
+        PAGE_ONE_ENGINE_OUT) for fc in cases
+        if fc.recovered and fc.not_recovered_at and fc.stands_in_for is None]
+    return out + [ConsistencyWarning(
         "oei_case_not_recovered",
         f"{ENGINE_OUT_PREFIX} — {fc.load_case.label}{fc.engine_label}"
         f"{unrecovered_detail(fc)}, with "
@@ -2331,6 +2376,7 @@ def _consistency_warnings(project: Project) -> List[ConsistencyWarning]:
     out += _check_minimum_crew(project)
     out += _check_minimum_fuel_in_zero_fuel_weight(project)
     out += _check_power_cases(project)
+    out += _check_inertia_basis(project)
     out += _check_wing_mass_tie(project)
     out += _check_wing_mass_states(project)
     out += _check_case_loading_missing(project)

@@ -62,7 +62,7 @@ from oracle_app.labels import pretty
 from sloads import UnitSystem, convert_results, mass_distribution, registry
 from sloads import workflow as wf
 from sloads.frames import AIRPLANE_DATUM, GROUND_LINE, caption
-from sloads.models import ConditionResult, LoadValue, Project
+from sloads.models import ConditionResult, LoadValue, MissingInputError, Project
 from sloads.modules.body_loads import body_load_rows, build_body_loads
 from sloads.modules.net_loads import build_net_loads, wing_load_rows
 from sloads.modules.taildist import build_tail_chordwise
@@ -346,7 +346,8 @@ def select_inertia_advisory(project: Project, _system: UnitSystem) -> str:
     way to know the other loadings were considered rather than skipped. The
     theory half landed in ``00_theory_sources.md``'s select row in-session.
 
-    Inertia half (#95, C210-25):
+    Inertia half (#95, C210-25; the basis since #487, design note 86 D-86.9). On the
+    distributed basis the caption says whose inertia it is; on the rod basis:
 
     The checked-maneuver Iyy and the side-gust default IZZ are SELECT.BAS's
     statistical rod estimates -- faithful to the original, and measured +34 %
@@ -360,12 +361,26 @@ def select_inertia_advisory(project: Project, _system: UnitSystem) -> str:
     when WTONECG has run. Inertias are quoted in slug-ft^2 in either unit
     system -- neither channel converts them.
     """
+    from sloads.airplane_inertia import is_distributed, rod_fallbacks
     from sloads.constants import LBIN2_PER_SLUGFT2
     from sloads.modules.select import default_side_gust_izz
 
     text = ("Each critical condition is the governing case searched over the "
-            "full V-n matrix — all loadings, CGs and altitudes. "
-            "Inertias: the checked-maneuver pitch inertia Iyy "
+            "full V-n matrix — all loadings, CGs and altitudes. ")
+    if is_distributed(project):
+        try:
+            rods = [r.case for r in rod_fallbacks(project)]
+        # refusal: SELECT refuses the same input, and its page says so
+        except (MissingInputError, ValueError):
+            rods = []
+        return text + (
+            "Inertias: the checked-maneuver Iyy and the side-gust IZZ are the "
+            "**distributed mass model's**, for the payload case each condition is "
+            "assessed at (design note 86). The inertia basis on the Weight & Mass "
+            "Properties page selects the original program's rod estimate instead."
+            + (f" The loading of {', '.join(rods)} cannot be derived from the weight "
+               "items, so a condition at it uses the rod estimate." if rods else ""))
+    text += ("Inertias: the checked-maneuver pitch inertia Iyy "
             "(0.44\u00b7W\u00b7L\u00b2/12g) and the side-gust yaw inertia IZZ "
             "(wing + fuselage slender rods; overridable on the Geometry page's "
             "v-tail IZZ field) are SELECT.BAS **statistical rod estimates**, "

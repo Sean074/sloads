@@ -246,8 +246,8 @@ class MassResult:
     by :func:`sloads.modules.weight_onecg.refresh_mass`. Readers: the Geometry
     page's gear-geometry figures (per case), the landing seed's waterline
     placeholder, the report's per-case table. No load module reads it: SELECT
-    uses the rod estimate or the typed override (disclosed against the case
-    value, D-70.7) and ONENGOUT reads its basis case's row through the one
+    and ONENGOUT take each loading's inertia from :mod:`sloads.airplane_inertia`,
+    and on the rod basis ONENGOUT reads its basis case's row through the one
     owner, :func:`sloads.modules.weight_onecg.case_mass_properties`."""
     cases: List[MassCase] = field(default_factory=list)
 

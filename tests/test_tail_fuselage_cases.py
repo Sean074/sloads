@@ -372,7 +372,9 @@ def test_the_report_and_the_index_state_the_substitutes():
 def test_the_deck_states_the_limits_and_follows_its_units():
     """Note 88 §6, in the deck that ships; loads in the deck's own system."""
     flat = " ".join(_deck("baron_58").replace("\n$", " ").split())
-    assert flat.count(CHECKED_INERTIA_NOTE) == 4            # two conditions, two power states
+    assert CHECKED_INERTIA_NOTE not in flat                  # one inertia since #487
+    rods = " ".join(_deck("ga6_normal").replace("\n$", " ").split())
+    assert rods.count(CHECKED_INERTIA_NOTE) == 2            # the rod basis still has two
     assert "SELECT, found by a different method" not in flat
     assert "a balancing condition's tail load is SELECT's" in flat
     assert "SUBSTITUTE for UNCHECKED MAN DN, a critical condition" in flat

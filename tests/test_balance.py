@@ -250,16 +250,17 @@ _NOTE_88_CASES = {
     "ga6_normal.project.json": _HTAIL_CASES + [("AFT DOWN BENDING", ""), ("AFT UP BENDING", "")],
     "atr42_300.project.json": _ATR_NOTE_88 + _power_on_twins(_ATR_NOTE_88),
     "baron_58.project.json": [(c, "") for c in (
-        "BAL UP RETRACTED", "UNCHECKED MAN UP", "CHECKED MAN DN", "CHECKED MAN UP",
+        "BAL UP RETRACTED", "UNCHECKED MAN UP", "CHECKED MAN UP",
         "GUST UP RETRACTED", "MAX DOWN LOAD ON WING", "AFT UP BENDING",
-        "BAL UP RETRACTED-P", "UNCHECKED MAN UP-P", "CHECKED MAN DN-P", "CHECKED MAN UP-P",
+        "BAL UP RETRACTED-P", "UNCHECKED MAN UP-P", "CHECKED MAN UP-P",
         "GUST UP RETRACTED-P", "GUST DN RETRACTED-P", "MAX DOWN LOAD ON WING-P",
         "AFT UP BENDING-P",
         "PNZ SUBSTITUTE", "BAL DN RETRACTED SUBSTITUTE", "UNCHECKED MAN DN SUBSTITUTE",
+        "CHECKED MAN DN SUBSTITUTE",    # #487: governed at `fwd regardless`, on the rods
         "GUST DN RETRACTED SUBSTITUTE")] + [
         ("UNSYMMETRICAL SUBSTITUTE", "R"), ("UNSYMMETRICAL SUBSTITUTE", "L")] + [(c, "") for c in (
         "AFT DOWN BENDING SUBSTITUTE", "PNZ SUBSTITUTE-P", "BAL DN RETRACTED SUBSTITUTE-P",
-        "UNCHECKED MAN DN SUBSTITUTE-P")] + [
+        "UNCHECKED MAN DN SUBSTITUTE-P", "CHECKED MAN DN SUBSTITUTE-P")] + [
         ("UNSYMMETRICAL SUBSTITUTE-P", "R"), ("UNSYMMETRICAL SUBSTITUTE-P", "L"),
         ("AFT DOWN BENDING SUBSTITUTE-P", ""),
         ("GREATEST NZ SUBSTITUTE-P", "")],   # #111: at `full fuel aft`, whose payload moved
@@ -352,7 +353,8 @@ _PITCH_RESIDUAL_RATCHET = {
                                    "unsymmetrical": 0.0010},
     # RJ symmetric re-pinned 2026-09-18 (#292): NMAA delivered at `fwd
     # regardless` (note 63 D-63.7), 0.087 %.
-    "concept_regional_jet.project.json": {"symmetric": 0.0010, "lateral": 0.0005,
+    # #487: CHECKED MAN DN moves to `fwd regardless` (24,000 lb), trim half 0.158 %.
+    "concept_regional_jet.project.json": {"symmetric": 0.0017, "lateral": 0.0005,
                                           "unsymmetrical": 0.0010},
 }
 
@@ -428,7 +430,8 @@ _FORCE_RESIDUAL_RATCHET = {
     # #309 (2026-09-29): SIDE GUST first assembles, at the entered `fwd
     # gross` loading -- lateral 0.376 %, the #271 pattern on a case that
     # never assembled before (the ATR's lateral sits at 0.55 %).
-    "baron_58.project.json": {"symmetric": 0.0135, "lateral": 0.0040,
+    # #487: SIDE GUST moves to `mzfw fwd`, lateral 0.411 %: 21.7 lb on 5,270.
+    "baron_58.project.json": {"symmetric": 0.0135, "lateral": 0.0045,
                               "unsymmetrical": 0.0005},
     # concept_heavy re-pinned 2026-09-20 (#291): PHAA 1.214 %.
     "concept_heavy.project.json": {"symmetric": 0.0125, "lateral": 0.0030,
@@ -2451,7 +2454,8 @@ _LATERAL_CASE_NUMBERS = {
     # POINT rows instead of spread to the tip, so Izz fell 40 % and r_dot
     # rose by the reciprocal.
     'baron_58.project.json': {
-        'SIDE GUST': (1015.6257, +0.184659, +129.695265, -37.507662),
+        # #487: SIDE GUST governs at `mzfw fwd` (5,270 lb) on that loading's own Izz.
+        'SIDE GUST': (1015.7747, +0.192747, +158.391073, -53.562190),
         # #331 (2026-10-03): the three VA cases move x1.151 = (172.8/161.0)^2
         # with the POH's 4.2 entered as chosen n; SIDE GUST (VC) is unmoved.
         # #337 (design note 75): `aft gross` is entered as the MZFW payload
@@ -2521,7 +2525,8 @@ _LATERAL_CASE_NUMBERS = {
         # #422 (design note 76): fin loads and Ny hold; the accelerations move
         # with the no-ballast loadings at the limit points.
         # #111: fin loads and Ny hold; the fuel in its tank turns more easily.
-        'SIDE GUST': (7609.7147, +0.206690, +42.189946, -20.158336),
+        # #487: SIDE GUST governs at `mzfw fwd` (33,510 lb) on that loading's own Izz.
+        'SIDE GUST': (7612.1970, +0.227162, +57.473288, -50.433509),
         'SUDDEN RUDDER': (7246.6208, +0.196828, +40.268995, -17.619829),
         'YAW 15 NEUTRAL': (-8232.6923, -0.223611, -42.667293, +20.253540),
         'YAW TO SIDESLIP': (-3455.8791, -0.093866, -15.198486, +8.709773),
@@ -2541,7 +2546,8 @@ _LATERAL_CASE_NUMBERS = {
         # so its Ixx and Izz grew and every angular acceleration fell.
         # #422 (design note 76): fin loads and Ny hold; the accelerations move
         # with the full-fuel, no-ballast `fwd gross` loading.
-        'SIDE GUST': (7082.5380, +0.214622, +46.764007, -106.062406),
+        # #487: the fin load on that loading's own Izz, +0.06 %; same loading.
+        'SIDE GUST': (7086.8843, +0.214754, +46.794241, -106.098467),
         'SUDDEN RUDDER': (6907.5555, +0.209320, +40.546752, -96.426208),
         'YAW 15 NEUTRAL': (-8042.9389, -0.243725, -43.798939, +113.441987),
         'YAW TO SIDESLIP': (-3548.2651, -0.107523, -16.391869, +51.048375),

@@ -54,13 +54,22 @@ the empennage inertia is built on, and the exported `CONM2` mass model.
   **assumption** (design note 86 D-86.16, Q8). Along a body tank it is uniform.
   Fuel burned scales the whole tank, so its CG does not move with quantity, and
   dihedral is not taken. In the weight and CG the row turns as fuel lying along
-  the tank does, not as a point at its centroid: the engine-out march divides by
-  that yaw inertia. A row that names no tank is a point, and validation says
+  the tank does, not as a point at its centroid. A row that names no tank is a point, and validation says
   so: no extent is ever assumed. On a constant-chord wing the strips reproduce a
   uniform band's closed forms: with `W` a side between butt lines `a` and `b`, the
   root shear is `W`, the bending `W(a+b)/2` and the roll inertia of the pair
   `2W[((a+b)/2)² + (b−a)²/12]` (`tests/test_fuel_tanks.py`). Owner
   `sloads/fuel_tanks.py`.
+- **One inertia for the loads analysis.** The checked manoeuvre (23.423(b)), the side
+  gust (23.443(b)) and the engine-out march (23.367) take the pitch or yaw inertia of
+  the masses above, for the payload case each is assessed at: the tensor the balanced
+  case of that loading is closed with. The engine failure is marched at every FLIGHT
+  loading, because which governs is not evident: more yaw inertia slows the yaw but
+  delays its recovery, and on `atr42_300` the heaviest loading governs at VC and VD and
+  the lightest at VS. A case whose loading cannot
+  be derived takes the rod estimate and is named. `weight.inertia_basis`
+  `rod_estimate` is the original program's route, and the Appendix A airplane's. Owner
+  `sloads/airplane_inertia.py`.
 - **A surface's inertia acts along its own normal axis** — which is why the
   vertical tail, spanning `z`, takes both a lateral bending term and a
   vertical axial term (chapter 2 §2.9; the closure below).

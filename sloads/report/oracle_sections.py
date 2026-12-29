@@ -4912,18 +4912,29 @@ def _tail_state_table(project: Project, component: str,
 
 
 def _inertia_basis(project: Project, component: str) -> str:
-    """Whether the inertia in the state table was entered or estimated (OR-135),
+    """Where the inertia in the state table came from (OR-135, design note 86 D-86.9),
     for the vertical tail's yaw inertia and the horizontal tail's pitch inertia.
 
-    Provenance in the same visual field as the value (OR-97): the rod estimate
-    measured **49 per cent** over WTONECG's database value on the Cessna 210
-    with nothing on the page saying an estimate was in play (C210-25), and a
-    number that large cannot be read correctly without its basis.
-
-    Read off the entered field rather than recomputed: ``izz_slugft2`` blank is
-    what selects ``select.default_side_gust_izz``, so the field *is* the
-    provenance and asking it is not a second derivation of one.
+    Provenance in the same visual field as the value (OR-97). On the distributed
+    basis the sentence is general and the case that took the rod estimate is named;
+    on the rod basis the sentence is the original program's.
     """
+    from ..airplane_inertia import is_distributed, rod_fallbacks
+
+    if is_distributed(project):
+        axis, load = (("yaw", "lateral gust load of 14 CFR 23.443(b)") if component == "vtail"
+                      else ("pitch", "checked-manoeuvre increment of 14 CFR 23.423(b)"))
+        try:
+            rods = [r.case for r in rod_fallbacks(project)]
+        # refusal: SELECT refuses the same input and the section states it
+        except (MissingInputError, ValueError):
+            rods = []
+        return (f"The {axis} inertia is that of the payload case the condition is assessed "
+                "at, from the distributed mass model the balanced cases use (design note "
+                f"86); the {load} varies with it. "
+                + (f"The loading of {', '.join(rods)} cannot be derived from the weight "
+                   "items, so a condition at it uses the original program's rod "
+                   "estimate instead. " if rods else ""))
     if component != "vtail":
         # The horizontal tail's checked pair reads SELECT's own pitch inertia,
         # which is the rod estimate in every case (``select.py``, ``iyy``) and
@@ -8199,7 +8210,6 @@ def _oei_input_table(project: Project, cases: Sequence["VtailCase"],
     for fc in cases:
         seen.setdefault(fc.engine_index, fc)
     engines = project.engines or []
-    i_scale, i_units = _scalar_channel("slug-ft^2", system)
     rows = []
     for index, fc in sorted(seen.items()):
         name = ""
@@ -8217,33 +8227,92 @@ def _oei_input_table(project: Project, cases: Sequence["VtailCase"],
             u.plain(fc.sense * c.bleng, "length"),
             format_value(c.maxhp, "hp"),
             u.plain(c.dia_ft * 12.0, "length"),
-            _scalar_cell(c.izz, i_scale, "slug-ft^2"),
-            u.plain(c.xcg, "length"),
         ])
     if not rows:
         return None
-    basis = next((fc.mass_case for fc in cases if fc.mass_case), "")
-    mass_note = (f"The moment of inertia and the CG station are those of the "
-                 f"FLIGHT loading '{basis}' -- the heaviest loading the weight "
-                 f"database produces, aft-most among those that tie -- which is "
-                 f"also the airplane the exported deck assembles these cases on. "
-                 if basis else
-                 "The moment of inertia and the CG station are entered for this "
-                 "analysis. ")
     return Table(
         title="One-engine-inoperative input data",
         columns=["Failed engine", f"Butt line ({u.label('length')})", "Max SHP",
-                 f"Propeller diameter ({u.label('length')})", f"IZZ ({i_units})",
-                 f"CG station ({u.label('length')})"],
+                 f"Propeller diameter ({u.label('length')})"],
         rows=rows,
         note=("Every entered engine whose failure produces a yawing moment is "
               "marched in turn (design note 44 OR-173); an engine on the "
               "centreline has no arm and is not. The butt line is signed, "
               "positive to starboard, because which side the failed engine "
               "sits on sets the sign of its fin loads. "
-              + mass_note +
               "Max SHP is the take-off or max-continuous shaft "
               "power, per the input slice's selector."))
+
+
+def _oei_state_table(project: Project, cases: Sequence["VtailCase"],
+                     system: UnitSystem) -> Optional[Table]:
+    """The airplane each delivered march was flown with: its loading, CG and inertia."""
+    if not cases:
+        return None
+    u = Units(system)
+    i_scale, i_units = _scalar_channel("slug-ft^2", system)
+    marched = max(fc.loadings_marched for fc in cases)
+    sources = "; ".join(dict.fromkeys(fc.inertia for fc in cases))
+    lost = [f"{fc.case_id} at {', '.join(fc.not_recovered_at)}" for fc in cases
+            if fc.recovered and fc.not_recovered_at]
+    entered = bool(project.one_engine_out and project.one_engine_out.xcg_in)
+    from ..modules.one_engine_out import substitutes
+
+    subs = substitutes(cases)
+    held = {fc.case_id for fc, _ in subs}
+    bare = [fc.case_id for fc in cases
+            if fc.recovered and not fc.derivable and fc.case_id not in held]
+    if subs or bare:
+        deck = ("The exported deck assembles each case at the same loading, except "
+                "where the itemized weights cannot produce it: there "
+                + ", ".join([f"{alt.case_id} stands in for {fc.case_id}" for fc, alt in subs]
+                            + ([f"no case of the deck covers {', '.join(bare)}"] if bare else []))
+                + ".")
+    elif any(not fc.mass_case for fc in cases):
+        deck = "The exported deck assembles each case at the heaviest FLIGHT loading."
+    else:
+        deck = "The exported deck assembles each case at the same loading."
+    if entered:
+        deck += " It does so at that loading's own CG, not the entered one."
+    return Table(
+        title="Airplane state of each case",
+        columns=["Case ID", "Loading", f"CG station ({u.label('length')})", f"IZZ ({i_units})"],
+        rows=[[fc.case_id, fc.mass_case or "entered", u.plain(fc.inputs.xcg, "length"),
+               _scalar_cell(fc.inputs.izz, i_scale, "slug-ft^2")] for fc in cases],
+        note=((f"Each case is marched at every one of the {marched} FLIGHT loadings, with that "
+               f"loading's own yaw inertia and {'the entered CG' if entered else 'CG'}, and the "
+               "loading with the largest fin load is "
+               "delivered. " if marched > 1 else "")
+              + f"The yaw inertia is from {sources}. "
+              + ("It differs from the item-by-item value under Weight and Mass Properties, "
+                 "which takes a wing or body row as a point with its entered inertia. "
+                 if marched > 1 else "")
+              + deck
+              + (f" The yaw did not recover in {'; '.join(lost)}: that loading sets no load "
+                 "and is referred to stability and control." if lost else "")))
+
+
+def _oei_substitute_table(cases: Sequence["VtailCase"], system: UnitSystem) -> Optional[Table]:
+    """The engine-out substitutes against the cases they stand in for (note 88 D-88.5)."""
+    from ..modules.one_engine_out import substitutes
+
+    u = Units(system)
+    rows = []
+    for fc, alt in substitutes(cases):
+        sf = fc.load_case.safety_factor
+        was, now = (c.sense * c.summary.max_tail_load_lb for c in (fc, alt))
+        rows.append([fc.case_id, fc.mass_case, alt.case_id, alt.mass_case,
+                     *(u.load(v, "force", sf) for v in (was, now, now - was)), sf_cell(sf)])
+    if not rows:
+        return None
+    return Table(
+        title="Substitute one-engine-out cases (LIMIT)",
+        columns=["For case", "Its loading", "Substitute", "Substitute's loading",
+                 f"Fin load ({u.ult_label('force')})", "Substitute value", "Difference", "SF"],
+        rows=rows,
+        note=("The itemized weights cannot produce the loading of the cases in the first column, "
+              "so no balanced airplane case can carry them. The substitute is the largest fin "
+              "load over the loadings they can produce, and stands in for it in the solver deck."))
 
 
 def _oei_timing_table(cases: Sequence["VtailCase"]) -> Optional[Table]:
@@ -8297,7 +8366,7 @@ def _oei_case_list_table(cases: Sequence["VtailCase"]) -> Optional[Table]:
         rows.append([
             fc.case_id,
             _oei_engine_number(fc.engine_index),
-            fc.load_case.label,
+            fc.case_label,
             fc.load_case.far_reference,
             format_value(fc.inputs.v_kt, "kt(EAS)"),
             format_value(fc.inputs.alt_ft, "ft"),
@@ -8336,7 +8405,7 @@ def _oei_load_table(cases: Sequence["VtailCase"], system: UnitSystem) -> Optiona
         rows.append([
             fc.case_id,
             _oei_engine_number(fc.engine_index),
-            fc.load_case.label,
+            fc.case_label,
             u.plain(fc.sense * s.lt25_at_peak_lb, "force"),
             u.plain(fc.sense * s.lt50_at_peak_lb, "force"),
             u.plain(fc.sense * s.max_tail_load_lb, "force"),
@@ -8381,7 +8450,7 @@ def _oei_response_table(cases: Sequence["VtailCase"], system: UnitSystem) -> Opt
         s = fc.summary
         rows.append([
             fc.case_id,
-            fc.load_case.label,
+            fc.case_label,
             format_value(fc.inputs.v_kt, "kt(EAS)"),
             u.plain(s.thrust_lb, "force"),
             u.plain(s.windmill_drag_lb, "force"),
@@ -8439,7 +8508,7 @@ def _oei_figures(cases: Sequence["VtailCase"], system: UnitSystem
         if not rows:
             continue
         t = [r.time for r in rows]
-        tag = f"{fc.load_case.label}, engine {_oei_engine_number(fc.engine_index)}"
+        tag = f"{fc.case_label}, engine {_oei_engine_number(fc.engine_index)}"
         key = f"oei-{fc.case_id.lower()}"
         marks = [("23.367(b) delay", _OEI_DELAY_S),
                  ("Peak load", fc.peak.time)]
@@ -8553,10 +8622,12 @@ def _one_engine_out(project: Project,
         "march runs on, are below.",
     ], tables=[t for t in (_oei_input_table(project, cases, system),
                            _oei_timing_table(cases),
-                           _oei_case_list_table(cases)) if t is not None])
+                           _oei_case_list_table(cases),
+                           _oei_state_table(project, cases, system)) if t is not None])
 
     critical = Section("", body=envelope,
-                       tables=[t for t in (_oei_load_table(cases, system),)
+                       tables=[t for t in (_oei_load_table(cases, system),
+                                           _oei_substitute_table(cases, system))
                                if t is not None])
 
     figures, plotted = _oei_figures(cases, system)

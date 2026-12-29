@@ -39,12 +39,13 @@ _EXPECTED = {
     "baron_58": [("VT-30", "VT-33"), ("VT-31", "VT-34"), ("VT-32", "VT-35")],
 }
 
-#: G-66.9's band: the closure yaw (on the assembled tensor, about the loading's
-#: own CG) against ONENGOUT's (on WTONECG's Izz, about its heaviest mass case's
-#: CG), after the Izz ratio. Measured 2.1 / 2.0 % (ATR VC / VD) and 2.8 / 2.9 /
-#: 3.2 % (Baron): the CG arm (404.1 vs 401.2 in on the ATR) and the coupled
-#: tensor's Ixz, which a single-DOF march does not have.
-_YAW_BAND = 0.05
+#: G-66.9's band: the yawing moment the closure reacts, ``Izz r_dot - Ixz p_dot``,
+#: against ONENGOUT's ``Izz theta_2dot``. One airplane state since #487 (the march's
+#: loading, CG and inertia are the case's own), so what is left is the fin's spanwise
+#: arm: measured under 0.02 % on the ATR. The band was 5 % on ``r_dot`` alone while the
+#: march flew another inertia; the cross product of inertia, which a one-axis march
+#: does not have, moves ``r_dot`` itself by 0.5 % (Baron) to 10 % (ATR VS).
+_YAW_BAND = 1e-3
 
 
 def _project(name):
@@ -88,9 +89,10 @@ def _assert_closure_yaw_is_the_marchs(project):
         if c.label not in marches:
             continue            # a twin, checked through its computed case
         fc = marches[c.label]
-        closure = math.degrees(radians_per_s2((0.0, 0.0, c.r_dot))[2])
-        izz = c.closure_inertia.izz / LBIN2_PER_SLUGFT2
-        scaled = closure * izz / fc.inputs.izz
+        p_dot, _, r_dot = (math.degrees(a) for a in radians_per_s2((c.p_dot, 0.0, c.r_dot)))
+        tensor = c.closure_inertia
+        assert math.isclose(tensor.izz / LBIN2_PER_SLUGFT2, fc.inputs.izz, rel_tol=1e-9), c.label
+        scaled = r_dot - p_dot * tensor.ixz / tensor.izz
         march = -fc.sense * fc.peak.theta_2dot        # airplane axes, nose sense
         assert math.copysign(1.0, scaled) == math.copysign(1.0, march), c.label
         assert abs(scaled - march) <= _YAW_BAND * abs(march), (c.label, scaled, march)
@@ -99,8 +101,9 @@ def _assert_closure_yaw_is_the_marchs(project):
 @pytest.mark.parametrize("name", _TWINS)
 def test_the_closure_yaw_is_onengouts(name):
     """**G-66.9** (D-66.12): with the engine pair beside the fin, the closure's
-    yaw acceleration is ONENGOUT's at the peak -- fin moment less engine moment
-    -- after the Izz ratio, inside :data:`_YAW_BAND`, and with its sign."""
+    yawing moment is ONENGOUT's at the peak -- fin moment less engine moment --
+    on the march's own yaw inertia (G-86.11), inside :data:`_YAW_BAND`, and with
+    its sign."""
     _assert_closure_yaw_is_the_marchs(_project(name))
 
 
@@ -318,12 +321,13 @@ def test_an_entered_coefficient_keeps_the_closure_yaw_onengouts(name):
     _assert_closure_yaw_is_the_marchs(_with_cd(_project(name), [0.25, 0.25]))
 
 
-@pytest.mark.parametrize("cd, want", [(None, 21_331.0), (0.25, 16_560.0), (0.10, 13_722.0)])
+@pytest.mark.parametrize("cd, want", [(None, 23_651.0), (0.25, 18_442.0), (0.10, 14_726.0)])
 def test_the_atr_vd_fin_load_follows_the_entered_coefficient(cd, want):
     """Note 66 §13's gate (D-66.12b): on a constructed ATR copy the VD peak fin
-    load, each engine, is the bound's 21,331 lb blank and 16,560 / 13,722 lb at
-    an entered C_D,disc of 0.25 / 0.10 -- re-measured 2026-12-27 with the fuel in its
-    tank, a yaw inertia 3.3 % lower (#111; 21,467 / 16,669 / 13,814 with it a point at
+    load, each engine, is the bound's 23,651 lb blank and 18,442 / 14,726 lb at
+    an entered C_D,disc of 0.25 / 0.10 -- re-measured 2026-12-28 on the distributed
+    yaw inertia (#487; 21,331 / 16,560 / 13,722 on WTONECG's, 2026-12-27 with the fuel in its
+    tank, a yaw inertia 3.3 % lower, #111; 21,467 / 16,669 / 13,814 with it a point at
     BL 250, 2026-12-07 on the one
     ATR fixture, #444: VD 312.5, the sized fin; 20,413 / 15,590 / 12,470 on
     the former build with ONENGOUT.BAS's own large-deflection chart, #453;

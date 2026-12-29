@@ -1,5 +1,5 @@
 {
-  "schema_version": 87,
+  "schema_version": 88,
   "name": "ATR 42-300 (\"ATR 42-100\" prototype designation never entered production; -300 is the closest PW120-powered production analog) \u2014 2x PW120 (concept, category C)",
   "description": "ATR 42-300, 48-seat regional turboprop twin (concept mode, category C), sized by sconfig (2026-10-30): wing LE root 349.0 in, Sh 127.0 ft2, Sv 125.5 ft2, fuselage 892.8 in; inputs corrected at #403 and #420. Published data cited, everything else estimated -- sources: examples/atr42_300.sources.md",
   "engines": [
@@ -867,7 +867,8 @@
     ],
     "max_landing_weight_lb": 36155.0,
     "max_takeoff_weight_lb": 36817.0,
-    "max_zero_fuel_weight_lb": 33510.0
+    "max_zero_fuel_weight_lb": 33510.0,
+    "inertia_basis": "distributed"
   },
   "geometry": {
     "surfaces": [

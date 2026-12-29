@@ -183,8 +183,8 @@ def test_the_v74_hop_drops_the_retired_rotor_direction():
     d["engines"][1]["rotors"][0]["direction"] = "CW"     # against -8,500 rpm
     project = io.project_from_dict(d)
     assert [r.max_rpm for e in project.engines for r in e.rotors] == [8500, -8500]
-    assert len(project.migration_notes) == 1
-    assert project.migration_notes[0].startswith("engines[0].rotors[0]:")
+    rotor = [n for n in project.migration_notes if "inertia_basis" not in n]   # v88 speaks too
+    assert len(rotor) == 1 and rotor[0].startswith("engines[0].rotors[0]:")
     assert "direction" not in io.project_to_dict(project)["engines"][0]["rotors"][0]
 
 

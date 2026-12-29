@@ -113,8 +113,8 @@ def test_a_part25_fixture_saves_its_basis_and_nothing_else(name):
 def test_the_flag_migrates_to_part25_with_one_note_and_the_same_engine_cases(name):
     project = io.project_from_dict(_as_v84(_raw(name), flag=True))
     assert project.is_part25
-    assert len(project.migration_notes) == 1
-    assert "include_far25 was set" in project.migration_notes[0]
+    notes = _basis_notes(project)
+    assert len(notes) == 1 and "include_far25 was set" in notes[0]
     conditions = registry.get("engine")(project).conditions
     part25 = [c for c in conditions if is_part25_reference(c.far_reference)]
     assert (len(conditions), len(part25), _subcases(project)) == _PARENT_COUNTS[name]
@@ -123,11 +123,16 @@ def test_the_flag_migrates_to_part25_with_one_note_and_the_same_engine_cases(nam
     assert not again.migration_notes
 
 
+def _basis_notes(project):
+    """The v85 hop's own notes; v88 adds one of its own on the inertia basis (#487)."""
+    return [n for n in project.migration_notes if "inertia_basis" not in n]
+
+
 @pytest.mark.parametrize("flag", [False, None])
 def test_the_flag_false_or_absent_migrates_to_part23_with_no_note(flag):
     project = io.project_from_dict(_as_v84(_raw("atr42_300"), flag=flag))
     assert not project.is_part25
-    assert not project.migration_notes
+    assert not _basis_notes(project)
 
 
 def test_the_mach_margin_route_migrates_to_part25_with_its_own_note():
@@ -138,8 +143,8 @@ def test_the_mach_margin_route_migrates_to_part25_with_its_own_note():
     assert d["speeds"]["vd_basis"] == "mach_margin"
     project = io.project_from_dict(d)
     assert project.is_part25
-    assert len(project.migration_notes) == 1
-    assert "Mach-margin route" in project.migration_notes[0]
+    notes = _basis_notes(project)
+    assert len(notes) == 1 and "Mach-margin route" in notes[0]
     on_route = [n for n in _PART23 + _PART25
                 if _raw(n)["speeds"].get("vd_basis") == "mach_margin"]
     assert on_route == ["concept_regional_jet"]
