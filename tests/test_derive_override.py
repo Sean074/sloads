@@ -442,6 +442,45 @@ def test_engine_load_factor_mismatch_warns_with_both_numbers():
         w.code for w in consistency_warnings(p)}
 
 
+@pytest.mark.parametrize("name", ("ga6_normal", "baron_58", "atr42_300",
+                                  "concept_regional_jet"))
+def test_a_tail_station_is_a_quarter_chord_aft_on_every_drawn_tail(name):
+    """#493: no shipped example types a 50 % MAC station its drawn tail does not have."""
+    p = io.load_project(os.path.join(_EXAMPLES, f"{name}.project.json"))
+    assert not {w.code for w in consistency_warnings(p)} & {
+        "htail_station_mismatch", "vtail_station_mismatch"}
+
+
+@pytest.mark.parametrize("group, x25, x50, drawn_mac, code", [
+    # Mean chords by hand from the drawn outlines, 2/3 (r + t - r t/(r + t)):
+    # tail 88.8 and 35.6 in; fin 135.1 and 94.5 in.
+    ("htail", "xt25", "xt50", 65.99, "htail_station_mismatch"),
+    ("vtail", "xv25", "xv50", 116.00, "vtail_station_mismatch")])
+def test_a_tail_station_off_the_drawn_quarter_chord_warns(group, x25, x50, drawn_mac, code):
+    """#493: past 1 % of the mean chord, either way, on either tail; the message states
+    both distances. Blank derives, and a tail with no outline has nothing to compare."""
+    p = io.load_project(os.path.join(_EXAMPLES, "concept_regional_jet.project.json"))
+    tail = getattr(p.geometry.empennage, group)
+
+    def fired():
+        return [w.message.render(UnitSystem.IMPERIAL) for w in consistency_warnings(p)
+                if w.code == code]
+
+    at = getattr(tail, x25) + drawn_mac / 4.0
+    for off, warns in ((0.0, False), (0.008, False), (-0.008, False),
+                       (0.012, True), (-0.012, True)):
+        setattr(tail, x50, at + off * drawn_mac)
+        assert bool(fired()) is warns, off
+    setattr(tail, x50, getattr(tail, x25) + 28.0 + (0.0 if group == "htail" else 10.0))
+    (message,) = fired()
+    assert f"{drawn_mac / 4.0:.1f}" in message and x50 in message
+    setattr(tail, x50, 0.0)
+    assert not fired()
+    setattr(tail, x50, at + 0.1 * drawn_mac)
+    p.geometry.surfaces = [s for s in p.geometry.surfaces if s.name != group]
+    assert not fired()
+
+
 def test_a_selector_naming_no_row_is_refused_by_name():
     p = _ga6()
     p.engines[0].engine_mass_item = "no such row"

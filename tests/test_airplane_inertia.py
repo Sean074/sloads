@@ -96,14 +96,12 @@ def _pitch_ratios(project):
 
 
 @pytest.mark.parametrize("name, band", [("baron_58", 0.02), ("atr42_300", 0.02),
-                                        ("concept_regional_jet", 0.08)])
+                                        ("concept_regional_jet", 0.02)])
 def test_a_checked_manoeuvre_accelerates_the_airplane_as_the_rule_says(name, band):
     """The independent physics: 23.423(b) prescribes a pitch acceleration, SELECT turns it
     into a tail load through Iyy, and the balanced case turns that load back into an
     acceleration through its own masses. With one Iyy the two agree but for the arm ratio
-    (0.94-0.97, predicted case by case). The jet's band is its data: it
-    enters ``xt50`` 28 in aft of ``xt25`` where its drawn tail's quarter chord is 16.5 in,
-    so SELECT's 50 % chord load acts 11.5 in forward of the station SELECT sized it on."""
+    (0.96-0.97, predicted case by case)."""
     for label, got, predicted in _pitch_ratios(_project(name)):
         assert got == pytest.approx(predicted, abs=band), label
 

@@ -218,8 +218,11 @@ def test_the_regional_jet_flags_its_stall_line_cases():
     flags = _flags(_project("concept_regional_jet"))
     # #422 (design note 76): `fwd gross` carries full fuel and no ballast, and
     # NHAA moves to sea level (-34.68, -29.47, 23.72, -25.79 / 17.40 before).
-    want = {"wing PHAA": [-34.83, 18.52], "wing ACRL": [-29.57, 15.45], "wing NHAA": [24.69],
-            "htail BAL UP RETRACTED": [-26.19, 17.46]}
+    # #493: xt50 moved 11.52 in forward onto the drawn tail. The elevator angle goes as
+    # 1/(xt50 - xcg), so each grew by the arm's 2.4 % (-34.83, -29.57, 24.69, -26.19
+    # before); the tail angles of attack do not read xt50 and did not move.
+    want = {"wing PHAA": [-35.65, 18.52], "wing ACRL": [-30.27, 15.45], "wing NHAA": [25.27],
+            "htail BAL UP RETRACTED": [-26.84, 17.46]}
     for key, values in want.items():
         assert [_value(f) for f in flags[key]] == pytest.approx(values, abs=0.005), key
     cases = build_balanced_cases(_project("concept_regional_jet"))

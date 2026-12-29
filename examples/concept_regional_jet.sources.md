@@ -24,3 +24,17 @@ Total tail load, lb LIMIT:
 |---|---|---|
 | CHECKED MAN UP, DN | 2,509, -5,549 | 2,606, -5,588 (+3.9 %, +0.7 %) |
 | SIDE GUST | 7,083 | 7,087 (+0.1 %) |
+
+## At #493 (2026-12-28): the 50 % tail chord station follows the drawn tail
+
+`xt50` was 1075.0 in, 28.0 in aft of `xt25`. The drawn tail (root chord 88.8 in, tip
+35.6 in, mean chord 66.0 in) puts it 16.5 in aft, at 1063.48 in, and its 25 % station
+agrees with `xt25` to 0.02 in. The entered number was the wrong one, not the outline.
+
+Total horizontal tail load, lb LIMIT. The conditions not listed do not move.
+
+| Condition | Was | Now |
+|---|---|---|
+| BAL UP, DN | 2,671, -4,360 | 2,362, -4,497 (-11.6 %, +3.2 %) |
+| CHECKED MAN UP, DN | 2,606, -5,588 | 2,493, -5,597 (-4.3 %, +0.2 %) |
+| GUST UP, DN | 6,849, -11,192 | 6,843, -11,234 (-0.1 %, +0.4 %) |

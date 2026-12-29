@@ -156,7 +156,7 @@ _INDUCED_BENDING = {
 #: the condition it comes from. The RJ's does not move with D-51.12. The ATR's
 #: re-pinned at #389: 233,122 -> 329,026 on the airplane's tails.
 _GOVERNING = {
-    "concept_regional_jet": ("GUST DN RETRACTED", 349_563),   # #422: limit-point loadings (349,920)
+    "concept_regional_jet": ("GUST DN RETRACTED", 350_826),   # #493: xt50 on the drawn tail (349,563 at #422)
     "atr42_300": (f"{INDUCED_ROLL_LABEL} — ONE ENGINE OUT — VD (limit) (engine 1)", 378_114),   # #487 (341,262 at #111)
 }
 
@@ -439,7 +439,8 @@ def test_the_governing_htail_bending_moves_on_the_atr_alone(name):
     bending is ONE ENGINE OUT VD's 378,114 lb-in (#487), +13.7 % on UNSYMMETRICAL-P's
     332,600 (341,262 at #111; 343,366 on 330,797 at #444, the one ATR fixture; 354,586 on 311,137 on the former
     build);
-    the RJ's stays GUST DN RETRACTED's 349,920."""
+    the RJ's stays GUST DN RETRACTED's 350,826
+    (#493, +0.36 % on 349,563: ``xt50`` on the drawn tail lifts that gust load 0.38 %)."""
     spans = build_tail_span(_project(name))
     label, want = _GOVERNING[name]
     governing = max(spans["htail"], key=htail_root_bending)
