@@ -3,7 +3,9 @@
 **Owner:** @Sean074 · **Reviewers:** — *(design note 28 MD-6)*
 
 **Status: PROPOSED, then AGREED 2026-12-29** by the owner: Q1 to Q6 (§7), and D-89.10 with its 10 %
-chord extension and the change to the ATR's flap panel loads.
+chord extension and the change to the ATR's flap panel loads. **Corrected 2026-12-29 (owner):** D-89.5's ids
+are `W-26` to `W-29`, not `W-11` to `W-14`, which notes 77, 78 and 79 had reserved. The hand-authored
+band becomes `W-20` to `W-25`, and a seventh hand-authored wing case is refused by name.
 
 **Scope.** With a landing coefficient set and landing section data entered, sloads computes the
 flaps-down wing load, selects the critical flaps-down wing conditions, and assembles them and
