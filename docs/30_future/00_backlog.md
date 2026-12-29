@@ -109,7 +109,6 @@ tier-S commit and states its reasoning in the milestone description.
 | Pri | Item (detail below / in its plan) | What ships | Tag | Tier / effort | Depends on |
 |---|---|---|---|---|---|
 | **B14 — 0.13.0: the ATR on its Part 25 basis (re-cut 2026-11-21, #435)** ||||||
-| 1 | **The validation status script fails on the locked pytest 9.2.0, which stops the 0.13.0 cut** (#492) | The script runs on the locked environment and writes `VALIDATION.md`; a test installs its recording wrappers, so CI sees the next pytest move | V | S / S | — |
 | 2 | **The regional jet example's 50 % tail chord station disagrees with the tail it draws** (#493) | `xt50` and the drawn tail agree, the example's pitch band falls from 0.08 to 0.02, and validation warns of the mismatch on any airplane | V | M / S | #487 |
 | 4 | **Flaps-down airplane cases: wing and tail conditions on the flaps-down envelope as balanced deck cases** (#491) | Design note first, then the flaps-down span load, its critical wing and tail conditions as balanced airplane cases from 0 g to 2 g with gusts up to VF, and an example that enters a flaps-down set | V | L / L | #490 |
 | 5 | **F25-1: the transport gust and manoeuvre envelope: VB and the 66 fps line, the 25.337 n₁ check, VC ≥ VMO (review A-1)** (#410) | Design note at AGREED, then VB, the VB gust line, the n₁ and VC checks, and the ATR fixtures re-derived on the transport basis | E | L / L | design note |
