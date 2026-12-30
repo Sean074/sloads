@@ -91,6 +91,7 @@ from ..models import (
     VnPoint,
 )
 from ..registry import register
+from ..safety_factors import stamps_factors
 from .select import _stamp_case_refs, default_envelope, select_fuselage_all
 
 MODULE_NAME = "body_loads"
@@ -322,6 +323,7 @@ def case_list_source(project: Project) -> str:
     return "selection"
 
 
+@stamps_factors
 def build_body_loads(project: Project) -> List[BodyLoadResult]:
     """Net fuselage load distribution for each critical fuselage condition."""
     fl = project.flight_loads

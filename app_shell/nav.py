@@ -53,4 +53,21 @@ def page_for(key: str) -> Optional[Any]:
     return pages.get(key)
 
 
-__all__ = ["PAGES", "page_for", "register_pages"]
+#: The pages that are not workflow steps (``workflow.NON_STEP_PAGES``), kept
+#: apart so :func:`register_pages` still holds exactly the step set.
+EXTRA_PAGES = "_app_shell_extra_pages"
+
+
+def register_extra_pages(pages: Mapping[str, Any]) -> None:
+    """Record the running GUI's non-step pages, keyed by page key."""
+    st.session_state[EXTRA_PAGES] = dict(pages)
+
+
+def extra_page_for(key: str) -> Optional[Any]:
+    """The running GUI's non-step page for ``key``, or ``None``."""
+    pages: Dict[str, Any] = st.session_state.get(EXTRA_PAGES, {})
+    return pages.get(key)
+
+
+__all__ = ["EXTRA_PAGES", "PAGES", "extra_page_for", "page_for",
+           "register_extra_pages", "register_pages"]

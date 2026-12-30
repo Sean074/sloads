@@ -27,6 +27,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 
+from .. import load_types
 from ..cg_cases import flight_cases
 from ..derived_geometry import require_wing_reference
 from ..models import CgCase, ConditionResult, LoadValue, MissingInputError, ModuleResult, Project, VnPoint
@@ -93,6 +94,7 @@ def _condition(row: Dict[str, Any], note: str) -> ConditionResult:
         title=(f"Balanced tail load {p.condition} (case {p.case}, {p.cg}, "
                f"{format_value(p.altitude_ft, 'ft')} ft)"),
         far_reference="23.421",
+        load_type=load_types.flight_point(p.condition),
         values=[
             LoadValue("Total balancing load LT", row["LT"], "lb", key="total_balancing_load_lt"),
             LoadValue("AoA load LT25 (cp 25%)", row["LT25"], "lb", key="aoa_load_lt25_cp_25_pct"),

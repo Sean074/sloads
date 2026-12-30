@@ -83,7 +83,7 @@ def _v79(**over):
 
 
 def test_the_v79_hop_deletes_the_fin_weight_and_moves_the_waterline_and_the_control_fields():
-    assert applied_hops(79) == [79, 80, 81, 82, 83, 84, 85, 86, 87, 88]  # v89: note 89 (#491); v88: note 86 (#487); v87: note 86 (#111); v86: note 86 (#486); v80: note 73 (#404); v81: note 74 (#405); v82: note 75 (#337); v83: note 21 (#226); v84: note 80 (#441)
+    assert applied_hops(79) == [79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89]  # v90: note 90 (#497); v89: note 89 (#491); v88: note 86 (#487); v87: note 86 (#111); v86: note 86 (#486); v80: note 73 (#404); v81: note 74 (#405); v82: note 75 (#337); v83: note 21 (#226); v84: note 80 (#441)
     out = migrate(_v79())
     assert out["schema_version"] == SCHEMA_VERSION
     vtail = out["geometry"]["empennage"]["vtail"]

@@ -461,9 +461,9 @@ def _named_files(doc: "OracleDocument",
         # the Introduction and is not where a reader meets a case id.
         ref="every section that states a case id")
     add("safety_factors.csv", "", "",
-        "The governing safety-factor table: one row per condition family, each "
-        "with the basis of its factor. The authority every per-case SF in this "
-        "package is a view of.",
+        "The load type table: every analysis case type, the Part 23 and Part 25 "
+        "paragraph it addresses, its safety factor and its source. The "
+        "authority every per-case SF in this package is a view of.",
         human, lambda h: rt.safety_factors_csv(project, header_comment=h),
         ref="the SF column of every load table, and the methods statement")
     add("gear_loads.csv", "landing_loads", "",

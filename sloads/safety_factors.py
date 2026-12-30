@@ -7,19 +7,20 @@ exactly one producer (:mod:`sloads.modules.one_engine_out`) overrode it, with tw
 silent ``getattr(item, "safety_factor", ULTIMATE_FACTOR)`` fallbacks in
 ``report/content.py`` reading 1.5 for a factorless case and leaving no trace.
 
-**What the table is.** One row per **load class / condition family**, not per case
-(CLAUDE.md practice 3: a cross-cutting convention gets a single-source code owner
-plus a drift-guard test). Each row states its factor, its regulatory **basis**, and
-its :class:`RowStatus` — derived, overridden or defaulted. A case maps to a family
-through :func:`classify`, so **no case can be forgotten by omitting a row**: every
-per-case factor, including the report case index's ``SF`` column and the ``SF=``
-marker on a bulk-data deck, is a derived view of one of these rows.
+**What the table is.** One row per **load type**: the rows of
+:mod:`sloads.load_types`, every analysis case type sloads calculates (design
+note 90, #497). Each row states its factor, its regulatory **basis** and its
+:class:`RowStatus`, derived or overridden. A case names its load type where it
+is minted (``CaseRef.load_type``, or ``load_type`` on a condition that has no
+case id), and :func:`load_type_of` reads it: every per-case factor, including
+the case index's ``SF`` column and the ``SF=`` marker on a bulk-data deck, is a
+view of one of these rows. **Nothing here reads a regulation reference to
+decide a factor**, and a load case that names no load type is refused by name
+(P1 rule 9); there is no default.
 
-**Where the family boundaries come from.** Not invented here — they are 14 CFR
-Subpart C's own section groupings (Flight Loads, Control Surface and System Loads,
-Ground Loads, ...), so the table's granularity is the regulation's granularity.
-Parts 23 and 25 number Subpart C in parallel, so one range table serves both; the
-part is carried in the row's basis text, not in the range.
+**The regulation groups** (:data:`FAMILIES`) are 14 CFR Subpart C's own section
+groupings. They are a column of the table, for reading and for the row bases,
+and decide nothing (note 90 Q6).
 
 **Why an override cannot move an oracle — or, since note 49, any number at
 all.** The factor was applied at the render/export boundary and nowhere else, so
@@ -38,28 +39,40 @@ Sources: ``reference/14CFR_factor_of_safety.md`` (§ 25.303 / historically § 23
 
 from __future__ import annotations
 
-import re
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+import functools
+import math
+from dataclasses import dataclass, field, fields, is_dataclass
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+from . import load_types
 from .constants import ULTIMATE_FACTOR
+from .load_types import UnknownLoadType
 from .units import is_load_unit
 
 __all__ = [
-    "DEFAULT_FAMILY",
     "DERIVED_FACTOR",
     "FAMILIES",
     "NOT_COMPUTED",
+    "REFERENCE_GROUP",
     "Family",
     "GoverningTable",
     "LoadClass",
     "Resolution",
     "Row",
     "RowStatus",
-    "classify",
+    "UnknownLoadType",
+    "clear_override",
     "family",
+    "load_type_of",
+    "prescribes_factor",
+    "set_override",
+    "shared_basis_factor",
     "stamp",
+    "stamp_result",
+    "stamps_factors",
     "table_for",
+    "ultimate_basis",
+    "uniform_factor",
 ]
 
 
@@ -93,23 +106,19 @@ class RowStatus:
     """Provenance of a row's factor — stated in the table, the report and the stamp.
 
     ``DERIVED`` is the regulation's own value. ``OVERRIDE`` is a user-supplied
-    value replacing it (G-11 makes every row editable, including the
-    regulation-fixed ones, on the precedent of ``APPROVED_CORRECTIONS``: a
-    deviation that is not declared is invisible to the analyst, which is the whole
-    point of declaring it). ``DEFAULTED`` means a case reached the boundary that
-    this table could not classify — it states 1.5 and is **flagged**, never
-    silently accepted, and a test asserts zero defaulted rows on every shipped
-    fixture so the flag cannot normalise into background noise.
+    value replacing it: every row is editable, on the precedent of
+    ``APPROVED_CORRECTIONS``, because a deviation that is not declared is
+    invisible to the analyst.
     """
 
     DERIVED = "derived"
     OVERRIDE = "override"
-    DEFAULTED = "defaulted"
 
 
 @dataclass(frozen=True)
 class Family:
-    """One condition family: the unit the table resolves a factor for."""
+    """One regulation group: a column of the table, and the source of the
+    basis text its load types share. It decides no factor (note 90 Q6)."""
 
     key: str
     label: str
@@ -142,9 +151,7 @@ _LIMIT_BASIS = ("14 CFR 23.303 / 25.303 — a factor of safety of 1.5 must be "
 #: already ultimate.
 ENGINE_FAILURE_NOUN = "engine-failure unsymmetrical loads"
 
-#: The governing table's rows, in regulation order. **Adding a produced FAR
-#: reference without a family here is a red build, not a footnote** — the
-#: unclassified case shows up as :data:`RowStatus.DEFAULTED`.
+#: The regulation groups, in regulation order. ``LoadType.group`` names one.
 FAMILIES: Tuple[Family, ...] = (
     Family("general", "General structural loads", "23.301–23.307",
            LoadClass.LIMIT,
@@ -185,15 +192,14 @@ FAMILIES: Tuple[Family, ...] = (
            LoadClass.LIMIT,
            "Not a load case: these conditions carry weights, centres of gravity "
            "and configuration data, and the factor is never applied to them. The "
-           "row exists so a reference condition is classified rather than "
-           "defaulted; its factor is the LIMIT default and is inert."),
+           "group names a condition that is not a load case; no load type "
+           "belongs to it and it states no factor."),
 )
 
 _BY_KEY: Dict[str, Family] = {f.key: f for f in FAMILIES}
 
-#: The family an unclassifiable case falls back to, flagged as
-#: :data:`RowStatus.DEFAULTED`.
-DEFAULT_FAMILY = "general"
+#: The group a condition that is not a load case is filed under.
+REFERENCE_GROUP = "reference_data"
 
 
 def family(key: str) -> Family:
@@ -201,142 +207,34 @@ def family(key: str) -> Family:
     try:
         return _BY_KEY[key]
     except KeyError:
-        raise KeyError(f"Unknown safety-factor family {key!r}; the governing table "
+        raise KeyError(f"Unknown regulation group {key!r}; the governing table "
                        f"has: {', '.join(_BY_KEY)}") from None
 
 
 # --------------------------------------------------------------------------- #
-# Classification: a case -> its family
+# A case -> its load type
 # --------------------------------------------------------------------------- #
-#: Exact-reference rows that override the section ranges **for the reference they
-#: name, and only there**, because they sit inside a range whose class they do not
-#: share (23.367(a)(2) is an ultimate case inside the limit flight-loads range).
-#: An exact hit used to return from :func:`classify` outright, which skipped the
-#: multi-reference agreement check below it: ``"23.361(a)(1) / 23.367(a)(2)"``
-#: resolved to SF 1.0 on word order, where the same disagreement between two
-#: *ranged* references is flagged (#179, review R-9). It now classifies one
-#: reference out of many, and the one agreement rule runs over all of them.
-_EXACT: Dict[str, str] = {
-    "23.367(a)(2)": "engine_ultimate",
-    "25.367(a)(2)": "engine_ultimate",
-}
+def load_type_of(item: Any) -> str:
+    """The load type key of one load-carrying result (design note 90 D-90.3).
 
-#: Paragraphs that **carry another condition's load onto a second surface** and
-#: prescribe no condition of their own. 23.427(c) puts the fin's load on the
-#: horizontal tail of a T-tail (design note 51 D-51.12): the load is the fin
-#: condition's, so the fin condition's paragraph decides its factor. Named beside
-#: the condition it carries (``"23.427(c) / 23.367(a)(2)"``) a carrier is left
-#: out of the agreement rule; named alone it is classified by its range like any
-#: other section. Without this the horizontal tail's share of the
-#: 23.367(a)(2) engine-failure load, already ultimate, was stated at 1.5
-#: beside a load file that stated 1.0 (#496).
-_CARRIERS: Tuple[str, ...] = ("23.427(c)", "25.427(c)")
-
-#: ``(low, high_exclusive) -> family key`` over the Subpart C section number,
-#: shared by Parts 23 and 25 (their Subpart C numbering runs in parallel).
-_RANGES: Tuple[Tuple[Tuple[int, int], str], ...] = (
-    ((21, 30), "reference_data"),
-    ((301, 308), "general"),
-    ((321, 372), "flight"),
-    ((391, 460), "control_system"),
-    ((471, 512), "ground"),
-    ((521, 538), "water"),
-    ((561, 563), "emergency"),
-)
-
-#: ``23.485``, ``25.361(a)(3)(i)`` -> part 23/25 and section 485/361. A reference
-#: may name several sections (``"23.333/23.337/23.341"``); every one of them is
-#: classified and they must agree on a factor (see :func:`classify`).
-#:
-#: The trailing ``(?!\d)`` is load-bearing. Subpart C sections are two or three
-#: digits, but a ``far_reference`` may name a section from elsewhere in the part:
-#: STRSPEED cites ``"23.1505/23.1511"`` on its placard advisory and
-#: ``"23.1505/23.335(b)(4)"`` on its target-feasibility check. Without the
-#: boundary those read as sections **23.150 and 23.151** -- numbers no range
-#: holds and no regulation carries -- so the second string named one section the
-#: table knows (23.335, flight) and one it had invented, and the pair was
-#: reported unclassified. Latent for the same reason R-9 is: those two conditions
-#: come from ``operational_implications``, which no shipped path stamps, so the
-#: "no defaulted case on a shipped fixture" gate never saw them. A four-digit
-#: Subpart G section is now simply not a Subpart C reference: it is not matched
-#: at all (#179 sweep, CLAUDE.md practice 4).
-_REF_RE = re.compile(r"\b(2[35])\.(\d{2,3})(?!\d)")
-
-
-def _references(text: str) -> List[str]:
-    """Every ``23.xxx`` / ``25.xxx`` section named in ``text``, in written order."""
-    return [f"{part}.{sec}" for part, sec in _REF_RE.findall(text or "")]
-
-
-def _family_of_reference(ref: str) -> Optional[str]:
-    section = int(ref.split(".")[1])
-    for (low, high), key in _RANGES:
-        if low <= section < high:
-            return key
-    return None
-
-
-def _families_named(text: str) -> List[Optional[str]]:
-    """The family of every section ``text`` names, in written order.
-
-    An :data:`_EXACT` row classifies **the one reference it names**, matched by
-    where it sits in the string rather than by whether the string contains it
-    anywhere. Position is what keeps ``"23.367(a)(1) / 23.367(a)(2)"`` honest:
-    both are section 23.367, only the second is the ultimate family, and a
-    containment test would hand the first one the exact row's 1.0.
+    Read from the result's own ``load_type`` or, failing that, from its
+    :class:`~sloads.models.results.CaseRef`: the distributed component results
+    carry theirs only on the case ref, and a condition with no case id (a V-n
+    matrix point, a balancing-table row) carries its own. A result that names
+    none, or one the register does not hold, is refused by name. Nothing is
+    read from a regulation reference and nothing defaults.
     """
-    exact = {m.start(): key
-             for whole, key in _EXACT.items()
-             for m in re.finditer(re.escape(whole), text)}
-    named = [(m.start(),
-              exact.get(m.start(), _family_of_reference(f"{m.group(1)}.{m.group(2)}")))
-             for m in _REF_RE.finditer(text)]
-    carried = [key for at, key in named
-               if not any(text.startswith(c, at) for c in _CARRIERS)]
-    return carried if carried else [key for _, key in named]
-
-
-def classify(item: Any) -> Tuple[Optional[str], str]:
-    """``(family_key, far_reference)`` for one case-carrying result.
-
-    The FAR reference is read from the result's own ``far_reference`` or, failing
-    that, from its :class:`~sloads.models.results.CaseRef` — the distributed
-    component results (wing/body/tail/control) carry theirs only on the case ref.
-
-    A reference naming several sections is classified by **all** of them: the
-    first is the family, and if any other resolves to a family with a *different*
-    factor the case is left unclassified rather than silently taking the first —
-    an ambiguity that would otherwise decide a deliverable's factor by word order.
-    ``None`` means unclassified; the caller flags it as
-    :data:`RowStatus.DEFAULTED`.
-
-    **There is one path through that rule, and an exact row does not skip it**
-    (#179, review R-9). An :data:`_EXACT` hit used to return before the agreement
-    check ran, so ``"23.361(a)(1) / 23.367(a)(2)"`` — a LIMIT section beside the
-    exact ultimate one — resolved to SF **1.0** on word order, the unconservative
-    answer, while the same disagreement between two ranged references was flagged.
-    An exact row now classifies its own reference (:func:`_families_named`) and
-    the agreement rule runs over every reference, exact or ranged. A case whose
-    references disagree is unclassified and flagged — which is the promise the
-    table makes: flagged, never silently defaulted.
-    """
-    text = (getattr(item, "far_reference", "") or "")
-    if not _REF_RE.search(text):
-        ref = getattr(item, "case_ref", None)
-        text = getattr(ref, "far_reference", "") or text
-    keys = _families_named(text)
-    if not keys:
-        # No FAR section named: a configuration/geometry/weights reference
-        # condition. Anything else with prose but no section is unclassified.
-        return ("reference_data"
-                if text.strip().lower() in ("", "configuration", "geometry")
-                else None), text
-    if any(k is None for k in keys):
-        return None, text
-    found = [k for k in keys if k is not None]
-    if len({_BY_KEY[k].derived_factor for k in found}) > 1:
-        return None, text
-    return found[0], text
+    ref = getattr(item, "case_ref", None)
+    key = getattr(item, "load_type", "") or getattr(ref, "load_type", "")
+    if not key:
+        name = (getattr(ref, "case_id", "") or getattr(item, "title", "")
+                or getattr(item, "case", "") or getattr(item, "label", ""))
+        raise UnknownLoadType(
+            f"{type(item).__name__} {name!r} states a load and names no load "
+            "type. A result saved by an earlier version carries none: run its "
+            "module again. Otherwise set load_type where the case is minted "
+            "(sloads/load_types.py, design note 90 D-90.3)")
+    return load_types.get(key).key
 
 
 # --------------------------------------------------------------------------- #
@@ -469,28 +367,39 @@ class Resolution:
     status: str
     family_key: str
     far_reference: str = ""
+    #: The row the factor was read from; ``""`` on a condition that is not a load case.
+    load_type: str = ""
 
     @property
     def is_override(self) -> bool:
         return self.status == RowStatus.OVERRIDE
 
-    @property
-    def is_defaulted(self) -> bool:
-        return self.status == RowStatus.DEFAULTED
-
 
 @dataclass(frozen=True)
 class Row:
-    """A rendered row of the governing table."""
+    """A rendered row of the governing table: one load type."""
 
     key: str
-    label: str
-    far_reference: str
+    component: str
+    part23: str
+    part25: str
+    group: str
     load_class: str
     factor: float
     derived_factor: float
     basis: str
     status: str
+    computed: bool = True
+
+    @property
+    def label(self) -> str:
+        """The load type's name, which is its key."""
+        return self.key
+
+    @property
+    def far_reference(self) -> str:
+        """The paragraphs the row addresses, Part 23 first (the baseline)."""
+        return " / ".join(p for p in (self.part23, self.part25) if p)
 
     @property
     def is_override(self) -> bool:
@@ -503,24 +412,27 @@ class Row:
         return self.is_override and self.factor < self.derived_factor
 
 
+def _derived_basis(row: "load_types.LoadType") -> str:
+    """The regulation's basis for a row: its group's, marked where no module
+    produces a case of it (the group's own text already says so for two)."""
+    basis = _BY_KEY[row.group].basis
+    return basis if row.computed or basis.startswith(NOT_COMPUTED) else NOT_COMPUTED + basis
+
+
 @dataclass
 class GoverningTable:
     """The project's governing safety-factor table: derived rows + user overrides.
 
-    Build with :meth:`for_project`. ``defaulted`` accumulates the FAR references
-    of cases this table could not classify, so a caller can state them rather than
-    discover them — an empty list is the shipped-fixture requirement.
+    Build with :meth:`for_project`.
     """
 
     rows: List[Row] = field(default_factory=list)
-    defaulted: List[str] = field(default_factory=list)
     #: Type names of items :meth:`stamp` was handed that carry no
     #: ``safety_factor`` attribute, so it could not write the factor onto them
-    #: (review CR-B-6). Recorded the way ``defaulted`` records an unclassifiable
-    #: case: an unstamped result is a result whose report figure and whose
-    #: bulk-data card can still disagree, which is the whole defect class F-R1
-    #: closed, and a silent ``hasattr`` skip is how it would come back. Empty on
-    #: every shipped path, and a test says so.
+    #: (review CR-B-6). An unstamped result is a result whose report figure and
+    #: whose bulk-data card can still disagree, which is the whole defect class
+    #: F-R1 closed, and a silent ``hasattr`` skip is how it would come back.
+    #: Empty on every shipped path, and a test says so.
     unstampable: List[str] = field(default_factory=list)
 
     @classmethod
@@ -528,18 +440,27 @@ class GoverningTable:
         overrides: Dict[str, Any] = {}
         policy = getattr(project, "safety_factors", None)
         for ov in getattr(policy, "overrides", ()) or ():
-            overrides[ov.family] = ov
+            # Refused here too, so an override built in the session cannot
+            # state a factor the file reader and the writer would both refuse
+            # (design note 90 D-90.4). An unknown load type is validation's
+            # finding: it reaches no row.
+            if ov.load_type in overrides:
+                raise ValueError(f"safety factor override: {ov.load_type!r} is "
+                                 "edited twice; a load type has one factor")
+            if ov.load_type in load_types.KEYS and not _positive(ov.factor):
+                raise ValueError(f"safety factor override: the factor for "
+                                 f"{ov.load_type!r} must be a positive number, "
+                                 f"got {ov.factor!r}")
+            overrides[ov.load_type] = ov
         rows = []
-        for fam in FAMILIES:
-            ov = overrides.get(fam.key)
-            if ov is None:
-                rows.append(Row(fam.key, fam.label, fam.far_reference,
-                                fam.load_class, fam.derived_factor,
-                                fam.derived_factor, fam.basis, RowStatus.DERIVED))
-            else:
-                rows.append(Row(fam.key, fam.label, fam.far_reference,
-                                fam.load_class, float(ov.factor),
-                                fam.derived_factor, ov.basis, RowStatus.OVERRIDE))
+        for lt in load_types.LOAD_TYPES:
+            ov = overrides.get(lt.key)
+            factor, basis, status = (
+                (lt.factor, _derived_basis(lt), RowStatus.DERIVED) if ov is None
+                else (float(ov.factor), ov.basis, RowStatus.OVERRIDE))
+            rows.append(Row(lt.key, lt.component, lt.part23, lt.part25, lt.group,
+                            lt.load_class, factor, lt.factor, basis, status,
+                            lt.computed))
         return cls(rows=rows)
 
     # -- lookups ----------------------------------------------------------- #
@@ -547,7 +468,7 @@ class GoverningTable:
         for r in self.rows:
             if r.key == key:
                 return r
-        raise KeyError(f"Unknown safety-factor family {key!r}")
+        raise UnknownLoadType(f"load type {key!r} is not in the register")
 
     @property
     def has_overrides(self) -> bool:
@@ -558,42 +479,30 @@ class GoverningTable:
         return [r for r in self.rows if r.is_override]
 
     def resolve(self, key: str, far_reference: str = "") -> Resolution:
-        """The factor for a family key, with its basis and provenance."""
+        """The factor for a load type key, with its basis and provenance."""
         r = self.row(key)
-        return Resolution(r.factor, r.basis, r.status, r.key,
-                          far_reference or r.far_reference)
+        return Resolution(r.factor, r.basis, r.status, r.group,
+                          far_reference or r.far_reference, r.key)
 
     def factor_for(self, item: Any) -> Resolution:
-        """The factor for one case-carrying result — the per-case derived view.
-
-        An unclassifiable case does not raise (G-11, user decision): it states the
-        conservative ``ULTIMATE_FACTOR`` and is returned as
-        :data:`RowStatus.DEFAULTED`, and its reference is recorded in
-        :attr:`defaulted` so the report and the methods stamp can name it.
+        """The factor for one load-carrying result — the per-case derived view.
 
         A condition that prescribes no factor at all resolves to ``factor=None``
-        with its family still named (note 48 OR-83). That is **not** a defaulted
-        case — nothing failed to classify — so it is not recorded in
-        :attr:`defaulted` and does not trip the "no defaulted row on a shipped
-        fixture" gate.
+        (note 48 OR-83). Every other result names its load type and takes that
+        row's factor; one that names none is refused (:func:`load_type_of`).
         """
-        key, ref = classify(item)
         if not prescribes_factor(item):
             return Resolution(None,
                               "Not a load case — this condition states no load "
                               "and identifies no case, so no factor of safety "
                               "applies to it (14 CFR 23.303 applies to limit "
                               "loads).",
-                              RowStatus.DERIVED, key or DEFAULT_FAMILY, ref)
-        if key is None:
-            if ref not in self.defaulted:
-                self.defaulted.append(ref)
-            return Resolution(ULTIMATE_FACTOR,
-                              "Unclassified condition — no row of the governing "
-                              "table matched this FAR reference; stated at the "
-                              "conservative default and flagged.",
-                              RowStatus.DEFAULTED, DEFAULT_FAMILY, ref)
-        return self.resolve(key, ref)
+                              RowStatus.DERIVED, REFERENCE_GROUP,
+                              getattr(item, "far_reference", "") or "")
+        ref = getattr(item, "case_ref", None)
+        return self.resolve(
+            load_type_of(item),
+            getattr(item, "far_reference", "") or getattr(ref, "far_reference", ""))
 
     def required_factor_for(self, item: Any) -> float:
         """The factor for an item the caller knows to be a load case.
@@ -635,6 +544,93 @@ class GoverningTable:
                 if name not in self.unstampable:
                     self.unstampable.append(name)
         return self
+
+
+def _positive(factor: Any) -> bool:
+    """Whether ``factor`` is a usable safety factor: a positive finite number
+    (design note 90 Q3). ``validation.safety_factor_valid`` is the same rule."""
+    return (not isinstance(factor, bool) and isinstance(factor, (int, float))
+            and math.isfinite(factor) and factor > 0.0)
+
+
+def stamp_result(project: Any, result: Any) -> Any:
+    """Stamp every factor carrier a builder returned, whatever its shape.
+
+    A builder returns a list, a tuple, a ``{component: [results]}`` dict or a
+    one-level container of lists (``LoadsResult``, ``CriticalLoadSet``); each
+    item with a ``safety_factor`` is stamped from the table. Returns ``result``.
+    """
+    table = table_for(project)
+
+    def walk(node: Any, depth: int) -> None:
+        if node is None or isinstance(node, (str, bytes, int, float)):
+            return
+        if isinstance(node, dict):
+            for value in node.values():
+                walk(value, depth)
+        elif isinstance(node, (list, tuple)):
+            for value in node:
+                walk(value, depth)
+        elif hasattr(node, "safety_factor"):
+            table.stamp([node])
+        elif is_dataclass(node) and depth < 1:
+            for f in fields(node):
+                walk(getattr(node, f.name), depth + 1)
+
+    walk(result, 0)
+    return result
+
+
+def stamps_factors(builder: Callable[..., Any]) -> Callable[..., Any]:
+    """Decorate a load builder so what it returns has been past the table.
+
+    **A module's own minted factor is not a second owner** (#497 review, P1
+    rule 4). ``registry.register`` wraps every module's ``run``, but the
+    report, the issue package and the GUI also call the builders, whose
+    results carried whatever the module wrote: an edited load type then stated
+    its edit in the module view and the regulation's factor in the applied-load
+    file beside it. Every ``build_*`` that returns load carriers is decorated,
+    so there is no unstamped door. The first argument is the project.
+    """
+    @functools.wraps(builder)
+    def stamped(project: Any, *args: Any, **kwargs: Any) -> Any:
+        return stamp_result(project, builder(project, *args, **kwargs))
+
+    return stamped
+
+
+def set_override(project: Any, load_type: str, factor: Any, basis: str) -> None:
+    """Edit one load type's factor on ``project`` (design note 90 D-90.4).
+
+    The one writer of the override layer, shared by every front end. Refused by
+    name: a load type the register does not hold, a factor that is not a
+    positive number, an empty basis. A factor equal to the regulation's is
+    still an override, because it was declared with a basis.
+    """
+    from .models import SafetyFactorOverride, SafetyFactorPolicyInput
+
+    key = load_types.get(load_type).key
+    if not _positive(factor):
+        raise ValueError(f"the safety factor for {key!r} must be a positive "
+                         f"number, got {factor!r}")
+    if not str(basis).strip():
+        raise ValueError(f"an edited safety factor must state why: give a "
+                         f"basis for {key!r}")
+    policy = project.safety_factors or SafetyFactorPolicyInput()
+    kept = [o for o in policy.overrides if o.load_type != key]
+    kept.append(SafetyFactorOverride(key, float(factor), str(basis).strip()))
+    order = {t.key: i for i, t in enumerate(load_types.LOAD_TYPES)}
+    kept.sort(key=lambda o: order.get(o.load_type, len(order)))
+    project.safety_factors = SafetyFactorPolicyInput(kept)
+
+
+def clear_override(project: Any, load_type: str) -> None:
+    """Return one load type to the regulation's factor."""
+    policy = project.safety_factors
+    if policy is None:
+        return
+    kept = [o for o in policy.overrides if o.load_type != load_type]
+    project.safety_factors = type(policy)(kept) if kept else None
 
 
 def table_for(project: Any = None) -> GoverningTable:

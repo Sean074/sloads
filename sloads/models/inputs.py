@@ -2102,21 +2102,23 @@ class LandingGearGeometry:
 # --------------------------------------------------------------------------- #
 @dataclass
 class SafetyFactorOverride:
-    """One user-supplied replacement for a governing-table row's derived factor.
+    """One user-supplied replacement for a load type's safety factor.
 
-    ``family`` is a key of :data:`sloads.safety_factors.FAMILIES` — the condition
-    family, not a case: the table's granularity is 14 CFR Subpart C's own section
-    groupings, so a case can never be missed by omitting a row.
+    ``load_type`` is a key of :data:`sloads.load_types.LOAD_TYPES` (design note
+    90 D-90.4): the kind of analysis case, not one condition, so two conditions
+    of one type can never state different factors. The list of load types is
+    the program's; a project edits a factor and cannot add a row.
 
-    ``basis`` is **mandatory** (decision G-11): every row of the governing table is
-    editable, including the regulation-fixed ones, and the price of that reach is
-    that an override must say why it exists. ``validation`` rejects an override
-    without a basis and raises a certification-risk warning for one *below* the
-    regulation's derived value — the factor is stated and applied nowhere,
-    so no override can move an oracle, but it can absolutely ship a deck that
-    states a non-regulatory factor, and that must never happen quietly.
+    ``factor`` is any positive number (note 90 Q3). ``basis`` is **mandatory**:
+    every row is editable, and the price of that reach is that an override says
+    why it exists. A project file whose override names no load type, states no
+    basis or a factor that is not positive is refused on load; ``validation``
+    warns for one below the regulation's value and again for one below 1.0. The
+    factor is stated and applied nowhere, so no override can move a load, but
+    it can ship a deck that states a non-regulatory factor, and that must never
+    happen quietly.
     """
-    family: str = ""
+    load_type: str = ""
     factor: float = ULTIMATE_FACTOR
     basis: str = ""
 
@@ -2126,9 +2128,8 @@ class SafetyFactorPolicyInput:
     """The project's safety-factor policy: the overrides laid over the derived table.
 
     Absent (or empty) means the governing table is the regulation's own values,
-    which is what every shipped fixture carries — the byte-for-byte acceptance
-    gate for M4-8. The derived rows themselves are code, in
-    :mod:`sloads.safety_factors`; only the deviations are project data, exactly as
+    which is what every shipped fixture carries. The derived rows themselves are
+    code, in :mod:`sloads.load_types`; only the deviations are project data, exactly as
     ``APPROVED_CORRECTIONS`` holds deviations rather than the oracle.
     """
     overrides: List[SafetyFactorOverride] = field(default_factory=list)

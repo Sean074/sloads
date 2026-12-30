@@ -25,7 +25,7 @@ from typing import Dict, List
 import pandas as pd
 import streamlit as st
 
-from app_shell.components import active_project, gate
+from app_shell.components import active_project, gate, non_step_page_link
 from app_shell.folder_picker import folder_picker
 from app_shell.project_state import saved_path
 from app_shell.widget_keys import widget_key
@@ -420,6 +420,11 @@ def render_report_page() -> None:
         _set_spec(default_spec())
         _mark_saved()
 
+    # The report states each case's safety factor from the load type table;
+    # the table, and the one edit a project may make to it, are on its own page
+    # (design note 90 Q5).
+    non_step_page_link("load_types", label="Safety factors are set per load type: "
+                       + wf.non_step_page("load_types").title)
     _location_block()
     st.divider()
     _identity_block()

@@ -43,6 +43,7 @@ from ..models import (
 )
 from ..models.inputs import TAB_SURFACES, require_surface
 from ..registry import register
+from ..safety_factors import stamps_factors
 
 _TAB_COMPONENT = {"wing": "wing", "htail": "htail", "vtail": "vtail"}
 _TAB_BAND = {"wing": WING_BAND_TAB, "htail": HTAIL_BAND_TAB, "vtail": VTAIL_BAND_TAB}
@@ -77,6 +78,7 @@ def _surface_tag(spec: TabSpec) -> str:
     return f"tab:{spec.surface}"
 
 
+@stamps_factors
 def build_tabs(project: Project) -> List[ControlSurfaceLoadResult]:
     """Each tab's load as a control-surface result record (trapezoid LE = 2x TE)."""
     if project.tab_loads is None:
@@ -106,7 +108,8 @@ def build_tabs(project: Project) -> List[ControlSurfaceLoadResult]:
             seeded.add(component)
         case_ref = CaseRef(
             case_id=allocator.next_id(component), component=component,
-            condition=f"{spec.surface} tab", far_reference="23.409")
+            condition=f"{spec.surface} tab", far_reference="23.409",
+            load_type="TAB")
         # Minted here (tab owns its conditions); run() copies it onto the rendered
         # ConditionResult so report and export can never disagree (defect M4-13).
         results.append(ControlSurfaceLoadResult(

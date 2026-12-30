@@ -120,6 +120,7 @@ import math
 from dataclasses import dataclass, fields, replace
 from typing import TYPE_CHECKING, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
+from .. import load_types
 from ..case_ids import HTAIL_BAND_TTAIL, VTAIL_BAND_TTAIL, band_case_id
 from ..cg_cases import flight_cases
 from ..constants import (
@@ -153,6 +154,7 @@ from ..models import (
 )
 from ..picks import extreme
 from ..registry import register
+from ..safety_factors import stamps_factors
 from ..tail_geometry import (
     HTAIL,
     TAIL_CONTROL,
@@ -1225,14 +1227,6 @@ def induced_roll_label(vtail_case: str) -> str:
     return f"{INDUCED_ROLL_LABEL} — {vtail_case}"
 
 
-def induced_roll_reference(vtail_reference: str) -> str:
-    """The regulation reference of an induced-roll condition (#496).
-
-    23.427(c) and the paragraph of the fin condition whose load it carries.
-    """
-    return f"23.427(c) / {vtail_reference}" if vtail_reference else "23.427(c)"
-
-
 def induced_roll_stations(htail: TailPlanform, m_r: float,
                           z_offset: float) -> List[WingStationLoad]:
     """Where the horizontal tail carries ``m_r`` (note 51 D-51.12 (iii)).
@@ -1319,11 +1313,12 @@ def _induced_roll_htail(project: Project, vtail: TailSpanResult,
         attachment_y=attach.y, attachment_assumed=attach.assumed,
         attachment_basis=attach.basis, planform_assumed=htail.assumed,
         inertia_modelled=weight > 0.0 and t.paired_case is not None,
-        # 23.427(c) carries the fin condition's load here, so the fin
-        # condition's own paragraph is named beside it: that is the one
-        # ``safety_factors.classify`` reads the factor from (#496).
+        # 23.427(c) carries the fin condition's load here. The condition is a
+        # load type of its own, one per fin load type, and its factor is that
+        # row's (design note 90 D-90.6); the label names the fin condition.
         case_ref=(replace(ref, case_id=case_id, component=HTAIL, condition=label,
-                          far_reference=induced_roll_reference(ref.far_reference))
+                          far_reference="23.427(c)",
+                          load_type=load_types.induced_roll(ref.load_type))
                   if ref is not None else None),
         safety_factor=vtail.safety_factor,
         torsion_axis=f"LRA {htail.ref_axis_pct * 100:.0f}% chord",  # note 65 exempt: an identifier
@@ -1366,7 +1361,7 @@ def _htail_unsym_vtail(unsym: TailSpanResult,
         case_ref = replace(
             ref, case_id=band_case_id(VTAIL, VTAIL_BAND_TTAIL, 0),
             component=VTAIL, condition=HTAIL_UNSYM_LABEL,
-            far_reference="23.427(c)")
+            far_reference="23.427(c)", load_type=HTAIL_UNSYM_LABEL)
     return TailSpanResult(
         case=HTAIL_UNSYM_LABEL, component=VTAIL, stations=stations,
         lt25=0.0, lt50=0.0, n_case=unsym.n_case, surface_weight_lb=weight,
@@ -1392,6 +1387,7 @@ def _h_tail_waterline(project: Project,
     return h_tail_waterline(project, vtail).z
 
 
+@stamps_factors
 def build_tail_span(project: Project) -> Dict[str, List[TailSpanResult]]:
     """``{"htail": [...], "vtail": [...]}`` -- one result per critical condition.
 

@@ -52,6 +52,10 @@ class CaseRef:
     far_reference: str = ""
     run: str = ""           # the V-n point's manoeuvre label (D-63.11), "" = no point
     config: str = ""        # the V-n point's configuration (D-63.11), "" = no point
+    #: The key of the case's row in ``sloads.load_types`` (design note 90
+    #: D-90.3): what kind of analysis case this is, set where the case is
+    #: minted. The safety factor is the load type's.
+    load_type: str = ""
 
     @property
     def run_key(self) -> str:
@@ -183,6 +187,10 @@ class ConditionResult:
     note: str = ""
     safety_factor: Optional[float] = ULTIMATE_FACTOR
     case_ref: Optional[CaseRef] = None
+    #: The load type of a load-stating condition that has no case id: a V-n
+    #: matrix point, a balancing-table row, a balanced case's summary (design
+    #: note 90 Q1). A condition with a ``case_ref`` states it there.
+    load_type: str = ""
 
 
 @dataclass

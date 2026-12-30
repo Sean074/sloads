@@ -55,18 +55,19 @@ Checks (14 CFR / Reference-1 context in each predicate):
 - ``operational_target_infeasible`` -- an operational placard target (VNE/VNO/VMO/
                              MMO/VFE) the chosen design speeds cannot achieve (M2-10;
                              14 CFR 23.1505/23.335(b)(4)). Advisory; no load changes.
-- ``safety_factor_out_of_range`` -- a per-case limit->ultimate ``safety_factor``
-                             outside the legal [1.0, 1.5] band (14 CFR 23.303;
-                             the factor is owned by the load-case definition).
+- ``safety_factor_out_of_range`` -- a per-case ``safety_factor`` that is not a
+                             positive number (design note 90 Q3; the factor
+                             is the case's load type's).
                              Advisory companion to ``io._safety_factor``'s
                              read-time coercion (M4-14).
-- ``safety_factor_override_unknown_family`` / ``safety_factor_override_without_basis`` /
-  ``safety_factor_override_out_of_range`` / ``safety_factor_below_regulation``
-                          -- the governing safety-factor table's override layer
-                             (M4-8 / decision G-11; 14 CFR 23.303). Every row is
-                             user-editable, so an override must name a real family,
+- ``safety_factor_override_unknown_load_type`` / ``safety_factor_override_without_basis`` /
+  ``safety_factor_override_out_of_range`` / ``safety_factor_below_regulation`` /
+  ``safety_factor_below_limit``
+                          -- the load type table's override layer (design note
+                             90 D-90.4; 14 CFR 23.303). Every row is
+                             user-editable, so an override must name a load type,
                              state a basis, and -- when it sits below the value the
-                             regulation derives -- say so as a certification risk.
+                             regulation derives, or below 1.0 -- say so.
                              See ``_check_safety_factor_overrides``.
 - ``aero_clmax_unreachable`` / ``aero_lift_slope_sign`` / ``aero_drag_negative`` /
   ``aero_drag_polar_shape`` / ``aero_clmax_neg_sign`` / ``aero_flap_neg_stall_unset``
@@ -706,29 +707,27 @@ def _check_dive_speed_basis(project: Project) -> List[ConsistencyWarning]:
 
 
 def safety_factor_valid(value) -> bool:
-    """True when ``value`` is a usable per-case limit->ultimate factor: numeric,
-    finite and inside the legal **[1.0, ULTIMATE_FACTOR]** band (14 CFR 23.303 —
-    the factor is owned by the load-case definition; a case already at ultimate
-    is 1.0, an agreed 23.302/25.302 failure-case factor lies between).
+    """True when ``value`` is a usable safety factor: numeric, finite and
+    positive (design note 90 Q3, owner ruling 2026-12-30: any positive value).
 
-    Public (M4-14): shared by ``io._safety_factor`` (read-time coercion), the
-    check below, and the Project JSON Editor's Apply handler (``app/`` must not
-    import underscore names, M4-12)."""
+    A limit load takes 1.5 (14 CFR 23.303), a load prescribed as ultimate 1.0,
+    a 25.302 failure case a value between, and a customer may ask for more.
+    A value below 1.0 is legal here and warned about where it is stated.
+
+    Public (M4-14): shared by ``io`` (the read-time checks), the checks below,
+    and the Project JSON Editor's Apply handler (``app/`` must not import
+    underscore names, M4-12)."""
     return (not isinstance(value, bool) and isinstance(value, (int, float))
-            and math.isfinite(value) and 1.0 <= value <= ULTIMATE_FACTOR)
+            and math.isfinite(value) and value > 0.0)
 
 
 def _check_safety_factors(project: Project) -> List[ConsistencyWarning]:
-    """Warn on a per-case ``safety_factor`` outside the legal [1.0, 1.5] band.
+    """Warn on a per-case ``safety_factor`` that is not a positive number.
 
-    The factor is owned by the load-case definition (14 CFR 23.303; a case
-    already at ultimate is 1.0, and a 23.302/25.302 agreed failure-case factor
-    lies between). ``io._safety_factor`` already coerces a corrupt *persisted*
-    value to ``ULTIMATE_FACTOR`` on load, so this check mainly catches a value
-    mutated in-session (or set programmatically) before it reaches a deliverable:
-    below 1.0 the exported load would **state a factor too small to reach
-    ultimate**, so a sizing analysis trusting it under-designs; above 1.5 is
-    conservative but non-standard.
+    The factor is the load type's (``sloads.load_types``). ``io._safety_factor``
+    already coerces a corrupt *persisted* value to ``ULTIMATE_FACTOR`` on load,
+    so this check mainly catches a value mutated in-session (or set
+    programmatically) before it reaches a deliverable.
     """
     cases = []
     if project.envelope is not None and project.envelope.critical is not None:
@@ -744,63 +743,75 @@ def _check_safety_factors(project: Project) -> List[ConsistencyWarning]:
         if not safety_factor_valid(sf):
             out.append(ConsistencyWarning(
                 "safety_factor_out_of_range",
-                unit_text(f"Load case '{name}' has safety_factor = {sf!r}, outside the legal "
-                f"[1.0, {format_value(ULTIMATE_FACTOR)}] band (14 CFR 23.303; the factor is set "
-                "by the load-case definition). Below 1.0 the factor stated "
-                "against the exported loads is too small to reach ultimate, so a "
-                "sizing analysis that applies it under-designs. A corrupt value "
-                f"in a saved project.json is reset to {format_value(ULTIMATE_FACTOR)} on load; "
-                "re-run the producing module to restore the case's own factor."),
+                unit_text(f"Load case '{name}' has safety_factor = {sf!r}, which is not a "
+                "positive number. A corrupt value in a saved project.json is reset "
+                f"to {format_value(ULTIMATE_FACTOR)} on load; re-run the producing module to "
+                "restore the load type's own factor."),
                 PAGE_REPORT))
     return out
 
 
 def _check_safety_factor_overrides(project: Project) -> List[ConsistencyWarning]:
-    """Guard the governing safety-factor table's override layer (M4-8 / G-11).
+    """Guard the load type table's override layer (design note 90 D-90.4).
 
-    Every row of that table is user-editable, including the regulation-fixed ones.
-    That reach is safe for the oracles — the factor is stated and applied nowhere,
-    so no override can move a LIMIT value — but it is *not* safe for the
-    deliverable, which can then state a non-regulatory factor to the sizing analysis.
-    Three of G-11's four mitigations are enforced here (the fourth, override
-    marking, is in ``report``/``safety_factors``):
+    Every row of that table is user-editable. That reach is safe for the loads
+    (the factor is stated and applied nowhere) but not for the deliverable,
+    which can then state a non-regulatory factor to the sizing analysis. A
+    project *file* with a malformed override is refused on load
+    (``io.safety_factors_from_dict``); this is the companion for a project
+    built or edited in the session:
 
-    * an unknown family key is an error, not a silently ignored row;
-    * an override without a ``basis`` is rejected — the price of editability;
-    * an override **below** the regulation's derived value raises an explicit
-      certification-risk warning (the F25-2-d precedent: a floor constrains what
-      may be *declared*, and the declaration is what must be visible).
+    * an unknown load type is an error, not a silently ignored row;
+    * an override without a ``basis`` is rejected, the price of editability;
+    * a factor that is not a positive number is an error;
+    * an override **below** the regulation's value raises an explicit
+      certification-risk warning, and one below 1.0 a second.
     """
-    from .safety_factors import FAMILIES, GoverningTable
+    from . import load_types
+    from .safety_factors import GoverningTable
 
     policy = project.safety_factors
     if policy is None or not policy.overrides:
         return []
     out: List[ConsistencyWarning] = []
-    keys = {f.key for f in FAMILIES}
+    keys = {t.key for t in load_types.LOAD_TYPES}
     for ov in policy.overrides:
-        if ov.family not in keys:
+        if ov.load_type not in keys:
             out.append(ConsistencyWarning(
-                "safety_factor_override_unknown_family",
-                unit_text(f"Safety-factor override names family {ov.family!r}, which is not a "
-                f"row of the governing table ({', '.join(sorted(keys))}). The "
+                "safety_factor_override_unknown_load_type",
+                unit_text(f"Safety-factor override names load type {ov.load_type!r}, which "
+                "is not a row of the load type table (sloads/load_types.py). The "
                 "override is ignored, so the deliverable is NOT carrying the factor "
                 "you intended."), PAGE_REPORT))
             continue
         if not str(ov.basis).strip():
             out.append(ConsistencyWarning(
                 "safety_factor_override_without_basis",
-                unit_text(f"Safety-factor override on '{ov.family}' has no basis. Every row of "
-                "the governing table is editable, and the condition of that is that "
+                unit_text(f"Safety-factor override on '{ov.load_type}' has no basis. Every row of "
+                "the load type table is editable, and the condition of that is that "
                 "an override states why it exists — an undeclared deviation is "
                 "invisible to the analyst reading the deliverable."), PAGE_REPORT))
         if not safety_factor_valid(ov.factor):
             out.append(ConsistencyWarning(
                 "safety_factor_override_out_of_range",
-                unit_text(f"Safety-factor override on '{ov.family}' is {ov.factor!r}, outside "
-                f"the legal [1.0, {format_value(ULTIMATE_FACTOR)}] band (14 CFR 23.303)."),
-                PAGE_REPORT))
-    for row in GoverningTable.for_project(project).overrides:
+                unit_text(f"Safety-factor override on '{ov.load_type}' is {ov.factor!r}, which "
+                "is not a positive number."), PAGE_REPORT))
+        elif ov.factor < 1.0:
+            out.append(ConsistencyWarning(
+                "safety_factor_below_limit",
+                unit_text(f"Safety-factor override on '{ov.load_type}' is {format_value(ov.factor)}, "
+                "below 1.0: the ultimate load a sizing analysis derives from it is "
+                "under the LIMIT load delivered."), PAGE_REPORT))
+    # The table refuses a factor that is not positive, or a load type edited
+    # twice; those are reported above (or here), never raised out of a check.
+    try:
+        edited = GoverningTable.for_project(project).overrides
+    except ValueError as exc:
+        if not any(w.code == "safety_factor_override_out_of_range" for w in out):
+            out.append(ConsistencyWarning("safety_factor_override_out_of_range",
+                                          unit_text(str(exc)), PAGE_REPORT))
+        return out
+    for row in edited:
         if row.below_regulation:
             out.append(ConsistencyWarning(
                 "safety_factor_below_regulation",

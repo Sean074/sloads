@@ -466,23 +466,22 @@ def test_safety_factor_corrupt_values_coerce_to_default_on_load():
     """Defect M4-14: a corrupt persisted factor must never pass the readers.
 
     null crashed the export (`TypeError` out of the body span CSV, whose role
-    the applied-load CSV took at note 56 D-56.2); 0.5 (or any
-    value below 1.0) silently under-scaled every card still labelled ULTIMATE. The
-    legal band is [1.0, ULTIMATE_FACTOR], owned by the load-case definition;
-    anything else falls back to the conservative default.
+    the applied-load CSV took at note 56 D-56.2). A factor is any
+    positive finite number (design note 90 Q3); anything else falls back to the
+    default, and the producing module's next run restores the load type's own.
     """
     from sloads.constants import ULTIMATE_FACTOR
 
     for bad in (None, "1.25", True, float("nan"), float("inf"),
-                0.5, -1.5, 0.0, 0.999, 1.6, 2.0):
+                -1.5, 0.0):
         d = _m4_14_project_dict()
         _set_all_safety_factors(d, bad)
         assert _all_loaded_safety_factors(d) == [ULTIMATE_FACTOR] * 5, bad
 
 
 def test_safety_factor_legal_band_loads_verbatim():
-    """[1.0, 1.5] inclusive is legal (a case already at ultimate is SF=1.0)."""
-    for good in (1.0, 1.25, 1.5):
+    """Any positive value is legal (design note 90 Q3)."""
+    for good in (0.5, 1.0, 1.23, 1.5, 2.0):
         d = _m4_14_project_dict()
         _set_all_safety_factors(d, good)
         assert _all_loaded_safety_factors(d) == [good] * 5, good
@@ -603,7 +602,7 @@ def test_the_v77_hop_moves_the_body_scalars_and_drops_the_wing_copies():
     wing value is stated once in the migration notes. A v77 file round-trips."""
     from sloads.migrations import applied_hops, migrate
 
-    assert applied_hops(76) == [76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88]  # v89: note 89 (#491); v88: note 86 (#487); v87: note 86 (#111); v86: note 86 (#486); v77: note 70 (#382); v78: the gear tag (#384); v79: note 71 (#383); v80: note 73 (#404); v81: note 74 (#405); v82: note 75 (#337); v83: note 21 (#226); v84: note 80 (#441)
+    assert applied_hops(76) == [76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89]  # v90: note 90 (#497); v89: note 89 (#491); v88: note 86 (#487); v87: note 86 (#111); v86: note 86 (#486); v77: note 70 (#382); v78: the gear tag (#384); v79: note 71 (#383); v80: note 73 (#404); v81: note 74 (#405); v82: note 75 (#337); v83: note 21 (#226); v84: note 80 (#441)
     d = {
         "schema_version": 76,
         "geometry": {

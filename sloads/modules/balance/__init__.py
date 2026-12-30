@@ -426,6 +426,8 @@ def run(project: Project) -> ModuleResult:
             title=(f"Balanced case {c.label}{hand} "
                    f"({case_source_name(c, short=True)}, {c.cg})"),
             far_reference=far,
+            # The balanced case is its source condition's load type.
+            load_type=c.case_ref.load_type if c.case_ref else "",
             values=roll_values + htail_values + lateral_values
             + powered_values + [
                 LoadValue("Load factor Nz", c.nz, "g", key="balanced_nz"),

@@ -4,7 +4,11 @@
 
 **Status: AGREED 2026-12-30** by the owner, in chat: the two tables (D-90.1, D-90.2), the editable
 factor, the factor of each present load type (§3), Part 23 as the baseline with Part 25 a column
-(D-90.8), a 25.302 failure case as a row of its own (D-90.10), and Q1 to Q7 (§7).
+(D-90.8), a 25.302 failure case as a row of its own (D-90.10), and Q1 to Q7 (§7). Ruled at build,
+2026-12-30: three load types beyond §3's 69 (ENTERED WING CASE; ENGINE FAILURE ENTERED SPEED and its
+induced roll), and ENGINE FAILURE LOW SPEED as the name of §3's ENGINE FAILURE VS. **The register is
+every case type sloads calculates; the delivered set is a selection from it.** Corrected at the
+independent review, 2026-12-30: the wing search is printed p. 69 of [MCMASTER-1996], not p. 68 (§2).
 
 **Scope.** One register lists every analysis case type sloads calculates, with the regulation it
 addresses and the safety factor it requires. It is a project input: the factor of a load type can

@@ -61,7 +61,7 @@ from __future__ import annotations
 import streamlit as st
 
 from app_shell.components import PROGRAM_LABEL
-from app_shell.nav import register_pages
+from app_shell.nav import register_extra_pages, register_pages
 from app_shell.project_editor import (
     EDITOR_TITLE,
     EDITOR_URL_PATH,
@@ -74,6 +74,8 @@ from oracle_app.beam_model import render_beam_model_page
 from oracle_app.fleet import PAGE_TITLE as FLEET_TITLE
 from oracle_app.fleet import render_fleet_page
 from oracle_app.form import render_step
+from oracle_app.load_types import PAGE_TITLE as LOAD_TYPES_TITLE
+from oracle_app.load_types import render_load_types_page
 from oracle_app.report import PAGE_TITLE as REPORT_TITLE
 from oracle_app.report import render_report_page
 from sloads import workflow as wf
@@ -128,14 +130,18 @@ _RENDERERS = {
     EDITOR_URL_PATH: render_project_editor,
     "fleet": render_fleet_page,
     "beam_model": render_beam_model_page,
+    "load_types": render_load_types_page,
     "report": render_report_page,
 }
 _TITLES = {EDITOR_URL_PATH: EDITOR_TITLE, "fleet": FLEET_TITLE,
-           "beam_model": BEAM_MODEL_TITLE, "report": REPORT_TITLE}
+           "beam_model": BEAM_MODEL_TITLE, "load_types": LOAD_TYPES_TITLE,
+           "report": REPORT_TITLE}
 _extra_pages = [
     st.Page(_RENDERERS[page.key], title=_TITLES[page.key], url_path=page.key)
     for page in wf.NON_STEP_PAGES
 ]
+register_extra_pages({page.key: built
+                      for page, built in zip(wf.NON_STEP_PAGES, _extra_pages)})
 pg = st.navigation(list(_pages.values()) + _extra_pages, expanded=True)
 # The sidebar wraps the page: its project-file block renders *after* the page
 # has persisted this rerun's edit, so the download and the dirty flag are

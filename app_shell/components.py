@@ -24,7 +24,7 @@ from typing import Container, NamedTuple, NoReturn, Optional
 import streamlit as st
 from streamlit.errors import StreamlitAPIException
 
-from app_shell.nav import page_for
+from app_shell.nav import extra_page_for, page_for
 from app_shell.widget_keys import widget_key
 from sloads import (
     Project,
@@ -98,6 +98,24 @@ def workflow_page_link(
     # non-clickable label so the row / gate hint still renders -- a dashboard row
     # must never silently vanish.
     st.markdown(f"{icon + ' ' if icon else ''}{text}", help=help)
+
+
+def non_step_page_link(key: str, *, label: Optional[str] = None) -> None:
+    """Render a link to the non-step page ``key`` (``workflow.NON_STEP_PAGES``).
+
+    The label defaults to the page's own title. Like :func:`workflow_page_link`
+    it degrades to text where no navigation is running. Raises ``KeyError`` on
+    a key that is not a non-step page.
+    """
+    text = label or wf.non_step_page(key).title
+    page = extra_page_for(key)
+    if page is not None:
+        try:
+            st.page_link(page, label=text)
+            return
+        except StreamlitAPIException:
+            pass
+    st.markdown(text)
 
 
 class StopPage(BaseException):

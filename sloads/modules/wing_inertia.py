@@ -45,8 +45,15 @@ import math
 from dataclasses import dataclass, field, replace
 from typing import Dict, List, NamedTuple, Optional, Sequence
 
+from .. import load_types
 from ..aero_curves import inertia_drag_factor
-from ..case_ids import WING_BAND_EXTRA, band_case_id, is_wing_slot, wing_case_id
+from ..case_ids import (
+    FLAPS_DOWN_SLOTS,
+    WING_BAND_EXTRA,
+    band_case_id,
+    is_wing_slot,
+    wing_case_id,
+)
 from ..cg_cases import flight_cases
 from ..derived_geometry import wing_plane
 from ..mass_distribution import WingMassState, panel_weight, wing_mass_state
@@ -69,6 +76,7 @@ from ..models import (
 )
 from ..power import family_label, is_power_on, is_substitute
 from ..registry import register
+from ..safety_factors import stamps_factors
 from ..units import format_value
 from ..wing_panel import PanelShape, panel_shape
 from .rolling import complete_rolling_case
@@ -468,6 +476,11 @@ def wing_case_ref(project: Project, index: int, case: WingLoadCase,
         far_reference="23.301(b)",
         run=vp.condition if vp else "",
         config=vp.config if vp else "",
+        # A case entered under a selection's name is that load type; under any
+        # other name it is an entered case (design note 90 D-90.3).
+        load_type=(load_types.of_label(case.name)
+                   if is_wing_slot(case.name) or case.name in FLAPS_DOWN_SLOTS
+                   else load_types.ENTERED_WING_CASE),
     )
 
 
@@ -527,6 +540,7 @@ def _case_weight(project: Project, cg_name: str) -> float:
 MODULE_NAME = "wing_inertia"
 
 
+@stamps_factors
 def build_wing_inertia(project: Project) -> List[WingLoadResult]:
     """Compute the wing inertia distribution for every configured load case."""
     wm = project.wing_mass

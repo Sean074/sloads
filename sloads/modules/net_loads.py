@@ -38,6 +38,7 @@ from ..models import (
     WingStationLoad,
 )
 from ..registry import register
+from ..safety_factors import stamps_factors
 from ..units import format_value
 from ..wing_panel import panel_shape
 from .airloads import aero_at_point, air_load_distribution
@@ -178,6 +179,7 @@ def loads_ref_axis_results(project: Project,
     return to_loads_ref_axis(results, geom)
 
 
+@stamps_factors
 def build_net_loads(project: Project) -> LoadsResult:
     """Compute the air, inertia and net wing-load distributions for every case."""
     wm = project.wing_mass

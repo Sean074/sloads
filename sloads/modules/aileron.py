@@ -30,6 +30,7 @@ from __future__ import annotations
 
 from typing import List, NamedTuple, Tuple
 
+from .. import load_types
 from ..case_ids import WING_BAND_AILERON, CaseIdAllocator
 from ..constants import IN2_PER_FT2, ULTIMATE_FACTOR, dynamic_pressure_psf
 from ..models import (
@@ -44,6 +45,7 @@ from ..models import (
 )
 from ..picks import extreme
 from ..registry import register
+from ..safety_factors import stamps_factors
 from .structural_speeds import design_speed_values
 
 MODULE_NAME = "aileron"
@@ -151,6 +153,7 @@ def aileron_hinge_areas(project: Project) -> Tuple[float, float]:
     return fwd or float(areas.fwd_sqft), aft or float(areas.aft_sqft)
 
 
+@stamps_factors
 def build_aileron(project: Project) -> List[ControlSurfaceLoadResult]:
     """The critical up/down aileron loads as control-surface result records."""
     if project.aileron_loads is None:
@@ -170,7 +173,8 @@ def build_aileron(project: Project) -> List[ControlSurfaceLoadResult]:
 
     def ref(case: str) -> CaseRef:
         return CaseRef(case_id=allocator.next_id("wing"), component="wing",
-                       condition=case, far_reference="23.455")
+                       condition=case, far_reference="23.455",
+                       load_type=load_types.AILERON[case])
 
     # One limit->ultimate factor minted for both throws (aileron owns its
     # conditions); run() copies it onto the rendered ConditionResult so report

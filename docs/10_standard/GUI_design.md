@@ -74,7 +74,7 @@ else:
     4 · Landing loads
 
 The pages that are not analysis steps — the Project JSON Editor, the Aircraft
-Comparison, the Beam Model and the Report — are declared in
+Comparison, the Beam Model, the Load Types and the Report — are declared in
 `workflow.NON_STEP_PAGES`, each stating why it is not a step, and appended to
 the navigation after them. The **Beam Model** page (note 67) is the route to the
 primary deliverable: each member's loads reference axis read-only (entered on
@@ -84,7 +84,13 @@ counts — the one non-step page whose form renders registry rows, through
 `lra_beam_model` figure family, also printed in the oracle report's Appendix G),
 and a write block that puts the deck and the OEW mass set in a folder chosen
 with the shared `app_shell.folder_picker`. A refused model is stated verbatim
-and nothing is drawn or written.
+and nothing is drawn or written. The **Load Types** page (note 90) shows table 1,
+every analysis case type with its Part 23 and Part 25 paragraphs and its safety
+factor, and table 2, the project's load conditions with the load type each reads
+its factor from, calculated when asked for. A factor below the regulation's, or
+below 1.0, warns on this page, and the Report page links to it. Its one edit is a load type's factor, written by
+`safety_factors.set_override`, which refuses a factor that is not positive or an
+edit without a basis.
 
 **Counts a keystroke can blow up** (#244, note 67 D-67.12): every row counter
 and the mesh counts are one widget, `app_shell.components.count_input`. A list
@@ -822,8 +828,8 @@ tables and points to the Flight Envelope page.)
 Pages surface explicit `st.warning`s on inconsistent input — taper ratio > 1,
 non-positive area, leading-/trailing-edge point ordering, a wing-area mismatch
 between Configuration & Layout and Wing/Surface Geometry, a CG outside the
-weight-CG envelope, or a per-case `safety_factor` outside the legal [1.0, 1.5]
-band (M4-14; rendered on the Report page, where the consequence lives). The
+weight-CG envelope, or a per-case `safety_factor` that is not a positive
+number (M4-14; rendered on the Report page, where the consequence lives). The
 checks are pure predicates in `sloads/validation.py`
 (`consistency_warnings(project)`), each tagged with the page that renders it and
 each a `UnitText`, so its numbers follow the sidebar's unit toggle like the table

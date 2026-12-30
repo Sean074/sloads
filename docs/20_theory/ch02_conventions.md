@@ -138,11 +138,11 @@ consumer of sloads output:
 - The `-ULT` marker survives on exactly two families the regulation prescribes
   already ultimate: 23.367(a)(2) engine-failure unsymmetrical loads and 23.561(b)
   emergency-landing inertia (`ULT SF=1.0` — apply nothing further).
-- The factor for every case is a derived view of the **governing safety-factor
-  table** (`sloads/safety_factors.py`), one row per Subpart C condition
-  family. A case the table cannot classify is flagged, never silently
-  defaulted; a condition that is not a load case prescribes **no** factor and
-  renders `N/A`.
+- The factor for every case is its **load type's**: the load type table
+  (`sloads/load_types.py`) has one row per kind of analysis case, with its
+  Part 23 and Part 25 paragraphs and its factor. A load case that names no
+  load type is refused, never defaulted; a condition that is not a load case
+  prescribes **no** factor and renders `N/A`.
 - The contract applies to loads only — never to geometry, weights, speeds or
   dimensionless factors — and the producer has the last word on whether a
   value in load units is a load.

@@ -57,6 +57,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, List, NamedTuple, Optional, Sequence, Tuple
 
+from .. import load_types
 from ..basic import basic_trunc3
 from ..case_ids import CaseIdAllocator
 from ..cg_cases import landing_role_cases, max_landing_weight, max_takeoff_weight
@@ -84,6 +85,7 @@ from ..models import (
 )
 from ..picks import extreme
 from ..registry import register
+from ..safety_factors import stamps_factors
 from ..units import format_value
 
 if TYPE_CHECKING:            # pragma: no cover - typing only
@@ -747,6 +749,7 @@ def landing_reactions(inp: LandingInput, gear: LandingGearGeometry,
             condition=f"{fam} (case {m})",
             cg=cg_name,
             far_reference=far,
+            load_type=load_types.LANDING[fam],
         )
         cases.append(GearReactionCase(
             case=m, description=fam, far_reference=far, cg_name=cg_name,
@@ -862,6 +865,7 @@ def gear_geometry(project: Project) -> LandingGearGeometry:
     return lg
 
 
+@stamps_factors
 def build_landing(project: Project) -> Tuple[LoadFactorResult, List[GearReactionCase]]:
     """Run LGFACTOR then LANDLOAD; return the load factor and the reaction table.
 

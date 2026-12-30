@@ -561,24 +561,37 @@ def test_wing_export_mixes_factors_across_cases():
 
 
 
-def test_taildist_and_body_copy_the_condition_factor():
-    """The producers carry the owning CriticalCondition's factor into the slice."""
+def test_taildist_and_body_state_the_factor_of_their_load_type():
+    """The producers state the load type table's factor, an edit included.
+
+    Until the #497 review these two copied whatever the owning
+    ``CriticalCondition`` carried, so a factor written onto a condition by hand
+    was a second owner of the table's answer. The table is the one owner
+    (design note 90 D-90.1): an edit to a load type reaches both producers, and
+    a hand-written factor on a condition reaches neither.
+    """
     from sloads.modules.body_loads import build_body_loads
     from sloads.modules.select import build_critical
     from sloads.modules.taildist import build_tail_chordwise
+    from sloads.safety_factors import GoverningTable, set_override
 
     p = io.load_project(_GA)
     if p.envelope is None:
         p.envelope = build_envelope(p)
-    # Persist the critical set so both producers read the *same* (mutated) conditions.
     p.envelope.critical = build_critical(p)
     for cond in p.envelope.critical.conditions:
-        cond.safety_factor = 1.25
+        cond.safety_factor = 1.1          # not an input: the table overrules it
 
     derived = build_body_loads(p) + build_tail_chordwise(p)
     assert derived
+    edited = derived[0].case_ref.load_type
+    set_override(p, edited, 1.25, "Agreed with the authority.")
+    table = GoverningTable.for_project(p)
+    derived = build_body_loads(p) + build_tail_chordwise(p)
     for r in derived:
-        assert r.safety_factor == 1.25, r.case
+        assert r.safety_factor == table.row(r.case_ref.load_type).factor, r.case
+        assert r.safety_factor != 1.1, r.case
+    assert any(r.safety_factor == 1.25 for r in derived)
 
 
 # --------------------------------------------------------------------------- #

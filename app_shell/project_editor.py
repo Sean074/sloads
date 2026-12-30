@@ -170,10 +170,9 @@ def render_project_editor() -> None:
         # project can't show what was typed.
         for _path, _v in _bad_safety_factors(imperial_dict):
             st.warning(
-                f"`{_path}`: safety_factor = {_v!r} is outside the legal "
-                "[1.0, 1.5] band (14 CFR 23.303; the factor is set by the "
-                "load-case definition) and was reset to the conservative "
-                "default 1.5."
+                f"`{_path}`: safety_factor = {_v!r} is not a positive number "
+                "(the factor is set by the case's load type) and was reset to "
+                "the default 1.5."
             )
         st.session_state["project"] = new_project
         # A hand-edit is a *replacement*, like a load: every widget on every
