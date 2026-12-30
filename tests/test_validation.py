@@ -12,6 +12,9 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from fixtures import clean_project
 
 from sloads import (
     LayoutInput,
@@ -48,7 +51,9 @@ def _codes(project, page=None):
 
 
 def test_ga_fixture_is_clean():
-    project = sloads_io.load_project(_GA)
+    """Flaps up. Its landing cases carry feasibility flags of their own
+    (``test_feasibility.py``)."""
+    project = clean_project()
     # Its fuel is a point on the body by ruling (design note 86 Q2), and that is said.
     assert [w.code for w in consistency_warnings(project)] == ["fuel_without_tank"]
 
@@ -738,9 +743,9 @@ def test_tail_cp_xtf_fires_with_a_flaps_down_set():
 
 
 def test_tail_cp_xtf_not_required_without_a_flaps_down_set():
-    """Only stations a config in play will read are required -- the GA example
-    has no flaps-down set, so its ``xtf`` may be anything."""
-    project = sloads_io.load_project(_GA)
+    """Only stations a config in play will read are required -- without a
+    flaps-down set ``xtf`` may be anything."""
+    project = clean_project()
     project.flight_loads.xtf = 0.0
     assert "tail_cp_station_unset" not in _codes(project)
 

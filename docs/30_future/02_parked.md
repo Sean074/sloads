@@ -49,10 +49,9 @@ their scope, and L-4's VB and 66 fps line went into #410. Details and the full g
 ## Long tail — refinements & scope extensions
 
 ### L-2 — Flaps-extended tail loads: printed oracle completion
-M1-2 landed the p176 landing-config polynomials and the p178 oracle rows for the
-envelope; completing the SELECT→TAILDIST flaps-extended pipeline against the
-printed cases (81/106/88/108) still needs the CG5–7 loadings added to the
-fixtures. Also fold in the LEV LAND balanced point (Appendix A case 90, the
+SELECT's four flaps-extended conditions meet their printed loads (Appendix A
+pp. 195–197, cases 81/106/88/108) since #491. Left: their printed TAILDIST
+chordwise tables. Also fold in the LEV LAND balanced point (Appendix A case 90, the
 sink-speed/attitude iteration `FLTLOADS.BAS` lines 3410–3600) — currently
 omitted from the flap corner set and undocumented.
 
@@ -66,6 +65,13 @@ extended chord of a slotted or Fowler flap), so a derived E would contradict the
 oracle's own input by more than the method's sensitivity. It stays typed, with
 no derivation and no marking. Reopen only with a flap-type model that states
 the chord E is a fraction of.
+
+### Faired flap edge in the flaps-down span load *(parked 2026-12-29, design note 89 D-89.4)*
+The cosine fairing of [MCMASTER-1996] p. 47 is not applied: Appendix A's landing
+run (p. 173) is unfaired. It would move root bending by **2 %** and leave a false
+net lift. Reopen only for local flap-edge structure: against a lifting line the
+strip beside the edge is loaded about a fifth high on the Appendix A single, and
+more on the slender ATR wing.
 
 ### L-3 — V-tail large-deflection factor EFV → SELECT ⚠️
 **Not a simple wire-in — the naive fix breaks the 591-lb oracle by −47%**

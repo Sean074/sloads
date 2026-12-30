@@ -4,6 +4,11 @@ The Appendix A GA-6 single of Ref 1 (McMaster's manual, `FAR23Loads_Code.pdf`):
 every input is the manual's own, so the fixture is the oracle lock and carries
 no grade column. The one input the manual never prints is below.
 
+## Flaps down (design note 89, 2026-12-29)
+
+The landing coefficient set and the wing's landing `twist`, `profile_drag` and
+`section_cm` tables are the inputs of Appendix A's landing runs (pp. 171–179).
+
 ## Landing load factor (note 72 Q2, 2026-11-01)
 
 `landing.airplane_load_factor` is **3.167**: the rounded design N McMaster's

@@ -34,6 +34,10 @@ Checks (14 CFR / Reference-1 context in each predicate):
                              balance divides by (the flight envelope refuses to
                              run while one is present). See
                              ``_check_cg_cases_have_weight``.
+- ``landing_section_moment_mismatch`` -- the wing's landing section data and the
+                             flaps-down coefficient set describe different pitching
+                             moments (design note 89 D-89.9). See
+                             ``_check_landing_section_moment``.
 - ``tail_cp_station_unset`` -- a FLIGHT case present with the tail
                              centre-of-pressure station (``xtc``/``xtf``) at its
                              load-bearing 0.0 default: a tail CP at the datum
@@ -123,6 +127,8 @@ from .fuselage_panel import fuselage_strips
 from .models import (
     GROUND_CASE_ROLE_ORDER,
     REFUSALS,
+    AeroCoeffSet,
+    AeroSurfaceInput,
     AnalysisKind,
     GearCarrier,
     MassComponent,
@@ -486,6 +492,81 @@ def _check_tail_cp_stations(project: Project) -> List[ConsistencyWarning]:
         "refuses to run while one is unset. Enter the fuselage station of the "
         "horizontal-tail centre of pressure."),
         PAGE_FLIGHT)]
+
+
+#: The mean error of DATCOM's flap pitching-moment method, in wing CM about the quarter
+#: chord ([AFWAL-TR-83-3048] p. 6.1.5.1-1): two honest descriptions of one flap can
+#: differ by this much, so a larger difference is an entry to check.
+FLAP_MOMENT_CM_BAND = 0.053
+
+
+def _alpha_at_cl(cfg: AeroCoeffSet, cl: float) -> Optional[float]:
+    """Angle of attack (deg) where ``cfg``'s lift curve reaches ``cl``; ``None`` if it does not."""
+    from .aero_curves import lift_cl
+
+    lo, hi = -40.0, 40.0
+    if not lift_cl(cfg, lo) <= cl <= lift_cl(cfg, hi):
+        return None
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if lift_cl(cfg, mid) < cl else (lo, mid)
+    return 0.5 * (lo + hi)
+
+
+def _check_landing_section_moment(project: Project) -> List[ConsistencyWarning]:
+    """D-89.9: the landing section data against the flaps-down coefficient set.
+
+    Both describe one wing. What the airplane-less-tail moment keeps after the wing's
+    own is the fuselage's, which a flap does not change: Appendix A prints one line for
+    both configurations (pp. 177-178). So at one CL the flaps-up and flaps-down
+    remainders agree, and a difference beyond :data:`FLAP_MOMENT_CM_BAND` would be
+    lumped on the fuselage of every flaps-down case as a moment nothing applies.
+    """
+    sets, aero_in, geometry = project.aero_coeffs, project.aero, project.geometry
+    if (sets is None or sets.cruise is None or sets.flaps_down is None
+            or aero_in is None or geometry is None):
+        return []
+    surface = project.wing_mass.surface if project.wing_mass is not None else "wing"
+    aero, geom = aero_in.by_name(surface), geometry.by_name(surface)
+    if aero is None or geom is None or aero.flaps_down is None:
+        return []
+    from .aero_curves import moment_cm
+    from .constants import dynamic_pressure_psf
+    from .derived_geometry import require_wing_reference, wing_plane
+    from .modules.airloads import air_load_distribution, flaps_down_aero
+
+    try:
+        landing, ref = flaps_down_aero(aero), require_wing_reference(project)
+        plane = wing_plane(project, surface)
+
+        def remainder(cfg: AeroCoeffSet, row: AeroSurfaceInput, cl: float) -> Optional[float]:
+            alpha = _alpha_at_cl(cfg, cl)
+            if alpha is None:
+                return None
+            air = air_load_distribution(geom, row, cl, 100.0, *plane)
+            wing = 2.0 * math.fsum(
+                s.myy_free + (s.z - ref.zw) * s.fx - (s.x - ref.xw) * s.fz for s in air.stations)
+            return moment_cm(cfg, alpha) - wing / (dynamic_pressure_psf(100.0) * ref.s_sqft * ref.mac)
+
+        worst = (0.0, 0.0)
+        for cl in (0.0, 0.5, 1.0):
+            up, down = remainder(sets.cruise, aero, cl), remainder(sets.flaps_down, landing, cl)
+            if up is not None and down is not None and abs(down - up) > abs(worst[0]):
+                worst = (down - up, cl)
+    except REFUSALS:
+        return []      # the analysis refuses the input itself, by name
+    if abs(worst[0]) <= FLAP_MOMENT_CM_BAND:
+        return []
+    return [ConsistencyWarning(
+        "landing_section_moment_mismatch",
+        unit_text(
+            f"The wing's landing section data and the {sets.flaps_down.name} coefficient set "
+            f"disagree on the pitching moment by CM {format_value(worst[0], signed=True)} at "
+            f"CL {format_value(worst[1])}, more than {format_value(FLAP_MOMENT_CM_BAND)}, the "
+            "mean error of DATCOM's flap moment method. The difference would act on the "
+            "fuselage of every flaps-down case. Check the landing section cm and twist "
+            "against M0 and M1 of the set."),
+        PAGE_AERO_COEFFS)]
 
 
 def _check_mass_items_in_body(project: Project) -> List[ConsistencyWarning]:
@@ -919,8 +1000,8 @@ def _check_aero_coefficients(project: Project) -> List[ConsistencyWarning]:
                 PAGE_AERO_COEFFS))
 
         # Can the entered polynomial actually reach the stall CL the balance
-        # clamps to? If not, the dynamic-pressure iteration never converges onto
-        # the stall line and every stall-limited corner is wrong.
+        # clamps to? If not, every stall-limited corner is balanced past the range
+        # it was drawn over, or does not converge onto the stall line at all.
         if cfg.stall_cl > 0.0 and cfg.lift[1] > 0.0:
             n = max(2, ALPHA_SAMPLES)
             band = [ALPHA_LO_DEG + (ALPHA_HI_DEG - ALPHA_LO_DEG) * i / (n - 1)
@@ -933,9 +1014,9 @@ def _check_aero_coefficients(project: Project) -> List[ConsistencyWarning]:
                     f"between α = {format_value(ALPHA_LO_DEG, 'deg')}° and "
                     f"{format_value(ALPHA_HI_DEG, 'deg')}°, below the "
                     f"stall CL = {format_value(cfg.stall_cl)} the balance clamps to. The "
-                    "FLTLOADS dynamic-pressure iteration cannot reach the stall line, "
-                    "so the stall-limited corners will not converge. Check the lift "
-                    "coefficients against the CLmax entered above."),
+                    "stall-limited corners are balanced past that range, on the curve "
+                    "extended, and do not converge where the curve turns over. Check the "
+                    "lift coefficients against the CLmax entered above."),
                     PAGE_AERO_COEFFS))
 
         # The negative half of the clamp band has to exist for the flaps-down
@@ -2422,6 +2503,7 @@ def _consistency_warnings(project: Project) -> List[ConsistencyWarning]:
     out += _check_fuselage_override_per_case(project)
     out += _check_migration_notes(project)
     out += _check_aero_coefficients(project)
+    out += _check_landing_section_moment(project)
     out += _check_flap_slipstream(project)
     out += _check_derive_overrides(project)
     out += _check_ttail_induced_roll(project)

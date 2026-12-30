@@ -1846,6 +1846,13 @@ REGISTRY: Tuple[FieldEntry, ...] = (
     _E("aero.surfaces[].target_cl", _WING, _ORIG, "AIRLOADS evaluation CL"),
     _E("aero.surfaces[].sweep_deg", _WING, _ORIG, "AIRLOAD4 sweepback"),
     _E("aero.surfaces[].design_mach", _WING, _ORIG, "AIRLOAD4 high-Mach branch"),
+    # The landing run's own three tables (design note 89 D-89.1, #491).
+    _E("aero.surfaces[].flaps_down.profile_drag", _WING, _ORIG,
+       "AIRLOADS CDO(Y), landing configuration (Ref 1 p. 49; Appendix A p. 175)"),
+    _E("aero.surfaces[].flaps_down.section_cm", _WING, _ORIG,
+       "AIRLOADS CM(Y), landing configuration (Ref 1 p. 49; Appendix A p. 175)"),
+    _E("aero.surfaces[].flaps_down.twist", _WING, _ORIG,
+       "AIRLOADS zero-lift angle(Y), landing configuration (Ref 1 p. 51; Appendix A p. 173)"),
 
     # wing_mass -- WINGINER (wing_loads)
     _E("wing_mass.surface", _WING, _SLDS,

@@ -976,7 +976,7 @@ def test_every_optional_record_block_is_added_and_removed_by_name(key, prefix):
 def test_the_flaps_down_set_is_not_attached_by_a_stray_touch():
     """The reported #143 repro, on the real path: Aero page, check, uncheck, V-n.
 
-    ``ga6_normal`` carries no flaps-down set, and the only widget the block used
+    The airplane is ``ga6_normal`` with its flaps-down set taken away, and the only widget the block used
     to expose that could be touched without meaning anything about the airplane
     was the set's own ``flaps_down`` flag. There is nothing to touch now: the
     block is a caption and an Add button until the user asks for it, and the
@@ -985,7 +985,8 @@ def test_the_flaps_down_set_is_not_attached_by_a_stray_touch():
     from sloads.modules.flight_envelope import build_envelope
 
     project = _seeded()
-    assert project.aero_coeffs.flaps_down is None, "the fixture must not carry the set"
+    project.aero_coeffs.flaps_down = None
+    project.aero.by_name("wing").flaps_down = None
 
     at = _render("aero_coefficients", project)
     assert not at.exception, [e.message for e in at.exception]

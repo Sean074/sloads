@@ -53,6 +53,9 @@ angle-of-attack load at 25 % chord, the camber load at 50 %) with the net
 pressure at each chord station. The book's Chapter 9 tables are these,
 case for case.
 
+The project carries landing data, so the last four horizontal-tail cases are the
+flaps-extended ones: the balancing loads up and down, and the 25 ft/s gust at VF.
+
 ## Worked example — twin (`baron_58`)
 
 Again nothing to type; the reading differs. The twin's vertical-tail set is

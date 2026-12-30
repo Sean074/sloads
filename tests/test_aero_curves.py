@@ -242,7 +242,10 @@ def test_every_shipped_fixture_is_free_of_aero_warnings():
         if not name.endswith(".project.json"):
             continue
         project = io.load_project(os.path.join(_EXAMPLES, name))
-        assert _aero_codes(project) == [], f"{name} raised aero warnings"
+        # The ATR's linear landing curve meets its stall CL near 22 deg, past the
+        # range this check covers: true, and said in its sources register (#491).
+        known = ["aero_clmax_unreachable"] if name.startswith("atr42_300") else []
+        assert _aero_codes(project) == known, f"{name} raised aero warnings"
 
 
 def test_a_project_without_aero_coefficients_is_silent():

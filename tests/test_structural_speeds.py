@@ -422,8 +422,9 @@ def test_speed_ratio_route_reproduces_todays_numbers_on_every_example():
     frozen = {                       # name: (vd, vc, va, vf)
         # atr42_300 (#444, the one ATR fixture): VC 250 and VD 312.5 entered
         # (240 / 300 on the former build); VA = VS * sqrt(n) with n 2.61
-        # (160.425 at n 2.5, the ratio sqrt(2.61 / 2.5)); VF does not move.
-        "atr42_300": (312.5, 250.0, 163.9166554788422, 145.85895021470324),
+        # (160.425 at n 2.5, the ratio sqrt(2.61 / 2.5)); VF 150 is
+        # chosen since #491 (the flap limit speed; 145.859 computed).
+        "atr42_300": (312.5, 250.0, 163.9166554788422, 150.0),
         "concept_heavy": (312.5, 250.0, 189.338480, 147.085572),
         "concept_regional_jet": (387.5, 310.0, 187.071106, 169.649611),
         # VA/VF re-pinned 2026-08-30 (register line in 02_approved_corrections):

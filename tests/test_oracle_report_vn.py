@@ -320,10 +320,11 @@ def test_a_point_selected_by_three_conditions_prints_all_three():
     assert row[vt] == "VT-01, VT-02, VT-03"
     # ...and the two-component case, which the same slot also truncated
     # (V-n case 30 until #164 put the fixture at three altitudes; PMAA and
-    # MAX DOWN LOAD ON WING now share GUST +C at CG2, 12,000 ft, case 110).
-    row110 = next(r for r in loads.rows if r[case_col] == "110")
-    assert row110[_column(loads, "W")] == "W-03"
-    assert row110[_column(loads, "F")] == "F-01"
+    # MAX DOWN LOAD ON WING now share GUST +C at CG2, 12,000 ft, case 146,
+    # 110 before the flaps-down points joined the sea-level block, #491).
+    row146 = next(r for r in loads.rows if r[case_col] == "146")
+    assert row146[_column(loads, "W")] == "W-03"
+    assert row146[_column(loads, "F")] == "F-01"
 
 
 def test_no_engine_or_gear_case_id_reaches_the_vn_register():

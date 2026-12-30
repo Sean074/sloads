@@ -504,6 +504,18 @@ def _lateral_body_aero_block(project: Project) -> List[str]:
             "numbers and the net fin+body Cn_beta."]
 
 
+def _flaps_down_block(project: Project) -> List[str]:
+    """What the flaps-down airplane cases hold and leave out (design note 89), only
+    where the project has them: the deck's own sentence."""
+    from ..modules.wing_variants import flaps_down_statement
+
+    try:
+        statement = flaps_down_statement(project)
+    except _CALC_ERRORS:
+        return []
+    return [f"  {statement}"] if statement else []
+
+
 def _tail_planform_block(project: Project) -> List[str]:
     """The ASSUMED-planform caveat, per surface, only where it is assumed.
 
@@ -707,6 +719,7 @@ def methods_statement(
     L.extend(_spar_block(project))
     L.extend(_tail_planform_block(project))
     L.extend(_lateral_body_aero_block(project))
+    L.extend(_flaps_down_block(project))
     L.extend(f"  {text}" for _, text in _standing_limitations())
     L.append("")
 

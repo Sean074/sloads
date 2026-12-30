@@ -34,6 +34,19 @@ polylines, taper and tip ratios, and the Schrenk blending parameter. These
 come from the airfoil data and the loft; the section `cm` drives torsion
 directly, so source it as carefully as the lift.
 
+**Flaps down** (optional). The same twist, profile drag and section `cm`
+polylines with the flaps in the landing position. Enter the deflected
+section's values over the flap and the clean section's outside it, and enter
+a flap end as a step: the same butt line twice, inboard value first. Fill in
+all three or leave the group out. A wing case you enter at a flaps-down V-n
+point needs them, and is refused by name without them. With them, the program
+also picks the critical flaps-down wing conditions itself and balances each one,
+and each flaps-extended tail condition, as an airplane case. The entry needs a
+flaps-down coefficient set on the [Aerodynamic Data](03_aero_coefficients.md)
+page beside it. Both describe one wing: a warning says when their pitching
+moments disagree. These cases already hold the flap's air load, so never add the
+flap panel load to them.
+
 **Wing panel mass.** `WINGINER`'s smeared structure: the tip-to-root
 density ratio that tapers it and the inboard rib station where the panel
 starts. The panel weight itself is **not typed here**: it is half the

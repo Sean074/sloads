@@ -291,7 +291,8 @@ def test_every_appendix_a_condition_is_present_and_named_as_the_oracle_names_it(
         "BAL UP RETRACTED", "BAL DN RETRACTED",
         "UNCHECKED MAN DN", "UNCHECKED MAN UP",
         "CHECKED MAN DN", "CHECKED MAN UP",
-        "GUST UP RETRACTED", "GUST DN RETRACTED", "UNSYMMETRICAL"}
+        "GUST UP RETRACTED", "GUST DN RETRACTED", "UNSYMMETRICAL",
+        "BAL UP EXTENDED", "BAL DN EXTENDED", "GUST UP EXTENDED", "GUST DN EXTENDED"}
     # ...and each states the requirement it answers, from the analysis's own
     # ``far_reference`` rather than from a literal typed here.
     project = io.load_project(_GA)
@@ -407,7 +408,7 @@ def test_every_condition_states_its_aero_state_or_the_reason_there_is_none():
     """
     table = next(t for t in _tables(_section(_doc(), "htail_loads"))
                  if t.title == "Aerodynamic state of each condition")
-    assert len(table.rows) == 9
+    assert len(table.rows) == 13
     # The trim angle of attack is published by every horizontal-tail condition.
     assert all(cell not in ("", "--") for cell in _cells(table, "Surface angle"))
     # The checked pair defines no elevator deflection -- the increment is a

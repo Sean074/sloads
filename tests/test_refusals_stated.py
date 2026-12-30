@@ -91,7 +91,9 @@ def test_an_absent_wing_is_still_missing():
 # --- 2. the flap gust factor's fallback is stated ---------------------------
 
 def test_the_atr_flap_ng_fallback_is_warned_and_stated_in_band():
-    project = _example("atr42_300")
+    assert flap_module.ng_fallback_reason(_example("atr42_300")) is None    # its own set, #491
+    project = copy.deepcopy(_example("atr42_300"))
+    project.aero_coeffs.flaps_down = None
     reason = flap_module.ng_fallback_reason(project)
     assert reason is not None and "no flaps-down aerodynamic coefficient set" in reason
     warned = [w for w in consistency_warnings(project) if w.code == "flap_ng_fallback"]

@@ -40,7 +40,7 @@ from ..models import (
 from ..registry import register
 from ..units import format_value
 from ..wing_panel import panel_shape
-from .airloads import air_load_distribution
+from .airloads import aero_at_point, air_load_distribution
 from .rolling import steady_roll_aero
 from .wing_geometry import chord_fraction_x
 from .wing_inertia import (
@@ -223,7 +223,8 @@ def build_net_loads(project: Project) -> LoadsResult:
         cl, v = _air_cl_v(project, case, src)
         vp = src.vn.get(case.case) if case.case is not None else None
         air = air_load_distribution(
-            geom, steady_roll_aero(project, aero, case.name, vp, src.vn.values()),
+            geom, steady_roll_aero(project, aero_at_point(project, aero, vp), case.name, vp,
+                                   src.vn.values()),
             cl, v, *plane)
         air.case = case.name
         air.case_ref = ref

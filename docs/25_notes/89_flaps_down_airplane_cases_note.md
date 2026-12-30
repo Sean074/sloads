@@ -2,7 +2,12 @@
 
 **Owner:** @Sean074 · **Reviewers:** — *(design note 28 MD-6)*
 
-**Status: PROPOSED, then AGREED 2026-12-29** by the owner: Q1 to Q6 (§7), and D-89.10 with its 10 %
+**Status: SHIPPED 2026-12-29** (#491), reviewed independently against §6. Where the result differs:
+G-89.5's `BAL UP EXTENDED` is 1.2 lb off the printed −96.62, over 0.4 % of so small a load; D-89.9's
+warning uses DATCOM's ±0.053 alone; the ATR's aft root bending is 236,277 lb-in, not §3's 227,544,
+because its drag set is integrated from the section data; and G-89.3's 6 % holds for `ga6_normal`
+only, the ATR's flap load being 13 to 17 % under a lifting line in root bending.
+**AGREED 2026-12-29** by the owner: Q1 to Q6 (§7), and D-89.10 with its 10 %
 chord extension and the change to the ATR's flap panel loads. **Corrected 2026-12-29 (owner):** D-89.5's ids
 are `W-26` to `W-29`, not `W-11` to `W-14`, which notes 77, 78 and 79 had reserved. The hand-authored
 band becomes `W-20` to `W-25`, and a seventh hand-authored wing case is refused by name.

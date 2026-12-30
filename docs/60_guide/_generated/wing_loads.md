@@ -18,6 +18,9 @@ Generated from `sloads/field_registry.py` — the registry of record for where e
 | `aero.surfaces[].target_cl` | `float` | wing CL the combined distribution is evaluated at | `1.0` | original | AIRLOADS evaluation CL |
 | `aero.surfaces[].sweep_deg` | `float` | deg | `0.0` | original | AIRLOAD4 sweepback |
 | `aero.surfaces[].design_mach` | `float` | Mach | `0.0` | original | AIRLOAD4 high-Mach branch |
+| `aero.surfaces[].flaps_down.profile_drag` | `List[Tuple[float, float]]` | (Y, CDO), flaps down | `[] (factory)` | original | AIRLOADS CDO(Y), landing configuration (Ref 1 p. 49; Appendix A p. 175) |
+| `aero.surfaces[].flaps_down.section_cm` | `List[Tuple[float, float]]` | (Y, CM about 25 % chord), flaps down | `[] (factory)` | original | AIRLOADS CM(Y), landing configuration (Ref 1 p. 49; Appendix A p. 175) |
+| `aero.surfaces[].flaps_down.twist` | `List[Tuple[float, float]]` | (Y, zero-lift angle deg), flaps down | `[] (factory)` | original | AIRLOADS zero-lift angle(Y), landing configuration (Ref 1 p. 51; Appendix A p. 173) |
 | `wing_mass.surface` | `str` |  | `'wing'` | sloads | names which surface of sloads' multi-surface planform this step reads; the original suite had one wing and needed no selector (standing ruling) |
 | `wing_mass.cases[].name` | `str` | "PHAA" / "ACRL" / "TORS" / ... | `**required**` | original | WINGINER.BAS 1660-1710 case name. 0 rows = the SELECT governing set; typed rows REPLACE that set entirely (#94, C210-30) |
 | `wing_mass.cases[].case` | `Optional[int]` | a case index | `None` | original | WINGINER.BAS 1660-1710 case id |

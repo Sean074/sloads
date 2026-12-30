@@ -47,6 +47,10 @@ SKIP_REASONS = {
         "a fuselage condition that is the same flight condition as a case "
         "already in this deck, which carries the same loads: size on the case "
         "named beside it"),
+    "same-point": (
+        # Design note 89 D-89.6 (#491): one V-n point, extreme of two root loads.
+        "the flight condition named beside it is the extreme of this load too, so "
+        "the two are one condition: read that one for both"),
     "substituted": (
         # Design note 88 D-88.5 (#490).
         "its payload loading is not derivable from the itemized weight "
@@ -60,11 +64,12 @@ SKIP_REASONS = {
         "none could be made for it -- NO case of this deck covers it: enter a "
         "loading for its CG case"),
     "flaps-extended": (
-        # Design note 88 D-88.7 (#490).
-        "a flaps-extended condition: this analysis has no "
-        "flaps-down wing load to balance it against, and pairing it with a "
-        "flaps-up one would be a guess -- so NO case of this deck covers it. Its "
-        "tail load is stated beside it and delivered in the report"),
+        # Design note 88 D-88.7 (#490); assembled with landing data since note 89.
+        "a flaps-extended condition: the project carries no landing section data "
+        "for its wing, so there is no flaps-down wing load to balance it against, "
+        "and pairing it with a flaps-up one would be a guess -- so NO case of this "
+        "deck covers it until that data is entered. Its tail load is stated beside "
+        "it and delivered in the report"),
     "not-recovered": (
         # Design note 66 / ONENGOUT OR-174: never a SELECT condition, recorded
         # here so the deck states it.

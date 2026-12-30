@@ -39,9 +39,12 @@ physical cases (an outright collision, not merely a divergent sequence):
 
 * ``W-01``..``W-19`` -- the fixed :data:`WING_SLOTS` conditions (SELECT and the
   WINGINER/NETLOADS results derived from them: the same case, the same ID)
-* ``W-20``..``W-29`` -- :data:`WING_BAND_EXTRA`: a hand-authored
+* ``W-20``..``W-25`` -- :data:`WING_BAND_EXTRA`: a hand-authored
   ``WingMassInput.cases`` entry with no ``WING_SLOTS`` name (a concept-mode
   extra condition SELECT does not emit)
+* ``W-26``..``W-29`` -- :data:`FLAPS_DOWN_SLOTS`: the critical flaps-down wing
+  conditions (design note 89 D-89.5), fixed by slot. ``W-11``..``W-19`` are not
+  free: agreed notes 77, 78, 79 and 85 have reserved ids there.
 * ``W-30``..``W-39`` -- :data:`SUBSTITUTE_BANDS`: a substitute for a critical
   condition whose loading the weight items cannot produce (design note 88
   D-88.6), power-on from ``W-35``. Its own id, because it is not that condition.
@@ -51,7 +54,11 @@ physical cases (an outright collision, not merely a divergent sequence):
 * ``W-50``..``W-59`` -- AILERON
 * ``W-60``..``W-69`` -- FLAPLOAD
 * ``W-70``..``W-99`` -- a wing-hosted tab (TABLOADS)
-* ``HT-01``..``HT-19`` -- SELECT's rational h-tail conditions
+* ``HT-01``..``HT-15`` -- SELECT's rational h-tail conditions, the flaps-extended
+  ones after the rest (design note 89 D-89.8)
+* ``HT-16``..``HT-19`` -- :data:`HTAIL_BAND_SUBSTITUTE_EXTENDED`: the
+  flaps-extended conditions' substitutes, which ``HT-60``..``HT-69`` has no room
+  for; no power-on twin, as those conditions have none
 * ``HT-20``..``HT-49`` -- :data:`HTAIL_BAND_TTAIL`: a T-tail h-tail condition
   carrying a fin condition's AC 23-9 induced rolling moment (``INDUCED ROLL --
   <fin condition>``, design note 51 D-51.12). Minted by ``tail_span``.
@@ -105,7 +112,7 @@ states id + ``LABEL`` + ``LOAD``/``SUBCASE`` together
 
 from __future__ import annotations
 
-from typing import Dict, Tuple
+from typing import Dict, Optional, Tuple
 
 from .power import base_label, is_power_on
 
@@ -139,11 +146,18 @@ WING_SLOTS: Dict[str, int] = {
     "NNZ": 10,
 }
 
+#: The critical flaps-down wing conditions (design note 89 D-89.5, #491): the
+#: largest and smallest root bending, the most nose-down root torsion about the
+#: loads reference axis, the largest aft root bending. No power-on twin exists:
+#: 14 CFR 23.345(c) lets the thrust be taken as zero, and FLTLOADS runs none.
+FLAPS_DOWN_SLOTS: Dict[str, int] = {"FDUP": 26, "FDDN": 27, "FDTN": 28, "FDAF": 29}
+
 # Reserved starting sequence numbers for each band (see the module docstring).
 # An allocator is pre-seeded at (band_start - 1) so its first next_id() call
 # yields band_start.
 WING_BAND_SLOTS = 1        # WING_SLOTS conditions: 1..19
-WING_BAND_EXTRA = 20       # hand-authored wing cases outside WING_SLOTS: 20..29
+WING_BAND_EXTRA = 20       # hand-authored wing cases outside WING_SLOTS: 20..25
+WING_BAND_FLAPS_DOWN = 26  # FLAPS_DOWN_SLOTS conditions: 26..29
 WING_BAND_POWER = 40       # the WING_SLOTS conditions' power-on twins: 40..49
 WING_BAND_AILERON = 50
 WING_BAND_FLAP = 60
@@ -161,6 +175,8 @@ VTAIL_BAND_TTAIL = 20
 # the AC 23-9 induced moment (note 51 D-51.12): HT-20..HT-49, below the tab band.
 HTAIL_BAND_TTAIL = 20
 VTAIL_BAND_ONENGOUT = 30
+# The flaps-extended h-tail conditions' substitutes (design note 89 D-89.7).
+HTAIL_BAND_SUBSTITUTE_EXTENDED = 16
 # SELECT's power-on h-tail and fuselage conditions (design note 21 §10, #226),
 # minted after every power-off condition from a second allocator.
 HTAIL_BAND_POWER = 80
@@ -176,6 +192,10 @@ SUBSTITUTE_BANDS: Dict[str, Tuple[int, int]] = {
     "htail": (60, 70),
     "fuselage": (30, 40),
 }
+
+#: SELECT's flaps-extended h-tail conditions, FAR 23.421 and 23.425(a)(2).
+EXTENDED_HTAIL_CONDITIONS: Tuple[str, ...] = (
+    "BAL UP EXTENDED", "BAL DN EXTENDED", "GUST UP EXTENDED", "GUST DN EXTENDED")
 
 #: The place of each tail and fuselage condition's substitute in its band, so an id
 #: names one condition whichever others a project has to substitute (the printed
@@ -197,11 +217,14 @@ SUBSTITUTE_SLOTS: Dict[str, Tuple[str, ...]] = {
 #: band's first id -- a silent collision that would corrupt the case index and
 #: the deck's subcase numbering.
 BAND_LAST: Dict[str, Dict[int, int]] = {
-    "wing": {WING_BAND_SLOTS: WING_BAND_EXTRA - 1, WING_BAND_EXTRA: 29, 30: 34, 35: 39,
+    "wing": {WING_BAND_SLOTS: WING_BAND_EXTRA - 1, WING_BAND_EXTRA: WING_BAND_FLAPS_DOWN - 1,
+             WING_BAND_FLAPS_DOWN: 29, 30: 34, 35: 39,
              WING_BAND_POWER: WING_BAND_AILERON - 1,
              WING_BAND_AILERON: WING_BAND_FLAP - 1, WING_BAND_FLAP: WING_BAND_TAB - 1,
              WING_BAND_TAB: 99},
-    "htail": {1: HTAIL_BAND_TTAIL - 1, HTAIL_BAND_TTAIL: HTAIL_BAND_TAB - 1,
+    "htail": {1: HTAIL_BAND_SUBSTITUTE_EXTENDED - 1,
+              HTAIL_BAND_SUBSTITUTE_EXTENDED: HTAIL_BAND_TTAIL - 1,
+              HTAIL_BAND_TTAIL: HTAIL_BAND_TAB - 1,
               HTAIL_BAND_TAB: 59, 60: 69, 70: 79, HTAIL_BAND_POWER: 99},
     "fuselage": {1: 29, 30: 39, 40: 49, FUSELAGE_BAND_POWER: 99},
     "vtail": {1: VTAIL_BAND_TTAIL - 1, VTAIL_BAND_TTAIL: VTAIL_BAND_ONENGOUT - 1,
@@ -213,6 +236,16 @@ BAND_LAST: Dict[str, Dict[int, int]] = {
 def band_last(component: str, band_start: int) -> int:
     """The last sequence number the band starting at ``band_start`` may mint."""
     return BAND_LAST.get(component, {}).get(band_start, 99)
+
+
+def substitute_band(component: str, family: str, power_on: bool) -> Tuple[int, Optional[int]]:
+    """``(band start, place in it)`` of the substitute of ``component``'s condition
+    ``family``; the place is ``None`` for the wing, whose ids go out in order."""
+    if component == "htail" and family in EXTENDED_HTAIL_CONDITIONS:
+        return HTAIL_BAND_SUBSTITUTE_EXTENDED, EXTENDED_HTAIL_CONDITIONS.index(family)
+    slots = SUBSTITUTE_SLOTS.get(component)
+    return (SUBSTITUTE_BANDS[component][power_on],
+            None if slots is None else slots.index(family))
 
 
 def band_case_id(component: str, band_start: int, k: int) -> str:
@@ -259,16 +292,20 @@ class CaseIdAllocator:
 
 
 def is_wing_slot(label: str) -> bool:
-    """Whether ``label`` is a fixed-slot wing condition or its power-on twin."""
-    return base_label(label) in WING_SLOTS
+    """Whether ``label`` is a fixed-slot wing condition, clean or flaps-down, or
+    a clean one's power-on twin."""
+    return base_label(label) in WING_SLOTS or label in FLAPS_DOWN_SLOTS
 
 
 def wing_case_id(label: str) -> str:
     """The ``W-nn`` id of the fixed-slot wing condition ``label`` (``"PHAA"``),
     or of its power-on twin (``"PHAA-P"`` -> ``W-40``, :data:`WING_BAND_POWER`).
 
-    Raises :class:`KeyError` for a label outside :data:`WING_SLOTS` -- the caller
-    decides whether that is an error or an extra-band case."""
+    Raises :class:`KeyError` for a label outside :data:`WING_SLOTS` and
+    :data:`FLAPS_DOWN_SLOTS` -- the caller decides whether that is an error or an
+    extra-band case."""
+    if label in FLAPS_DOWN_SLOTS:
+        return f"{COMPONENT_PREFIX['wing']}-{FLAPS_DOWN_SLOTS[label]:02d}"
     slot = WING_SLOTS[base_label(label)]
     if is_power_on(label):
         return f"{COMPONENT_PREFIX['wing']}-{WING_BAND_POWER + slot - WING_BAND_SLOTS:02d}"

@@ -98,15 +98,16 @@ from typing import (
 from ..aero_curves import inertia_drag_factor
 from ..airplane_inertia import ROD_STATEMENT, LoadingInertia, flight_inertias
 from ..case_ids import (
+    EXTENDED_HTAIL_CONDITIONS,
     FUSELAGE_BAND_POWER,
     HTAIL_BAND_POWER,
     SUBSTITUTE_BANDS,
-    SUBSTITUTE_SLOTS,
     WING_BAND_EXTRA,
     CaseIdAllocator,
     band_case_id,
     band_last,
     is_wing_slot,
+    substitute_band,
     wing_case_id,
 )
 from ..cg_cases import flight_cases, max_takeoff_weight
@@ -707,6 +708,26 @@ def select_wing(project: Project, envelope: Optional[EnvelopeResult] = None) -> 
                          f"pick, V-n case {a.case} ({a.condition}, {a.cg}, "
                          f"{format_value(a.altitude_ft, 'ft')} ft, {a.config})")
         c.note = "  ".join(n for n in notes if n)
+        out.append(c)
+    return out + _flaps_down_conditions(project, env, weights)
+
+
+def _flaps_down_conditions(project: Project, env: EnvelopeResult,
+                           weights: Dict[str, float]) -> List[CriticalCondition]:
+    """The critical flaps-down wing conditions (design note 89 D-89.5, #491),
+    above SELECT.BAS, which searches the wing flaps-up only. Each says in its
+    note which root load it is the extreme of, and which later slots it stands
+    for too (D-89.6)."""
+    from .wing_variants import also_statement, flaps_down_picks  # lazy: see that module
+
+    by_case = {p.case: p for p in env.vn}
+    out: List[CriticalCondition] = []
+    for pick in flaps_down_picks(project, env.vn):
+        c = _condition("wing", pick.slot, pick.run.far_reference, by_case[pick.run.case], weights)
+        c.note = (f"flaps down (design note 89 D-89.5): {pick.criterion}, "
+                  f"{format_value(pick.value, 'lb-in', signed=True)} lb-in, over every flaps-down "
+                  "point at every flight loading"
+                  + also_statement(pick.also))
         out.append(c)
     return out
 
@@ -1450,9 +1471,10 @@ def select_htail_unsymmetrical(htail: List[CriticalCondition], np_: float,
 
 
 def select_htail(project: Project, envelope: Optional[EnvelopeResult] = None) -> List[CriticalCondition]:
-    """All horizontal-tail critical loads (flaps retracted): balancing (23.421),
-    unchecked/checked maneuver (23.423), gust (23.425(a)(1)) and the unsymmetrical
-    load (23.427(a))."""
+    """All horizontal-tail critical loads: balancing (23.421), unchecked/checked
+    maneuver (23.423), gust (23.425(a)(1)) and the unsymmetrical load taken over
+    all of them (23.427(a)); then, where the matrix has a flaps-down envelope, the
+    flaps-extended balancing and gust (23.425(a)(2)) loads."""
     if project.tail_loads is None or project.flight_loads is None:
         return []
     out = select_htail_balancing(project, envelope)
@@ -1460,7 +1482,9 @@ def select_htail(project: Project, envelope: Optional[EnvelopeResult] = None) ->
     out.extend(select_htail_gust(project, envelope))
     out.extend(select_htail_unsymmetrical(out, design_inputs(project).n_pos,
                                           effective_tail_inputs(project)))
-    return out
+    # The flaps-extended conditions follow the rest, so entering the landing
+    # coefficient set moves no other condition's id (design note 89 D-89.8).
+    return sorted(out, key=lambda c: c.label in EXTENDED_HTAIL_CONDITIONS)
 
 
 # --------------------------------------------------------------------------- #
@@ -1873,10 +1897,9 @@ def _stamp_case_refs(project: Project, conditions: List[CriticalCondition],
             case_id = wing_case_id(c.label)
         elif is_substitute(c.label):
             on = is_power_on(c.label)
-            slots = SUBSTITUTE_SLOTS.get(c.component)
-            case_id = (substitutes[on].next_id(c.component) if slots is None else
-                       band_case_id(c.component, SUBSTITUTE_BANDS[c.component][on],
-                                    slots.index(family_label(c.label))))
+            band, place = substitute_band(c.component, family_label(c.label), on)
+            case_id = (substitutes[on].next_id(c.component) if place is None else
+                       band_case_id(c.component, band, place))
         elif is_power_on(c.label):
             case_id = power_allocator.next_id(c.component)
         else:
@@ -1951,9 +1974,9 @@ def substitute_conditions(project: Project, env: EnvelopeResult,
 
     A family the restricted search does not name gets no stand-in (``NNZ`` where
     it coincides with ``NMAA``), nor does one past the end of its id band
-    (:func:`substitutes_cut`); the assembly record says which. A flaps-down
-    point is neither replaced nor offered: no balanced case can stand on one
-    (D-88.7).
+    (:func:`substitutes_cut`); the assembly record says which. A flaps-down point
+    is replaced, and offered, where the project carries the landing wing that a
+    balanced case there needs (design note 89 D-89.7).
     """
     points = {p.case: p for p in env.vn}
     out: List[CriticalCondition] = []
@@ -1983,12 +2006,13 @@ def _numbered(candidates: _Candidates) -> Tuple[_Candidates, _Candidates]:
     """The candidates split at the end of each id band: ``(kept, cut)``."""
     kept: _Candidates = []
     cut: _Candidates = []
-    used: Dict[Tuple[str, bool], int] = {}
+    used: Dict[int, int] = {}
     for c, alt in candidates:
-        key = (c.component, is_power_on(c.label))
-        band = SUBSTITUTE_BANDS[c.component][key[1]]
-        used[key] = used.get(key, 0) + 1
-        (kept if used[key] <= band_last(c.component, band) - band + 1 else cut).append((c, alt))
+        band, place = substitute_band(c.component, family_label(c.label), is_power_on(c.label))
+        if place is None:   # handed out in order, so the band can run out
+            used[band] = used.get(band, 0) + 1
+            place = used[band] - 1
+        (kept if place <= band_last(c.component, band) - band else cut).append((c, alt))
     return kept, cut
 
 
@@ -1999,26 +2023,28 @@ def _substitute_candidates(project: Project, env: EnvelopeResult,
 
     lost = {ld.name for ld in derive_case_loadings(project) if not ld.derivable}
     points = {p.case: p for p in env.vn}
-    flapped = flaps_by_config_name(project)
+    # A flaps-down point can be flown only on the landing wing (note 89 D-89.7).
+    from .wing_variants import carries_landing_wing  # lazy: see that module
+
+    flapped = {} if carries_landing_wing(project) else flaps_by_config_name(project)
     dropped = [c for c in conditions
                if c.component in SUBSTITUTE_BANDS and c.case in points
-               and points[c.case].cg in lost and not flapped.get(points[c.case].config)]
+               and points[c.case].cg in lost
+               and not flapped.get(points[c.case].config)]
     if not dropped:
         return []
-    kept = {p.case for p in env.vn
-            if p.cg not in lost and not flapped.get(p.config)}
-    if not kept:
-        return []
-    off_env, on_env = split_power_states(EnvelopeResult(
-        vn=[p for p in env.vn if p.case in kept],
-        tail_balance=[t for t in env.tail_balance if t.case in kept],
-        clamped_cases=[c for c in env.clamped_cases if c in kept]))
+    keep = {p.case for p in env.vn if p.cg not in lost and not flapped.get(p.config)}
+    split = split_power_states(EnvelopeResult(
+        vn=[p for p in env.vn if p.case in keep],
+        tail_balance=[t for t in env.tail_balance if t.case in keep],
+        clamped_cases=[c for c in env.clamped_cases if c in keep]))
     searches = {"wing": select_wing, "htail": select_htail, "fuselage": select_fuselage}
     out: _Candidates = []
-    for state, matrix in enumerate((off_env, on_env)):
-        if matrix is None or not matrix.vn:
-            continue
+    for state in (0, 1):
         for component, search in searches.items():
+            matrix = split[state]
+            if matrix is None or not matrix.vn:
+                continue
             here = [c for c in dropped
                     if c.component == component and is_power_on(c.label) == bool(state)]
             if not here:

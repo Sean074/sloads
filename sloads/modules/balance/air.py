@@ -15,7 +15,7 @@ from typing import Collection, Dict, List, Optional, Sequence, Tuple
 
 from ... import safety_factors
 from ...airplane_inertia import is_distributed
-from ...case_ids import handed_case_id
+from ...case_ids import EXTENDED_HTAIL_CONDITIONS, handed_case_id
 from ...cg_cases import flight_cases
 from ...derived_geometry import require_wing_reference
 from ...export.coordinates import reflect_side
@@ -34,6 +34,7 @@ from ...power import STATE_ON, family_label, is_substitute, substitute_label
 from ...resolution import scoped
 from ...tail_geometry import HTAIL, VTAIL
 from ...units import Quantity, format_value, unit_text
+from ..airloads import is_flaps_down_point
 from ..rolling import complete_rolling_case
 from ..select import (
     default_critical,
@@ -44,6 +45,7 @@ from ..select import (
 )
 from ..tail_span import build_tail_span
 from ..wing_inertia import WingCaseSources, resolve_wing_cases
+from ..wing_variants import also_slots, carries_landing_wing
 from .applied import (
     INDUCED_ROLL_NOTE,
     INDUCED_ROLL_SOURCE,
@@ -70,6 +72,7 @@ from .constants import (
     BALANCED_VTAIL_CONDITIONS,
     BALANCED_WING_CONDITIONS,
     CHECKED_INERTIA_NOTE,
+    FLAPS_DOWN_WING_CONDITIONS,
     LATERAL_AERO_NOTE,
     ROLLING_WING_CONDITIONS,
     UNSYMMETRICAL_HTAIL,
@@ -185,7 +188,8 @@ def assemble(project: Project, condition: str, vn: VnPoint,
                 f"closure are the motion it causes. The 1 % residual gate is on the "
                 f"case's trim half, which is unchanged")
     else:
-        loads += trim_tail_set(project, vn.lt, fl.xtc, wr.zw)
+        xt = fl.xtf if is_flaps_down_point(project, vn) else fl.xtc
+        loads += trim_tail_set(project, vn.lt, xt, wr.zw)
     loads += body_inertia(loading, project, vn.nz)
     notes += tail_point_notes(loading, project)
 
@@ -385,10 +389,18 @@ def _htail_distributions(project: Project) -> dict:
     return _tail_distributions(project, HTAIL, htail_sets)
 
 
-def _joined_at_note_88(cond: CriticalCondition) -> bool:
-    """The families design note 88 added, assembled after the rest (D-88.8)."""
-    return (is_substitute(cond.label) or cond.component == "fuselage"
-            or (cond.component == HTAIL and family_label(cond.label) != UNSYMMETRICAL_HTAIL))
+def _assembly_order(cond: CriticalCondition, flaps_down: bool) -> int:
+    """Later families follow earlier ones, so no shipped case moves: design note
+    88's after the rest (D-88.8), then note 89's flaps-down wing conditions, then
+    its tail and fuselage ones (D-89.8), which may be one of those wing cases."""
+    if cond.component == "wing" and family_label(cond.label) in FLAPS_DOWN_WING_CONDITIONS:
+        return 2
+    if cond.component in (HTAIL, "fuselage") and flaps_down:
+        return 3
+    joined_at_note_88 = (
+        is_substitute(cond.label) or cond.component == "fuselage"
+        or (cond.component == HTAIL and family_label(cond.label) != UNSYMMETRICAL_HTAIL))
+    return 1 if joined_at_note_88 else 0
 
 
 @scoped
@@ -402,7 +414,8 @@ def build_balanced_cases(
     Four families, assembled by the same machinery (B8a-3, D-R8, note 88):
 
     * the **wing** conditions of :data:`BALANCED_WING_CONDITIONS` -- symmetric,
-      plus ``ACRL``'s applied aileron couple;
+      plus ``ACRL``'s applied aileron couple, and the flaps-down ones where the
+      project carries landing section data (note 89);
     * the **vertical-tail** conditions of :data:`BALANCED_VTAIL_CONDITIONS` --
       the fin's distributed side load riding on the same symmetric case its V-n
       point already describes;
@@ -414,8 +427,8 @@ def build_balanced_cases(
       there, in which case the record names it (D-88.4).
 
     The symmetric h-tail conditions, the fuselage conditions and every
-    substitute follow the rest of the flight cases (D-88.8), so no case that
-    shipped before design note 88 moved.
+    substitute follow the rest of the flight cases (D-88.8), and the flaps-down
+    ones follow those (D-89.8), so no case that shipped before moved.
 
     A condition is assembled only when the whole chain exists for it: SELECT
     named it, it has a V-n point, and its CG case resolves to a **derivable**
@@ -470,22 +483,35 @@ def build_balanced_cases(
     covering: Dict[Tuple[str, str], BalancedCaseResult] = {}
     substituted: List[Tuple[int, CriticalCondition, VnPoint, CriticalCondition]] = []
     labels = {(c.component, c.label): c for c in critical.conditions}
-    for cond in sorted(critical.conditions, key=_joined_at_note_88):
+    landing_wing = carries_landing_wing(project)
+
+    def at_flaps_down_point(cond: CriticalCondition) -> bool:
+        # Whatever its name: SELECT searches the flaps-down points too.
+        point = vn.get(cond.case) if cond.case is not None else None
+        return (family_label(cond.label) in EXTENDED_HTAIL_CONDITIONS
+                or (point is not None and bool(flapped.get(point.config))))
+
+    for cond in sorted(critical.conditions,
+                       key=lambda c: _assembly_order(c, at_flaps_down_point(c))):
         if is_engine_out_condition(cond):
             # ONENGOUT's 23.367 conditions: a family of their own, appended
             # last (design note 66, #285).
             engine_out.append(cond)
             continue
+        if cond.component == "wing":
+            for slot in also_slots(cond.note):
+                own_id = f"{cond.case_ref.case_id} " if cond.case_ref else ""
+                record.append(_skip(replace(cond, label=slot), "same-point",
+                                    stated=unit_text(f" = {own_id}{cond.label}")))
         unb = 0.0
         lateral: Sequence[BalancedLoad] = ()
         htail: Sequence[BalancedLoad] = ()
         lateral_cond: Optional[CriticalCondition] = None
         family = family_label(cond.label)
-        own = vn.get(cond.case) if cond.case is not None else None
-        if (cond.component in (HTAIL, "fuselage")
-                and (family.endswith("EXTENDED") or (own is not None and flapped.get(own.config)))):
-            # No flaps-down wing load exists to balance it against (D-88.7) --
-            # whatever its name: SELECT searches the flaps-down points too.
+        if (cond.component in (HTAIL, "fuselage") and not landing_wing
+                and at_flaps_down_point(cond)):
+            # No flaps-down wing load to balance it against (D-88.7, D-89.7).
+            own = vn.get(cond.case) if cond.case is not None else None
             tail = cond.loads[0].value if cond.component == HTAIL or own is None else own.lt
             record.append(_skip(cond, "flaps-extended", stated=unit_text(
                 " -- tail load ", Quantity(tail, "lb"))))
