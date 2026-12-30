@@ -64,8 +64,8 @@ map to the original `.BAS` programs there.
 **Every load sloads delivers is a LIMIT load.** The 14 CFR 23.303 factor of
 safety (1.5) is **stated per case and applied nowhere** — the sizing analysis
 applies it, not the loads program. The `-ULT` marker survives only on the two
-families the regulation prescribes already ultimate (23.367(a)(2) sudden
-engine stoppage, 23.561(b) emergency-landing inertia — `ULT SF=1.0`, apply
+families the regulation prescribes already ultimate (23.367(a)(2) engine-failure
+unsymmetrical loads, 23.561(b) emergency-landing inertia — `ULT SF=1.0`, apply
 nothing further). A condition that is not a load case prescribes no factor and
 renders `N/A`. The full contract, its single-source owner
 (`sloads/safety_factors.py`) and its guards are `CONVENTIONS.md` §3; the

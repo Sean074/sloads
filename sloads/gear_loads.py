@@ -358,8 +358,8 @@ class GearLegLoad:
     """One leg's free body in one ground case: contact patch in, trunnion out.
 
     Positions and the reference point are in airplane axes (in); forces in lb and
-    moments in lb-in, all **LIMIT** -- the ULTIMATE factor is applied at the
-    render/export boundary like every other load quantity in the suite.
+    moments in lb-in, all **LIMIT** -- the safety factor is stated and applied
+    nowhere, like every other load quantity in the suite (note 49 OR-116).
     """
 
     case: int
@@ -629,8 +629,8 @@ class DeliveredLeg:
     -- the frame a beam model applies -- together with the attitude the point was
     taken at and the gear reference point the leg delivers to.
 
-    ``force`` is **LIMIT**, like every other calc-layer load quantity; the
-    ultimate factor is applied once at the render/export boundary.
+    ``force`` is **LIMIT**, like every other load quantity; the safety factor
+    is stated beside it and applied nowhere (note 49 OR-116).
 
     A wheel this case does not load is present with a zero force rather than
     absent (GF-6): three legs on every case, always.

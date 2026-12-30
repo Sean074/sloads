@@ -283,8 +283,8 @@ decided at the case: it is read from the **governing safety-factor table**
 (`sloads/safety_factors.py`, M4-8 / G-11), one row per condition family, which the
 report states as a numbered front-matter section (#278) and the issue package
 ships as `data/safety_factors.csv`. A quantity already
-at ultimate — 23.367(a)(2) sudden engine stoppage and 23.561(b) emergency-landing
-inertia, the only ultimate loads left in the project — is `ULT SF=1.0` and asks for
+at ultimate — 23.367(a)(2) engine-failure unsymmetrical loads and 23.561(b)
+emergency-landing inertia, the only ultimate loads left in the project — is `ULT SF=1.0` and asks for
 nothing further. Non-load quantities (weights, lengths, inertias, areas, speeds,
 angles, dimensionless load factors) take no factor at all and carry plain units
 with no `-ULT` suffix.

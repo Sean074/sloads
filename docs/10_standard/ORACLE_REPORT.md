@@ -1346,7 +1346,9 @@ reading aid and are labelled as one.
 - **Each structural element gets its own applied-load CSV** (OR-186), on the
   common spine — case, application point, six global components, SF — and the
   case index stays a register of identities, stated as such rather than left to
-  read as empty loads.
+  read as empty loads. It states each case's safety factor in an `SF` column
+  (#496), the one place every case's factor is found without opening its load
+  file.
 - **12.2 prints the governing load factor beside LGFACTOR's energy estimate**
   (OR-187), names which governed, and prints `below_energy_caution`'s sentence
   where it fires. An entered number presented as a computed one describes an

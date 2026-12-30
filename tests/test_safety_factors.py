@@ -860,3 +860,152 @@ def test_a_derived_spanwise_condition_names_its_own_case_not_its_component():
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))
+
+
+# --------------------------------------------------------------------------- #
+# #496: the audit's guards
+# --------------------------------------------------------------------------- #
+def test_a_carried_load_takes_the_factor_of_the_condition_it_carries():
+    """23.427(c) carries a fin condition's load onto the horizontal tail and
+    prescribes no condition of its own, so the fin condition's paragraph
+    decides (owner ruling 2026-12-30). Before #496 the T-tail's share of the
+    23.367(a)(2) engine-failure load, already ultimate, was stated at 1.5 in
+    the module view and 1.0 in the load file."""
+    from sloads.models.results import CaseRef, ConditionResult
+
+    def factor(reference):
+        c = ConditionResult(title="t", far_reference="", case_ref=CaseRef(
+            case_id="HT-24", component="htail", condition="t",
+            far_reference=reference))
+        return GoverningTable.for_project(None).factor_for(c)
+
+    assert factor("23.427(c) / 23.367(a)(2)").factor == 1.0
+    assert factor("23.427(c) / 23.367(a)(2)").family_key == "engine_ultimate"
+    assert factor("23.427(c) / 23.441(a)(1)").factor == ULTIMATE_FACTOR
+    # Named alone it is a control-surface paragraph like its neighbours.
+    alone = factor("23.427(c)")
+    assert (alone.factor, alone.family_key) == (ULTIMATE_FACTOR, "control_system")
+    # Two conditions that disagree are still unclassified, carrier or not.
+    assert factor("23.427(c) / 23.367(a)(2) / 23.441(a)(1)").is_defaulted
+
+
+def _index_rows(path):
+    from sloads.report.package_data import data_files
+    import csv
+    import io as _stdio
+
+    project = io.load_project(path)
+    doc = oc.build_oracle_document(project, default_spec())
+    text = next(f.content for f in data_files(doc)
+                if f.name.endswith(rt.CASE_INDEX_FILENAME))
+    body = "\n".join(line for line in text.splitlines() if not line.startswith("#"))
+    return project, list(csv.DictReader(_stdio.StringIO(body)))
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("name", ["ga6_normal", "atr42_300"])
+def test_the_case_index_states_one_factor_for_every_case(name):
+    """The one table every calculated case is in states its factor (#496).
+
+    It had no ``SF`` column, so a case's factor could only be found by opening
+    its load file. Scored against the governing table, not against the index's
+    own source: every row's factor is the one the table resolves for that
+    row's regulation reference."""
+    from sloads.models.results import CaseRef, ConditionResult
+
+    project, rows = _index_rows(os.path.join(_ROOT, "examples", f"{name}.project.json"))
+    table = GoverningTable.for_project(project)
+    assert rows and all(r["SF"] for r in rows)
+    for r in rows:
+        probe = ConditionResult(title=r["Condition"], far_reference="", case_ref=CaseRef(
+            case_id=r["ID"], component=r["Component"], condition=r["Condition"],
+            far_reference=r["FAR"]))
+        want = table.required_factor_for(probe)
+        assert float(r["SF"]) == want, (r["ID"], r["FAR"], r["SF"], want)
+    ultimate = sorted(r["ID"] for r in rows if float(r["SF"]) == 1.0)
+    # The ATR's two engine-failure fin cases and the T-tail loads they induce.
+    assert ultimate == ({"atr42_300": ["HT-24", "HT-27", "VT-30", "VT-33"],
+                         "ga6_normal": []}[name])
+
+
+def test_the_case_index_refuses_one_case_at_two_factors():
+    """One case, one factor (#496): the index does not pick between two."""
+    from sloads.models.results import CaseRef, ConditionResult
+
+    ref = CaseRef(case_id="HT-24", component="htail", condition="c",
+                  far_reference="23.427(c)")
+    a = ConditionResult(title="a", far_reference="", case_ref=ref, safety_factor=1.0)
+    b = ConditionResult(title="b", far_reference="", case_ref=ref, safety_factor=1.5)
+    assert rt.case_index_rows_from([a], [a])[0]["SF"] == "1.000"
+    with pytest.raises(ValueError, match="HT-24 states safety factor 1.000"):
+        rt.case_index_rows_from([a], [b])
+
+
+def test_a_family_no_module_produces_says_so():
+    """Emergency landing and water loads have rows and no cases (owner ruling
+    2026-12-30: keep the rows, marked). A family that gains a producer must
+    lose the mark, so the mark is tied to what the fixtures produce."""
+    from sloads.safety_factors import NOT_COMPUTED
+
+    produced = set()
+    for path in _EXAMPLES:
+        project = io.load_project(path)
+        table = GoverningTable.for_project(project)
+        for item in _all_cases(project):
+            resolved = table.factor_for(item)
+            if resolved.factor is not None:
+                produced.add(resolved.family_key)
+    marked = {f.key for f in FAMILIES if f.basis.startswith(NOT_COMPUTED)}
+    assert marked == {"water", "emergency"}
+    assert not (marked & produced), marked & produced
+    loads = {f.key for f in FAMILIES} - {"reference_data"}
+    assert loads - produced == marked, loads - produced
+
+
+#: Wording that says a factor was multiplied into a delivered load. Every load
+#: sloads delivers is LIMIT and the factor is applied nowhere (SL-1, note 49).
+_APPLIED_WORDING = (
+    r"applied once at",
+    r"multiplied by the safety factor stated",
+    r"scales them by",
+    r"sbeam export scales",
+    r"appl(y|ies|ied) the (×|x) ?1\.5",
+    r"boundary applies the ultimate factor",
+    r"multiplies (them|the \*\*load\*\* quantities) by",
+    r"factor is applied (only )?at the render/export",
+    r"23\.367\(a\)\(2\)\*{0,2} sudden engine stoppage",
+)
+
+
+def test_no_current_text_says_a_factor_is_applied():
+    """The wording half of the LIMIT contract (#496 audit).
+
+    A printed note under the wing root loads table and two statements in the
+    published engine chapter said the delivered load had been multiplied by
+    the factor: a reader who believes that does not apply 1.5. The class is
+    swept over the code, the GUI and the present-tense documents. Design
+    notes, reviews and the record are history and are not read."""
+    import re
+
+    pattern = re.compile("|".join(_APPLIED_WORDING))
+    roots = [("sloads", ".py"), ("app_shell", ".py"), ("oracle_app", ".py"),
+             ("docs/10_standard", ".md"), ("docs/20_theory", ".md"),
+             ("docs/60_guide", ".md")]
+    #: Says what the rule *was*, in the past tense, to explain the present one.
+    history = {os.path.join("sloads", "safety_factors.py"),
+               os.path.join("docs", "10_standard", "CONVENTIONS.md"),
+               os.path.join("docs", "10_standard", "PROJECT_GUIDE.md"),
+               os.path.join("docs", "20_theory", "00_theory_sources.md"),
+               os.path.join("sloads", "models", "project.py"),
+               os.path.join("docs", "10_standard", "00_process_standard_P1.md")}
+    found = []
+    for root, ext in roots:
+        for folder, _dirs, files in os.walk(os.path.join(_ROOT, root)):
+            for name in files:
+                rel = os.path.relpath(os.path.join(folder, name), _ROOT)
+                if not name.endswith(ext) or rel in history:
+                    continue
+                with open(os.path.join(_ROOT, rel), encoding="utf-8") as fh:
+                    text = " ".join(fh.read().split())
+                found += [f"{rel}: {m.group(0)}" for m in pattern.finditer(text)]
+    assert not found, found

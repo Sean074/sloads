@@ -40,7 +40,7 @@ from ..gear_loads import (
 )
 from ..models import Project
 from ..units import DeliverableUnits, UnitSystem
-from .render import format_value
+from .render import format_value, sf_cell
 
 
 # --------------------------------------------------------------------------- #
@@ -143,9 +143,21 @@ def case_index_rows_from(*groups: Sequence, assembled: Sequence = ()) -> List[di
                 "Speed (kt)": format_value(ref.speed_kt, "kt(EAS)") if ref.speed_kt is not None else "",
                 "Altitude (ft)": format_value(ref.altitude_ft, "ft") if ref.altitude_ft is not None else "",
                 "FAR": ref.far_reference,
+                # The factor the case states and nobody has applied (SL-1). The
+                # index is the one table every case is in, so it is where a
+                # reader finds a case's factor without opening its load file.
+                "SF": sf_cell(item.safety_factor),
             }
             by_id[ref.case_id] = row
             rows.append(row)
+        elif sf_cell(item.safety_factor) != row["SF"]:
+            # One case, one factor (#496): two deliverables naming one case id
+            # at different factors is the defect, and it is not for this table
+            # to pick between them.
+            raise ValueError(
+                f"case {ref.case_id} states safety factor {row['SF']} in one "
+                f"deliverable and {sf_cell(item.safety_factor)} in another "
+                f"({type(item).__name__}); a case has one factor")
         column = LOAD_ID_COLUMN[family]
         if not row[column]:
             # The hand is read off the case, not off its id (G-8): the 23.485
@@ -196,7 +208,7 @@ def case_index_rows(project: Project, extra: Sequence = (),
 #: number, the run key the condition's name.
 _CASE_INDEX_FIELDS = ["ID", LOAD_ID_COLUMN[COMPONENT_DECK],
                       LOAD_ID_COLUMN[ASSEMBLED_DECK], "Component", "Condition",
-                      "Run", "Config", "CG", "Speed (kt)", "Altitude (ft)", "FAR"]
+                      "Run", "Config", "CG", "Speed (kt)", "Altitude (ft)", "FAR", "SF"]
 
 
 def _rows_to_csv(rows: List[dict], header_comment: str = "") -> str:

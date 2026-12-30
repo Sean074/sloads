@@ -109,7 +109,6 @@ tier-S commit and states its reasoning in the milestone description.
 | Pri | Item (detail below / in its plan) | What ships | Tag | Tier / effort | Depends on |
 |---|---|---|---|---|---|
 | **B14 — 0.13.0: the ATR on its Part 25 basis (re-cut 2026-11-21, #435)** ||||||
-| 5 | **Safety factor audit: every case LIMIT, both tables complete** (#496) | Every calculated case audited against the LIMIT contract, the load type and per-case safety factor tables complete with no defaulted row and shown in the report and GUI; findings to the owner first, then one fix with guards | E | M / M | — |
 | 6 | **Flaps-down slipstream and head-on gust on the airplane, 25.345(b)** (#494) | Design note first, then the head-on gust and propeller slipstream as separate balanced flaps-down cases at load factors up to 1.0 on the Part 25 basis | V | L / L | #491 |
 | 7 | **Flaps-down cases: four minor findings of the #491 review** (#495) | Each flaps-down slot on a lost loading gets its own substitute, the swept CL 0 span load is the basic load, and the landing data check compares drag as well as moment | V | M / S | — |
 | 8 | **F25-1: the transport gust and manoeuvre envelope: VB and the 66 fps line, the 25.337 n₁ check, VC ≥ VMO (review A-1)** (#410) | Design note at AGREED, then VB, the VB gust line, the n₁ and VC checks, and the ATR fixtures re-derived on the transport basis | E | L / L | design note |

@@ -136,7 +136,7 @@ consumer of sloads output:
   statement replaces the multiply, and it is what stands between a recipient
   and a 1.5× error.
 - The `-ULT` marker survives on exactly two families the regulation prescribes
-  already ultimate: 23.367(a)(2) sudden engine stoppage and 23.561(b)
+  already ultimate: 23.367(a)(2) engine-failure unsymmetrical loads and 23.561(b)
   emergency-landing inertia (`ULT SF=1.0` — apply nothing further).
 - The factor for every case is a derived view of the **governing safety-factor
   table** (`sloads/safety_factors.py`), one row per Subpart C condition

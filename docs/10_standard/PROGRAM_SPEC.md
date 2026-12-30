@@ -92,7 +92,7 @@ structural, not prose: **G-OR-71** scans `sloads/` for any surviving multiply.
 Load quantities carry **plain units**. The `ULT` marker — force `lbs-ULT` (SI
 `N-ULT`), moment `ft-lb-ULT` / `lb-in-ULT` (SI `Nm-ULT`), pressure `lb/in^2-ULT`
 (`psi-ULT`) — survives only on a load the regulation prescribes **already
-ultimate**: 23.367(a)(2) sudden engine stoppage and 23.561(b) emergency-landing
+ultimate**: 23.367(a)(2) engine-failure unsymmetrical loads and 23.561(b) emergency-landing
 inertia, which are **`ULT SF=1.0`** and ask for nothing further (**OR-118**). A
 shared column header is marked only when *every* case in its table is one of
 those (**OR-118a**). **Every load case states its SF** in an `SF` column or an

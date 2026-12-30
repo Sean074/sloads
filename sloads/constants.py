@@ -51,11 +51,11 @@ KT_TO_FPS = FT_PER_NMI / 3600.0                  # 1.687810 ft/s per knot (exact
 # the exact factor (measured: their oracles hold).
 KT_TO_FPS_SUITE = 1.15 * 88.0 / 60.0
 
-# Factor of safety used to turn the calc's LIMIT loads into the ULTIMATE loads the
-# rendered output / structural-sizing export reports (14 CFR 23.303 / 25.303: ultimate =
-# 1.5 x limit unless otherwise specified). This is the DEFAULT for the per-case
-# ConditionResult.safety_factor; it is applied only at the render/export boundary
-# so the calc stays oracle-locked to McMaster's printed LIMIT figures. A future
+# Factor of safety the sizing analysis applies to a LIMIT load to reach ULTIMATE
+# (14 CFR 23.303 / 25.303: ultimate = 1.5 x limit unless otherwise specified).
+# This is the DEFAULT for the per-case ConditionResult.safety_factor. sloads
+# states it beside every load and applies it nowhere: every delivered load is
+# LIMIT (design note 49 OR-116). A future
 # 14 CFR 25.302 / Appendix K refinement may give a failure case a probability-
 # interpolated factor (1.0-1.5); sudden engine stoppage is held at 1.5 for now.
 ULTIMATE_FACTOR = 1.5

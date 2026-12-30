@@ -1027,11 +1027,11 @@ def _case_values(c: GearReactionCase,
       in the text report and out of the delivered CSV (GF-6): the CSV is the
       body-frame deliverable, and the primed set is the analysis view beside it.
 
-    Forces (``lb``) and moments (``lb-in``) are load quantities: ``report.py``
-    marks them ``lbs-ULT`` / ``lb-in-ULT`` and scales them by the case
-    ``safety_factor``. Locations (``in``), the fuselage-axis angle (``deg``) and
-    the load factors (dimensionless) are **not** loads: they take no ``-ULT``
-    marker, are never scaled, and render with a blank SF column.
+    Forces (``lb``) and moments (``lb-in``) are load quantities: they are
+    delivered LIMIT with the case ``safety_factor`` stated beside them and
+    applied nowhere (note 49 OR-116). Locations (``in``), the fuselage-axis
+    angle (``deg``) and the load factors (dimensionless) are **not** loads:
+    they prescribe no factor and render with a blank SF column.
 
     Cases 25-33 are the 23.499 supplementary-nose family: they have no main-wheel
     reaction, no unbalanced moment and no inertia factor (all structurally zero in

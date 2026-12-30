@@ -387,8 +387,8 @@ def run(project: Project) -> ModuleResult:
     built = build_flap(project)
     conditions = [ConditionResult(
         title="Critical flap loads", far_reference="23.345", values=values, note=note,
-        # Same per-case factor the sbeam export scales by, so the rendered and
-        # exported ULTIMATE loads can never disagree (defect M4-13).
+        # Same per-case factor the deck states, so the rendered and
+        # exported statements can never disagree (defect M4-13).
         case_ref=built[0].case_ref, safety_factor=built[0].safety_factor)]
     # The slipstream is its own delivered case, so it is its own reported
     # condition: one ConditionResult per exported case keeps the M4-13 pairing

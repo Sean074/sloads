@@ -148,8 +148,8 @@ def run(project: Project) -> ModuleResult:
             ],
             note=note,
             case_ref=result.case_ref,
-            # Same per-case factor the sbeam export scales by, so the rendered and
-            # exported ULTIMATE loads can never disagree (defect M4-13).
+            # Same per-case factor the deck states, so the rendered and
+            # exported statements can never disagree (defect M4-13).
             safety_factor=result.safety_factor,
         ))
     return ModuleResult(module=MODULE_NAME, conditions=conditions)

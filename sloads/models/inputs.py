@@ -2112,9 +2112,9 @@ class SafetyFactorOverride:
     editable, including the regulation-fixed ones, and the price of that reach is
     that an override must say why it exists. ``validation`` rejects an override
     without a basis and raises a certification-risk warning for one *below* the
-    regulation's derived value — the factor is applied at the render/export
-    boundary only, so no override can move an oracle, but it can absolutely ship a
-    deck at a non-regulatory factor, and that must never happen quietly.
+    regulation's derived value — the factor is stated and applied nowhere,
+    so no override can move an oracle, but it can absolutely ship a deck that
+    states a non-regulatory factor, and that must never happen quietly.
     """
     family: str = ""
     factor: float = ULTIMATE_FACTOR

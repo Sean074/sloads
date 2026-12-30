@@ -49,6 +49,7 @@ __all__ = [
     "DEFAULT_FAMILY",
     "DERIVED_FACTOR",
     "FAMILIES",
+    "NOT_COMPUTED",
     "Family",
     "GoverningTable",
     "LoadClass",
@@ -121,6 +122,11 @@ class Family:
         return DERIVED_FACTOR[self.load_class]
 
 
+#: Said first in the basis of a family no module produces a case for, so the
+#: table states a factor for a future case without implying a present one (#496).
+NOT_COMPUTED = ("Not computed: this program produces no case of this family. "
+                "The row classifies one if a later version does. ")
+
 _LIMIT_BASIS = ("14 CFR 23.303 / 25.303 — a factor of safety of 1.5 must be "
                 "applied to the prescribed limit load, by the sizing analysis "
                 "and not by sloads (note 49 OR-116)")
@@ -167,12 +173,13 @@ FAMILIES: Tuple[Family, ...] = (
            "embedded multiplier — 1.33 and 0.83 (23.485), 0.8 (23.493), 2.25 "
            "(23.499) — is prescribed as a limit quantity, so " + _LIMIT_BASIS),
     Family("water", "Water loads", "23.521–23.537", LoadClass.LIMIT,
-           "Seaplane/float water loads are limit loads (23.521); " + _LIMIT_BASIS),
+           NOT_COMPUTED + "Seaplane/float water loads are limit loads "
+           "(23.521); " + _LIMIT_BASIS),
     Family("emergency", "Emergency landing conditions — prescribed ultimate",
            "23.561–23.562", LoadClass.ULTIMATE,
-           "23.561(b) prescribes ULTIMATE inertia load factors for the emergency "
-           "landing conditions: they are already ultimate as computed, so apply "
-           "nothing (SF = 1.0)."),
+           NOT_COMPUTED + "23.561(b) prescribes ULTIMATE inertia load factors "
+           "for the emergency landing conditions: such a load is ultimate as "
+           "prescribed, so nothing is applied to it (SF = 1.0)."),
     Family("reference_data",
            "Weight, CG and configuration reference conditions", "23.21–23.29",
            LoadClass.LIMIT,
@@ -213,6 +220,17 @@ _EXACT: Dict[str, str] = {
     "23.367(a)(2)": "engine_ultimate",
     "25.367(a)(2)": "engine_ultimate",
 }
+
+#: Paragraphs that **carry another condition's load onto a second surface** and
+#: prescribe no condition of their own. 23.427(c) puts the fin's load on the
+#: horizontal tail of a T-tail (design note 51 D-51.12): the load is the fin
+#: condition's, so the fin condition's paragraph decides its factor. Named beside
+#: the condition it carries (``"23.427(c) / 23.367(a)(2)"``) a carrier is left
+#: out of the agreement rule; named alone it is classified by its range like any
+#: other section. Without this the horizontal tail's share of the
+#: 23.367(a)(2) engine-failure load, already ultimate, was stated at 1.5
+#: beside a load file that stated 1.0 (#496).
+_CARRIERS: Tuple[str, ...] = ("23.427(c)", "25.427(c)")
 
 #: ``(low, high_exclusive) -> family key`` over the Subpart C section number,
 #: shared by Parts 23 and 25 (their Subpart C numbering runs in parallel).
@@ -270,8 +288,12 @@ def _families_named(text: str) -> List[Optional[str]]:
     exact = {m.start(): key
              for whole, key in _EXACT.items()
              for m in re.finditer(re.escape(whole), text)}
-    return [exact.get(m.start(), _family_of_reference(f"{m.group(1)}.{m.group(2)}"))
-            for m in _REF_RE.finditer(text)]
+    named = [(m.start(),
+              exact.get(m.start(), _family_of_reference(f"{m.group(1)}.{m.group(2)}")))
+             for m in _REF_RE.finditer(text)]
+    carried = [key for at, key in named
+               if not any(text.startswith(c, at) for c in _CARRIERS)]
+    return carried if carried else [key for _, key in named]
 
 
 def classify(item: Any) -> Tuple[Optional[str], str]:

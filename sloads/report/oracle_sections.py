@@ -2559,7 +2559,9 @@ def _variant_table(project: Project, envelope: Optional["EnvelopeResult"],
               "conditions, where the project has them, are ranked on their own "
               "root loads and are not in this register. Root bending is "
               "the same about the 25 % chord and the loads reference axis; "
-              "Nz is WINGINER's, the negated flight load factor.")), "")
+              "Nz is WINGINER's, the negated flight load factor. Every "
+              "moment is LIMIT; the safety factor of its slot is stated in "
+              "the wing root loads table and is applied to none of them.")), "")
 
 
 def _flaps_down_table(project: Project, envelope: Optional["EnvelopeResult"],
@@ -2805,9 +2807,9 @@ def _wing_summary_table(result: Optional[ModuleResult],
     return Table(
         title="Wing root loads by case (LIMIT)",
         columns=columns, rows=rows, small=True,
-        note=("Root values of each selected case. Every load is LIMIT: the "
-              "limit load the analysis computed multiplied by the safety factor "
-              "stated in its own row, applied once at this boundary. The "
+        note=("Root values of each selected case. Every load is LIMIT and "
+              "states the safety factor prescribed for its case in its own row; "
+              "nothing here has been multiplied by it. The "
               "torsion names the axis it is stated about; where the loads "
               "reference axis is not the quarter chord both are given, and they "
               "are the same load about two axes rather than two loads."))
@@ -8546,7 +8548,10 @@ def _oei_response_table(cases: Sequence["VtailCase"], system: UnitSystem) -> Opt
               "engine's butt line. The yaw rate is the peak of the march. A case "
               "that states 'not recovered' reached the 60 s simulation bound "
               "with the yaw still building; see the note in the previous "
-              "subsection for what follows from that."))
+              "subsection for what follows from that. The thrust and the drag "
+              "are LIMIT; the safety factor of each case is stated in the fin "
+              "load table of the previous subsection and is applied to "
+              "neither."))
 
 
 def _oei_figures(cases: Sequence["VtailCase"], system: UnitSystem
@@ -9041,7 +9046,9 @@ def _landing_summary_table(project: Project,
               "family is listed for both gears because the largest main-wheel "
               "case and the largest nose-wheel case are two different "
               "questions -- on this airplane the 23.479(a) nose row is a "
-              "three-wheel level landing and its main row is a two-wheel one."))
+              "three-wheel level landing and its main row is a two-wheel one. "
+              "Every resultant is LIMIT and states the 14 CFR 23.303 factor "
+              "of 1.5, which is applied to none of them."))
 
 
 def _landing_free_body_table(project: Project,
