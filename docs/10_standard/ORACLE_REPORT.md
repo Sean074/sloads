@@ -546,11 +546,11 @@ and one appendix, built from the `wing_loads` step
   constant chosen here. Each curve **SHALL** be AIRLOADS' own distribution
   evaluated at that target `CL` — the report calls the owner once per
   coefficient and **SHALL NOT** combine the additive and basic parts itself.
-- **The flaps-down span load SHALL be stated absent, never filled with the clean
-  set.** AIRLOADS does not model the lift discontinuity a deflected flap puts in
-  the basic distribution — the Appendix A wing has none — so no project can
-  produce it. The oracle prints two sets and this analysis can print one, and
-  the figure says so. The capability gap is **#491**.
+- **The flaps-down span load is drawn from the wing's landing section data, at the
+  same three coefficients, `CLmax` being the flaps-down set's own `stall_cl`.** Where
+  a project enters none it **SHALL** be stated absent, never filled with the clean
+  set. 3.2 then also carries a table of the critical flaps-down wing conditions, each
+  with the root load it is the extreme of (design note 89).
 - **3.1's coefficient curves are the airplane *less its tail*** — the tail-off
   data the balance solves against — with the balanced conditions marked on
   them. There is **no tail-on lift coefficient in this suite**: the balance
@@ -1595,7 +1595,7 @@ without a guard is prose, not a gate).
 | 2.4 Speed/altitude envelope | 2026-08-31 | `test_oracle_report.py::test_the_speed_altitude_envelope_opens_2_4_and_reaches_sea_level`, `::test_the_speed_altitude_envelope_plots_only_machlim_s_own_speeds`, `::test_vh_is_marked_at_sea_level_and_is_not_drawn_as_a_boundary`, `::test_the_speed_altitude_envelope_has_one_builder_for_both_reports`, `::test_an_airplane_with_no_mach_inputs_says_so_instead_of_drawing` |
 | 2.4 Flight Envelope | 2026-08-30 | `test_oracle_report.py::test_the_envelope_boundary_order_is_the_analysis_order`, `::test_the_envelope_figures_plot_only_produced_design_points`, `::test_one_envelope_figure_per_loading_and_altitude` |
 | 3. Wing Loads (subsections, appendix lettering) | 2026-09-01 | `test_oracle_report.py::test_the_wing_section_renders_its_five_subsections_numbered_by_the_owner`, `::test_wing_loads_is_appendix_b_and_the_reservation_held_its_place`, `::test_the_input_echo_is_gone_and_nothing_points_at_it` |
-| 3.1 Loads reference axis and wing inputs | 2026-09-01 | `test_oracle_report.py::test_every_wing_torsion_names_the_axis_it_is_stated_about`, `::test_the_reference_axis_is_drawn_open_on_a_closed_planform`, `::test_the_span_load_is_drawn_at_zero_unit_and_the_airplanes_own_clmax`, `::test_the_span_load_curves_are_airloads_own_distribution`, `::test_a_project_with_no_flaps_down_set_says_so_and_draws_nothing` |
+| 3.1 Loads reference axis and wing inputs | 2026-09-01 | `test_oracle_report.py::test_every_wing_torsion_names_the_axis_it_is_stated_about`, `::test_the_reference_axis_is_drawn_open_on_a_closed_planform`, `::test_the_span_load_is_drawn_at_zero_unit_and_the_airplanes_own_clmax`, `::test_the_span_load_curves_are_airloads_own_distribution`, `::test_a_project_with_no_landing_section_data_says_so_and_draws_nothing`, `::test_the_flaps_down_span_load_is_the_landing_wings_own`, `::test_the_flaps_down_conditions_are_tabled_with_what_they_are_the_extreme_of` |
 | 3.2 Load-factor sign and envelope coverage (OR-58) | 2026-09-03 | `test_oracle_report.py::test_the_register_states_what_the_sign_of_a_load_factor_means`, `::test_a_case_set_with_no_negative_load_factor_says_it_does_not_envelop` |
 | 3.2 Case-list provenance (OR-57) | 2026-09-03 | `test_oracle_report.py::test_the_register_states_the_matrix_the_selection_actually_searched`, `::test_an_entered_wing_case_list_is_not_reported_as_the_selections_result`, `::test_a_project_that_enters_no_wing_cases_reports_the_selections_own_result` |
 | 3.2-3.4 Cases, root loads and distributions | 2026-09-01 | `test_oracle_report.py::test_the_wing_cases_are_one_set_seen_four_ways`, `::test_the_wing_root_loads_are_the_limit_result_with_the_factor_stated`, `::test_a_project_with_no_wing_loads_states_the_absence_and_still_builds` |
@@ -1803,8 +1803,8 @@ without a guard is prose, not a gate).
       axis is drawn as an open path on a closed planform —
       `test_oracle_report.py`
 - [x] The span load is AIRLOADS' own distribution at `CL = 0`, `1.0` and the
-      aero set's `stall_cl`, and the flaps-down set is stated absent rather than
-      filled with the clean one — `test_oracle_report.py`
+      aero set's `stall_cl`, and the flaps-down set is drawn on the landing section
+      data or stated absent, never filled with the clean one — `test_oracle_report.py`
 - [x] 3.2, 3.3, 3.4 and Appendix B state one set of cases in one order —
       `test_oracle_report.py`
 - [x] 3.2 says whether its cases are the selection's result or the project's

@@ -113,10 +113,12 @@ from sloads.modules.balance import (
     skipped_condition_lines,
     source_case_name,
 )
+from sloads.modules.airloads import aero_at_point, is_flaps_down_point
 from sloads.modules.balance import resultant as case_resultant
 from sloads.modules.balance.applied import HUB_THRUST_SOURCE  # noqa: E402
 from sloads.power import base_label, is_power_on, power_label  # noqa: E402
 from sloads.modules.select import default_critical, default_envelope
+from sloads.modules.wing_variants import flaps_down_picks
 from sloads.modules.tail_span import build_tail_span, strip_spans
 from sloads.modules.wing_inertia import inertia_units, resolve_wing_cases
 from sloads.rigid_body import InertiaTensor, radians_per_s2
@@ -269,6 +271,12 @@ _NOTE_88_CASES = {
 }
 for _example, _added in _NOTE_88_CASES.items():
     _EXPECTED_CASES[_example] = _EXPECTED_CASES[_example] + _added
+#: What design note 89 (#491) added after that, on the two airplanes with landing
+#: data. FDTN is FDDN's point on both.
+for _example in ("ga6_normal.project.json", "atr42_300.project.json"):
+    _EXPECTED_CASES[_example] = _EXPECTED_CASES[_example] + [(c, "") for c in (
+        "FDUP", "FDDN", "FDAF", "BAL UP EXTENDED", "BAL DN EXTENDED",
+        "GUST UP EXTENDED", "GUST DN EXTENDED")]
 
 #: The **symmetric** ground families: LANDLOAD cases 1-9 (level 3-/2-wheel,
 #: tail-down) and 13-18 (braked roll), each assembled once and unhanded. Both
@@ -584,7 +592,10 @@ def _trim_fractions(project, case):
     point = next(p for p in default_envelope(project).vn if p.case == case.vn_case)
     loads = [ld for ld in case.loads
              if not ld.source.startswith("closure-") and ld.source != "htail-air"]
-    loads.append(BalancedLoad(x=project.flight_loads.xtc, y=0.0,
+    # FLTLOADS trims a flaps-down point at XTF (note 89 D-89.7).
+    trim_x = (project.flight_loads.xtf if is_flaps_down_point(project, point)
+              else project.flight_loads.xtc)
+    loads.append(BalancedLoad(x=trim_x, y=0.0,
                               z=require_wing_reference(project).zw, fz=point.lt,
                               source="tail-air", side="C"))
     _, _, fz, _, my, _ = resultant6(loads, (case.cg_x, 0.0, case.cg_z))
@@ -781,6 +792,11 @@ def test_every_condition_is_either_assembled_or_recorded(example):
     # (OR-174) but are recorded so the deck can state them (design note 66).
     named |= {("vtail", f"ONE ENGINE OUT — {fc.load_case.label}{fc.engine_label}", None)
               for fc in _engine_out_marches(project) if not fc.recovered}
+    # And a flaps-down slot whose point another slot took first (design note 89
+    # D-89.6): one condition in SELECT's set, both names accounted for here.
+    named |= {("wing", slot, pick.run.case)
+              for pick in flaps_down_picks(project, default_envelope(project).vn)
+              for slot in pick.also}
     assembled = {(c.case_ref.component, c.label,
                   None if (is_engine_mount(c) or is_engine_out(c)) else c.vn_case)
                  for c in cases}
@@ -1270,12 +1286,14 @@ _DELTA_CD_BAND = {
     # A's three altitudes, so ACRL governs at 12,000 ft (-0.0222; was -0.0208
     # at sea level); the upper edge is SIDE GUST at 12,000 ft, -0.0163.
     # #490: BAL UP RETRACTED at alpha 15.2 deg, -0.0270.
-    'ga6_normal.project.json': (-0.0271, -0.0163),
+    # #491: flaps down, the landing set less the landing wing, FDDN -0.0135.
+    'ga6_normal.project.json': (-0.0271, -0.0134),
     'cessna_210.project.json': (-0.0822, -0.0030),
     # atr42_300 measured 2026-11-01 (#403): PHAA -0.1379 at `mzfw aft`, the
     # clamped NHAA +0.0120. #422: the clamped NHAA at `mzfw fwd`, +0.0208.
     # #226: PHAA-P -0.1392 (the twin's higher CL at the same point).
-    'atr42_300.project.json': (-0.1395, +0.0210),
+    # #491: flaps down, BAL DN EXTENDED -0.1490 at `fwd gross`.
+    'atr42_300.project.json': (-0.1491, +0.0210),
     # baron_58 re-pinned 2026-09-18 (#292): the eight wing slots assemble at
     # the seeded MZFW loadings (PHAA -0.0726 at `mzfw aft`, NMAA -0.0086 at
     # `mzfw fwd`; the clamped NHAA -0.0002); before, only TORS and the
@@ -2146,7 +2164,8 @@ _CLOSURE_IZZ = {
     # slug-ft^2 off the gross cases; the re-placed payload makes up the rest (and `fwd
     # gross` carries 424 lb less fuel). The cases with no fuel do not move.
     'atr42_300.project.json': {'fwd gross': 346140.5, 'aft gross': 352057.1, 'mid gross': 284561.2,
-                                    'min weight': 210529.3, 'mzfw fwd': 241915.8},
+                                    'min weight': 210529.3, 'mzfw fwd': 241915.8,
+                                    'mzfw aft': 244295.3},   # FDDN (#491)
     # The Baron's two MZFW loadings first assemble at #292 (note 63 D-63.5/
     # D-63.7), measured 2026-09-18; the RJ's `fwd regardless` likewise (NMAA).
     # #309: `fwd gross` first assembles (SIDE GUST), entered with no ballast.
@@ -3159,11 +3178,11 @@ def test_the_high_alpha_lift_shortfall_is_the_two_resolution_terms(example):
     project = _project(example)
     wr = require_wing_reference(project)
     wm = project.wing_mass
-    t = schrenk_distribution(project.geometry.by_name(wm.surface),
-                             project.aero.by_name(wm.surface))
+    geom, aero = project.geometry.by_name(wm.surface), project.aero.by_name(wm.surface)
     stalls = [vn for vn in vn_points(project) if vn.condition.startswith("STALL")]
     assert stalls, example
     for vn in stalls:
+        t = schrenk_distribution(geom, aero_at_point(project, aero, vn))
         air = wing_air_set(project, vn)
         fz = 2.0 * math.fsum(ld.fz for ld in air)
         fx = 2.0 * math.fsum(ld.fx for ld in air)

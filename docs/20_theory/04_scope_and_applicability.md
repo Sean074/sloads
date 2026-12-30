@@ -66,7 +66,7 @@ delivers a load that is too low.
 | **T-tail induced rolling moment above Mach 0.6** | Not established; warned per subcase | design note 51 D-51.8 |
 | **Aileron rolling moment** applied as one free couple at the wing aerodynamic centre | Either way on local station loads; the totals are exact | `AILERON_COUPLE_NOTE`, `sloads/modules/balance/constants.py` |
 | **Control-surface chordwise distributions**: the standard simplified forms | Either way on local loads | `sloads/report/methods.py` |
-| **Part 25 rows not yet built**: per-wheel and axle loads, 25.343(b) reserve fuel, transport flutter MFC, 25.351 yaw overswing, 25.345 flaps-down | Not delivered; the 25.351 fin load is low on the overswing phase | issue #412 |
+| **Part 25 rows not yet built**: per-wheel and axle loads, 25.343(b) reserve fuel, transport flutter MFC, 25.351 yaw overswing, the propeller slipstream and head-on gust of 25.345(b) on the airplane, en-route flaps 25.345(c) | Not delivered; the 25.351 fin load is low on the overswing phase | issue #412 |
 | **Regulations outside the suite**: control-system loads, ground gust, water, jacking, towing and others | Not delivered | the `out_of_scope` rows of `sloads/report/coverage.py` |
 
 Each standing limitation in the table is also printed in every report and

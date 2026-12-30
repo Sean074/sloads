@@ -111,16 +111,13 @@ def test_chord_stations():
 
 def test_select_to_taildist_integration():
     """SELECT's critical tail loads flow into TAILDIST: the GA6 example yields the
-    nine flaps-retracted horizontal conditions plus the four vertical conditions.
-
-    (The four flaps-extended horizontal conditions in the Appendix A 13-row table
-    need the flapped V-n envelope, a documented C6 deferral; the pure-oracle test
-    above covers all 13 rows directly via :func:`chordwise_pressures`.)"""
+    thirteen horizontal conditions of Appendix A's table, the four flaps-extended
+    ones last (#491), plus the four vertical conditions."""
     p = io.load_project(_GA)  # the Appendix A altitude set is the fixture's own since #164
     results = build_tail_chordwise(p)
     htail = [r for r in results if r.component == "htail"]
     vtail = [r for r in results if r.component == "vtail"]
-    assert len(htail) == 9
+    assert len(htail) == 13
     assert len(vtail) == 4
     # Every condition has five chord stations and the total splits as LT25 + LT50.
     for r in results:

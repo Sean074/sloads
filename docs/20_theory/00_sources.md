@@ -49,14 +49,14 @@ test are in the theory hub, [`00_theory_sources.md`](00_theory_sources.md).
 | `ROSKAM-PT2` | *Roskam Pt II* | Landing-gear geometry checks of the configuration module |
 | `ROSKAM-PT4` | *Roskam Pt IV* | Landing-gear geometry checks of the configuration module |
 | `ROSKAM-PT7` | *Roskam Pt VII* | The h-tail lift-coefficient limit by stabiliser type (p. 44) |
-| `TORENBEEK-1982` | *Torenbeek* | Configuration and feasibility values; engine-out drag |
+| `TORENBEEK-1982` | *Torenbeek* | Configuration and feasibility values; engine-out drag; the ATR 42-300 landing section lift and drag (App. G) |
 | `VESTPOCKET` | *Vestpocket Handbook* | The subsonic airspeed relation in `constants.py` |
 
 ### Reports
 
 | Key | Local name, if one is kept | Used for |
 |---|---|---|
-| `AFWAL-TR-83-3048` | *DATCOM §n.n.n.n* | The printed handbook methods behind the lateral body derivatives |
+| `AFWAL-TR-83-3048` | *DATCOM §n.n.n.n* | The printed handbook methods behind the lateral body derivatives; the ATR 42-300 landing section moment (Eq. 6.1.2.1-a) |
 | `NACA-R-184` | *Munk*; *NACA TR-184* | Body moment (apparent mass) |
 | `NACA-TN-353` | *NACA TN 353* | Tab load |
 | `NASA-RP-1046` | *NASA RP-1046* | The subsonic airspeed relation in `constants.py` |
@@ -85,6 +85,7 @@ The example airplanes state their own sources, by letter, in
 | `BLAC-ATR42-AHM` | ATR fixture *[G]* | ATR 42-300 fixture |
 | `JANES-ATR42` | ATR fixture *[C]* | ATR 42-300 fixture |
 | `EASA-TCDS-IM-E-041` | *TCDS IM.E.041* | ATR 42-300 engine ratings |
+| `NTSB-AAR-11-02` | ATR fixture *[H]* | ATR 42-300 landing flap angle (p. 9, footnote 16) |
 | `BEECH-58-POH` | Baron fixture *[C]* | Baron 58 fixture |
 | `BEECH-G58-SPEC-2016` | Baron fixture *[B]* | Baron 58 fixture |
 | `FAA-SPEC-3A16` | Baron fixture *[A]* | Baron 58 fixture |

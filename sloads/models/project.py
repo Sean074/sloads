@@ -409,7 +409,9 @@ from .results import EnvelopeResult, LoadsResult, MassResult
 # identity hop: no file names a tank, so every fuel row stays the point it was.
 # v88 (design note 86 D-86.9, #487): ``WeightInput.inertia_basis``. ``_hop_87`` puts the
 # Appendix A airplane on ``rod_estimate``; every other file takes ``distributed`` and is told.
-SCHEMA_VERSION = 88
+# v89 (design note 89 D-89.1, #491): ``AeroSurfaceInput.flaps_down``, the wing's section
+# data in the landing position. An identity hop: no file has it, and blank changes nothing.
+SCHEMA_VERSION = 89
 
 
 @dataclass

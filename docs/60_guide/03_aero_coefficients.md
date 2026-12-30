@@ -97,7 +97,8 @@ Appendix A's own coefficients, typed as printed: CLmax 1.4068 clean /
 −0.59 negative / 1.5857 flapped; cruise lift polynomial 0.320479 +
 0.080358·α (a lift slope of 0.0804 per degree — ×57.3 gives the 4.605 per
 radian the tail-balance group repeats); drag 0.026917 + 0.053647·α²-term;
-moment −0.017328 + 0.004128·α. These are the manual's fitted polars, and
+moment −0.017328 + 0.004128·α. The flaps-down record is its printed landing
+set: lift 1.089965 + 0.080358·α, moment −0.280453 + 0.004128·α. These are the manual's fitted polars, and
 keeping them exact is what lets every downstream page reproduce the printed
 figures.
 

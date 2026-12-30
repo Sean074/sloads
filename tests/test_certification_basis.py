@@ -48,7 +48,7 @@ _PART25 = ("atr42_300", "concept_regional_jet")
 #: subcases of their LRA deck, measured on the parent commit (e221c9e2, where
 #: the fixtures carried ``include_far25``; run from ``git archive e221c9e2``):
 #: (all delivered conditions, the Part 25 ones, deck SUBCASE lines).
-_PARENT_COUNTS = {"atr42_300": (30, 12, 93 + 22), "concept_regional_jet": (30, 12, 74 + 9)}  # + design note 88's (#490)
+_PARENT_COUNTS = {"atr42_300": (30, 12, 93 + 22 + 7), "concept_regional_jet": (30, 12, 74 + 9)}  # + design note 88's (#490) and 89's (#491)
 
 
 def _subcases(project):

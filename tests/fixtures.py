@@ -11,7 +11,18 @@ p229 for the reciprocating case); the figures they are asserted against stay in
 the tests that use them, with their page citations.
 """
 
-from sloads import EngineInput, EngineType, Rotor, RotorType
+import copy
+import os
+
+from sloads import (
+    AeroCoeffSet,
+    EngineInput,
+    EngineType,
+    FlapsDownSectionInput,
+    Rotor,
+    RotorType,
+    io,
+)
 
 
 def io520bb() -> EngineInput:
@@ -78,6 +89,7 @@ def unrecovered_turboprop():
     any rudder throw that keeps VC recovering."""
     import os
     from dataclasses import replace
+
     from sloads import io
     examples = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "examples")
     project = io.load_project(os.path.join(examples, "atr42_300.project.json"))
@@ -85,3 +97,40 @@ def unrecovered_turboprop():
     project.geometry.empennage = replace(emp, vtail=replace(emp.vtail, rudder_deflection_deg=8.0))
     project.engines = [replace(e, feather_travel_time_s=None) for e in project.engines]
     return project
+
+
+#: Appendix A's landing section data for the wing, as printed ([MCMASTER-1996]): angles p. 173, drag and moment p. 175.
+APPENDIX_A_LANDING_SECTION = FlapsDownSectionInput(
+    twist=[(0.0, 20.0), (46.5, 19.577), (109.279, 19.028), (109.28, 4.028), (201.0, 1.9)],
+    profile_drag=[(0.0, 0.04), (109.279, 0.04), (109.28, 0.01), (201.0, 0.01)],
+    section_cm=[(0.0, -0.45), (109.279, -0.45), (109.28, -0.03), (201.0, -0.03)])
+
+#: The landing coefficient set, p. 179.
+APPENDIX_A_LANDING = AeroCoeffSet(
+    name="LANDING", lift=(1.089965, 0.080358, 0.0, 0.0, 0.0),
+    drag=(0.072334, 0.001716, 0.053644, 0.0, 0.0),
+    moment=(-0.280453, 0.004128, 0.0, 0.0, 0.0),
+    stall_cl=1.59, neg_stall_cl=-0.41, flaps_down=True)
+
+
+def example(name):
+    """A shipped example project, loaded fresh."""
+    return io.load_project(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                        "examples", f"{name}.project.json"))
+
+
+def clean_project(name="ga6_normal"):
+    """An example with its landing data removed: the project as it was before design
+    note 89 gave it any."""
+    p = example(name)
+    p.aero_coeffs.flaps_down = None
+    p.aero.by_name("wing").flaps_down = None
+    return p
+
+
+def landing_project():
+    """``ga6_normal`` with Appendix A's landing data entered: the airplane of pp. 171-197."""
+    p = example("ga6_normal")
+    p.aero_coeffs.flaps_down = copy.deepcopy(APPENDIX_A_LANDING)
+    p.aero.by_name("wing").flaps_down = copy.deepcopy(APPENDIX_A_LANDING_SECTION)
+    return p

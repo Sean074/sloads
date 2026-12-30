@@ -298,16 +298,19 @@ def test_tail_balance_parallels_vn():
     for vp, tb in zip(env.vn, env.tail_balance):
         assert tb.case == vp.case
         assert tb.tail_load_lb == vp.lt
-        assert tb.tail_cp_station == 253.364   # XTC, cruise (flaps up)
-        assert tb.flaps_down is False
+        # XTC flaps up, XTF flaps down
+        assert tb.tail_cp_station == (261.027 if vp.config == "LANDING" else 253.364)
+        assert tb.flaps_down is (vp.config == "LANDING")
 
 
 def test_multi_altitude_vn_regression():
     """Step D5: ``build_envelope`` already loops ``for alt in fl.altitudes_ft``
     (Step C2) -- this locks in that a second altitude produces its own balanced
     matrix without changing the sea-level (Appendix A) numbers, i.e. no equation
-    change, purely a GUI exposure of an existing calc loop."""
+    change, purely a GUI exposure of an existing calc loop. Flaps up: the
+    flaps-down set is balanced at sea level only."""
     project = io.load_project(_GA)
+    project.aero_coeffs.flaps_down = None
     # The shipped fixture balances at three altitudes since #164; the sea-level
     # block is the Appendix A baseline this test compares against.
     baseline = {case: p for case, p in _by_case(build_envelope(project)).items()
@@ -413,7 +416,8 @@ def test_aero_coeffs_slice_round_trips_through_io():
     assert aero is not None
     assert aero.cruise is not None
     assert aero.cruise.lift[1] == 0.080358
-    assert aero.flaps_down is None
+    assert aero.flaps_down == project.aero_coeffs.flaps_down
+    assert aero.flaps_down.lift == _LANDING.lift
 
 
 # The GA6 flaps-extended (LANDING) aero coefficients, transcribed from the

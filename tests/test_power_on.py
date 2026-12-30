@@ -175,7 +175,9 @@ def test_g10_3_the_governing_balancing_tail_load_moves_by_the_measured_share(nam
     §10.2a, Q6); the seed +3.2 % (+3.1 % before #111
     lowered `fwd gross` 0.45 in: the thrust line is higher over its CG); the Baron, whose hubs sit on its CG line,
     -0.7 %."""
-    off, on = split_power_states(fe.build_envelope(_load(name)))
+    project = _load(name)
+    project.aero_coeffs.flaps_down = None       # the measured share is the flaps-up set's
+    off, on = split_power_states(fe.build_envelope(project))
     gov = max(abs(p.lt) for p in off.vn)
     assert max(abs(p.lt) for p in on.vn) / gov == pytest.approx(ratio, abs=5e-4)
 

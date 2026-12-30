@@ -17,10 +17,13 @@ from dataclasses import replace
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from fixtures import clean_project
 
 import sloads.modules  # noqa: F401
 from sloads import io
-from sloads.case_ids import SUBSTITUTE_BANDS, band_last
+from sloads.case_ids import FLAPS_DOWN_SLOTS, SUBSTITUTE_BANDS, band_last
 from sloads.cg_cases import flight_cases
 from sloads.export.lra_model import _member_key, build_lra_model, lra_model_bdf
 from sloads.mass_distribution import derive_case_loadings
@@ -55,8 +58,10 @@ _ALL = _TAILED + ("concept_heavy",)
 
 @functools.lru_cache(maxsize=None)
 def _run(name):
-    """``(project, cases, record, critical, V-n points)`` -- read, never changed."""
-    project = io.load_project(os.path.join(_EXAMPLES, f"{name}.project.json"))
+    """``(project, cases, record, critical, V-n points)`` -- read, never changed.
+    ``"clean"`` is ``ga6_normal`` with its landing data removed."""
+    project = (clean_project() if name == "clean" else
+               io.load_project(os.path.join(_EXAMPLES, f"{name}.project.json")))
     record = []
     cases = build_balanced_cases(project, record)
     return (project, cases, record, default_critical(project),
@@ -228,7 +233,7 @@ def test_the_new_cases_follow_every_earlier_flight_case():
         flight = [c for c in _run(name)[1] if c.case_ref.component in ("wing", "htail", "vtail", "fuselage")
                   and not c.label.startswith("ONE ENGINE OUT")]
         new = [is_symmetric_htail(c) or is_fuselage_condition(c) or is_substitute(c.label)
-               for c in flight]
+               or c.label in FLAPS_DOWN_SLOTS for c in flight]
         assert new == sorted(new), name
 
 
@@ -282,9 +287,8 @@ def test_a_substitute_s_id_is_in_its_own_band():
 
 
 def test_a_flaps_extended_condition_says_nothing_covers_it():
-    """D-88.7, on a set that names one (no shipped example enters flaps-extended
-    tail data)."""
-    project, _, _, critical, _ = _run("ga6_normal")
+    """D-88.7, on a set that names one for a wing with no landing section data."""
+    project, _, _, critical, _ = _run("clean")
     cond = next(c for c in critical.conditions if c.label == "BAL DN RETRACTED")
     with_flaps = replace(critical, conditions=[
         *critical.conditions, replace(cond, label="BAL DN EXTENDED")])
@@ -299,7 +303,7 @@ def test_a_flaps_extended_condition_says_nothing_covers_it():
 
 def test_a_fuselage_condition_at_a_flaps_down_point_is_not_paired_with_a_clean_wing():
     """D-88.7 off the examples: SELECT searches the flaps-down points too."""
-    project, _, _, critical, vn = _run("ga6_normal")
+    project, _, _, critical, vn = _run("clean")
     cond = next(c for c in critical.conditions if c.label == "AFT DOWN BENDING")
     envelope = replace(default_envelope(project), critical=critical, vn=[
         replace(p, config="FLAPS") if p.case == cond.case else p for p in vn.values()])

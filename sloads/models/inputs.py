@@ -733,6 +733,25 @@ class GeometryInput:
 # Spanwise airloads (TAU + AIRLOADS, Schrenk) -- the Project.aero slice
 # --------------------------------------------------------------------------- #
 @dataclass
+class FlapsDownSectionInput:
+    """The wing's section data with the flaps in the landing position (design note
+    89 D-89.1, #491): AIRLOADS' own three spanwise tables, entered a second time
+    for the landing run (Ref 1 pp. 49, 51; Appendix A pp. 171-179).
+
+    Each is ``(butt line Y, value)`` ordered inboard -> outboard, over the whole
+    semi-span: the deflected section's values over the flap, the clean section's
+    outside it. A flap end is a step, entered as the same butt line twice, first
+    with the inboard value (Ref 1 p. 51). All three are needed: a blank one is
+    refused by name where the flaps-down wing load is asked for, never taken from
+    the clean tables. The section slope, planform and TAU stay the clean wing's,
+    the slope being the same at any flap angle (Ref 1 p. 49).
+    """
+    twist: List[XYPoint] = field(default_factory=list)          # (Y, zero-lift angle deg), flaps down
+    profile_drag: List[XYPoint] = field(default_factory=list)   # (Y, CDO), flaps down
+    section_cm: List[XYPoint] = field(default_factory=list)     # (Y, CM about 25 % chord), flaps down
+
+
+@dataclass
 class AeroSurfaceInput:
     """Per-surface aerodynamic inputs AIRLOADS needs on top of the WINGGEOM planform.
 
@@ -774,6 +793,10 @@ class AeroSurfaceInput:
     # AIRLOADS path, unchanged).
     sweep_deg: float = 0.0
     design_mach: float = 0.0
+    # The same tables with the flaps in the landing position (design note 89
+    # D-89.1); ``None`` = no flaps-down wing load. Chosen by the V-n point's
+    # configuration through ``airloads.aero_at_point``, the one reader.
+    flaps_down: Optional[FlapsDownSectionInput] = None
 
 
 @dataclass
@@ -2279,6 +2302,7 @@ __all__ = [
     "EmpennageInput",
     "EngineInput",
     "FlapLoadsInput",
+    "FlapsDownSectionInput",
     "FlightLoadsInput",
     "FuelTank",
     "FuselageMassInput",

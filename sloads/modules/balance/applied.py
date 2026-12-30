@@ -53,7 +53,7 @@ from ...models import (
 )
 from ...tail_geometry import HTAIL, VTAIL, h_tail_waterline, resolve_tail_planform, strip_spans
 from ...units import format_value
-from ..airloads import air_load_distribution
+from ..airloads import aero_at_point, air_load_distribution
 from ..wing_inertia import resolve_wing_cases
 from .constants import HANDEDNESS_TOL
 
@@ -163,7 +163,7 @@ def wing_air_set(project: Project, vn: VnPoint,
     if geom is None or aero is None or base is None:
         raise MissingInputError("balance needs a wing surface, aero set and load case")
 
-    air = air_load_distribution(geom, aero, vn.cl, vn.v_eas_kt,
+    air = air_load_distribution(geom, aero_at_point(project, aero, vn), vn.cl, vn.v_eas_kt,
                                 *wing_plane(project, wm.surface))
     ml = _free_moments(air)
     return [

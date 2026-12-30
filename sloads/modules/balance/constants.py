@@ -8,6 +8,8 @@ reads and nothing that computes.
 
 from __future__ import annotations
 
+from ...case_ids import EXTENDED_HTAIL_CONDITIONS, FLAPS_DOWN_SLOTS
+
 MODULE_NAME = "balance"
 
 #: Quantity hint on the **pre-closure residual** force and moment: a statement
@@ -28,6 +30,10 @@ CLOSURE_DIAGNOSTIC = "diagnostic"
 SYMMETRIC_WING_CONDITIONS = ("PHAA", "PLAA", "PMAA", "NMAA", "TORS",
                              "NHAA", "NLAA", "PNZ", "NNZ")
 
+#: The critical flaps-down wing conditions (design note 89 D-89.5, #491): the
+#: plain symmetric case at a flaps-down V-n point, on the landing wing.
+FLAPS_DOWN_WING_CONDITIONS = tuple(FLAPS_DOWN_SLOTS)
+
 #: Wing conditions that may carry an unbalanced rolling moment, hence a handed
 #: pair. Membership here does **not** by itself make a case antisymmetric: a
 #: condition whose ``unbal_moment`` is zero assembles symmetrically and is minted
@@ -35,7 +41,8 @@ SYMMETRIC_WING_CONDITIONS = ("PHAA", "PLAA", "PMAA", "NMAA", "TORS",
 ROLLING_WING_CONDITIONS = ("ACRL",)
 
 #: Every wing condition the assembled deck covers.
-BALANCED_WING_CONDITIONS = SYMMETRIC_WING_CONDITIONS + ROLLING_WING_CONDITIONS
+BALANCED_WING_CONDITIONS = (SYMMETRIC_WING_CONDITIONS + ROLLING_WING_CONDITIONS
+                            + FLAPS_DOWN_WING_CONDITIONS)
 
 #: SELECT's four rational vertical-tail conditions (FAR 23.441 maneuver, 23.443
 #: gust), each assembled as a **lateral** balanced case at B8a-3. All four sit on
@@ -52,17 +59,18 @@ BALANCED_VTAIL_CONDITIONS = ("SUDDEN RUDDER", "YAW TO SIDESLIP",
 UNSYMMETRICAL_HTAIL = "UNSYMMETRICAL"
 
 #: The horizontal-tail conditions assembled as balanced cases: 23.427(a) and,
-#: since design note 88 (#490), SELECT's symmetric flaps-retracted ones. The
-#: manoeuvre and gust loads are the trim load **plus** an increment that no wing
-#: case carries, so a member sized on the wing cases alone never saw them. The
-#: flaps-extended ones are not here: there is no flaps-down wing load to put
-#: beside them (#491), and the record says so.
+#: since design note 88 (#490), SELECT's symmetric ones. The manoeuvre and gust
+#: loads are the trim load **plus** an increment that no wing case carries, so a
+#: member sized on the wing cases alone never saw them. The flaps-extended ones
+#: assemble where the project carries the landing wing they fly on (design note 89
+#: D-89.7, #491); without it the record says so.
 BALANCED_HTAIL_CONDITIONS = (
     UNSYMMETRICAL_HTAIL,
     "BAL UP RETRACTED", "BAL DN RETRACTED",
     "UNCHECKED MAN DN", "UNCHECKED MAN UP",
     "CHECKED MAN DN", "CHECKED MAN UP",
     "GUST UP RETRACTED", "GUST DN RETRACTED",
+    *EXTENDED_HTAIL_CONDITIONS,
 )
 
 #: SELECT's fuselage conditions (Ch 9), each the plain symmetric case at its V-n
@@ -177,3 +185,25 @@ LATERAL_AERO_NOTE = (
 #: The applied load's ``source`` tag -- routed to the fuselage member by the LRA
 #: exporter like ``fuselage-cm`` and ``body-axial``.
 BODY_AERO_SOURCE = "body-aero"
+
+#: What the flaps-down airplane cases hold and leave out (design note 89 sections
+#: 6 and 7), stated in the deck's header and in the methods statement wherever a
+#: project carries the landing wing they fly on.
+FLAPS_DOWN_NOTE = (
+    "they are for the landing flap setting only, and a take-off "
+    "setting is not run (on the ATR 42-300 example one gave 86 % of the landing "
+    "setting's nose-down root torsion). The wing's span load carries all of the flap's air load, so "
+    "the flap panel load, which sizes the flap and its supports, must not be added to "
+    "them. The span load keeps a sharp step at the flap edge, where a lifting-line "
+    "solution is smooth. Against that solution the root bending of the flap's part of "
+    "the load is 5 % high on the Appendix A single and 13 to 17 % low on the ATR 42-300 "
+    "example, so the difference is not bounded for another wing. "
+    "A flap that extends the chord is represented in the entered section data only. "
+    "Not covered for the airplane as a whole: propeller slipstream and the head-on "
+    "gust (14 CFR 25.345(b)), en-route flap settings (25.345(c)) and the dynamic gust "
+    "of 25.345(a)(2), whose static form is used")
+
+#: Added where the wing runs the swept, high-Mach branch of the span load method.
+FLAPS_DOWN_SWEPT_NOTE = (
+    "on this wing the sweep correction rescales the whole span load, the flap's part "
+    "included")

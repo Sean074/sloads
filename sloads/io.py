@@ -62,6 +62,7 @@ from .models import (
     EngineWeightType,
     EnvelopeResult,
     FlapLoadsInput,
+    FlapsDownSectionInput,
     FlightLoadsInput,
     FuelTank,
     FuselageMassInput,
@@ -724,6 +725,17 @@ def geometry_to_dict(inp: GeometryInput) -> Dict[str, Any]:
 # --------------------------------------------------------------------------- #
 # Aero slice <-> dict
 # --------------------------------------------------------------------------- #
+_SECTION_TABLES = ("twist", "profile_drag", "section_cm")
+
+
+def _flaps_down_section_from_dict(d: Optional[Dict[str, Any]]) -> Optional[FlapsDownSectionInput]:
+    if d is None:
+        return None
+    _reject_nulls(FlapsDownSectionInput, d)
+    return FlapsDownSectionInput(**{
+        k: _points(d.get(k), f"FlapsDownSectionInput.{k}") for k in _SECTION_TABLES})
+
+
 def _aero_surface_from_dict(d: Dict[str, Any]) -> AeroSurfaceInput:
     _reject_nulls(AeroSurfaceInput, d)
     return AeroSurfaceInput(
@@ -738,6 +750,7 @@ def _aero_surface_from_dict(d: Dict[str, Any]) -> AeroSurfaceInput:
         section_cm=_points(d.get("section_cm"), "AeroSurfaceInput.section_cm"),
         sweep_deg=d.get("sweep_deg", 0.0),
         design_mach=d.get("design_mach", 0.0),
+        flaps_down=_flaps_down_section_from_dict(d.get("flaps_down")),
     )
 
 
@@ -762,6 +775,9 @@ def aero_to_dict(inp: AeroInput) -> Dict[str, Any]:
                 "section_cm": [list(p) for p in s.section_cm],
                 "sweep_deg": s.sweep_deg,
                 "design_mach": s.design_mach,
+                # Written only when entered, like ``aero_coeffs.flaps_down``.
+                **({} if s.flaps_down is None else {"flaps_down": {
+                    k: [list(p) for p in getattr(s.flaps_down, k)] for k in _SECTION_TABLES}}),
             }
             for s in inp.surfaces
         ]

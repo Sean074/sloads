@@ -184,6 +184,7 @@ def _clamped_atr():
     power-on twins (#226) clamp with their points and are pinned on the Baron
     above."""
     project = _project("atr42_300.project.json")
+    project.aero_coeffs.flaps_down = None       # flaps-up rows only: that set flies at sea level
     project.aero_coeffs.power_cases = "off"
     project.flight_loads.altitudes_ft = [0.0, 12000.0, 35000.0]
     project.speeds.mach_limit.max_operating_altitude_ft = 35000

@@ -695,8 +695,12 @@ arm SELECT sizes the increment on and the 25 % chord it applies it at. On the
 `rod_estimate` inertia basis the case's acceleration is the rule's times the ratio of
 the rod inertia to the masses'; the deck says so on each such case.
 
-No flaps-down wing load exists, so a tail or fuselage condition at a flaps-down
-V-n point is not assembled; the record states its tail load.
+The **flaps-extended** tail conditions, the balancing loads of 23.421 and the gust of
+23.425(a)(2), are assembled the same way on the landing wing, as is any other tail or
+fuselage condition SELECT finds at a flaps-down V-n point (design note 89 D-89.7).
+That wing needs landing section data; where a project enters none, the condition is not
+assembled and the record states its tail load. The trim half of such a case takes its
+tail load at `XTF`, the station FLTLOADS balanced it at.
 
 A **fuselage** condition (Ch 9) is a V-n point and nothing more, so its case is
 the plain symmetric one there. Where a symmetric wing case already sits at that

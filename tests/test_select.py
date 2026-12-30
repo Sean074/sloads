@@ -441,7 +441,7 @@ def test_select_uses_persisted_envelope_when_present():
     p.envelope = build_envelope(p)
     p.flight_loads = None  # force the persisted-envelope path
     cls = select.build_critical(p)
-    assert len(cls.conditions) == 6 + len(_NOTE_62_SLOTS)
+    assert len(cls.conditions) == 6 + len(_NOTE_62_SLOTS) + 3   # FDUP, FDDN, FDAF (#491)
 
 
 def test_rational_balancing_tail_load_hand_calc():

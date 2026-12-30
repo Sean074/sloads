@@ -1486,6 +1486,22 @@ def test_an_airplane_with_no_mach_inputs_says_so_instead_of_drawing():
     assert "no MACHLIM inputs are entered" in figure.absent_reason
 
 
+def test_the_flaps_down_envelope_is_drawn_through_its_own_cases():
+    """#491: before, a flaps-down block found none of the flaps-up case names and
+    printed an empty axis, with VA, VC and VD on it."""
+    figures = [f for f in _vn_figures(_envelope_section(_doc())) if "LANDING" in f.title]
+    assert figures
+    for f in figures:
+        (boundary,) = f.data.series
+        assert len(boundary.x) == len(osec._FLAPS_DOWN_BOUNDARY_CASES)
+        assert max(boundary.y) == pytest.approx(2.0, abs=0.01)
+        assert [name for name, *_ in f.data.points] == ["GUST VF", "GUST -VF"]
+        assert [name for name, _ in f.data.vlines] == ["VF"]
+    corners = next(t for t in _envelope_section(_doc()).tables
+                   if t.title.startswith("Manoeuvre envelope corner"))
+    assert all("LANDING" not in row[0] and all(row) for row in corners.rows)
+
+
 def test_one_envelope_figure_per_loading_and_altitude():
     """Every block analysed is shown, and none is shown twice.
 
@@ -2484,19 +2500,50 @@ def test_the_span_load_curves_are_airloads_own_distribution():
         assert series.x == pytest.approx(table.ye)
 
 
-def test_a_project_with_no_flaps_down_set_says_so_and_draws_nothing():
+def test_a_project_with_no_landing_section_data_says_so_and_draws_nothing():
     """G-OR-25 -- the missing half is stated, never filled with the clean set.
 
-    The oracle prints two sets of span-load plots and this analysis can produce
-    one: AIRLOADS does not model the lift discontinuity a deflected flap puts in
-    the basic distribution. Printing the clean curves under a flaps-down heading
-    would be the one failure mode that matters here (OR-53).
+    Printing the clean curves under a flaps-down heading would be the one failure
+    mode that matters here (OR-53).
     """
-    figure = next(f for s in _flat([_section_three(_doc())]) for f in s.figures
-                  if f.key == "wing_span_load_flaps")
-    assert figure.data is None
-    assert "does not model the lift discontinuity" in figure.absent_reason
-    assert "no flaps-down aerodynamic set" in figure.absent_reason
+    from fixtures import clean_project
+
+    figure = osec.wing_span_load_figures(clean_project(), system=UnitSystem.IMPERIAL)[1]
+    assert figure.key == "wing_span_load_flaps" and figure.data is None
+    assert "enters no landing section data" in figure.absent_reason
+
+
+def test_the_flaps_down_span_load_is_the_landing_wings_own():
+    """Design note 89: AIRLOADS' distribution on the landing section data at 0, 1.0
+    and the flaps-down set's own ``stall_cl``, stepping at the flap's end."""
+    import dataclasses as _dc
+
+    from sloads.modules.airloads import flaps_down_aero, schrenk_distribution
+
+    project = io.load_project(_GA)
+    figures = osec.wing_span_load_figures(project, system=UnitSystem.IMPERIAL)
+    clean, flaps = figures
+    landing = flaps_down_aero(project.aero.by_name("wing"))
+    for series, cl in zip(flaps.data.series, [0.0, 1.0, project.aero_coeffs.flaps_down.stall_cl],
+                          strict=True):
+        table = schrenk_distribution(project.geometry.by_name("wing"),
+                                     _dc.replace(landing, target_cl=cl))
+        assert series.y == pytest.approx(table.ccl_total)
+    assert flaps.data.series[0].y != pytest.approx(clean.data.series[0].y)
+
+
+def test_the_flaps_down_conditions_are_tabled_with_what_they_are_the_extreme_of():
+    from fixtures import clean_project
+
+    def titles(project):
+        _, envelope = osec._wing_selection(project)
+        return osec._flaps_down_table(project, envelope, UnitSystem.IMPERIAL)
+
+    assert titles(clean_project()) is None
+    rows = titles(io.load_project(_GA)).rows
+    assert [r[0] for r in rows] == ["FDUP", "FDDN / FDTN", "FDAF"]
+    # [MCMASTER-1996]'s airplane, design note 89 section 3: -77,684 lb-in about the LRA.
+    assert float(rows[1][6].replace(",", "")) == pytest.approx(-77_684, rel=1e-3)
 
 
 def test_the_wing_cases_are_one_set_seen_four_ways():
@@ -2517,9 +2564,10 @@ def test_the_wing_cases_are_one_set_seen_four_ways():
     assert sorted({row[0] for row in stations.rows}) == sorted(cases)
     for figure in [f for s in _flat([_section_three(doc)]) for f in s.figures
                    if f.key.startswith("wing_") and f.data is not None
-                   # Two input figures, not case projections: the span load
-                   # and the spanwise mass (design note 71 D-71.10).
-                   and f.key not in ("wing_span_load", "wing_mass_span")]:
+                   # Three input figures, not case projections: the span load, flaps
+                   # up and down, and the spanwise mass (design note 71 D-71.10).
+                   and f.key not in ("wing_span_load", "wing_span_load_flaps",
+                                     "wing_mass_span")]:
         assert [s.name.split()[0] for s in figure.data.series] == cases
 
 
@@ -2990,7 +3038,8 @@ def test_an_entered_wing_case_list_is_not_reported_as_the_selections_result():
     # like the three .BAS slots the fixture does not enter, are not run here.
     assert run == {"PHAA": "yes", "PLAA": "no", "PMAA": "no", "NMAA": "no",
                    "ACRL": "yes", "TORS": "yes",
-                   "NHAA": "no", "NLAA": "no", "PNZ": "no", "NNZ": "no"}
+                   "NHAA": "no", "NLAA": "no", "PNZ": "no", "NNZ": "no",
+                   "FDUP": "no", "FDDN": "no", "FDAF": "no"}
 
 
 def test_a_project_that_enters_no_wing_cases_reports_the_selections_own_result():

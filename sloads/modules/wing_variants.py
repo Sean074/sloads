@@ -29,10 +29,12 @@ and SELECT then delivers its air picks unchanged.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from operator import attrgetter
 from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple, Union
 
 from ..aero_curves import inertia_drag_factor
+from ..case_ids import FLAPS_DOWN_SLOTS
 from ..cg_cases import flight_cases
 from ..derived_geometry import require_integrable_planform, wing_plane
 from ..mass_distribution import WingMassState, panel_weight, wing_mass_state
@@ -50,7 +52,7 @@ from ..models import (
 from ..picks import TIE_REL, extreme
 from ..power import base_label
 from ..wing_panel import PanelShape, panel_shape
-from .airloads import air_load_distribution
+from .airloads import aero_at_point, air_load_distribution, is_flaps_down_point
 from .rolling import (
     ACCEL_ROLL_SLOTS,
     complete_rolling_case,
@@ -60,6 +62,7 @@ from .rolling import (
     roll_other_side_percent,
     steady_roll_aero,
 )
+from .wing_geometry import chord_fraction_x
 from .wing_inertia import (
     _InertiaUnits,
     fold_units,
@@ -79,8 +82,8 @@ GOVERNING_TIE_REL = 5e-3
 #: derivation (``rolling.complete_rolling_case``).
 _ROLL_FIELDS: Tuple[str, ...] = ("cl", "v_eas_kt", "unbal_moment")
 
-__all__ = ["GOVERNING_TIE_REL", "Assessor", "WingVariant", "WingVariantTable", "assessor",
-           "governing_points", "wing_variant_table"]
+__all__ = ["GOVERNING_TIE_REL", "Assessor", "FlapsDownPick", "WingVariant", "WingVariantTable", "assessor",
+           "flaps_down_picks", "governing_points", "wing_variant_table"]
 
 
 @dataclass(frozen=True)
@@ -120,6 +123,10 @@ class WingVariant:
     cond_a_v_eas_kt: Optional[float] = None
     cond_a_root_mxx: Optional[float] = None   # condition A's air root bending, lb-in
     entered: Tuple[str, ...] = ()   # the ``WingLoadCase`` fields entered, not derived
+    #: Net root torsion about the loads reference axis and net root ``Mzz``,
+    #: lb-in: what the flaps-down slots are chosen on (design note 89 D-89.5).
+    root_myy_lra: float = 0.0
+    root_mzz: float = 0.0
 
     @property
     def run_key(self) -> str:
@@ -261,15 +268,20 @@ def _assess(project: Project, model: _WingModel, vn: Sequence[VnPoint],
     inertia = wing_inertia_distribution(
         WingLoadCase(name=label, case=p.case, nz=nz, nx=nx, unbal_moment=unb), units)
     air = air_load_distribution(
-        model.geom, steady_roll_aero(project, model.aero, label, p, vn), cl, v_eas,
+        model.geom,
+        steady_roll_aero(project, aero_at_point(project, model.aero, p), label, p, vn), cl, v_eas,
         *model.plane)
-    a_mxx = air.stations[0].mxx
-    i_mxx = inertia.stations[0].mxx
+    a, i = air.stations[0], inertia.stations[0]
+    a_mxx, i_mxx = a.mxx, i.mxx
+    # ``net_loads.to_loads_ref_axis``'s transfer at the root station alone.
+    x_lra = chord_fraction_x(model.geom.leading_edge, model.geom.trailing_edge, a.y,
+                             model.geom.ref_axis)
     return WingVariant(
         slot=label, far_reference=far, cg=k.name, case=p.case,
         run=p.condition, config=p.config, altitude_ft=p.altitude_ft,
         v_eas_kt=v_eas, cl=cl, nz=nz, nx=nx, weight_lb=k.weight_lb,
         air_root_mxx=a_mxx, inertia_root_mxx=i_mxx, root_mxx=a_mxx + i_mxx,
+        root_myy_lra=a.myy + i.myy + (a.sz + i.sz) * (x_lra - a.x), root_mzz=a.mzz + i.mzz,
         mass_state=state.label, mass_state_case=state.case,
         air_pick=air_pick,
         unbal_moment=unb,
@@ -317,6 +329,103 @@ class Assessor:
         state, units = self._loading[k.name]
         return _assess(self._project, self._model, vn, {p.case: p for p in vn}, k,
                        state, units, self._percent, slot, far, point)
+
+
+@dataclass(frozen=True)
+class FlapsDownPick:
+    """One flaps-down slot (design note 89 D-89.5): the point it is and why."""
+    slot: str
+    criterion: str           # the root load the slot is the extreme of
+    value: float             # that load, net, LIMIT, lb-in
+    run: WingVariant         # the winning point at its own CG case's loading
+    also: Tuple[str, ...] = ()   # later slots the same point wins (D-89.6)
+
+
+#: ``slot -> (criterion, the variant's field, +1 largest / -1 smallest)``. A
+#: nose-down torsion is negative about the axis (``CONVENTIONS.md`` section 1),
+#: and drag bends the wing aft with a positive ``Mzz``.
+_FLAPS_DOWN_CRITERIA: Dict[str, Tuple[str, str, float]] = {
+    "FDUP": ("largest net root Mxx", "root_mxx", +1.0),
+    "FDDN": ("smallest net root Mxx", "root_mxx", -1.0),
+    "FDTN": ("most nose-down net root torsion about the loads reference axis",
+             "root_myy_lra", -1.0),
+    "FDAF": ("largest aft net root Mzz", "root_mzz", +1.0),
+}
+
+#: The gust and the 0 g and 2 g manoeuvre envelope with the flaps in the landing
+#: position (the text in force 2017-01-03; Part 25's is 25.345(a)).
+_FLAPS_DOWN_FAR = "23.345(a)"
+
+
+def also_statement(also: Sequence[str]) -> str:
+    """How a condition's note names the later slots its point also wins (D-89.6)."""
+    return f"; also the {' and '.join(also)} condition" if also else ""
+
+
+def also_slots(note: str) -> Tuple[str, ...]:
+    """The slots :func:`also_statement` named in ``note``."""
+    return tuple(s for s in FLAPS_DOWN_SLOTS
+                 if any(s in part.split(" condition")[0].split(" and ")
+                        for part in note.split("; also the ")[1:]))
+
+
+def carries_landing_wing(project: Project) -> bool:
+    """Whether a balanced case can be flown at a flaps-down V-n point: the wing
+    analysis runs and its wing carries landing section data (note 89 D-89.7)."""
+    model = _wing_model(project)
+    return not isinstance(model, str) and model.aero.flaps_down is not None
+
+
+def flaps_down_statement(project: Project) -> str:
+    """What the project's flaps-down cases hold and leave out, or which half of the
+    landing data is missing; ``""`` where it enters neither half. The one wording the
+    deck and the methods statement print."""
+    from .airloads import use_airload4
+    from .balance.constants import FLAPS_DOWN_NOTE, FLAPS_DOWN_SWEPT_NOTE
+
+    model = _wing_model(project)
+    if isinstance(model, str):
+        return ""
+    sections = model.aero.flaps_down is not None
+    if project.aero_coeffs is None or project.aero_coeffs.flaps_down is None:
+        return ("Flaps-down cases: none. The wing carries landing section data, but the "
+                "project has no flaps-down coefficient set, so no flaps-down flight "
+                "condition was balanced.") if sections else ""
+    if not sections:
+        return ("Flaps-down cases: none. The project carries no landing section data for "
+                "its wing, so the critical flaps-down wing conditions were not evaluated.")
+    return "Flaps-down cases: " + FLAPS_DOWN_NOTE + (
+        "; " + FLAPS_DOWN_SWEPT_NOTE if use_airload4(model.aero) else "") + "."
+
+
+def flaps_down_picks(project: Project, vn: Sequence[VnPoint]) -> List[FlapsDownPick]:
+    """The critical flaps-down wing conditions: each slot of
+    ``case_ids.FLAPS_DOWN_SLOTS`` is the extreme of its own root load over every
+    flaps-down point of ``vn`` at that point's own loading (D-89.5).
+
+    One point winning two slots is one condition, under the first slot's id
+    (D-89.6). Empty where the matrix has no flaps-down point, the wing carries no
+    landing section data, or the wing analysis cannot run; :func:`flaps_down_statement`
+    says when the section data is what is missing. Half-entered landing data
+    is refused by name (``airloads.flaps_down_aero``).
+    """
+    points = [p for p in vn if is_flaps_down_point(project, p)]
+    if not points:
+        return []
+    model = _wing_model(project)
+    if isinstance(model, str) or model.aero.flaps_down is None:
+        return []
+    rank = Assessor(project, model)
+    runs = [rank("", _FLAPS_DOWN_FAR, p, vn) for p in points]
+    picks: Dict[int, FlapsDownPick] = {}
+    for slot in FLAPS_DOWN_SLOTS:
+        criterion, name, sign = _FLAPS_DOWN_CRITERIA[slot]
+        best = extreme(runs, attrgetter(name), largest=sign > 0)
+        first = picks.get(best.case)
+        picks[best.case] = (
+            FlapsDownPick(slot, criterion, getattr(best, name), replace(best, slot=slot))
+            if first is None else replace(first, also=(*first.also, slot)))
+    return list(picks.values())
 
 
 def assessor(project: Project) -> Union[Assessor, str]:

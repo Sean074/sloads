@@ -45,7 +45,7 @@ from ..derived_geometry import wing_plane
 from ..models import AeroSurfaceInput, MissingInputError, Project, VnPoint, WingLoadCase
 from ..power import base_label, family_label
 from .aileron import cam_3222_deflection
-from .airloads import _interp_yv, air_load_distribution
+from .airloads import _interp_yv, aero_at_point, air_load_distribution
 
 __all__ = [
     "ACCEL_ROLL_SLOTS",
@@ -135,7 +135,7 @@ def condition_a_root_mxx(project: Project, point: VnPoint) -> float:
         raise MissingInputError(
             f"the accelerated-roll unbalanced moment needs the '{surface}' geometry and "
             "aero surfaces (its condition A air load, design note 52 D-52.2)")
-    air = air_load_distribution(geom, aero, point.cl, point.v_eas_kt,
+    air = air_load_distribution(geom, aero_at_point(project, aero, point), point.cl, point.v_eas_kt,
                                 *wing_plane(project, surface))
     return air.stations[0].mxx
 

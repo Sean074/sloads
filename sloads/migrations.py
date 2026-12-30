@@ -415,6 +415,12 @@ def _hop_87(d: Dict[str, Any]) -> Dict[str, Any]:
     return d
 
 
+def _hop_88(d: Dict[str, Any]) -> Dict[str, Any]:
+    """v88 -> v89 (design note 89 D-89.1, #491): the wing's landing section data. An
+    identity: it is an input and is never inferred from the clean tables."""
+    return d
+
+
 #: ``{from_version: hop}`` -- applied in ascending order, each turning a file of
 #: version *n* into version *n+1* shape.
 MIGRATIONS: Dict[int, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
@@ -436,6 +442,7 @@ MIGRATIONS: Dict[int, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
     85: _hop_85,
     86: _hop_86,
     87: _hop_87,
+    88: _hop_88,
 }
 
 #: The oldest project version this build reads: the oldest released schema, or

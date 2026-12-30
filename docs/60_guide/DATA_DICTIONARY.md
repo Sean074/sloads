@@ -2,7 +2,7 @@
 
 > **Generated file — do not edit by hand.** Produced by [`scripts/generate_data_dict.py`](../../scripts/generate_data_dict.py) from the `sloads/models/` dataclasses. Regenerate after any schema change: `.venv/bin/python scripts/generate_data_dict.py`.
 
-Schema version: **88**.
+Schema version: **89**.
 
 This dictionary covers the **input** slices of `Project` (`sloads/models/project.py`) — the fields that make up a `project.json`. The result slices (`envelope`, `mass`, `loads`) are computed outputs and are out of scope.
 
@@ -27,7 +27,7 @@ The top-level `Project` fields. `name`/`engineer`/`date` are free-text metadata;
 | `geometry` | `Optional[GeometryInput]` | Aerodynamic Data / Geometry / Weight & Mass Properties | `airloads`, `balance`, `configuration`, `flap`, `landing`, `net_loads`, `rolling`, `tail_span`, `weight_envelope`, `wing_geometry`, `wing_inertia`, `wing_variants` | Geometry single-source (WINGGEOM + fuselage + empennage) |
 | `speeds` | `Optional[StructuralSpeedsInput]` | Structural Speeds | `aileron`, `engine`, `flap`, `flight_envelope`, `mach_limit`, `one_engine_out`, `rolling`, `structural_speeds`, `tab` | Structural design speeds & load factors (STRSPEED) |
 | `aero` | `Optional[AeroInput]` | Wing Loads | `airloads`, `balance`, `net_loads`, `rolling`, `wing_variants` | Spanwise airload inputs (AIRLOADS) |
-| `aero_coeffs` | `Optional[AeroCoefficientsInput]` | Aerodynamic Data | `balance`, `flight_envelope`, `one_engine_out`, `select`, `structural_speeds` | Airplane-less-tail aero coefficients (FLTLOADS input) |
+| `aero_coeffs` | `Optional[AeroCoefficientsInput]` | Aerodynamic Data | `balance`, `flight_envelope`, `one_engine_out`, `select`, `structural_speeds`, `wing_variants` | Airplane-less-tail aero coefficients (FLTLOADS input) |
 | `flight_loads` | `Optional[FlightLoadsInput]` | Flight Envelope (V-n) | `balance`, `balloads`, `body_loads`, `flight_envelope`, `select`, `tail_span` | Flight envelope / balancing tail loads (FLTLOADS) |
 | `wing_mass` | `Optional[WingMassInput]` | Weight & Mass Properties / Wing Loads | `balance`, `net_loads`, `rolling`, `wing_inertia`, `wing_variants` | Wing-mass distribution & load cases (WINGINER) |
 | `fuselage_mass` | `Optional[FuselageMassInput]` | Weight & Mass Properties | `body_loads` | Fuselage mass distribution (SELECT / Ch 15) |
@@ -432,6 +432,17 @@ Per-surface aerodynamic inputs AIRLOADS needs on top of the WINGGEOM planform.
 | `section_cm` | `List[Tuple[float, float]]` | in, - | input | `[] (factory)` | (Y, CM) |
 | `sweep_deg` | `float` | deg | input | `0.0` |  |
 | `design_mach` | `float` | Mach | input | `0.0` |  |
+| `flaps_down` | `Optional[FlapsDownSectionInput]` |  |  | `None` |  |
+
+### `FlapsDownSectionInput`
+
+The wing's section data with the flaps in the landing position (design note 89 D-89.1, #491): AIRLOADS' own three spanwise tables, entered a second time for the landing run (Ref 1 pp. 49, 51; Appendix A pp. 171-179).
+
+| Field | Type | Unit | Class | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `twist` | `List[Tuple[float, float]]` | in, - | input | `[] (factory)` | (Y, zero-lift angle deg), flaps down |
+| `profile_drag` | `List[Tuple[float, float]]` | in, - | input | `[] (factory)` | (Y, CDO), flaps down |
+| `section_cm` | `List[Tuple[float, float]]` | in, - | input | `[] (factory)` | (Y, CM about 25 % chord), flaps down |
 
 ### `AeroCoefficientsInput`
 

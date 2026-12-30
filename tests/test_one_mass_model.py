@@ -26,6 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from imperial_baseline import EXAMPLES
 
+from sloads.case_ids import FLAPS_DOWN_SLOTS
 from sloads import io
 from sloads import mass_distribution as md
 from sloads.cg_cases import flight_cases, ground_cases
@@ -362,7 +363,9 @@ def test_the_variant_table_is_complete_and_the_slot_is_delivered_at_its_governin
     # ``-P`` slot's table runs inside SELECT's power-on pass (note 21 §10).
     delivered = {c.label: c for c in build_critical(p, envelope).conditions
                  if c.component == "wing" and not is_power_on(c.label)
-                 and not is_substitute(c.label)}
+                 and not is_substitute(c.label)
+                 # Ranked on their own root loads, outside this table (note 89).
+                 and c.label not in FLAPS_DOWN_SLOTS}
     for slot, g in governing.items():
         if slot not in delivered:
             assert any(c.case == g.case for c in delivered.values()), (slot, g.case)

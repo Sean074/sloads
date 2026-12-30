@@ -458,7 +458,9 @@ def fields_hash() -> str:
 #: v88 (design note 86 D-86.9, #487): ``WeightInput`` gains ``inertia_basis``.
 #: ``_hop_87`` puts the Appendix A airplane on ``rod_estimate`` and every other file on
 #: ``distributed``, whose tail loads move by the ruling.
-EXPECTED_FIELDS_HASH = "1e4248ad812c8193"
+#: v89 (design note 89 D-89.1, #491): ``AeroSurfaceInput`` gains ``flaps_down``, the
+#: wing's landing section data. ``_hop_88`` is an identity: no file has it.
+EXPECTED_FIELDS_HASH = "2cab672971617d51"
 
 
 def test_persisted_dataclass_shapes_are_unchanged():

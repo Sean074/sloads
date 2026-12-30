@@ -46,6 +46,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, NamedTuple
 
 from .. import csv_text
 from ..aero_curves import inertia_drag_factor
+from ..case_ids import EXTENDED_HTAIL_CONDITIONS
 from ..cg_cases import flight_case_ids, flight_cases
 from ..constants import CORRECTIVE_DELAY_S, IN2_PER_FT2, IN_PER_FT
 from ..derived_geometry import (
@@ -75,7 +76,7 @@ from ..models.results import (
 from ..modules.rolling import entered_rolling_case
 from ..modules.select import flaps_by_config_name
 from ..picks import extreme
-from ..power import is_substitute
+from ..power import family_label, is_substitute
 from ..units import UnitSystem, convert_results
 from .content import (
     _EXTRA_DIMENSIONS,
@@ -1355,6 +1356,13 @@ _BOUNDARY_CASES: Tuple[str, ...] = (
 #: joining them would draw a boundary the analysis never computed.
 _GUST_CASES: Tuple[str, ...] = ("GUST +C", "GUST +D", "GUST -D", "GUST -C")
 
+#: The flaps-down envelope's own cases (14 CFR 23.345(a)): the stall line up to 2 g,
+#: then VF down to 0 g. Drawn open: no computed condition closes it at low speed.
+_FLAPS_DOWN_BOUNDARY_CASES: Tuple[str, ...] = (
+    "STAL 2/3G", "STALL 1GL", "STALL 2G", "MAN 2G VF", "MAN 0G VF",
+)
+_FLAPS_DOWN_GUST_CASES: Tuple[str, ...] = ("GUST VF", "GUST -VF")
+
 #: ``(printed name, case name, value key)`` of the corner table's columns.
 _CORNERS: Tuple[Tuple[str, str], ...] = (
     ("n+ at VA", "MAN A"),
@@ -1369,6 +1377,12 @@ _ENVELOPE_VLINES: Tuple[Tuple[str, str], ...] = (
     ("VC", "cruise_speed_vc"),
     ("VD", "dive_speed_vd"),
 )
+_FLAPS_DOWN_VLINES: Tuple[Tuple[str, str], ...] = (("VF", "flap_speed_vf"),)
+
+
+def _is_flaps_down_block(cases: Mapping[str, ConditionResult]) -> bool:
+    """Whether a block is FLTLOADS' flaps-down corner set, by the cases it holds."""
+    return any(name in cases for name in _FLAPS_DOWN_BOUNDARY_CASES)
 
 
 #: How every V-n diagram in 2.4 is constructed -- stated once, above them.
@@ -1428,18 +1442,22 @@ def _point(condition: ConditionResult) -> Optional[Tuple[float, float]]:
 def _envelope_figure(block: str, cases: Mapping[str, ConditionResult],
                      vlines: Sequence[Tuple[str, float]], index: int) -> Figure:
     """One block's V-n diagram: boundary polyline, gust points, speed lines."""
-    boundary = [_point(cases[name]) for name in _BOUNDARY_CASES if name in cases]
+    flaps_down = _is_flaps_down_block(cases)
+    boundary = [_point(cases[name])
+                for name in (_FLAPS_DOWN_BOUNDARY_CASES if flaps_down else _BOUNDARY_CASES)
+                if name in cases]
     joined = [p for p in boundary if p is not None]
     series = []
     if joined:
         # Closed: back to the first vertex, so the envelope reads as a boundary
-        # rather than an open path that happens to end near where it began.
-        closed = joined + [joined[0]]
+        # rather than an open path that happens to end near where it began. The
+        # flaps-down set has no negative side to return along, and stays open.
+        closed = joined if flaps_down else joined + [joined[0]]
         series.append(Series("Manoeuvre and stall boundary",
                              [v for v, _n in closed], [n for _v, n in closed],
                              "solid"))
     points = []
-    for name in _GUST_CASES:
+    for name in _FLAPS_DOWN_GUST_CASES if flaps_down else _GUST_CASES:
         condition = cases.get(name)
         if condition is None:
             continue
@@ -1465,6 +1483,8 @@ def _corner_table(blocks: Sequence[Tuple[str, Dict[str, ConditionResult]]],
     """The manoeuvre corner load factors, one row per block."""
     rows = []
     for block, cases in blocks:
+        if _is_flaps_down_block(cases):
+            continue        # none of these corners; its own are 2 g and 0 g at VF
         row = [block]
         for _name, case in _CORNERS:
             condition = cases.get(case)
@@ -1826,8 +1846,9 @@ def _wing_aero_row(project: Project):
 
 
 def _span_load_figure(project: Project, clmax: Optional[float],
-                      system: UnitSystem) -> Figure:
-    """``c*cl`` along the span at the three reference lift coefficients.
+                      system: UnitSystem, *, flaps_down: bool = False) -> Figure:
+    """``c*cl`` along the span at the three reference lift coefficients, on the
+    clean wing or on its landing section data (design note 89 D-89.1).
 
     Each curve is AIRLOADS' own distribution evaluated at a target ``CL`` -- the
     report calls the owner once per coefficient rather than combining the
@@ -1841,12 +1862,18 @@ def _span_load_figure(project: Project, clmax: Optional[float],
     """
     from dataclasses import replace as _replace
 
-    from ..modules.airloads import schrenk_distribution
+    from ..modules.airloads import flaps_down_aero, schrenk_distribution
 
     key, title = "wing_span_load", "Wing span loading (LIMIT)"
     name = _wing_surface_name(project)
     surface = project.geometry.by_name(name) if project.geometry else None
     aero = _wing_aero_row(project)
+    if flaps_down:
+        key, title = "wing_span_load_flaps", "Wing span loading, flaps down (LIMIT)"
+        try:
+            aero = flaps_down_aero(aero) if aero is not None else None
+        except REFUSALS as exc:
+            return Figure(key=key, title=title, absent_reason=str(exc))
     if surface is None or aero is None:
         return Figure(key=key, title=title,
                       absent_reason=("the project carries no wing planform and "
@@ -1884,21 +1911,27 @@ def _span_load_figure(project: Project, clmax: Optional[float],
                  "own CLmax. This is span load c*cl, not running load -- it is "
                  "the shape the air load is distributed to, and it is an input "
                  "to the cases below. All three curves are LIMIT: no safety "
-                 "factor is applied to any of them."))
+                 "factor is applied to any of them."
+                 + (" The flap is in the landing position. Its lift is in the "
+                    "basic distribution, which steps at the end of the flap; the "
+                    "step is not faired." if flaps_down else "")))
 
 
-def _flaps_down_span_load(project: Project) -> Figure:
-    """The flaps-down span load -- stated absent, with the reason (OR-53)."""
-    flaps = getattr(project.aero_coeffs, "flaps_down", None)
-    entered = (" This project enters no flaps-down aerodynamic set either."
-               if flaps is None else "")
-    return Figure(
-        key="wing_span_load_flaps",
-        title="Wing span loading, flaps down (LIMIT)",
-        absent_reason=(
-            "the air-load distribution does not model the lift discontinuity a "
-            "deflected flap puts in the basic distribution, so a flaps-down "
-            "span load is not produced by this analysis at all." + entered))
+def _flaps_down_span_load(project: Project, system: UnitSystem) -> Figure:
+    """The flaps-down span load, or its absence with the reason (OR-53): never the
+    clean curves under a flaps-down heading."""
+    aero = _wing_aero_row(project)
+    if aero is None or aero.flaps_down is None:
+        return Figure(
+            key="wing_span_load_flaps",
+            title="Wing span loading, flaps down (LIMIT)",
+            absent_reason=(
+                "this project enters no landing section data for the wing -- the "
+                "zero-lift angle, profile drag and pitching moment along the span "
+                "with the flap down -- so there is no flaps-down span load to draw."))
+    config = getattr(project.aero_coeffs, "flaps_down", None)
+    return _span_load_figure(project, getattr(config, "stall_cl", None) or None,
+                             system, flaps_down=True)
 
 
 #: ``(figure key, title, curve attribute, points attribute, y label)`` for the
@@ -2522,9 +2555,44 @@ def _variant_table(project: Project, envelope: Optional["EnvelopeResult"],
               "selection's air pick over the whole matrix is marked where it "
               "is not also the governing run. The steady-roll torsion slot and "
               "the load-factor extremes are delivered at their air pick, "
-              "because their criterion is not the bending. Root bending is "
+              "because their criterion is not the bending. The flaps-down "
+              "conditions, where the project has them, are ranked on their own "
+              "root loads and are not in this register. Root bending is "
               "the same about the 25 % chord and the loads reference axis; "
               "Nz is WINGINER's, the negated flight load factor.")), "")
+
+
+def _flaps_down_table(project: Project, envelope: Optional["EnvelopeResult"],
+                      system: UnitSystem) -> Optional[Table]:
+    """The critical flaps-down wing conditions with the root loads they are the
+    extremes of (design note 89 D-89.5); ``None`` where the project has none."""
+    from ..modules.wing_variants import _FLAPS_DOWN_CRITERIA, flaps_down_picks
+    from ..safety_factors import table_for
+
+    if envelope is None:
+        return None
+    u = Units(system)
+    moment = u.label("moment")
+    factors = table_for(project)
+    rows = [[" / ".join((k.slot, *k.also)),
+             "; ".join(_FLAPS_DOWN_CRITERIA[s][0] for s in (k.slot, *k.also)), k.run.run, k.run.cg,
+             format_value(k.run.v_eas_kt, "kt(EAS)"),
+             u.plain(k.run.root_mxx, "moment"), u.plain(k.run.root_myy_lra, "moment"),
+             u.plain(k.run.root_mzz, "moment"),
+             format_value(factors.required_factor_for(k.run))]
+            for k in flaps_down_picks(project, envelope.vn)]
+    if not rows:
+        return None
+    return Table(
+        title="Critical flaps-down wing conditions (LIMIT)",
+        columns=["Condition", "Extreme of", "Run", "CG case", "V (KEAS)",
+                 f"Root Mxx ({moment})", f"Root Myy ({moment})", f"Root Mzz ({moment})", "SF"],
+        rows=rows,
+        note=("Each condition is the extreme of its own root load over every "
+              "flaps-down point of 14 CFR 23.345(a) at every flight loading, net of "
+              "inertia. Myy is about the loads reference axis. Two names on one row "
+              "are one point that is the extreme of both. SF is the 14 CFR 23.303 "
+              "factor the governing table prescribes, applied to none of them."))
 
 
 def _wing_cases(project: Project, *, system: UnitSystem,
@@ -2557,6 +2625,7 @@ def _wing_cases(project: Project, *, system: UnitSystem,
     tables = [t for t in (table, _selection_table(conditions, run),
                           _substitute_table(project, "wing", system),
                           variants,
+                          _flaps_down_table(project, envelope, system),
                           _nomenclature_table(net, system))
               if t is not None]
     if table is None:
@@ -4754,7 +4823,13 @@ def _tail_conditions_section(project: Project, component: str, *,
     # 6 borrowing section 5's method to describe an absence that is not its own.
     absences = []
     if component == "htail":
+        extended = any(family_label(getattr(c, "label", "")) in EXTENDED_HTAIL_CONDITIONS
+                       for c in conditions)
         absences.append(
+            "The conditions are selected with the flaps retracted and, for the "
+            "balancing loads of 23.421 and the gust of 23.425(a)(2), with the flaps "
+            "in the landing position; the manoeuvres of 23.423 are taken with the "
+            "flaps retracted only." if extended else
             "This analysis selects its conditions with the flaps retracted. The "
             "flaps-extended gust conditions of 23.425(a)(2) are computed where a "
             "flapped envelope is present and are absent here rather than assumed "
@@ -10143,9 +10218,12 @@ def vn_figures(project: Project, *, system: UnitSystem,  # noqa: ARG001
     blocks = _blocks(conditions)
     speeds = _by_key(_find(_conditions(results.get("structural_speeds"), system),
                            "Structural design speeds"))
-    vlines = [(name, float(speeds[key].value))
-              for name, key in _ENVELOPE_VLINES if key in speeds]
-    return [_envelope_figure(block, cases, vlines, index)
+
+    def vlines(cases: Mapping[str, ConditionResult]) -> List[Tuple[str, float]]:
+        lines = _FLAPS_DOWN_VLINES if _is_flaps_down_block(cases) else _ENVELOPE_VLINES
+        return [(name, float(speeds[key].value)) for name, key in lines if key in speeds]
+
+    return [_envelope_figure(block, cases, vlines(cases), index)
             for index, (block, cases) in enumerate(blocks)]
 
 
@@ -10349,7 +10427,7 @@ def wing_span_load_figures(project: Project, *, system: UnitSystem,
     _curves, config = _aero_curves(project)
     clmax = getattr(config, "stall_cl", None) or None
     return [_span_load_figure(project, clmax, system),
-            _flaps_down_span_load(project)]
+            _flaps_down_span_load(project, system)]
 
 
 def wing_mass_span_figures(project: Project, *, system: UnitSystem,

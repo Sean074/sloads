@@ -9,9 +9,15 @@ G-73.3, G-73.5) run against the shipped airplanes once the families are wired.
 import glob
 import math
 import os
+import sys
 from dataclasses import replace
 
 import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from fixtures import clean_project
 
 from sloads import io
 from sloads.constants import DEG_PER_RAD, TAIL_STALL_ALPHA_DEG, dynamic_pressure_psf
@@ -170,17 +176,30 @@ def _flags(project):
 
 def _value(flag):
     """The first signed number in a flag sentence (the state it judged)."""
-    return float(flag.split(" past ")[0].split()[-2])
+    words = flag.split(" past ")[0].split()
+    return float(words[-2] if words[-1] == "deg" else words[-1])
 
 
 def test_the_oracle_airplane_flags_only_what_the_regulation_prescribes():
     """G-73.1: on ``ga6_normal`` every flag is on a 23.423(a) full throw (or the
     23.427(a) case distributing one), and no warning is raised. The Appendix A
     figures are the oracle tests', unchanged."""
-    flags = _flags(_project("ga6_normal"))
+    project = clean_project()
+    flags = _flags(project)
     assert sorted(flags) == ["htail UNCHECKED MAN DN", "htail UNCHECKED MAN UP", "htail UNSYMMETRICAL"]
     assert all(is_prescribed(f) and "23.423(a)" in f for fs in flags.values() for f in fs)
-    assert not [w for w in consistency_warnings(_project("ga6_normal")) if w.code == "balance_infeasible"]
+    assert not [w for w in consistency_warnings(project) if w.code == "balance_infeasible"]
+
+
+def test_the_oracle_airplanes_landing_loads_ask_more_of_the_tail_than_the_estimate():
+    """#491: Appendix A's own flaps-down tail loads (pp. 196-197) need more tail lift
+    than the Roskam estimate of what a fixed stabiliser carries. Flagged, not moved."""
+    p = _project("ga6_normal")
+    flags = {k: [f for f in v if not is_prescribed(f)] for k, v in _flags(p).items()}
+    flags = {k: v for k, v in flags.items() if v}
+    assert sorted(flags) == ["htail BAL DN EXTENDED", "htail GUST DN EXTENDED",
+                             "wing FDAF", "wing FDDN", "wing FDUP"]
+    assert all(len(v) == 1 and "tail C_L,h" in v[0] for v in flags.values())
 
 
 #: The non-prescribed flags per ATR, ``{condition: [first number of each flag]}``.
@@ -191,6 +210,9 @@ def test_the_oracle_airplane_flags_only_what_the_regulation_prescribes():
 _ATR_FLAGS = {
     "atr42_300": {"wing PHAA": [-26.70], "wing NHAA": [16.68],
                        "htail BAL DN RETRACTED": [-27.59],   # #111: `fwd gross` waterline (-27.54)
+                       # Flaps down (#491): the elevator, then the tail lift.
+                       "wing FDUP": [-31.27, -0.5917], "wing FDDN": [15.41],
+                       "htail BAL DN EXTENDED": [-33.36, -0.6620],
                        # The same V-n point as a case of the deck (#490).
                        "fuselage AFT DOWN BENDING": [-27.59]},
 }
@@ -209,7 +231,7 @@ def test_the_atr_flags_its_balancing_elevator_past_the_stop(name):
         assert [_value(f) for f in flags[key]] == pytest.approx(values, abs=0.005), key
     assert "TE-up stop" in flags["htail BAL DN RETRACTED"][0]
     codes = [w.code for w in consistency_warnings(_project(name))]
-    assert codes.count("balance_infeasible") == len(want)
+    assert codes.count("balance_infeasible") == len(want)    # one per condition
 
 
 def test_the_regional_jet_flags_its_stall_line_cases():

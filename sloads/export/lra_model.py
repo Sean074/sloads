@@ -122,6 +122,7 @@ from ..modules.balance.engine_out_cases import YAW_INERTIA_NOTE
 from ..modules.select import default_envelope
 from ..modules.tail_span import ATTACH_STRIP_PAIR, build_tail_span, htail_attachment
 from ..modules.wing_geometry import require_integrable_planform
+from ..modules.wing_variants import flaps_down_statement
 from ..picks import extreme
 from ..power import is_substitute, substituted_label
 from ..resolution import scoped
@@ -1419,6 +1420,9 @@ def lra_model_bdf(project: Project, *,
         head += [f"$ {ln}" for ln in textwrap.wrap(entry, width=70,
                                                    subsequent_indent="    ")]
     head += skipped_block(skipped, system)
+    flaps_down = flaps_down_statement(project)
+    if flaps_down:
+        head += ["$", *comment(flaps_down)]
     head.append("$")
     for sid, case in zip(sids, cases):
         head += [

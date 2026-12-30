@@ -6,7 +6,7 @@ once. A theory document, a docstring or a test cites a source by its key
 page. The *Copy* column says where the copy is and how its PDF pages map to the
 printed ones.
 
-**Last addition:** 2026-12-10 (the first issue of the register).
+**Last addition:** 2026-12-29 (`NTSB-AAR-11-02`; #21).
 
 ## Rules
 
@@ -99,6 +99,7 @@ Key: The report's own number. A report with no number of its own is keyed by its
 | `NACA-TN-4110` | Smiley, R. F., Horne, W. B., *Mechanical Properties of Pneumatic Tires with Special Reference to Modern Aircraft Tires*, NACA TN-4110, 1958 (NTRS 19930084870; reissued as NASA TR R-64, 1960) | Developer's copy, 171 pp.; SHA-256 in sgear note 05 |
 | `NASA-CR-145949` | NASA-CR-145949; author, title and year to record | Not stated |
 | `NASA-CR-165720` | Dodge and Clark, University of Michigan, NASA CR-165720, 1981 (NTRS 19810021561); title to record | Developer's copy, filed under its grant number NSG-1494; SHA-256 in sgear note 05 |
+| `NASA-CR-172232` | Chao, D.-C., Lan, C. E., *Calculation of Wing Response to Gusts and Blast Waves with Vortex Lift Effect*, NASA CR-172232, University of Kansas Center for Research, October 1983 (NTRS N83-35997) | sbeam `.refs/NASA_CR_GustResponse.pdf`. PDF page = printed page + 7 at Table I |
 | `NASA-CR-2000-209921` | NASA/CR-2000-209921: Vol 1, Hiltner, McKee, La Noé, Gregorek; Vol 2, Gregorek, Dresse, La Noé; titles to record | NTRS |
 | `NASA-CR-2005-213561` | Wright, NASA/CR-2005-213561; title to record | NTRS |
 | `NASA-CR-2008-214255` | Wright, NASA/CR-2008-214255 (the LEWICE manual); title to record | NTRS |
@@ -127,8 +128,10 @@ Key: The report's own number. A report with no number of its own is keyed by its
 | `NTRS-20170007899` | King-Steen and Ide, NTRS 20170007899; title and year to record | NTRS |
 | `NTRS-20240013137` | Ratvasky, workshop slides, 2004, NTRS 20240013137; title to record | NTRS |
 | `NTRS-20260003714` | Wright, AIAA Aviation 2026 presentation, NTRS 20260003714; title to record | NTRS |
+| `NTSB-AAR-11-02` | National Transportation Safety Board, *Crash During Approach to Landing, Empire Airlines Flight 8284, Avions de Transport Régional Aerospatiale Alenia ATR 42-320, N902FX, Lubbock, Texas, January 27, 2009*, Aircraft Accident Report NTSB/AAR-11/02, adopted April 26, 2011 (PB2011-910402) | `Library/aerodynamics/NTSB-AAR-11-02.pdf`. PDF page = printed page + 13 |
 | `NTSB-AAR-96-01` | NTSB/AAR-96/01 (the Roselawn accident report); title to record | Not stated |
 | `USSA-1976` | *U.S. Standard Atmosphere, 1976*, NOAA-S/T 76-1562 (NTRS 19770009539), with its errata sheet | `Library/aerodynamics/US_Standard_atmos.pdf`. Printed page 19 is PDF page 35 |
+| `WL-TR-92-3028` | Blair, M., *A Compilation of the Mathematics Leading to the Doublet Lattice Method*, WL-TR-92-3028, Flight Dynamics Directorate, Air Force Wright Laboratory, March 1992 (DTIC AD-A256 304) | sbeam `.refs/ADA256304_mathof_DLM.pdf`, a scan with pages missing: printed p. 101 to 138 are PDF pages 99 to 136 |
 
 ## Software, manuals and code
 
@@ -188,6 +191,7 @@ Key: First author and year, or the paper's own number.
 | `RATVASKY-2010` | Ratvasky, Barnhart, Lee, "Current Methods Modeling and Simulating Icing Effects on Aircraft Performance, Stability, Control", *J. Aircraft* 47(1), 2010; pages not confirmed | Not stated |
 | `RISO-2018` | Riso, C. et al., "Nonlinear Aeroelastic Trim of Very Flexible Aircraft Described by Detailed Models", *J. Aircraft* 55(6), 2018 | sbeam `.refs/` |
 | `RODDEN-1985` | Rodden, W. P., Love, J. R., "Equations of Motion of a Quasisteady Flight Vehicle Utilizing Restrained Static Aeroelastic Characteristics", *J. Aircraft* 22(9), 1985 | Not stated |
+| `RODDEN-DLM` | Rodden, W. P., Taylor, P. F., McIntosh, S. C., Jr., "Improvements to the Doublet-Lattice Method in MSC/NASTRAN"; no year on the paper (its references run to June 1999); year and venue to record | `Library/software_manuals/IMPROVEMENTS-TO-THE-DOUBLET-LATTICE-METHOD-IN-MSC-NASTRAN.pdf`. PDF page = printed page |
 | `SCHOLZ-AD` | Scholz, D., *Aircraft Design*, HAW Hamburg lecture notes, ch. 7 "Wing Design", https://www.fzt.haw-hamburg.de/pers/Scholz/HOOU/AircraftDesign_7_WingDesign.pdf | Web |
 | `SCHWARZ-2024` | Schwarz et al., ICAS 2024, paper 0178; title to record | Not stated |
 | `TONG-CD` | Tong, D., *Classical Dynamics*, University of Cambridge Part II Mathematical Tripos lecture notes, ch. 3, https://www.damtp.cam.ac.uk/user/tong/dynamics.html | Web (`three.pdf`) |

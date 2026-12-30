@@ -1,5 +1,5 @@
 {
-  "schema_version": 88,
+  "schema_version": 89,
   "name": "ATR 42-300 (\"ATR 42-100\" prototype designation never entered production; -300 is the closest PW120-powered production analog) \u2014 2x PW120 (concept, category C)",
   "description": "ATR 42-300, 48-seat regional turboprop twin (concept mode, category C), sized by sconfig (2026-10-30): wing LE root 349.0 in, Sh 127.0 ft2, Sv 125.5 ft2, fuselage 892.8 in; inputs corrected at #403 and #420. Published data cited, everything else estimated -- sources: examples/atr42_300.sources.md",
   "engines": [
@@ -1358,7 +1358,7 @@
     "chosen_vc": 250,
     "chosen_vd": 312.5,
     "chosen_va": null,
-    "chosen_vf": null,
+    "chosen_vf": 150,
     "chosen_n": 2.61,
     "chosen_nneg": -1.0,
     "mach_limit": {
@@ -1416,7 +1416,87 @@
           ]
         ],
         "sweep_deg": 3.1,
-        "design_mach": 0.0
+        "design_mach": 0.0,
+        "flaps_down": {
+          "twist": [
+            [
+              0.0,
+              2.0
+            ],
+            [
+              53.0,
+              1.671
+            ],
+            [
+              53.0,
+              15.791
+            ],
+            [
+              340.0,
+              14.011
+            ],
+            [
+              340.0,
+              -0.109
+            ],
+            [
+              483.66,
+              -1.0
+            ]
+          ],
+          "profile_drag": [
+            [
+              0.0,
+              0.011
+            ],
+            [
+              53.0,
+              0.011
+            ],
+            [
+              53.0,
+              0.032
+            ],
+            [
+              340.0,
+              0.032
+            ],
+            [
+              340.0,
+              0.011
+            ],
+            [
+              483.66,
+              0.011
+            ]
+          ],
+          "section_cm": [
+            [
+              0.0,
+              -0.035
+            ],
+            [
+              53.0,
+              -0.035
+            ],
+            [
+              53.0,
+              -0.39
+            ],
+            [
+              340.0,
+              -0.39
+            ],
+            [
+              340.0,
+              -0.035
+            ],
+            [
+              483.66,
+              -0.035
+            ]
+          ]
+        }
       }
     ]
   },
@@ -1451,6 +1531,33 @@
         0.0
       ],
       "flaps_down": false
+    },
+    "flaps_down": {
+      "name": "LANDING",
+      "stall_cl": 2.822,
+      "neg_stall_cl": -0.4,
+      "lift": [
+        1.0304,
+        0.08,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "drag": [
+        0.0687,
+        0.0,
+        0.05,
+        0.0,
+        0.0
+      ],
+      "moment": [
+        -0.2507,
+        0.004,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flaps_down": true
     }
   },
   "flight_loads": {
@@ -1652,7 +1759,7 @@
   "flap_loads": {
     "gust_load_factor": 0.0,
     "flap_area_one_side_sqft": 53.6,
-    "flap_deflection_deg": 30.0,
+    "flap_deflection_deg": 27.0,
     "flap_chord_ratio": 0.3,
     "nacelle_frontal_area_sqft": 10.0,
     "engine_butt_line_in": 161.0,

@@ -212,10 +212,11 @@ chart + tables.
 - **FAR §:** 23.301 (loads), 23.321+ (flight loads), 23.347+ asymmetric.
 - **Source:** Ch 7, `AIRLOADS.BAS` (low speed); Ch 12, `AIRLOAD4.BAS` (sweepback, high Mach) — both in `modules/airloads.py`, the swept branch auto-selected by `use_airload4` when 25%-chord sweep > 15° or design Mach > 0.4. **Mach threshold (M1-8):** Ref 1 (Ch 12) says *"Mach >.4"*, the User's Guide §9.1/§10.1 says *"0.5"*; we keep Ref 1's conservative **0.4** (no `.BAS` oracle exists — selection was an operator choice). See `docs/20_theory/00_theory_sources.md` (AIRLOAD4 row).
 - **Module:** `modules/airloads.py` (registers `"airloads"`).
-- **Reads:** `Project.geometry` (wing planform polylines & strip count) + `Project.aero` (`AeroSurfaceInput`: section slope `mo`, taper/tip ratio for TAU, spanwise `twist` table, `target_cl`, and the C7 `sweep_deg` / `design_mach` AIRLOAD4 triggers).
+- **Reads:** `Project.geometry` (wing planform polylines & strip count) + `Project.aero` (`AeroSurfaceInput`: section slope `mo`, taper/tip ratio for TAU, spanwise `twist` table, `target_cl`, the C7 `sweep_deg` / `design_mach` AIRLOAD4 triggers, and the optional `flaps_down` group: the same `twist`, `profile_drag` and `section_cm` tables in the landing configuration).
 - **Writes:** the spanwise additive + basic + combined `c·cl` distribution (the `SpanwiseTable`) returned as a `ModuleResult`, carried on the persisted `Project.aero.spanwise` field.
 - **Validation:** Appendix A spanwise tables (additive `CC(LA1)`/`C(LA1)`, basic `Awo`/`CC(lb)`/`Clb`, p161-163) within ±0.1%; concept closure (integrated `∫c·cl dy` recovers the target CL). AIRLOAD4: reduction invariant (sweep 0 / low Mach ≡ AIRLOADS exactly) + swept-CL closure `recovered_cl ≈ target_cl` for Λ≠0 (**M1-3**: the `COL20 = COL19/CLCOL19` renormalization applied to the *combined operating* distribution — sweeps twist too — so no lift is lost; deliverable path re-applies it per condition at that condition's CL) + a **listing-traceable** COL18/COL19/COL20 per-station reconstruction; the printed Appendix B swept spanwise oracle is deferred to a mini-step (no legible swept fixture).
-- **Notes:** Schrenk additional-lift method (average of planform-chord and elliptic distributions). Per UG Table 2.2 AIRLOADS↔SELECT is **iterative** (SELECT names the critical conditions, AIRLOADS computes airloads at them); the shared model lets a module both read and write the critical-load set (wired with SELECT). The basic-distribution cosine fairing across a flap/aileron discontinuity (p47) is deferred (deflected-flap case only).
+- **Notes:** Schrenk additional-lift method (average of planform-chord and elliptic distributions). Per UG Table 2.2 AIRLOADS↔SELECT is **iterative** (SELECT names the critical conditions, AIRLOADS computes airloads at them); the shared model lets a module both read and write the critical-load set (wired with SELECT). The basic-distribution cosine fairing across a flap/aileron discontinuity (p47) is not applied, as Appendix A's own landing run (p173) does not (design note 89 D-89.4).
+- **Flaps down (design note 89):** the same method on the landing section data. `airloads.aero_at_point` is the one owner of which data a V-n point flies, and every wing air load at a V-n point asks it. A flaps-down point with no landing data, or with one of the three tables blank, is refused by name; a point in neither coefficient set's configuration is refused as a stale matrix. Oracle: the landing run, Appendix A pp. 173-178 (`tests/test_flaps_down_wing.py`). The warning `landing_section_moment_mismatch` compares the section data with the flaps-down coefficient set. SELECT's flaps-down wing conditions are its own paragraph.
 - **Derive-by-default (note 36 OV-2/OV-4/OV-8, #97):** a blank `aero.surfaces[].taper_ratio` falsy-derives as the paired planform's tip/centreline chord ratio and a blank `tip_ratio` as the surface's `tip_cap_width_in`/semi-span (schema v56; the polylines end square by construction), resolved once in `airloads.resolved_tau` — the pre-fix blank hit the TAU fit's pointed-wing knot (τ = 0.206209) on any tapered planform, silently. An entered ratio or `tau` overrides. `airloads.resolve_aero_surfaces` additionally supplies a schema-default `AeroSurfaceInput` per **symmetric** geometry surface with no same-name aero row (the C210-29 seed half, per name; geometry values only), so an unpaired tail planform is analysed instead of skipped — this appended the htail/vtail spanwise views on the four fixtures that carry unpaired tails (`csv/airloads`/`txt/airloads` digests re-frozen; every other channel byte-identical). The wing aspect ratio has one owner, `derived_geometry.planform_aspect_ratio` (OV-5), called by both strip sweeps.
 
 ### FLTLOADS — Flight envelope (V-n) **+ balancing tail loads**
@@ -287,7 +288,12 @@ distribution it drives, cross-linked from both pages) writes it (`flight_envelop
 loads report (±0.1% + FLTLOADS' ~0.5% V-n noise): (1) the **wing** search
 (PHAA/PLAA/PMAA/NMAA + accelerated-roll + steady-roll TORS, and — above the
 `.BAS`, design note 62 — the negative triad's NHAA/NLAA and the
-load-factor-extreme pair PNZ/NNZ, ten slots in all), (2) the
+load-factor-extreme pair PNZ/NNZ, ten slots in all; with landing section data
+entered, also the flaps-down conditions `FDUP`/`FDDN`/`FDTN`/`FDAF` of 23.345(a),
+`W-26` to `W-29`: the largest and smallest net root bending, the most nose-down
+net root torsion about the loads reference axis and the largest aft root bending,
+over every flaps-down point at every flight loading, one id where one point is two
+of them, design note 89 D-89.5), (2) the
 **horizontal-tail** loads — balancing (23.421), unchecked/checked maneuver
 (23.423), gust (23.425(a)(1)/(2)) and unsymmetrical (23.427(a)), flaps retracted
 **and extended** (the exact SELECT.BAS subr-10000 large-deflection factor
@@ -306,10 +312,8 @@ fuselage's reacted wing weight `WW`, a collapsed override since #385: blank deri
 quantity belongs to (placement owned by `sloads/field_registry.py`); the full-down
 aileron renders with the aileron travel it overrides, never on the Aileron page,
 whose pressures read `aileron_loads.down_deflection_deg` only (#374). **Known limits**
-(see backlog): the flaps-extended SELECT→TAILDIST path is closure-validated (the
-landing-config aero polynomials are now in the `flight_envelope` test fixture and
-oracle-match FLTLOADS' `BAL 1.4VSF` at Appendix A p181 — M1-2; wiring the printed
-chordwise cases 81/106/88/108 through SELECT with the CG5–7 loadings remains L-2); the
+(see backlog): SELECT's four flaps-extended tail loads are held to Appendix A
+pp. 195–197, and their printed TAILDIST chordwise tables are not yet (L-2); the
 v-tail rudder `EFV≈1.0` is an input (illegible chart); SELECT's checked-maneuver
 `Iyy` / v-tail `IZZ` use the Ch 9 approximations (which match the oracle) rather
 than the persisted `Project.mass`. **Approved oracle deviation (M1-4, 2026-07-20):**
@@ -1528,15 +1532,18 @@ result that lacks what a deck needs is a stated error, never an empty column.
   `substituted` (its loading does not derive; its substitute is named, with both
   loads, both loadings and the difference), `substitute-band-full` (its
   substitute would need an id past the band; no case covers it),
-  `flaps-extended` (an h-tail or fuselage condition at a flaps-down point, with no
-  flaps-down wing load to balance against, #491; its tail load is stated and no
-  case covers it),
+  `same-point` (a flaps-down wing slot whose point is another slot's too, named with
+  that case),
+  `flaps-extended` (an h-tail or fuselage condition at a flaps-down point, on a
+  project with no landing section data to build its wing load from; its tail load is
+  stated and no case covers it),
   `no-htail-loads`, `no-fin-loads`, `no-vn-point`, `no-cg-case`,
   `loading-not-derivable`. The record is emitted whether or not anything was
   skipped: "every condition assembled" is the completeness statement, and a
   record that appears only on a lossy run cannot be told from one that was never
-  produced. Gate: assembled ∪ recorded is exactly SELECT's condition set, and the
-  two are disjoint, on every fixture
+  produced. Gate: assembled ∪ recorded is exactly SELECT's condition set (a
+  flaps-down slot that shares its point counted by its own name), and the two are
+  disjoint, on every fixture
   (`test_every_condition_is_either_assembled_or_recorded`) — the property, in
   place of the shipped fixtures' pinned drop set that was the only guard before.
 - **Antisymmetric (rolling) cases and handedness (step B7, 2026-08-08).** A wing
@@ -1616,7 +1623,7 @@ result that lacks what a deck needs is a stated error, never an empty column.
   0.002–0.005 in on `ga6_normal`'s `CG4`, which at this case's ω̇ is 0.31 lb of
   unclosed `Fx`.
 - **Symmetric tail and fuselage balanced cases (design note 88, #490).** Every
-  flaps-retracted h-tail condition of SELECT (balancing, unchecked, checked,
+  h-tail condition of SELECT (balancing, unchecked, checked,
   gust; up and down; each power state) is a balanced case with no hand, emitted
   once: SELECT's total, spread by `tail_span`, **replaces** the trim load, and
   the closure is the motion the difference causes. A fuselage condition is the
@@ -1634,6 +1641,17 @@ result that lacks what a deck needs is a stated error, never an empty column.
   from SELECT's rod inertia and its closure from the case's own masses, so its pitch
   acceleration is the rule's times the ratio of the two. On the distributed basis they
   are one inertia (#487). Gates: `tests/test_tail_fuselage_cases.py`.
+- **Flaps-down balanced cases (design note 89, #491).** With landing section data
+  entered, the four flaps-down wing slots and SELECT's four flaps-extended tail
+  conditions (`HT-10` to `HT-13` where the retracted set is whole: they are minted
+  after the others, so entering the data moves no id) are balanced cases on the landing
+  wing, after every other flight case. The rules are note 88's: the tail load replaces
+  the trim load, a fuselage condition maps to the wing case at its point, and a
+  condition on a loading the items cannot produce gets a substitute, `HT-16` to `HT-19`.
+  `wing_variants.carries_landing_wing` is the one test of whether such a case can be
+  flown. What the cases leave out is one sentence,
+  `wing_variants.flaps_down_statement`, printed in the deck header and in the methods
+  statement. Gates: `tests/test_flaps_down_cases.py`.
 - **Spanwise empennage loads and decks (step T1–T5, 2026-08-08).**
   `sloads/modules/tail_span.py` distributes each critical h-tail/v-tail condition
   **along the span** in proportion to local chord (SELECT's `LT25`/`LT50` read,
@@ -2361,9 +2379,10 @@ shipped); summary for anyone adding a new module:
   `select_wing`'s own `W-02` and WINGINER's `W-02` briefly meant two different
   cases before this was caught). `case_ids.py` reserves: `W-01..19` the fixed
   `WING_SLOTS` conditions (SELECT **and** the WINGINER/NETLOADS results derived
-  from them — the same case, the same id), `W-20..29` a hand-authored wing case
-  outside `WING_SLOTS`, `W-30..39`, `HT-60..79` and `F-30..49` substitutes (the
-  upper half of each power-on), `W-50..59` AILERON, `W-60..69` FLAPLOAD, `W-70..99` a
+  from them — the same case, the same id), `W-20..25` a hand-authored
+  wing case outside `WING_SLOTS`, `W-26..29` the critical flaps-down wing conditions
+  (`FLAPS_DOWN_SLOTS`), `W-30..39`, `HT-60..79` and `F-30..49` substitutes (the
+  upper half of each power-on), `HT-16..19` the flaps-extended conditions' substitutes, `W-50..59` AILERON, `W-60..69` FLAPLOAD, `W-70..99` a
   wing-hosted tab; `VT-30..49` ONENGOUT (23.367 — a different case from
   SELECT's v-tail picks, so its own band rather than SELECT's counter);
   `HT-50..59`/`VT-50..99` for TABLOADS' htail/vtail-hosted tabs. Each band's

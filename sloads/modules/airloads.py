@@ -35,10 +35,15 @@ zero-lift angle (per degree), interpolated along the span from the input twist
 table. The wing lift-curve slope ``M = mo_rad/(1 + mo_rad/(pi*AR)*(1+tau))``
 (Peery eq 9.59) uses the TAU planform correction (``TAU.BAS``, p407).
 
-Limitation: the cosine fairing of the basic distribution across a flap/aileron
-lift discontinuity (Ref 1 p47) is not modelled -- the Appendix A wing has no such
-discontinuity, and it only arises with deflected flaps (a later step). The basic
-distribution is therefore the unfaired one here.
+**Flaps down** (design note 89, #491) the method is the same one, run on the wing's
+landing section data: a flap moves ``ac`` over its own span, so its lift is in the
+basic distribution and in ``Awo``. :func:`aero_at_point` chooses the data by the V-n
+point's configuration.
+
+Limitation: Ref 1 p47 allows a cosine fairing of the basic distribution across a
+flap end. It is not applied (D-89.4): Appendix A's own landing run prints the
+unfaired one (p173), and the fairing would leave a net lift the wing does not have.
+The load step at a flap end is therefore sharper than a real wing's.
 
 Reference: AIRLOADS.BAS / TAU.BAS, Ref 1 Ch 7 p46-47, TAU curve-fit p407;
 worked example Appendix A p161-163 (additive CC(LA1) elem 1 = 91.05576; basic
@@ -48,8 +53,8 @@ Awo = 3.988146, CC(lb) elem 1 = +5.09762, Clb elem 1 = 0.05193).
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
-from typing import List
+from dataclasses import dataclass, field, replace
+from typing import List, Optional
 
 from ..constants import DEG_PER_RAD, IN2_PER_FT2, dynamic_pressure_psf
 from ..derived_geometry import (
@@ -67,6 +72,7 @@ from ..models import (
     ModuleResult,
     Project,
     SurfaceInput,
+    VnPoint,
     WingLoadResult,
     WingStationLoad,
     same_name,
@@ -93,6 +99,51 @@ _FAR = "23.301"  # airload distribution basis (Schrenk)
 # shape unchanged. See docs/20_theory/00_theory_sources.md (AIRLOAD4 row).
 _AIRLOAD4_SWEEP_DEG = 15.0
 _AIRLOAD4_MACH = 0.4
+
+
+def is_flaps_down_point(project: Project, point: VnPoint) -> bool:
+    """Was ``point`` balanced on the flaps-down coefficient set?
+
+    A configuration name that is neither set's is a V-n matrix the project no longer
+    matches, and is refused: answering "clean" for it would be a guess.
+    """
+    from .select import flaps_by_config_name  # lazy: select's imports reach this module
+
+    states = flaps_by_config_name(project)
+    if not states:
+        return False
+    if point.config not in states:
+        raise MissingInputError(
+            f"V-n case {point.case} ({point.condition}) is in configuration "
+            f"'{point.config}', which is not one of this project's aero_coeffs sets. "
+            "Re-run the flight envelope (FLTLOADS) to rebuild the matrix")
+    return states[point.config]
+
+
+def flaps_down_aero(aero: AeroSurfaceInput) -> AeroSurfaceInput:
+    """``aero`` with its landing section tables in place of the clean ones (D-89.1)."""
+    landing = aero.flaps_down
+    blank = [f"aero.surfaces['{aero.name}'].flaps_down.{name}"
+             for name in ("twist", "profile_drag", "section_cm")
+             if not getattr(landing, name, None)]
+    if landing is None or blank:
+        raise MissingInputError(
+            f"the flaps-down load of '{aero.name}' needs its landing section data: enter "
+            f"{', '.join(blank)}. The flaps-up tables are not a substitute (design note 89 D-89.2)")
+    return replace(aero, twist=landing.twist, profile_drag=landing.profile_drag,
+                   section_cm=landing.section_cm)
+
+
+def aero_at_point(project: Project, aero: AeroSurfaceInput,
+                  point: Optional[VnPoint]) -> AeroSurfaceInput:
+    """The section data a V-n point's wing load is built from -- **the one owner of
+    the choice** (design note 89 D-89.2): landing data at a flaps-down point, or a
+    refusal that names what is missing; ``aero`` itself otherwise, and for a wing
+    case with no V-n point.
+    """
+    if point is None or not is_flaps_down_point(project, point):
+        return aero
+    return flaps_down_aero(aero)
 
 
 def use_airload4(aero: AeroSurfaceInput) -> bool:
