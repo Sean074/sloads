@@ -138,7 +138,7 @@ it: what a reader checks against p131 is now the number the test checked.
 Load quantities carry **plain units**. The `ULT` marker — force `lbs-ULT` (SI
 `N-ULT`), moment `ft-lb-ULT` / `lb-in-ULT` (SI `Nm-ULT`), pressure `lb/in^2-ULT`
 (`psi-ULT`) — survives only where the regulation prescribes the load **already
-ultimate**: **23.367(a)(2)** sudden engine stoppage and **23.561(b)**
+ultimate**: **23.367(a)(2)** engine-failure unsymmetrical loads and **23.561(b)**
 emergency-landing inertia, which are `ULT SF=1.0` and ask for nothing further.
 The per-case field also anticipates a 14 CFR 23.302/25.302 / Appendix K
 probability-based factor (1.0–1.5) for failure conditions.

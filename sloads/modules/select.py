@@ -834,8 +834,8 @@ class HtailBalance(NamedTuple):
     ``cp``      CP        centre of pressure of the total load (% tail MAC)
     ==========  ========  =============================================
 
-    All loads are **LIMIT** (the calc-side convention; the 1.5 factor is applied
-    at the render/export boundary -- see CLAUDE.md's ultimate-load contract).
+    All loads are **LIMIT** (every delivered load is; the safety factor is stated and
+    applied nowhere -- CLAUDE.md SL-1).
     """
     lt25: float
     lt50: float

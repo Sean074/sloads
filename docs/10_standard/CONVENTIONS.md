@@ -517,8 +517,8 @@ conventions"** section (`SUMMARY_REPORT.md` §4.2.1), single-sourced in
   **G-OR-44** (`tests/test_limit_channel.py`) asserts no renderer, CSV writer or
   stamp takes one and no shipped source names `LoadChannel`.
 - **The `-ULT` marker survives on exactly two families** (**OR-118**):
-  23.367(a)(2) sudden engine stoppage and 23.561(b) emergency-landing inertia are
-  computed already ultimate at SF = 1.0 and cannot be un-factored. They are now
+  23.367(a)(2) engine-failure unsymmetrical loads and 23.561(b) emergency-landing
+  inertia are computed already ultimate at SF = 1.0 and cannot be un-factored. They are now
   the only ultimate loads in the project, which makes the marker rare enough to
   be conspicuous — its whole purpose. A **shared column header** is marked only
   when *every* case in its table is already ultimate (**OR-118a**); otherwise it
@@ -552,7 +552,18 @@ conventions"** section (`SUMMARY_REPORT.md` §4.2.1), single-sourced in
   must agree on a factor, and the exact-reference rows — 23.367(a)(2), an ultimate
   case inside the limit flight range — classify the one reference they name rather
   than returning outright, so a LIMIT section beside the exact ultimate one is
-  flagged instead of silently taking 1.0. A section number the classifier reads
+  flagged instead of silently taking 1.0. **A paragraph that carries another
+  condition's load decides nothing** (#496): 23.427(c) puts a fin condition's load
+  on the horizontal tail of a T-tail, so the case cites it beside the fin
+  condition's own paragraph (`23.427(c) / 23.367(a)(2)`) and that paragraph
+  decides the factor; named alone it is classified by its range. **A case has one
+  factor**: the case index states it in its `SF` column and refuses to be built
+  when two deliverables name one case id at different factors. A family no
+  module produces a case for (water loads, emergency landing) says *Not computed*
+  first in its basis, and a guard ties the mark to what the fixtures produce.
+  No current text may say a factor is applied: `tests/test_safety_factors.py`
+  sweeps the code and the present-tense documents for that wording. A section
+  number the classifier reads
   must be one a family can place: a four-digit Subpart G citation is not a
   three-digit Subpart C one, and a produced reference that reads as a section no
   range holds fails

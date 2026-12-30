@@ -427,7 +427,10 @@ def test_each_induced_roll_condition_bends_the_htail_as_measured(name):
         r = htails[fin_case]
         assert htail_root_bending(r) == pytest.approx(want, rel=1e-3), (name, fin_case)
         assert r.safety_factor == fins[fin_case].safety_factor, (name, fin_case)
-        assert r.case_ref.far_reference == "23.427(c)"
+        # 23.427(c) carries the fin condition's load, so the fin condition's
+        # paragraph is named beside it and decides the factor (#496).
+        assert r.case_ref.far_reference == (
+            f"23.427(c) / {fins[fin_case].case_ref.far_reference}"), (name, fin_case)
         assert r.case_ref.component == "htail"
         ids.append(r.case_ref.case_id)
     assert sorted(ids) == [f"HT-{HTAIL_BAND_TTAIL + k:02d}" for k in range(len(ids))]

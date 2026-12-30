@@ -1225,6 +1225,14 @@ def induced_roll_label(vtail_case: str) -> str:
     return f"{INDUCED_ROLL_LABEL} — {vtail_case}"
 
 
+def induced_roll_reference(vtail_reference: str) -> str:
+    """The regulation reference of an induced-roll condition (#496).
+
+    23.427(c) and the paragraph of the fin condition whose load it carries.
+    """
+    return f"23.427(c) / {vtail_reference}" if vtail_reference else "23.427(c)"
+
+
 def induced_roll_stations(htail: TailPlanform, m_r: float,
                           z_offset: float) -> List[WingStationLoad]:
     """Where the horizontal tail carries ``m_r`` (note 51 D-51.12 (iii)).
@@ -1311,8 +1319,12 @@ def _induced_roll_htail(project: Project, vtail: TailSpanResult,
         attachment_y=attach.y, attachment_assumed=attach.assumed,
         attachment_basis=attach.basis, planform_assumed=htail.assumed,
         inertia_modelled=weight > 0.0 and t.paired_case is not None,
+        # 23.427(c) carries the fin condition's load here, so the fin
+        # condition's own paragraph is named beside it: that is the one
+        # ``safety_factors.classify`` reads the factor from (#496).
         case_ref=(replace(ref, case_id=case_id, component=HTAIL, condition=label,
-                          far_reference="23.427(c)") if ref is not None else None),
+                          far_reference=induced_roll_reference(ref.far_reference))
+                  if ref is not None else None),
         safety_factor=vtail.safety_factor,
         torsion_axis=f"LRA {htail.ref_axis_pct * 100:.0f}% chord",  # note 65 exempt: an identifier
         notes=imperial_notes(htail.notes) + [note])

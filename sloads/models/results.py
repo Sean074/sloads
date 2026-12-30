@@ -340,11 +340,10 @@ class CriticalCondition:
     split TAILDIST (C7) distributes chordwise. They are ``None`` for wing/fuselage
     conditions (and for tail conditions emitted before C7).
 
-    ``loads`` holds **LIMIT** values; ``safety_factor`` is the factor the render/
-    export boundary multiplies them by to report ULTIMATE (see
-    :class:`ConditionResult`). Every distributed-load result derived from this
-    condition copies it, so the sbeam export scales by the owning case's factor
-    rather than a flat suite-wide constant.
+    ``loads`` holds **LIMIT** values; ``safety_factor`` is the factor stated beside
+    them and applied nowhere (note 49 OR-116; see :class:`ConditionResult`). Every
+    distributed-load result derived from this condition copies it, so the report
+    and the deck state the owning case's factor rather than a suite-wide constant.
 
     **Vertical-tail conditions publish their sideslip** (L-7, decisions L-7.6 /
     L-7.11): ``beta_deg`` is the case's sideslip angle in the SC-1 sense
@@ -566,8 +565,8 @@ class ConcentratedLoad:
 class WingLoadResult:
     """One condition's spanwise wing load table (root-last, mirroring the manual).
 
-    ``stations`` hold **LIMIT** loads; ``safety_factor`` is the per-case factor the
-    render/export boundary scales them by to deliver ULTIMATE (see
+    ``stations`` hold **LIMIT** loads; ``safety_factor`` is the per-case factor
+    stated beside them and applied nowhere (note 49 OR-116; see
     :class:`ConditionResult`).
 
     ``torsion_axis`` names the chordwise reference axis the cumulative torsion
@@ -739,8 +738,8 @@ class TailSpanResult:
     into every rendering and deck header, because a derived rectangular tail is a
     first-order stand-in, not a structural surface definition.
 
-    Stations hold **LIMIT** loads; ``safety_factor`` is the per-case factor the
-    render/export boundary scales them by. ``torsion_axis`` names the axis ``myy``
+    Stations hold **LIMIT** loads; ``safety_factor`` is the per-case factor
+    stated beside them and applied nowhere (note 49 OR-116). ``torsion_axis`` names the axis ``myy``
     is stated about — every torsion names its axis.
     """
     case: str
@@ -871,7 +870,7 @@ class BalancedCaseResult:
 
     The mission's aim-2 deliverable (plan 11): a full-airplane load set that needs
     no constraint because it balances. ``loads`` are **LIMIT** and full-span;
-    ``safety_factor`` is the factor the render/export boundary scales them by.
+    ``safety_factor`` is the factor stated beside them and applied nowhere.
 
     The residual fields are the case's own honesty statement and are part of the
     deliverable, not internal scratch: ``residual_*`` are the out-of-balance
@@ -1088,8 +1087,8 @@ class BodyStationLoad:
 class BodyLoadResult:
     """One condition's longitudinal fuselage net-load table, nose to tail.
 
-    ``stations`` hold **LIMIT** loads; ``safety_factor`` is the per-case factor the
-    render/export boundary scales them by to deliver ULTIMATE (see
+    ``stations`` hold **LIMIT** loads; ``safety_factor`` is the per-case factor
+    stated beside them and applied nowhere (note 49 OR-116; see
     :class:`ConditionResult`), copied from the source :class:`CriticalCondition`.
 
     Two cantilevers (note 64 D-64.2/D-64.4): the forward body is integrated
@@ -1152,8 +1151,8 @@ class TailChordResult:
     than a single hardcoded value.
 
     ``lt25``/``lt50`` and the station pressures are **LIMIT**; ``safety_factor`` is
-    the per-case factor the render/export boundary scales them by to deliver
-    ULTIMATE (see :class:`ConditionResult`), copied from the source
+    the per-case factor stated beside them and applied nowhere (note 49 OR-116;
+    see :class:`ConditionResult`), copied from the source
     :class:`CriticalCondition`.
 
     ``alpha_tail_deg`` / ``beta_deg`` / ``delta_deg`` / ``q_psf`` carry the
@@ -1198,8 +1197,8 @@ class ControlSurfaceLoadResult:
     profile (leading-edge first). Produced by AILERON / FLAPLOAD / TABLOADS (C8).
 
     ``load_lb`` and the station pressures are **LIMIT**; ``safety_factor`` is the
-    per-case factor the render/export boundary scales them by to deliver ULTIMATE
-    (see :class:`ConditionResult`)."""
+    per-case factor stated beside them and applied nowhere (note 49 OR-116; see
+    :class:`ConditionResult`)."""
     surface: str
     case: str
     load_lb: float

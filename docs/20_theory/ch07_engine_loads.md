@@ -27,8 +27,9 @@ reciprocating installation printed in the manual (Reference 1, Appendix A p229).
   23.361(a)(1) and (a)(3) — see the **Approved correction** section below.
 - **Units:** calc runs in the original program's Imperial units. Torque ft-lb,
   force lb, length in, inertia slug-ft². The values in this document are **LIMIT**
-  loads (the oracle figures); deliverables apply the ×1.5 ultimate factor at the
-  render/export boundary — see `docs/20_theory/00_theory_sources.md`.
+  loads (the oracle figures), and so is every deliverable: the safety factor is
+  stated beside each load and applied nowhere — see
+  `docs/10_standard/CONVENTIONS.md` §3.
 
 > **Sign convention (preserved from ENGLOADS):** engine-mount reaction torque is
 > reported **negative**; "clockwise from the pilot's view is positive" for rotor
@@ -230,9 +231,10 @@ side = 1.33 · 579       = 770.07 lb
 
 These match the manual's printed Appendix A p229 figures within ±0.1% (the
 modernized `math.pi` shifts McMaster's `3.1416`-based numbers in the ~6th
-significant digit — see Decision 3). The deliverable load-case CSV / sbeam export
-multiplies the **load** quantities by the ×1.5 factor of safety to report ULTIMATE
-(e.g. 1650.15 → 2475.2 `lb-ULT`); the load factors and CG stay dimensionless/plain.
+significant digit — see Decision 3). The deliverable load-case CSV and the
+exported deck carry the same LIMIT values (1650.15 lb stays 1650.15 lb) with the
+1.5 factor of safety stated beside them and not applied; the load factors and CG
+are not loads and state no factor.
 
 ---
 

@@ -1,6 +1,6 @@
 {
   "atr42_300.project.json": {
-    "case_index": "ef5135b807f44ffb12abb34d359b9f3d770e46e1b1cd97f0a9dc3e06ab1ef96a",
+    "case_index": "488a56b6b06a4ae46eb0dfb03def42cac0633d6a5012bd7157109a30669cc88c",
     "csv/aileron": "27aa823dcf21bc3e12796164767f5c3153c92d2e5414ff2138e7a2f35c8ff522",
     "csv/airloads": "159db1f043c4f66041fa38f2663d8178f6542fadcd543e0c925c5d8f82597fb3",
     "csv/balance": "b2f803fb043726d84a0c575681a4be761159ec599a4daef63af23b35d6b8a25d",
@@ -17,7 +17,7 @@
     "csv/select": "28710d335bce2474215ee9b7bd18b5e2920f398a31a0ba68faf96edc0b29c010",
     "csv/structural_speeds": "05c09f11ba0aa16aba67777ecd97d8f03e8c1cec2ef6c0f26c2875606956d362",
     "csv/tab": "0796af4d55be75965338702231838ac082c65f27e64e23f0f3c5c02f2d5f4c7a",
-    "csv/tail_span": "8b195b39de8caba8feb56d9a180125e6830dcd2aa262ae2ebe1f9d6136ff7d70",
+    "csv/tail_span": "c4b64c1946e1b98fc8cb3438d867c5ef8351ae0287943c8a056c681256b17cad",
     "csv/taildist": "0aad8589d9eae95daa0e0ce55aacbf40ed0d231bb83aae6f646741b3687c0a40",
     "csv/weight_envelope": "b5c022c9b0954557fdbc5a210e1a9c988176c05661f05ec99bac2f2555967dd0",
     "csv/weight_estimate": "f7b9f94cb91104ed8ec3769253ee9d081781e2ab0bb32e5f8932d5c85c131539",
@@ -53,7 +53,7 @@
     "txt/select": "5b1709c55e49cc444caf08174d0121251d507cf4abf1d88c2e9258256d1f9caf",
     "txt/structural_speeds": "5d685d89e68127d604b27ca9d1fa3076ccab7ec1aa33408f2b97857fd280665d",
     "txt/tab": "efcc4b578af3da76fc4a11ed25eef012e02788bb9842e6cd5a695395c42d4410",
-    "txt/tail_span": "2a418b359d7873ea98ae87a582447fac6f407c5acf12c27008558398b7297671",
+    "txt/tail_span": "bef046b76f6ab5edd1352d89e8e6975ce911cbb223f59795cd2b8fb5d61d71ca",
     "txt/taildist": "5f5fc8908ce01ba24ce9a9716883b4ec207462be744a4a1f8b97adc21b079e7b",
     "txt/weight_envelope": "71058705f76419beef5be2a34a68c34d73e9f5c095628e598ab08b89d7994105",
     "txt/weight_estimate": "b5f4c6650d33d2c1a4ff8e76e3fdeb6bec7e233c07b233e9f6a04e1d3928aad7",
@@ -62,7 +62,7 @@
     "txt/wing_inertia": "41616a4775f9b78b74cdb595728eb61846433e6b97f1cf36ba85f9ba27770357"
   },
   "baron_58.project.json": {
-    "case_index": "902664e6d395c0635a8e02894b2bc7da614c461ae215b9d04b4770ae4bd146f0",
+    "case_index": "58a7e67231df29d28ba2bc7a8ed5f645c51f1eefa4f7d943b5147d1318389692",
     "csv/aileron": "6de2affd1fbc4413cc52767008cd5a467cfc2ff8e55188cd78e197496303b45d",
     "csv/airloads": "52e17829e4fb7d5bd5e8fe7d24e2c2f7ff69ba82b2db7f1e5d351074c5979420",
     "csv/balance": "d55f3c5451c94752e7c002f1db8bb8e3fb4e92856b6dea37133047ac0e794608",
@@ -124,7 +124,7 @@
     "txt/wing_inertia": "569166c941f97c8a6562f4ab7e341cc06e36c54918d5cdab2876dc5a7884f814"
   },
   "concept_heavy.project.json": {
-    "case_index": "b5e34c7c737620727b4dfbdce92a779310865542d4b5cf1f7b156fa2450e9639",
+    "case_index": "c3d92e422c06f679ffee62ed91b4ab5e24ad48e0e01539f4cc9f5e368f1e05f3",
     "csv/airloads": "5e03ca4b6aba96ea0f5c98988b7b1554238c24eafe648cdd82680047ae77ddf4",
     "csv/balance": "f6e760567d5018b2700a1129cbb67e615260c57eb398b6b97d38e6103ae5dbc4",
     "csv/body_loads": "6a356c8a01d2dae0b4a454d7e5f01b50f9809f35e0c45f342b99a322d3ea2097",
@@ -157,7 +157,7 @@
     "txt/wing_inertia": "10d00ab43ad5c7e7107fdbf3cc883e5b60c748f59fa6884442a437a04a8ff847"
   },
   "concept_regional_jet.project.json": {
-    "case_index": "cee12c14a957a2ea6d5f9ee069659a2dbb127e0205d99a30690da6c4dedfbbf1",
+    "case_index": "7c8edeae89f473d22a87af70b92f3ef3a4b4ff99bcb84868b3d7abb5a26ab820",
     "csv/aileron": "a66591b9faaa39b66d15eca25b7b084d86010d0b89365b1820946745056d1c4f",
     "csv/airloads": "cbe4d6233dcc15a7e75c01191e389640b229396115f909edf6c50411f4a864d7",
     "csv/balance": "2b6224dfbe1a0aba3da5ef306f9db91ee69462635e89b790df7cf660d5df2417",
@@ -173,7 +173,7 @@
     "csv/select": "1c30670fa94b96281e23e31f6460dacf2782e266dd9365e91e83a6574205dc10",
     "csv/structural_speeds": "6ea3a2f696d524b663fa49ce6c00c6f89c18b91a3b007663a16f20a75c845b5d",
     "csv/tab": "d0b8b0de5871034e7d2f0bef37d79be11deea26109457d0ef762ec017857be1a",
-    "csv/tail_span": "52ab887259fd31d10b7e39f4b6f02e0e4e88a54224b519ca708e9164982c330d",
+    "csv/tail_span": "587f0b2c936541f368c27f2246ef1c80137288881d2b81fcaa8eadb15ed7ad8c",
     "csv/taildist": "7068afc9bab46d879a0011f1371a42f775bea8d82a6d16d787201cd04afb6c05",
     "csv/weight_envelope": "52e28fe3c65c87e95743856e907dffc88828076a1d26f3eb2f293b473944a402",
     "csv/weight_estimate": "9d0e3f7c80188666ba7b026c7d689eed8b0d4c3a81f3704563bdaf79aff13f07",
@@ -208,7 +208,7 @@
     "txt/select": "7d66516f9866a67d17cec3fdaea872edff83e70eccf9424905ac43aa3b5d5f43",
     "txt/structural_speeds": "488242e5a79be3573a1cee18e285cc07532b214b8caef1765b7c18fc9c773dae",
     "txt/tab": "5c25086fb353350cc93f574a37245c251daa3269cc918852447d68686f45476f",
-    "txt/tail_span": "c5bf8ec544680eb9fed02de6ac1ac1764961520a4f7806811ce307d77f2ed3ce",
+    "txt/tail_span": "8721dde6431b61f26aaded5cf07ce24c40e91c4b910221fe1c74a4b365a56fc9",
     "txt/taildist": "2bf586f359079f54b31198579ec17e2495977491a6d45ad21904ba72f19a8a5a",
     "txt/weight_envelope": "51e194f66ba5d1ccac6976eec65018d5375304f584cd027f33e897846f3f06d3",
     "txt/weight_estimate": "4adf7162a1f00e3c7cca412dac6bd850e8dd9f8315e322a8f031dc7974fa5cff",
@@ -217,7 +217,7 @@
     "txt/wing_inertia": "6b617504780c83a6a863d0d990435cb51acdb9f379204b68b6fe83dd78ecf026"
   },
   "ga6_normal.project.json": {
-    "case_index": "e987b5ef2538767e3b13e0ed4a4c153b50669602960f81149905dd80450700bc",
+    "case_index": "bb46b74528f4a353f06a3b7719a9877ccf94bf1e482406ddb074f8d0be7f278e",
     "csv/aileron": "a9ae7dc042203ed7e411afb40d59901aec24d348bc941b2faddf61e00d6f24f1",
     "csv/airloads": "d2ea72ac47754ee8a42b4f1620652d4f53de44f16a77f27af9f5cb25ae1a218d",
     "csv/balance": "9be47fa50833b05fd921631ce029927724b5e0d0c5a9fa16dbff758b826b043a",

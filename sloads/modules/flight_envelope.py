@@ -767,8 +767,8 @@ def _power_on_twins(project: Project, targets: List[_Target], vn: List[VnPoint],
 class TrimCurve:
     """Balancing tail load LT vs CG station for one BAL (1-g trim) condition.
 
-    ``lt_lb`` is the **LIMIT** balancing tail load (the calc stays limit; the
-    render/export boundary applies the ultimate factor). One entry per station in
+    ``lt_lb`` is the **LIMIT** balancing tail load (the safety factor is
+    stated and applied nowhere). One entry per station in
     ``xcg_in``; ``nz``/``v_eas_kt`` are the converged load factor and EAS at each.
     """
     condition: str

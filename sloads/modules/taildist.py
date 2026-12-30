@@ -313,8 +313,8 @@ def run(project: Project) -> ModuleResult:
             + (" Concept mode -- unverified extrapolation past the FAR23 band."
                if project.is_concept else ""),
             case_ref=r.case_ref,
-            # Same per-case factor the sbeam export scales by, so the rendered and
-            # exported ULTIMATE loads can never disagree (defect M4-7).
+            # Same per-case factor the deck states, so the rendered and
+            # exported statements can never disagree (defect M4-7).
             safety_factor=r.safety_factor,
         ))
     return ModuleResult(module=MODULE_NAME, conditions=conditions)

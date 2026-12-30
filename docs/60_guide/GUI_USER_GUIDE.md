@@ -281,7 +281,7 @@ same four rules apply (§1; [`CONVENTIONS.md`](../10_standard/CONVENTIONS.md) §
    default (14 CFR 23.303), from the governing safety-factor table the report
    prints.
 3. **`-ULT` units with `ULT SF=1.0`** mark a load the regulation prescribes
-   already ultimate — only sudden engine stoppage (23.367(a)(2)) and the
+   already ultimate — only the engine-failure unsymmetrical loads (23.367(a)(2)) and the
    emergency-landing inertia cases (23.561(b)). Apply nothing further to those
    two. The marker says nothing about any other number: a plain unit is a limit
    load, not an unfinished one.

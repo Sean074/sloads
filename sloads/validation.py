@@ -759,9 +759,9 @@ def _check_safety_factor_overrides(project: Project) -> List[ConsistencyWarning]
     """Guard the governing safety-factor table's override layer (M4-8 / G-11).
 
     Every row of that table is user-editable, including the regulation-fixed ones.
-    That reach is safe for the oracles — the factor is applied at the render/export
-    boundary only, so no override can move a LIMIT calc value — but it is *not*
-    safe for the deliverable, which can be shipped at a non-regulatory factor.
+    That reach is safe for the oracles — the factor is stated and applied nowhere,
+    so no override can move a LIMIT value — but it is *not* safe for the
+    deliverable, which can then state a non-regulatory factor to the sizing analysis.
     Three of G-11's four mitigations are enforced here (the fourth, override
     marking, is in ``report``/``safety_factors``):
 
