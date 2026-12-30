@@ -279,10 +279,11 @@ whole purpose of a marker:
 The `-ULT` marker is treated as **part of the units string** (like lb vs. N).
 Every load case carries its **safety factor** (the `SF` column / an `SF=` marker),
 default **1.5 per 14 CFR 23.303** (Part 25 equivalent: 25.303). That factor is not
-decided at the case: it is read from the **governing safety-factor table**
-(`sloads/safety_factors.py`, M4-8 / G-11), one row per condition family, which the
-report states as a numbered front-matter section (#278) and the issue package
-ships as `data/safety_factors.csv`. A quantity already
+decided at the case: it is read from the **load type table**
+(`sloads/load_types.py`, design note 90), one row per analysis case type with its
+Part 23 and Part 25 paragraphs, which the report states as a numbered front-matter
+section (#278) and the issue package ships as `data/safety_factors.csv`. A project
+may edit a load type's factor, with a stated basis. A quantity already
 at ultimate — 23.367(a)(2) engine-failure unsymmetrical loads and 23.561(b)
 emergency-landing inertia, the only ultimate loads left in the project — is `ULT SF=1.0` and asks for
 nothing further. Non-load quantities (weights, lengths, inertias, areas, speeds,

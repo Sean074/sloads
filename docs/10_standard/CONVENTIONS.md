@@ -539,35 +539,40 @@ conventions"** section (`SUMMARY_REPORT.md` §4.2.1), single-sourced in
   marker, while the real loads of the same condition keep both. A hint answers
   load-ness only — SI dimension is a separate question about the same field, and a
   characteristic still converts `ft-lb` → `N·m`.
-- **The governing safety-factor table owns the policy** (`sloads/safety_factors.py`,
-  M4-8 / decision G-11, 2026-08-14). It is the **single authority** every factor is
-  read from: one row per condition family — the family boundaries are 14 CFR Subpart
-  C's own section groupings — each stating factor, **basis** and status (`derived` /
-  `override` / `defaulted`). `GoverningTable.factor_for(case)` classifies a case from
-  its FAR reference, so a case cannot be missed by omitting a row; an unclassified
-  case takes 1.5 and is **flagged**, never silently accepted, and
-  `tests/test_safety_factors.py` fails on a defaulted case in any shipped fixture.
-  **The flag is reached by one path and nothing short-circuits it** (#179, review
-  R-9): a reference naming several sections is classified by *all* of them and
-  must agree on a factor, and the exact-reference rows — 23.367(a)(2), an ultimate
-  case inside the limit flight range — classify the one reference they name rather
-  than returning outright, so a LIMIT section beside the exact ultimate one is
-  flagged instead of silently taking 1.0. **A paragraph that carries another
-  condition's load decides nothing** (#496): 23.427(c) puts a fin condition's load
-  on the horizontal tail of a T-tail, so the case cites it beside the fin
-  condition's own paragraph (`23.427(c) / 23.367(a)(2)`) and that paragraph
-  decides the factor; named alone it is classified by its range. **A case has one
-  factor**: the case index states it in its `SF` column and refuses to be built
-  when two deliverables name one case id at different factors. A family no
-  module produces a case for (water loads, emergency landing) says *Not computed*
-  first in its basis, and a guard ties the mark to what the fixtures produce.
-  No current text may say a factor is applied: `tests/test_safety_factors.py`
-  sweeps the code and the present-tense documents for that wording. A section
-  number the classifier reads
-  must be one a family can place: a four-digit Subpart G citation is not a
-  three-digit Subpart C one, and a produced reference that reads as a section no
-  range holds fails
-  `tests/test_safety_factors.py::test_every_section_the_classifier_reads_is_one_a_family_can_place`.
+- **The load type table owns the policy** (`sloads/load_types.py`, design note 90;
+  `sloads/safety_factors.py` is its view with the project's overrides laid over it).
+  **Table 1, the input:** one row per load type, the kind of analysis case, with its
+  Part 23 paragraph, its Part 25 paragraph where one applies, and its safety factor.
+  Part 23 is the baseline: `N/A` under Part 23 is a load type that exists only for
+  Part 25, and a blank under Part 25 means no Part 25 paragraph is assigned yet. A
+  load type has one factor; a 25.302 failure case is a row of its own with the factor
+  its probability gives. The list is the program's and a project cannot add a row.
+  **The register is every case type sloads calculates; the delivered set is a
+  selection from it**, so a calculated case has its load type and factor whether or
+  not it is delivered. **Table 2, the output:** the case index, which states each
+  load condition's id, load type and factor; its `Run` column is the flight point a
+  pick was taken at, itself a load type. **Every case names its load type where it is
+  minted** (`CaseRef.load_type`, or `load_type` on a load-stating condition with no
+  case id), and `GoverningTable.factor_for(case)` reads that row. No regulation
+  reference is read to decide a factor, and a load case that names no registered load
+  type is refused by name, never defaulted:
+  `tests/test_safety_factors.py::test_a_load_case_that_names_no_load_type_is_refused_by_name`.
+  A power-on twin and a substitute are their parent's load type. A derived condition
+  is a load type of its own, one per parent type: the T-tail's induced roll
+  (23.427(c)) has one per fin load type, so the load induced by the 23.367(a)(2)
+  engine failure is stated at 1.0 from its own row and nothing is inherited when the
+  case is built. **A project edits a factor per load type**
+  (`safety_factors.overrides[]`: `load_type`, `factor`, `basis`). Any positive factor
+  is accepted; the basis is required; one below the regulation's value warns and one
+  below 1.0 warns again; a project file with a malformed override is refused on load.
+  The regulation groups (14 CFR Subpart C's section groupings) are a column of the
+  table and the source of a row's basis text, and decide nothing. **A case has one
+  factor**: the case index refuses to be built when two deliverables name one case id
+  at different factors. A row no module produces a case for (water loads, emergency
+  landing) says *Not computed* first in its basis, and `tests/test_load_types.py`
+  ties the list to what the fixtures produce in both directions. No current text may
+  say a factor is applied: `tests/test_safety_factors.py` sweeps the code and the
+  present-tense documents for that wording.
   **No reader of a factor defaults one either** (#180, review R-10): a dedicated
   load carrier's factor is read through `export.deck_format.case_sf` and a
   condition's off the condition, never through a `getattr` fallback — the field
@@ -583,20 +588,22 @@ conventions"** section (`SUMMARY_REPORT.md` §4.2.1), single-sourced in
   something a caller can obtain — `registry.get(name)` is the only door, and
   importing a module's `run` directly fails
   `tests/test_safety_factors.py::test_no_module_runner_is_reachable_unstamped`.
+  The load **builders** are the second door, and are closed the same way: every
+  `build_*` that returns factor carriers is decorated `safety_factors.stamps_factors`,
+  because the applied-load files and the report's station tables are written
+  from the builders, not from a `run`. An edited load type states its edit in
+  every file of the issue package
+  (`test_an_edited_factor_is_the_one_every_package_file_states`).
   Stamping had lived in `run_all_modules` alone, so the five callers that ran
   one module — the GUI's per-module blocks, the oracle report's own run point,
   the step figures, the engine rows behind the deck, the fleet view — silently
   ignored a project override and printed the dataclass 1.5 where the table
-  prescribes no factor. A producer's `far_reference` is what the table
-  classifies on, so it names the **case**, never the component: a derived
-  spanwise condition takes its parent's reference from `case_ref` rather than a
-  fixed control-surface section, or a 23.367(a)(2) load already ultimate is
-  classified into a limit family.
+  prescribes no factor. A producer's `far_reference` names the
+  **case**, never the component; it is what a reader sees, and decides no factor.
   The other way a case can miss the table is by having nowhere to put the answer:
   `stamp()` writes the factor onto each result's `safety_factor` carrier and used
   to pass over an item without one on a bare `hasattr` gate. That is recorded in
-  `GoverningTable.unstampable` exactly as `defaulted` records an unclassifiable
-  case (review CR-B-6, #43) — an unstamped result is one whose report figure and
+  `GoverningTable.unstampable` (review CR-B-6, #43) — an unstamped result is one whose report figure and
   whose bulk-data card can still state different factors, which is the F-R1
   defect class — and a test asserts it is empty on every shipped path.
   Layer 1 is `DERIVED_FACTOR`: `LIMIT → 1.5`, `ULTIMATE → 1.0` (14 CFR 23.303/25.303).

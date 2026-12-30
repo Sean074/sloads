@@ -460,7 +460,10 @@ def fields_hash() -> str:
 #: ``distributed``, whose tail loads move by the ruling.
 #: v89 (design note 89 D-89.1, #491): ``AeroSurfaceInput`` gains ``flaps_down``, the
 #: wing's landing section data. ``_hop_88`` is an identity: no file has it.
-EXPECTED_FIELDS_HASH = "2cab672971617d51"
+#: v90 (design note 90 D-90.3, D-90.4, #497): ``CaseRef`` and ``ConditionResult``
+#: gain ``load_type`` and ``SafetyFactorOverride.family`` becomes ``load_type``.
+#: ``_hop_89`` turns a family override into one per load type; no factor moves.
+EXPECTED_FIELDS_HASH = "13c31276d13c16be"
 
 
 def test_persisted_dataclass_shapes_are_unchanged():

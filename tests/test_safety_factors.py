@@ -9,9 +9,8 @@ opinion:
 1. **It reproduces every factor the producers mint today**, on every shipped
    fixture, case by case. This is the acceptance gate for the whole change: the
    table can only *be* the authority if adopting it moves no number.
-2. **Nothing defaults.** An unclassified case takes 1.5 and is flagged rather than
-   raising (user decision), which only stays meaningful if a flag is a red build.
-   A produced FAR reference with no family is therefore a test failure.
+2. **Nothing defaults.** A load case names its load type where it is minted
+   (design note 90), and one that names none is refused by name.
 3. **An override reaches every channel.** The report's SF column, the carrier the
    export scales by, and the methods stamp move together or the test fails —
    review finding F-R1's defect class ("a report figure and its bulk-data card
@@ -45,8 +44,8 @@ from sloads.safety_factors import (
     GoverningTable,
     LoadClass,
     RowStatus,
-    classify,
     prescribes_factor,
+    set_override,
 )
 from sloads.units import NON_LOAD_QUANTITIES, is_load_unit
 from sloads.validation import consistency_warnings
@@ -81,108 +80,6 @@ def test_limit_and_ultimate_are_the_two_layer_1_values():
     """Layer 1 of M4-8: 14 CFR 23.303/25.303 decides these two, not the tool."""
     assert DERIVED_FACTOR[LoadClass.LIMIT] == ULTIMATE_FACTOR == 1.5
     assert DERIVED_FACTOR[LoadClass.ULTIMATE] == 1.0
-
-
-def test_an_exact_row_beats_the_range_it_sits_inside():
-    """23.367(a)(2) is an ULTIMATE case inside the LIMIT flight-loads range.
-
-    If the range out-voted the exact row, the engine-failure case would silently
-    be factored a second time — 1.5x the load the regulation already calls
-    ultimate.
-    """
-    class _C:
-        far_reference = "23.367(a)(2)"
-    assert classify(_C())[0] == "engine_ultimate"
-    assert GoverningTable.for_project().factor_for(_C()).factor == 1.0
-
-    class _Limit:
-        far_reference = "23.367(a)(1)"
-    assert GoverningTable.for_project().factor_for(_Limit()).factor == 1.5
-
-
-def test_an_exact_row_classifies_one_reference_it_does_not_answer_for_the_string():
-    """The R-9 hole: an exact hit used to return before the agreement check (#179).
-
-    ``_EXACT`` exists so 23.367(a)(2) is not out-voted by the LIMIT flight range
-    it sits inside. It was implemented as "an exact row wins outright", which is
-    a different and larger claim: the function returned on the first containment
-    hit, so a reference naming a LIMIT section *beside* the exact ultimate one
-    resolved to SF 1.0 — the unconservative answer, decided by word order — while
-    the identical disagreement between two ranged sections was flagged. The exact
-    row now classifies the one reference it names; the agreement rule is the only
-    way out of :func:`classify`, for exact and ranged references alike.
-    """
-    class _Compound:
-        far_reference = "23.361(a)(1) / 23.367(a)(2)"
-    key, _ = classify(_Compound())
-    assert key is None, "a LIMIT section beside the exact ULTIMATE one is ambiguous"
-    resolution = GoverningTable.for_project().factor_for(_Compound())
-    assert resolution.is_defaulted
-    assert resolution.factor == 1.5, "flagged at the conservative default, not 1.0"
-
-    # Position, not containment: both are section 23.367 and only the second is
-    # the ultimate family, so a string holding both is ambiguous — where a
-    # containment test would have handed (a)(1) the exact row's 1.0.
-    class _SameSection:
-        far_reference = "23.367(a)(1)/23.367(a)(2)"
-    assert classify(_SameSection())[0] is None
-
-
-def test_a_four_digit_section_is_not_read_as_a_three_digit_one():
-    """``23.1505`` is not ``23.150`` (#179 sweep, CLAUDE.md practice 4).
-
-    The section regex took two or three digits with nothing after them, so a
-    Subpart G citation was silently chopped: ``"23.1505/23.1511"`` read as
-    sections **23.150 and 23.151**, which no range holds and no regulation
-    carries, and ``"23.1505/23.335(b)(4)"`` — a real flight-loads reference
-    beside an operating-limitation one — was reported unclassified because of the
-    half-section invented next to it. Both strings are STRSPEED's own, from
-    :func:`operational_implications`; nothing stamps that advisory today, which
-    is why the shipped-fixture gate never saw it.
-    """
-    from sloads.safety_factors import _family_of_reference, _references
-
-    assert _references("23.1505/23.1511") == [], "a Subpart G section is not a Subpart C one"
-    assert _references("23.1505/23.335(b)(4)") == ["23.335"]
-
-    class _Placards:
-        far_reference = "23.1505/23.1511"
-    assert classify(_Placards())[0] is None
-
-    class _Targets:
-        far_reference = "23.1505/23.335(b)(4)"
-    assert classify(_Targets())[0] == "flight"
-
-    # the invented sections are what the boundary removes: neither is placeable
-    for invented in ("23.150", "23.151"):
-        assert _family_of_reference(invented) is None
-
-
-@pytest.mark.parametrize("path", _EXAMPLES, ids=lambda p: os.path.basename(p))
-def test_every_section_the_classifier_reads_is_one_a_family_can_place(path):
-    """Extracting a number from a reference is not the same as reading it (#179).
-
-    The drift guard for the class above, and independent of any one regex: if a
-    producer emits a reference the classifier chops, or a Subpart C section
-    outside every range, the number it pulls out lands in no family and this
-    fails naming it. Wider than
-    :func:`test_no_shipped_fixture_produces_a_defaulted_case`, which sees only
-    the conditions that prescribe a factor — the two references that carried this
-    defect prescribe none.
-    """
-    from sloads.modules.structural_speeds import operational_implications
-    from sloads.safety_factors import _family_of_reference, _references
-
-    project = io.load_project(path)
-    items = list(_all_cases(project))
-    if project.speeds is not None:
-        items += operational_implications(project, project.speeds)
-    for item in items:
-        text = getattr(item, "far_reference", "") or ""
-        for ref in _references(text):
-            assert _family_of_reference(ref) is not None, (
-                f"{path}: {text!r} reads as section {ref}, which no family covers "
-                "— the reference is wrong, or the classifier is chopping it")
 
 
 def test_the_engine_failure_family_speaks_the_regulation_noun():
@@ -223,37 +120,6 @@ def test_the_engine_failure_family_speaks_the_regulation_noun():
         for clause in re.finditer(r"23\.367[^.;]*", text):
             assert "torque" not in clause.group(0).lower(), (label,
                                                              clause.group(0))
-
-
-def test_a_reference_naming_families_that_disagree_is_not_classified_by_word_order():
-    """``"23.367(a)(1)/23.561"`` mixes a limit and an ultimate family.
-
-    Taking the first would let word order in a prose field decide a deliverable's
-    factor. It is left unclassified — and therefore flagged — instead.
-    """
-    class _C:
-        far_reference = "23.341/23.561"
-    key, _ = classify(_C())
-    assert key is None
-    assert GoverningTable.for_project().factor_for(_C()).is_defaulted
-
-
-def test_a_multi_section_reference_that_agrees_resolves():
-    class _C:
-        far_reference = "23.333/23.337/23.341/23.345/23.421"
-    key, _ = classify(_C())
-    assert key is not None
-    assert GoverningTable.for_project().factor_for(_C()).factor == 1.5
-
-
-def test_the_case_ref_is_the_fallback_source_of_the_far_reference():
-    """The distributed component results carry their FAR only on the case ref."""
-    from sloads.models import CaseRef
-
-    class _C:
-        far_reference = ""
-        case_ref = CaseRef("W-01", "wing", "PHAA", far_reference="23.337")
-    assert classify(_C())[0] == "flight"
 
 
 # --------------------------------------------------------------------------- #
@@ -350,22 +216,45 @@ def test_the_table_reproduces_every_minted_factor(path):
             f"governing table resolves {resolved.factor} via '{resolved.family_key}'")
 
 
-@pytest.mark.parametrize("path", _EXAMPLES, ids=lambda p: os.path.basename(p))
-def test_no_shipped_fixture_produces_a_defaulted_case(path):
-    """A 'defaulted' row is a defect in the table, not a footnote (G-11).
+def test_a_load_case_that_names_no_load_type_is_refused_by_name():
+    """Nothing defaults (design note 90 D-90.3, P1 rule 9).
 
-    The user's decision was that an unresolved case takes 1.5 and is flagged
-    rather than raising. This test is what stops "flagged" from becoming "normal":
-    add a module that mints a FAR reference no family covers and the build goes
-    red here, naming the reference.
+    The classifier it replaces stated 1.5 for a case it could not place and
+    flagged it. A load case now names its load type where it is minted, and one
+    that names none, or one the register does not hold, is refused.
     """
-    project = io.load_project(path)
-    table = GoverningTable.for_project(project)
-    for item in _all_cases(project):
-        table.factor_for(item)
-    assert table.defaulted == [], (
-        f"{path}: unclassified FAR reference(s) {table.defaulted} — add a family "
-        "to sloads.safety_factors.FAMILIES or correct the producer's reference")
+    from sloads.models.results import CaseRef, ConditionResult, LoadValue
+    from sloads.safety_factors import UnknownLoadType
+
+    table = GoverningTable.for_project(None)
+    ref = CaseRef(case_id="W-99", component="wing", condition="c",
+                  far_reference="23.337")
+    with pytest.raises(UnknownLoadType, match="'W-99' states a load and names no load type"):
+        table.factor_for(ConditionResult(title="t", far_reference="23.337", case_ref=ref))
+    loaded = ConditionResult(title="A shear", far_reference="23.337",
+                             values=[LoadValue("Shear", 1.0, "lb")])
+    with pytest.raises(UnknownLoadType, match="'A shear'"):
+        table.factor_for(loaded)
+    with pytest.raises(UnknownLoadType, match="'PXAA' is not in the register"):
+        table.factor_for(ConditionResult(title="t", far_reference="", load_type="PXAA",
+                                         values=[LoadValue("Shear", 1.0, "lb")]))
+    # ...and the regulation reference decides nothing: an ultimate paragraph
+    # beside a limit load type is still that load type's factor.
+    limit = ConditionResult(title="t", far_reference="23.367(a)(2)", load_type="PHAA",
+                            values=[LoadValue("Shear", 1.0, "lb")])
+    assert table.factor_for(limit).factor == ULTIMATE_FACTOR
+
+
+def test_no_text_pattern_decides_a_factor():
+    """G-90.9: the owner module matches no text to find a factor."""
+    import inspect
+
+    import sloads.safety_factors as sf
+
+    source = inspect.getsource(sf)
+    assert "import re" not in source and "re.compile" not in source
+    for gone in ("classify", "_EXACT", "_CARRIERS", "_RANGES", "defaulted"):
+        assert not hasattr(sf, gone) and not hasattr(sf.GoverningTable, gone), gone
 
 
 @pytest.mark.parametrize("path", _EXAMPLES, ids=lambda p: os.path.basename(p))
@@ -420,17 +309,18 @@ def test_the_override_layer_is_absent_from_a_written_fixture():
 # --------------------------------------------------------------------------- #
 # 3: an override reaches every channel
 # --------------------------------------------------------------------------- #
-def _overridden(family="ground", factor=1.25, basis="Agreed with the authority."):
+def _overridden(load_type="LEVEL 3-WHEEL", factor=1.25,
+                basis="Agreed with the authority."):
     project = io.load_project(_GA)
     project.safety_factors = SafetyFactorPolicyInput(
-        [SafetyFactorOverride(family, factor, basis)])
+        [SafetyFactorOverride(load_type, factor, basis)])
     return project
 
 
 def test_an_override_round_trips_through_json():
     project = _overridden()
     back = io.project_from_dict(io.project_to_dict(project))
-    assert back.safety_factors.overrides[0].family == "ground"
+    assert back.safety_factors.overrides[0].load_type == "LEVEL 3-WHEEL"
     assert back.safety_factors.overrides[0].factor == 1.25
     assert back.safety_factors.overrides[0].basis
 
@@ -441,10 +331,10 @@ def test_an_override_moves_the_carrier_the_export_scales_by():
     Without this the report's SF column would move and the deck's cards would not,
     which is exactly the defect class F-R1 closed on the report side.
     """
-    project = _overridden("flight", 1.2)
+    project = _overridden("PHAA", 1.2)
     comps = component_loads(project)
-    scaled = [c for c in comps.critical if c.safety_factor == 1.2]
-    assert scaled, "no flight case took the overridden factor"
+    scaled = {c.case_ref.load_type for c in comps.critical if c.safety_factor == 1.2}
+    assert scaled == {"PHAA"}, "the override reaches PHAA and nothing else"
 
 
 def test_an_override_is_declared_in_the_methods_stamp():
@@ -459,7 +349,7 @@ def test_an_override_is_declared_in_the_methods_stamp():
 
 
 def test_an_override_above_the_regulation_is_declared_without_a_risk_flag():
-    text = methods_statement(_overridden("ground", 1.5, "House standard."))
+    text = methods_statement(_overridden("LEVEL 3-WHEEL", 1.5, "House standard."))
     # 1.5 == derived: not an escalation, but still an explicitly declared row.
     assert "SAFETY FACTOR OVERRIDES" in text
     assert "CERTIFICATION RISK" not in text
@@ -473,7 +363,9 @@ def test_the_report_carries_the_table_and_flags_the_override():
     assert not section.absent_reason
     table = section.tables[0]
     labels = [r[0] for r in table.rows]
-    assert [f.label for f in FAMILIES] == labels
+    from sloads import load_types
+
+    assert [t.key for t in load_types.LOAD_TYPES] == labels
     assert any(RowStatus.OVERRIDE in r for r in table.rows)
     assert any("overrides" in p for p in section.body)
 
@@ -489,7 +381,7 @@ def test_every_printed_sf_column_is_a_view_of_the_table():
     """
     from sloads.report.render import format_value
 
-    doc = oc.build_oracle_document(_overridden("flight", 1.2), default_spec())
+    doc = oc.build_oracle_document(_overridden("PHAA", 1.2), default_spec())
 
     def walk(sections):
         for section in sections:
@@ -510,13 +402,15 @@ def test_the_companion_csv_states_the_derived_value_beside_the_override():
     """An override is self-evident in the file, not only in the prose beside it."""
     text = rt.safety_factors_csv(_overridden())
     assert "Derived SF" in text.splitlines()[0]
-    row = next(ln for ln in text.splitlines() if ln.startswith("Ground"))
+    row = next(ln for ln in text.splitlines() if ln.startswith("LEVEL 3-WHEEL,"))
     assert "1.25" in row and "1.5" in row and RowStatus.OVERRIDE in row
 
 
-def test_the_companion_csv_has_one_row_per_family():
+def test_the_companion_csv_has_one_row_per_load_type():
+    from sloads import load_types
+
     text = rt.safety_factors_csv(io.load_project(_GA))
-    assert len(text.strip().splitlines()) == len(FAMILIES) + 1
+    assert len(text.strip().splitlines()) == len(load_types.LOAD_TYPES) + 1
 
 
 # --------------------------------------------------------------------------- #
@@ -528,14 +422,233 @@ def test_an_override_without_a_basis_is_rejected():
 
 
 def test_an_override_below_the_regulation_raises_a_certification_risk_warning():
-    warnings = consistency_warnings(_overridden("ground", 1.2))
+    warnings = consistency_warnings(_overridden("LEVEL 3-WHEEL", 1.2))
     hit = [w for w in warnings if w.code == "safety_factor_below_regulation"]
     assert hit and "CERTIFICATION RISK" in hit[0].message.render(UnitSystem.IMPERIAL)
 
 
-def test_an_override_naming_no_family_is_an_explicit_finding_not_silence():
+def test_an_override_naming_no_load_type_is_an_explicit_finding_not_silence():
     codes = [w.code for w in consistency_warnings(_overridden("wings"))]
-    assert "safety_factor_override_unknown_family" in codes
+    assert "safety_factor_override_unknown_load_type" in codes
+
+
+def test_any_positive_factor_is_accepted_and_the_low_ones_warn():
+    """G-90.6, note 90 Q3 (owner, 2026-12-30: any positive value). 1.23 on a
+    1.5 load type warns once; 0.9 warns twice; 1.75 is accepted, and is still
+    declared as an edit; zero is not a factor."""
+    def codes(factor):
+        return sorted(w.code for w in consistency_warnings(_overridden("PHAA", factor))
+                      if w.code.startswith("safety_factor"))
+
+    assert codes(1.23) == ["safety_factor_below_regulation"]
+    assert codes(0.9) == ["safety_factor_below_limit", "safety_factor_below_regulation"]
+    assert codes(1.75) == []
+    assert "SAFETY FACTOR OVERRIDES" in methods_statement(_overridden("PHAA", 1.75))
+    assert "safety_factor_override_out_of_range" in codes(0.0)
+
+
+@pytest.mark.parametrize("override, message", [
+    ({"load_type": "PHAA", "factor": 1.25, "basis": ""}, "basis is empty for 'PHAA'"),
+    ({"load_type": "", "factor": 1.25, "basis": "b"}, "load_type is empty"),
+    ({"load_type": "PXAA", "factor": 1.25, "basis": "b"}, "'PXAA' is not in the register"),
+    ({"load_type": "PHAA", "factor": 0.0, "basis": "b"}, "not a positive number"),
+    ({"load_type": "PHAA", "factor": -1.5, "basis": "b"}, "not a positive number"),
+    ({"load_type": "PHAA", "factor": "1.5", "basis": "b"}, "not a positive number"),
+    ({"load_type": "PHAA", "basis": "b"}, "states no factor"),
+])
+def test_a_project_file_with_a_malformed_override_is_refused(override, message):
+    """G-90.6: on load it is refused by name, never ignored or reset."""
+    d = io.project_to_dict(io.load_project(_GA))
+    d["safety_factors"] = {"overrides": [override]}
+    with pytest.raises((ValueError, KeyError), match=message):
+        io.project_from_dict(d)
+
+
+def test_a_project_file_that_edits_a_load_type_twice_is_refused():
+    d = io.project_to_dict(io.load_project(_GA))
+    d["safety_factors"] = {"overrides": [
+        {"load_type": "PHAA", "factor": 1.4, "basis": "a"},
+        {"load_type": "PHAA", "factor": 1.3, "basis": "b"}]}
+    with pytest.raises(ValueError, match="a second time"):
+        io.project_from_dict(d)
+    d["safety_factors"] = {"overrides": {"load_type": "PHAA"}}
+    with pytest.raises(ValueError, match="must be a list"):
+        io.project_from_dict(d)
+
+
+def test_an_edit_to_one_load_type_moves_its_conditions_and_no_load():
+    """G-90.5: PLAA at 1.25 moves the conditions of that load type, the
+    power-on twin included, and nothing else; no load value moves."""
+    from sloads.models.results import ConditionResult
+
+    def flat(project):
+        return [(i.case_ref.case_id if i.case_ref else i.title, i.safety_factor,
+                 [v.value for v in i.values] if isinstance(i, ConditionResult) else None,
+                 i.case_ref.load_type if i.case_ref else i.load_type)
+                for i in _all_cases(project)]
+
+    path = os.path.join(_ROOT, "examples", "atr42_300.project.json")
+    base = flat(io.load_project(path))
+    edited_project = io.load_project(path)
+    edited_project.safety_factors = SafetyFactorPolicyInput(
+        [SafetyFactorOverride("PLAA", 1.25, "Agreed with the authority.")])
+    edited = flat(edited_project)
+    assert len(base) == len(edited)
+    moved = set()
+    for (name, sf0, values0, kind), (_, sf1, values1, _) in zip(base, edited):
+        assert values0 == values1, name
+        if sf0 != sf1:
+            assert (kind, sf0, sf1) == ("PLAA", 1.5, 1.25), name
+            moved.add(name)
+    assert {"W-02", "W-41"} <= moved
+    assert all(name in {"W-02", "W-41"} or name.startswith("Balanced case PLAA")
+               for name in moved), moved
+
+
+@pytest.mark.parametrize("family, count", [("ground", 8), ("flight", 63),
+                                           ("engine_ultimate", 2)])
+def test_a_family_override_migrates_to_one_override_per_load_type(family, count):
+    """G-90.7: the v89 form names a regulation family. The counts are the
+    register's rows of that group, counted by hand from design note 90 §3:
+    ``flight`` is 34 case types and the 29 flight points."""
+    from sloads import load_types
+    from sloads.migrations import migrate
+
+    d = io.project_to_dict(io.load_project(_GA))
+    d["schema_version"] = 89
+    d["safety_factors"] = {"overrides": [
+        {"family": family, "factor": 1.25, "basis": "Agreed."}]}
+    project = io.project_from_dict(migrate(d))
+    keys = [t.key for t in load_types.LOAD_TYPES if t.group == family]
+    assert len(keys) == count
+    assert [(o.load_type, o.factor, o.basis) for o in project.safety_factors.overrides] == [
+        (key, 1.25, "Agreed.") for key in keys]
+    table = GoverningTable.for_project(project)
+    assert {r.key for r in table.overrides} == set(keys)
+    # ... and every condition of those load types states it, no other does.
+    for item in _all_cases(project):
+        if not _has_load(item):
+            continue
+        key = item.case_ref.load_type if item.case_ref else item.load_type
+        want = 1.25 if key in keys else load_types.get(key).factor
+        assert item.safety_factor == want, (key, item.safety_factor)
+
+
+def test_a_family_this_build_does_not_know_is_dropped_and_said_so():
+    from sloads.migrations import migrate
+
+    d = io.project_to_dict(io.load_project(_GA))
+    d["schema_version"] = 89
+    d["safety_factors"] = {"overrides": [
+        {"family": "no_such_family", "factor": 1.25, "basis": "Agreed."}]}
+    migrated = migrate(d)
+    assert migrated["safety_factors"]["overrides"] == []
+    assert any("was dropped" in note for note in migrated["migration_notes"])
+
+
+#: G-90.5's edits, one per component the applied-load files cover, plus the
+#: derived condition whose factor used to be inherited from its fin case.
+_PACKAGE_EDITS = (("PLAA", 1.25), ("AFT DOWN BENDING", 1.15),
+                  ("UNSYMMETRICAL", 1.35), ("SUDDEN RUDDER", 1.33),
+                  ("INDUCED ROLL — ENGINE FAILURE VC", 1.25))
+
+
+@pytest.mark.slow
+def test_an_edited_factor_is_the_one_every_package_file_states():
+    """G-90.5 at the delivered artifact (#497 review, CRITICAL).
+
+    The applied-load files are written from the builders, not from a module's
+    ``run``; an edit used to reach the module view and not those files, and the
+    package then withheld its case index over the disagreement. Scored on the
+    package's own files: the case index is present, it states each edit, and no
+    file states another factor for a case id.
+    """
+    import csv
+    import io as _io
+
+    from sloads.report.package_data import data_files
+
+    project = io.load_project(os.path.join(_ROOT, "examples", "atr42_300.project.json"))
+    for key, factor in _PACKAGE_EDITS:
+        set_override(project, key, factor, "Agreed with the authority.")
+    files = data_files(oc.build_oracle_document(project, default_spec()))
+
+    def rows(f):
+        body = "\n".join(x for x in f.content.splitlines() if not x.startswith("#"))
+        return list(csv.DictReader(_io.StringIO(body)))
+
+    index = next(f for f in files if f.name.endswith("case_index.csv"))
+    stated = {r["ID"]: float(r["SF"]) for r in rows(index) if r["SF"] != "N/A"}
+    edits = dict(_PACKAGE_EDITS)
+    by_type = {r["ID"]: r["Load type"] for r in rows(index)}
+    for case_id, factor in stated.items():
+        if by_type[case_id] in edits:
+            assert factor == edits[by_type[case_id]], case_id
+    assert {by_type[i] for i in stated} >= set(edits)
+    # W-02 and W-41 are PLAA and its power-on twin: the gate's two wing ids.
+    assert {i for i in stated if by_type[i] == "PLAA"} == {"W-02", "W-41"}
+
+    checked = 0
+    for f in files:
+        if not f.name.endswith(".csv"):
+            continue
+        table = rows(f)
+        if not table:
+            continue
+        id_col = next((c for c in ("ID", "Case ID", "Case id", "case_id")
+                       if c in table[0]), None)
+        if id_col is None or "SF" not in table[0]:
+            continue
+        for r in table:
+            if r[id_col] in stated and r["SF"] not in ("", "N/A"):
+                assert float(r["SF"]) == stated[r[id_col]], (f.name, r[id_col])
+                checked += 1
+    # The applied-load files are among those read: the wing's alone carries
+    # more rows than this.
+    assert checked > 1000, checked
+    names = {f.name for f in files}
+    for part in ("wing", "fuselage", "htail", "vtail"):
+        assert f"data/{part}_applied_loads.csv" in names, part
+
+
+def test_every_load_builder_returns_what_the_table_states():
+    """The class behind the finding above: no builder hands out a factor the
+    table does not state, whoever calls it (P1 rule 4)."""
+    from sloads.modules.body_loads import build_body_loads
+    from sloads.modules.net_loads import build_net_loads
+    from sloads.modules.tail_span import build_tail_span
+
+    project = io.load_project(os.path.join(_ROOT, "examples", "atr42_300.project.json"))
+    for key, factor in _PACKAGE_EDITS:
+        set_override(project, key, factor, "Agreed with the authority.")
+    edits = dict(_PACKAGE_EDITS)
+    spans = build_tail_span(project)
+    results = (list(build_net_loads(project).wing_net) + list(build_body_loads(project))
+               + spans["htail"] + spans["vtail"])
+    seen = set()
+    for r in results:
+        key = r.case_ref.load_type
+        if key in edits:
+            assert r.safety_factor == edits[key], (r.case_ref.case_id, key)
+            seen.add(key)
+    assert seen == set(edits)
+
+
+def test_an_override_built_in_the_session_is_refused_like_a_file_s():
+    """D-90.4: zero, a negative or a non-number is refused wherever it enters."""
+    for bad in (0.0, -1.0, "abc", None, float("nan")):
+        project = io.load_project(_GA)
+        project.safety_factors = SafetyFactorPolicyInput(
+            [SafetyFactorOverride("PHAA", bad, "Agreed.")])
+        with pytest.raises(ValueError, match="PHAA"):
+            GoverningTable.for_project(project)
+        codes = [w.code for w in consistency_warnings(project)]
+        assert "safety_factor_override_out_of_range" in codes, bad
+    twice = io.load_project(_GA)
+    twice.safety_factors = SafetyFactorPolicyInput(
+        [SafetyFactorOverride("PHAA", 1.4, "a"), SafetyFactorOverride("PHAA", 1.3, "b")])
+    with pytest.raises(ValueError, match="edited twice"):
+        GoverningTable.for_project(twice)
 
 
 def test_an_unmodified_project_raises_no_safety_factor_warning():
@@ -806,12 +919,13 @@ def test_a_runner_from_the_registry_honours_a_project_override():
     """
     from sloads import registry
 
-    project = _overridden("ground", 1.25)
+    project = _overridden("LEVEL 3-WHEEL", 1.25)
     landed = registry.get("landing")(project).conditions
-    ground = [c for c in landed
-              if classify(c)[0] == "ground" and prescribes_factor(c)]
+    ground = [c for c in landed if c.case_ref is not None]
     assert ground, "the landing module produced no ground case to override"
-    assert {c.safety_factor for c in ground} == {1.25}
+    hit = {c.safety_factor for c in ground if c.case_ref.load_type == "LEVEL 3-WHEEL"}
+    rest = {c.safety_factor for c in ground if c.case_ref.load_type != "LEVEL 3-WHEEL"}
+    assert hit == {1.25} and rest == {ULTIMATE_FACTOR}
 
 
 def test_a_runner_from_the_registry_states_none_where_no_factor_is_prescribed():
@@ -865,28 +979,26 @@ if __name__ == "__main__":
 # --------------------------------------------------------------------------- #
 # #496: the audit's guards
 # --------------------------------------------------------------------------- #
-def test_a_carried_load_takes_the_factor_of_the_condition_it_carries():
-    """23.427(c) carries a fin condition's load onto the horizontal tail and
-    prescribes no condition of its own, so the fin condition's paragraph
-    decides (owner ruling 2026-12-30). Before #496 the T-tail's share of the
+def test_a_carried_load_is_a_load_type_of_its_own():
+    """23.427(c) carries a fin condition's load onto the horizontal tail. Each
+    fin load type has its induced-roll type, with the factor written once in
+    the register (design note 90 D-90.6): nothing is inherited at run time and
+    nothing is read from the reference. Before #496 the T-tail's share of the
     23.367(a)(2) engine-failure load, already ultimate, was stated at 1.5 in
     the module view and 1.0 in the load file."""
+    from sloads import load_types
     from sloads.models.results import CaseRef, ConditionResult
 
-    def factor(reference):
+    def factor(fin_type):
         c = ConditionResult(title="t", far_reference="", case_ref=CaseRef(
             case_id="HT-24", component="htail", condition="t",
-            far_reference=reference))
+            far_reference="23.427(c)", load_type=load_types.induced_roll(fin_type)))
         return GoverningTable.for_project(None).factor_for(c)
 
-    assert factor("23.427(c) / 23.367(a)(2)").factor == 1.0
-    assert factor("23.427(c) / 23.367(a)(2)").family_key == "engine_ultimate"
-    assert factor("23.427(c) / 23.441(a)(1)").factor == ULTIMATE_FACTOR
-    # Named alone it is a control-surface paragraph like its neighbours.
-    alone = factor("23.427(c)")
-    assert (alone.factor, alone.family_key) == (ULTIMATE_FACTOR, "control_system")
-    # Two conditions that disagree are still unclassified, carrier or not.
-    assert factor("23.427(c) / 23.367(a)(2) / 23.441(a)(1)").is_defaulted
+    assert factor("ENGINE FAILURE VC").factor == 1.0
+    assert factor("ENGINE FAILURE VC").family_key == "engine_ultimate"
+    assert factor("ENGINE FAILURE VD").factor == ULTIMATE_FACTOR
+    assert factor("SUDDEN RUDDER").factor == ULTIMATE_FACTOR
 
 
 def _index_rows(path):
@@ -911,17 +1023,16 @@ def test_the_case_index_states_one_factor_for_every_case(name):
     its load file. Scored against the governing table, not against the index's
     own source: every row's factor is the one the table resolves for that
     row's regulation reference."""
-    from sloads.models.results import CaseRef, ConditionResult
+    from sloads import load_types
 
     project, rows = _index_rows(os.path.join(_ROOT, "examples", f"{name}.project.json"))
-    table = GoverningTable.for_project(project)
+    kinds = {i.case_ref.case_id: i.case_ref.load_type for i in _all_cases(project)
+             if getattr(i, "case_ref", None) is not None}
     assert rows and all(r["SF"] for r in rows)
     for r in rows:
-        probe = ConditionResult(title=r["Condition"], far_reference="", case_ref=CaseRef(
-            case_id=r["ID"], component=r["Component"], condition=r["Condition"],
-            far_reference=r["FAR"]))
-        want = table.required_factor_for(probe)
-        assert float(r["SF"]) == want, (r["ID"], r["FAR"], r["SF"], want)
+        # A handed twin (``W-05L``) is its starboard original's load type.
+        kind = kinds.get(r["ID"]) or kinds[r["ID"].rstrip("LR")]
+        assert float(r["SF"]) == load_types.get(kind).factor, (r["ID"], kind, r["SF"])
     ultimate = sorted(r["ID"] for r in rows if float(r["SF"]) == 1.0)
     # The ATR's two engine-failure fin cases and the T-tail loads they induce.
     assert ultimate == ({"atr42_300": ["HT-24", "HT-27", "VT-30", "VT-33"],

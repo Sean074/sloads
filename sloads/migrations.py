@@ -421,6 +421,39 @@ def _hop_88(d: Dict[str, Any]) -> Dict[str, Any]:
     return d
 
 
+def _hop_89(d: Dict[str, Any]) -> Dict[str, Any]:
+    """v89 -> v90 (design note 90 D-90.4, #497): a safety-factor override names a
+    load type, not a regulation family. A family override becomes one override
+    per load type of that regulation group, same factor and basis. One on the
+    reference-data family is dropped: it held no load case and was inert.
+
+    The balancing-table rows were filed under the control-surface family by the
+    paragraph they cite; they are flight points now, so a control-surface
+    override no longer reaches them, and a flight-loads override reaches all 29
+    flight point types. A family this build does not know is dropped and the
+    note says so. No released file carries an override.
+    """
+    from . import load_types
+
+    policy = d.get("safety_factors")
+    if not isinstance(policy, dict):
+        return d
+    out = []
+    for ov in policy.get("overrides", []) or []:
+        if not isinstance(ov, dict) or "family" not in ov:
+            out.append(ov)
+            continue
+        rest = {k: v for k, v in ov.items() if k != "family"}
+        keys = [t.key for t in load_types.LOAD_TYPES if t.group == ov["family"]]
+        out += [dict(rest, load_type=key) for key in keys]
+        d.setdefault("migration_notes", []).append(
+            f"Schema 90: the safety-factor override on family {ov['family']!r} "
+            + (f"became {len(keys)} override(s), one per load type of that group."
+               if keys else "names no regulation group and was dropped."))
+    policy["overrides"] = out
+    return d
+
+
 #: ``{from_version: hop}`` -- applied in ascending order, each turning a file of
 #: version *n* into version *n+1* shape.
 MIGRATIONS: Dict[int, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
@@ -443,6 +476,7 @@ MIGRATIONS: Dict[int, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
     86: _hop_86,
     87: _hop_87,
     88: _hop_88,
+    89: _hop_89,
 }
 
 #: The oldest project version this build reads: the oldest released schema, or

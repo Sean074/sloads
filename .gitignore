@@ -13,6 +13,7 @@ dist/
 # reference/ holds licensed copies; only public-domain regulation text is tracked (#469).
 reference/*
 !reference/14CFR_23_general_paragraphs.md
+!reference/14CFR_25_367_engine_failure.md
 projects/
 scrap*
 # Removes the plots from the gh.

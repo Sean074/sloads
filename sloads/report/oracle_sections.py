@@ -2568,6 +2568,7 @@ def _flaps_down_table(project: Project, envelope: Optional["EnvelopeResult"],
                       system: UnitSystem) -> Optional[Table]:
     """The critical flaps-down wing conditions with the root loads they are the
     extremes of (design note 89 D-89.5); ``None`` where the project has none."""
+    from .. import load_types
     from ..modules.wing_variants import _FLAPS_DOWN_CRITERIA, flaps_down_picks
     from ..safety_factors import table_for
 
@@ -2581,7 +2582,8 @@ def _flaps_down_table(project: Project, envelope: Optional["EnvelopeResult"],
              format_value(k.run.v_eas_kt, "kt(EAS)"),
              u.plain(k.run.root_mxx, "moment"), u.plain(k.run.root_myy_lra, "moment"),
              u.plain(k.run.root_mzz, "moment"),
-             format_value(factors.required_factor_for(k.run))]
+             # A run is its slot's load type (design note 90 D-90.3).
+             format_value(factors.row(load_types.of_label(k.slot)).factor)]
             for k in flaps_down_picks(project, envelope.vn)]
     if not rows:
         return None

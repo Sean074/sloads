@@ -29,7 +29,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Iterable, List, Optional, Sequence, Tuple
 
-from ..constants import ULTIMATE_FACTOR
 from ..models import Project
 from ..units import UnitSystem
 from .content import Figure, Section, Table
@@ -117,19 +116,23 @@ _FACTORS_PROSE = (
     "(§CASEREF), in the load-case CSVs and on each deck's SUBCASE header is a "
     "derived view of it, so a report figure and its bulk-data card cannot state "
     "different factors for the same case.",
-    "Rows are condition families, not cases, and the family boundaries are 14 CFR "
-    "Subpart C's own section groupings — so a case cannot be missed by omitting a "
-    "row. The factor is prescribed for load quantities only: load factors, "
-    "speeds, weights and geometry take none, and nothing here is scaled by it.",
+    "Rows are load types: every kind of analysis case this program calculates, "
+    "with the paragraph it addresses on each certification basis. Part 23 is "
+    "the baseline; N/A under Part 23 is a case that exists only for Part 25, "
+    "and a dash under Part 25 means no Part 25 paragraph is assigned yet. Far "
+    "more cases are calculated than are delivered, and a calculated case has "
+    "its row whether or not it is delivered. The factor is prescribed for load "
+    "quantities only: load factors, speeds, weights and geometry take none, and "
+    "nothing here is scaled by it.",
 )
 
 _FACTORS_TABLE_NOTE = (
     "Status 'derived' is the regulation's own value. 'override' is a project-"
     "supplied replacement, which must state a basis and is repeated in the "
     "methods & limitations statement so it reaches a reader who sees only one "
-    "file. 'defaulted' would mean a condition this table could not classify, "
-    "factored at the conservative 1.5 and flagged; no shipped configuration "
-    "produces one."
+    "file. A case that names no row of this table is refused, never "
+    "defaulted. 'Not computed' marks a row no module produces a case for. A "
+    "factor of 1.0 marks a load the regulation prescribes as ultimate."
 )
 
 
@@ -138,10 +141,10 @@ def governing_factors_section(heading: str, project: Project,
                               case_index_ref: str) -> Section:
     """The governing safety-factor table (M4-8 / decision G-11).
 
-    The table is built from :mod:`sloads.safety_factors`, the single code owner,
-    and the *same* object is asked to classify every case in ``groups`` -- so the
-    "defaulted" line below is a live statement about this run rather than a claim
-    about the code. Each document passes the groups it actually carries.
+    The load type table (design note 90), built from
+    :mod:`sloads.safety_factors`, the single code owner. The same object is
+    asked for the factor of every case in ``groups``, so a case that names no
+    load type is refused here, by name, before a document states a factor for it.
 
     ``case_index_ref`` is where that document's reader finds the per-case
     factors: a section reference in the summary report, the shipped case-index
@@ -166,20 +169,18 @@ def governing_factors_section(heading: str, project: Project,
             "sloads applies no factor anywhere — but it does change the factor "
             "stated under that row, and so the ultimate load a sizing analysis "
             "will derive from it.")
-    if table.defaulted:
-        body.append(
-            "DEFAULTED: " + ", ".join(repr(r) for r in table.defaulted) +
-            " — condition(s) no row classified. They state "
-            f"{format_value(ULTIMATE_FACTOR)} and are flagged here; treat this as a "
-            "defect in the governing table, not a property of the airplane.")
     return Section(
         heading,
         body=body,
         tables=[Table(
             title="Governing safety factors of record",
-            columns=["Family", "FAR", "Load class", "SF", "Status", "Basis"],
-            rows=[[r.label, r.far_reference, r.load_class, format_value(r.factor),
-                   r.status, r.basis] for r in table.rows],
+            # No load class column: seven columns do not set upright, and
+            # the factor says it (1.0 is a load prescribed as ultimate).
+            columns=["Load type", "Component", "Part 23", "Part 25", "SF", "Status"],
+            rows=[[r.label, r.component.replace("_", " "), r.part23 or "N/A",
+                   r.part25 or "—", format_value(r.factor),
+                   r.status if r.computed else f"{r.status}, not computed"]
+                  for r in table.rows],
             small=True,
             note=_FACTORS_TABLE_NOTE,
         )],

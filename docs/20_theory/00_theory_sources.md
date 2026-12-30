@@ -150,34 +150,38 @@ fitting factors are properties of a *part* — its material, its process, its jo
 the class is excluded, not merely the list. Registered in
 `02_approved_corrections.md` §Withdrawn from scope.
 
-### The governing safety-factor table (M4-8 / decision G-11, 2026-08-14)
+### The load type table (design note 90)
 
-The factor is no longer decided at the case. `sloads/safety_factors.py` holds one
-row per **condition family**, and the family boundaries are **14 CFR Subpart C's own
-section groupings** — this is why the table's granularity needs no separate
-justification:
+The factor is not decided at the case. `sloads/load_types.py` holds one row per
+**load type**, the kind of analysis case, with the paragraph it addresses on each
+certification basis and its factor. Part 23 is the baseline analysis; a Part 25
+paragraph is entered only from regulation text captured in `reference/`. The
+register is every case type sloads calculates, and the delivered set is a
+selection from it. The generated list of rows is `data/safety_factors.csv` in
+every issue package and the report's safety-factor section.
 
-| family | sections | class | SF | citation |
+A row's factor follows from how its paragraph classifies the load. The classes
+and their citations, by 14 CFR Subpart C section group:
+
+| group | sections | class | SF | citation |
 |---|---|---|---|---|
 | General structural loads | 23.301–23.307 | LIMIT | 1.5 | "Strength requirements are specified in terms of limit and ultimate loads" — **23.301(a)** |
 | Flight loads (manoeuvre, gust, engine torque, gyroscopic) | 23.321–23.371 | LIMIT | 1.5 | flight load factors are prescribed as limit values — **23.321(a)** |
 | Unsymmetrical loads due to engine failure | 23.367(a)(2) | ULTIMATE | 1.0 | "the loads resulting from the disconnection of the engine compressor from the turbine or from loss of the turbine blades are considered to be ultimate loads" — **23.367(a)(2)** (sudden stoppage is 23.361(b)(1), LIMIT, in the row above) |
 | Control surface and system loads | 23.391–23.459 | LIMIT | 1.5 | **23.391**ff |
 | Ground and landing loads | 23.471–23.511 | LIMIT | 1.5 | "The **limit** ground loads specified in this subpart…" — **23.471**; every embedded multiplier (1.33/0.83 **23.485**, 0.8 **23.493**, 2.25 **23.499**) is a limit quantity |
-| Water loads | 23.521–23.537 | LIMIT | 1.5 | **23.521** |
-| Emergency landing conditions | 23.561–23.562 | ULTIMATE | 1.0 | **ultimate** inertia load factors — **23.561(b)** |
-| Weight/CG and configuration reference conditions | 23.21–23.29 | — | inert | not load cases; the factor is never applied to them |
+| Water loads (not computed) | 23.521–23.537 | LIMIT | 1.5 | **23.521** |
+| Emergency landing conditions (not computed) | 23.561–23.562 | ULTIMATE | 1.0 | **ultimate** inertia load factors — **23.561(b)** |
 
-Parts 23 and 25 number Subpart C in parallel, so one range table serves both. The
-regulation text quoted above is in `reference/ug.txt` (verbatim CFR) and
-`reference/14CFR_factor_of_safety.md` (§ 25.303).
+The group is a column of the table and the source of a row's basis text; it decides
+no factor. The regulation text quoted above is in `reference/ug.txt` (verbatim CFR)
+and `reference/14CFR_factor_of_safety.md` (§ 25.303).
 
-**Why this is a closure gate rather than an oracle.** There is no printed figure to
-match — the table's correctness claim is *reproduction*:
-`tests/test_safety_factors.py` asserts, case by case on all six shipped fixtures,
-that the table resolves exactly the factor the producing module mints, and that no
-case falls through unclassified. Those two together are what make it an authority
-rather than a second opinion.
+**Why this is a closure gate, not an oracle.** There is no printed figure to
+match. The gates are: the rows and their factors typed by hand from the owner's
+rulings (`tests/test_load_types.py`); every case of every shipped fixture naming a
+registered load type, and every computed row produced by a fixture or saying why
+not; and a load case that names no load type refused by name.
 
 ### The two design weights and consumable fuel (step 10 piece 2, 2026-08-14)
 

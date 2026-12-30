@@ -454,7 +454,8 @@ class GuiPage:
 
 #: The pages that are not analysis steps. Two are D-57.1's *ported pages* -- they
 #: were steps of the retired front-end and are carried by the survivor -- one is
-#: OR-16's original exception, and one is note 67's route to the deliverable.
+#: OR-16's original exception, one is note 67's route to the deliverable, and one
+#: is note 90's load type table.
 NON_STEP_PAGES: Tuple[GuiPage, ...] = (
     GuiPage("project_editor", "Project JSON Editor",
             "It edits the project every step reads, rather than entering one "
@@ -476,6 +477,12 @@ NON_STEP_PAGES: Tuple[GuiPage, ...] = (
             "slice any computation reads, and it renders the registry's "
             "``lra_mesh`` rows, which nothing else reads either (note 67 "
             "D-67.1/D-67.3; it reopens note 57 D-57.6 for the deliverable alone)."),
+    GuiPage("load_types", "Load Types",
+            "It is the table every case's safety factor is read from, not a "
+            "step: every analysis case type the program calculates, the "
+            "paragraph it addresses on each certification basis and its "
+            "factor, with the one edit a project may make to it. It runs no "
+            "``.BAS`` program (design note 90 Q5)."),
     GuiPage("report", "Report",
             "It is a document *about* the analysis, generated from the steps "
             "rather than being one of them, and written as an issue package "

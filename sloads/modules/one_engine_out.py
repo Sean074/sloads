@@ -44,6 +44,7 @@ import math
 from dataclasses import dataclass, replace
 from typing import List, NamedTuple, Optional, Sequence, Tuple
 
+from .. import load_types
 from ..airplane_inertia import flight_inertias
 from ..applicability import engine_failure_not_applicable
 from ..case_ids import VTAIL_BAND_ONENGOUT, CaseIdAllocator, band_last
@@ -502,6 +503,8 @@ class _LoadCase(NamedTuple):
     v_lo_kt: float           # speed range the case is considered over: low end (~VMC) ...
     v_hi_kt: float           # ... to high end = the critical, evaluated speed
     basis: str
+    #: The case's row in ``sloads.load_types`` (design note 90 D-90.3).
+    load_type: str
     #: The shared low end of both failure cases (VMC, or VS standing in for
     #: it). Flown at the take-off altitude rather than the shoulder (#333
     #: ruling 1): VMC is a take-off condition, and the live engine's thrust at
@@ -562,7 +565,8 @@ def _load_cases(project: Project, oeo: OneEngineOutInput) -> List[_LoadCase]:
     sp = project.speeds
     if oeo.speeds_kt:
         return [_LoadCase(f"V={v:g} kt", "23.367", "LIMIT", ULTIMATE_FACTOR,
-                          float(v), float(v), _BASIS_OVERRIDE)  # note 65 exempt: an identifier (the case label)
+                          float(v), float(v), _BASIS_OVERRIDE,
+                          load_types.ENGINE_FAILURE["entered"])  # note 65 exempt: an identifier (the case label)
                 for v in oeo.speeds_kt]
     if sp is None:
         raise MissingInputError("one_engine_out needs Project.speeds (or OneEngineOutInput.speeds_kt)")
@@ -590,14 +594,17 @@ def _load_cases(project: Project, oeo: OneEngineOutInput) -> List[_LoadCase]:
     if sp.chosen_vc:
         v_hi = float(sp.chosen_vc)
         cases.append(_LoadCase("VC (ultimate)", "23.367(a)(2)", "ULTIMATE", 1.0,
-                               floor or v_hi, v_hi, _BASIS_VC, mech_failure=True))
+                               floor or v_hi, v_hi, _BASIS_VC,
+                               load_types.ENGINE_FAILURE["mechanical"], mech_failure=True))
     if sp.chosen_vd:
         v_hi = float(sp.chosen_vd)
         cases.append(_LoadCase("VD (limit)", "23.367(a)(1)", "LIMIT", ULTIMATE_FACTOR,
-                               floor or v_hi, v_hi, _BASIS_VD))
+                               floor or v_hi, v_hi, _BASIS_VD,
+                               load_types.ENGINE_FAILURE["fuel"]))
     if floor:
         cases.append(_LoadCase(floor_label, "23.367", "LIMIT", ULTIMATE_FACTOR,
-                               floor, floor, floor_basis, low_end=True))
+                               floor, floor, floor_basis,
+                               load_types.ENGINE_FAILURE["low"], low_end=True))
     if not cases:
         raise MissingInputError("one_engine_out found no speeds; set chosen_vc/chosen_vd on Project.speeds")
     return cases
@@ -1228,7 +1235,8 @@ def vtail_conditions(project: Project) -> List[CriticalCondition]:
                 case_id=fc.case_id, component="vtail",
                 condition=f"one engine out — {fc.load_case.label}{fc.engine_label}",
                 cg=fc.mass_case, speed_kt=c.v_kt, altitude_ft=c.alt_ft,
-                far_reference=fc.load_case.far_reference),
+                far_reference=fc.load_case.far_reference,
+                load_type=fc.load_case.load_type),
             safety_factor=fc.load_case.safety_factor,
             beta_deg=-sense * fc.peak.theta,      # nose toward the failed engine
             alpha_tail_deg=sense * alpha,
@@ -1302,7 +1310,8 @@ def run(project: Project) -> ModuleResult:
                 case_id=fc.case_id, component="vtail",
                 condition=f"one engine out — {fc.load_case.label}{fc.engine_label}",
                 cg=fc.mass_case, speed_kt=c.v_kt, altitude_ft=c.alt_ft,
-                far_reference=fc.load_case.far_reference),
+                far_reference=fc.load_case.far_reference,
+                load_type=fc.load_case.load_type),
             values=[
                 LoadValue("V (EAS)", c.v_kt, "kt(EAS)", key="v_eas"),
                 LoadValue("Engine thrust", s.thrust_lb, "lb", key="engine_thrust"),

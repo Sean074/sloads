@@ -219,9 +219,9 @@ def _project_with_sf(sf):
 
 
 def test_safety_factor_out_of_range_fires():
-    # Defect M4-14: below 1.0 is unconservative-labelled-ULTIMATE, above 1.5 is
-    # non-standard -- both flagged, one warning per case, on the Export page.
-    for bad in (0.9, 2.0):
+    # Defect M4-14, as ruled by design note 90 Q3: any positive factor is legal,
+    # so what is flagged is a value that is not one -- one warning per case.
+    for bad in (0.0, -1.5):
         warnings = [w for w in consistency_warnings(_project_with_sf(bad))
                     if w.code == "safety_factor_out_of_range"]
         assert len(warnings) == 2, bad          # the condition + the wing case
@@ -231,17 +231,18 @@ def test_safety_factor_out_of_range_fires():
 
 
 def test_safety_factor_legal_band_silent():
-    # [1.0, 1.5] inclusive is the legal band (a case already at ultimate is 1.0).
-    for good in (1.0, 1.25, 1.5):
+    # Any positive value (design note 90 Q3): a case already at ultimate is
+    # 1.0, a 25.302 failure case lies below 1.5, a customer may ask for more.
+    for good in (0.9, 1.0, 1.23, 1.5, 2.0):
         assert "safety_factor_out_of_range" not in _codes(_project_with_sf(good)), good
 
 
 def test_safety_factor_valid_predicate():
     from sloads.validation import safety_factor_valid
 
-    for v in (1.0, 1.25, 1.5):
+    for v in (0.5, 0.999, 1.0, 1.23, 1.5, 1.6):
         assert safety_factor_valid(v), v
-    for v in (None, "1.25", True, float("nan"), float("inf"), 0.5, -1.5, 0.999, 1.6):
+    for v in (None, "1.25", True, float("nan"), float("inf"), 0.0, -1.5):
         assert not safety_factor_valid(v), v
 
 

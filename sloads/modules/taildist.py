@@ -62,6 +62,7 @@ from ..models import (
     TailChordStation,
 )
 from ..registry import register
+from ..safety_factors import stamps_factors
 from ._vtail import lift_curve_slope, rudder_effectiveness
 from .select import default_critical, effective_tail_inputs, effective_vtail_inputs
 
@@ -248,6 +249,7 @@ def surface_geom(project: Project, cond: CriticalCondition) -> Optional[tuple]:
     return None
 
 
+@stamps_factors
 def build_tail_chordwise(project: Project) -> List[TailChordResult]:
     """Chordwise load distribution for every critical horizontal/vertical-tail
     condition SELECT produced (those carrying an ``lt25``/``lt50`` split)."""

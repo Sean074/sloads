@@ -95,6 +95,7 @@ from typing import (
     cast,
 )
 
+from .. import load_types
 from ..aero_curves import inertia_drag_factor
 from ..airplane_inertia import ROD_STATEMENT, LoadingInertia, flight_inertias
 from ..case_ids import (
@@ -159,6 +160,7 @@ from ..power import (
 )
 from ..registry import register
 from ..resolution import held, in_scope, resolved
+from ..safety_factors import stamps_factors
 from ..selectors import keyed
 from ..units import Quantity, UnitSystem, UnitText, format_value, unit_text
 from ._vtail import large_deflection_factor, lift_curve_slope, rudder_effectiveness
@@ -284,6 +286,7 @@ def power_off_view(env: EnvelopeResult) -> EnvelopeResult:
     return split_power_states(env)[0]
 
 
+@stamps_factors
 def default_critical(project: Project,
                      envelope: Optional[EnvelopeResult] = None) -> CriticalLoadSet:
     """The critical-load set to work from -- the **single owner** of the
@@ -1917,6 +1920,8 @@ def _stamp_case_refs(project: Project, conditions: List[CriticalCondition],
             # condition was taken from, independent of its matrix position.
             run=p.condition if p else "",
             config=p.config if p else "",
+            # A power-on twin and a substitute are their parent's type (D-90.5).
+            load_type=load_types.of_label(c.label),
         )
         c.case_ref = ref
         if p is not None and onto_points:
@@ -2109,6 +2114,7 @@ def _power_on_conditions(project: Project, on_env: EnvelopeResult) -> List[Criti
     return [replace(c, label=power_label(c.label)) for c in found]
 
 
+@stamps_factors
 def build_critical(project: Project,
                    envelope: Optional[EnvelopeResult] = None) -> CriticalLoadSet:
     """Compute the critical-load set for ``Project.envelope.critical``: the wing

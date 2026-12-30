@@ -238,7 +238,7 @@ sections between the introduction and the analysis body:
 | Front key | Section | Why it is here and not in the body |
 |---|---|---|
 | `conventions` | Axes and sign conventions | The only statement of the frame either front end made: prose, the sign-conventions table and three static diagrams, all read from `conventions_tex.py`. |
-| `factors` | Governing safety factors | The authority every per-case SF is a view of (M4-8 / G-11); delivery is LIMIT and the statement replaces the multiply (note 49 OR-116). |
+| `factors` | Governing safety factors | The load type table (design note 90): every analysis case type, its Part 23 and Part 25 paragraphs and its factor. The authority every per-case SF is a view of; delivery is LIMIT and the statement replaces the multiply (note 49 OR-116). |
 | `coverage` | Conditions analysed and FAR coverage | What the run did **not** cover, classified — the gap list, from `coverage.py`. |
 | `package_files` | Files in this issue package | The bundle manifest, read by a reader rather than an archivist: every file the package carries, what it contains and where it is summarised. |
 

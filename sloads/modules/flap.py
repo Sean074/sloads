@@ -49,6 +49,7 @@ from __future__ import annotations
 import math
 from typing import List, NamedTuple, Optional
 
+from .. import load_types
 from ..case_ids import WING_BAND_FLAP, CaseIdAllocator
 from ..constants import (
     FT_LB_S_PER_HP,
@@ -71,6 +72,7 @@ from ..models import (
     Project,
 )
 from ..registry import register
+from ..safety_factors import stamps_factors
 from ..units import format_value
 from .flight_envelope import gust_at_vf, gust_at_vf_absence
 from .structural_speeds import _wing_area_sqft, design_speed_values, design_weight_lb
@@ -305,6 +307,7 @@ def _compute(project: Project) -> FlapResult:
     )
 
 
+@stamps_factors
 def build_flap(project: Project) -> List[ControlSurfaceLoadResult]:
     """The delivered flap cases: the gust-combined envelope, plus the FAR 23.457(b)
     slipstream case whenever the airplane carries propeller power.
@@ -338,7 +341,8 @@ def build_flap(project: Project) -> List[ControlSurfaceLoadResult]:
         """One flap case with the Ch 17 chordwise taper (LE -> half at TE)."""
         le = lb / 0.75 / flap_area_one_side_sqft(project) / IN2_PER_FT2
         ref = CaseRef(case_id=allocator.next_id("wing"), component="wing",
-                      condition=name, far_reference="23.345/23.457")
+                      condition=name, far_reference="23.345/23.457",
+                      load_type=load_types.FLAP[name])
         # Minted here (flap owns its conditions); run() copies each onto its
         # rendered ConditionResult so report and export can never disagree
         # (defect M4-13).

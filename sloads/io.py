@@ -945,19 +945,17 @@ def aero_coefficients_to_dict(inp: AeroCoefficientsInput) -> Dict[str, Any]:
 
 
 def _safety_factor(d: Dict[str, Any]) -> float:
-    """The persisted per-case limit->ultimate factor, coerced to the valid band
+    """The persisted per-case safety factor, coerced to a usable value
     (defect M4-14).
 
-    The field is hand-editable (Project JSON Editor / the file itself) and scales
-    every exported ULTIMATE load, so a corrupt value must never pass through:
-    anything non-numeric (null, string, bool, NaN/inf) or outside the legal
-    **[1.0, ULTIMATE_FACTOR]** band (14 CFR 23.303; a case already at ultimate is
-    1.0) falls back to the conservative default ``ULTIMATE_FACTOR`` — a low value
-    would silently under-scale cards still labelled ULTIMATE, including on the
-    headless CLI export path where no GUI warning can surface.
-    ``validation._check_safety_factors`` is the advisory companion for in-session
-    values, and the Project JSON Editor warns on the raw dict at Apply (both via
-    the shared ``validation.safety_factor_valid``)."""
+    The field is hand-editable (Project JSON Editor / the file itself), so a
+    corrupt value must never pass through: anything that is not a positive
+    finite number (null, string, bool, NaN/inf, zero, negative) falls back to
+    ``ULTIMATE_FACTOR``. The producing module's next run re-stamps the load
+    type's own factor either way. ``validation._check_safety_factors`` is the
+    advisory companion for in-session values, and the Project JSON Editor
+    warns on the raw dict at Apply (both via the shared
+    ``validation.safety_factor_valid``)."""
     v = d.get("safety_factor", ULTIMATE_FACTOR)
     return float(v) if safety_factor_valid(v) else ULTIMATE_FACTOR
 
@@ -1185,15 +1183,40 @@ def landing_to_dict(inp: LandingInput) -> Dict[str, Any]:
 
 
 def safety_factors_from_dict(d: Dict[str, Any]) -> SafetyFactorPolicyInput:
-    """Build a :class:`SafetyFactorPolicyInput` (M4-8 / G-11) from a plain dict.
+    """Build a :class:`SafetyFactorPolicyInput` (design note 90 D-90.4) from a plain dict.
 
-    Only *overrides* are persisted -- the governing table's derived rows are code
-    (:mod:`sloads.safety_factors`), so a project file records deviations, never the
-    regulation. Reading it back is therefore a no-op for every project that has
-    none, which is every shipped fixture."""
-    return SafetyFactorPolicyInput(
-        overrides=[SafetyFactorOverride(**_filtered(SafetyFactorOverride, o))
-                   for o in d.get("overrides", []) or []])
+    Only *overrides* are persisted -- the table's derived rows are code
+    (:mod:`sloads.load_types`), so a project file records deviations, never the
+    regulation. An override that names no registered load type, states no
+    basis, or a factor that is not a positive number is refused by name (P1
+    rule 9): ignoring it would deliver a factor the user did not intend."""
+    from . import load_types
+
+    entered = d.get("overrides", []) or []
+    if not isinstance(entered, list):
+        raise ValueError("safety_factors.overrides must be a list")
+    overrides: List[SafetyFactorOverride] = []
+    for i, o in enumerate(entered):
+        where = f"safety_factors.overrides[{i}]"
+        if not isinstance(o, dict) or "factor" not in o:
+            raise ValueError(f"{where} states no factor; an edited load type "
+                             "must state its safety factor")
+        ov = SafetyFactorOverride(**_filtered(SafetyFactorOverride, o))
+        if not ov.load_type:
+            raise ValueError(f"{where}.load_type is empty; name a row of the load "
+                             "type table (sloads/load_types.py)")
+        load_types.get(ov.load_type)        # refuses an unregistered one by name
+        if not safety_factor_valid(ov.factor):
+            raise ValueError(f"{where}.factor = {ov.factor!r} for {ov.load_type!r} "
+                             "is not a positive number")
+        if not str(ov.basis).strip():
+            raise ValueError(f"{where}.basis is empty for {ov.load_type!r}; an "
+                             "edited safety factor must state why")
+        if any(prior.load_type == ov.load_type for prior in overrides):
+            raise ValueError(f"{where} edits {ov.load_type!r} a second time; a "
+                             "load type has one factor")
+        overrides.append(ov)
+    return SafetyFactorPolicyInput(overrides=overrides)
 
 
 def safety_factors_to_dict(inp: SafetyFactorPolicyInput) -> Dict[str, Any]:

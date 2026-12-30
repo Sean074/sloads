@@ -134,6 +134,10 @@ def case_index_rows_from(*groups: Sequence, assembled: Sequence = ()) -> List[di
                 LOAD_ID_COLUMN[ASSEMBLED_DECK]: "",
                 "Component": ref.component,
                 "Condition": ref.condition,
+                # Table 2 of design note 90: the row of the load type table the
+                # case reads its factor from. ``Run`` beside it is the flight
+                # point a pick was taken at, itself a load type (D-90.7).
+                "Load type": ref.load_type,
                 # The run key beside the slot id (note 63 D-63.11): the V-n
                 # point's manoeuvre label and configuration, which with CG and
                 # altitude name the balanced point whatever its matrix position.
@@ -208,7 +212,7 @@ def case_index_rows(project: Project, extra: Sequence = (),
 #: number, the run key the condition's name.
 _CASE_INDEX_FIELDS = ["ID", LOAD_ID_COLUMN[COMPONENT_DECK],
                       LOAD_ID_COLUMN[ASSEMBLED_DECK], "Component", "Condition",
-                      "Run", "Config", "CG", "Speed (kt)", "Altitude (ft)", "FAR", "SF"]
+                      "Load type", "Run", "Config", "CG", "Speed (kt)", "Altitude (ft)", "FAR", "SF"]
 
 
 def _rows_to_csv(rows: List[dict], header_comment: str = "") -> str:
@@ -245,8 +249,27 @@ def case_index_csv_from(*groups: Sequence, header_comment: str = "",
                         header_comment)
 
 
-_SAFETY_FACTOR_FIELDS = ["Family", "FAR", "Load class", "SF", "Derived SF",
-                         "Status", "Basis"]
+_SAFETY_FACTOR_FIELDS = ["Load type", "Component", "Part 23", "Part 25", "Group",
+                         "Load class", "SF", "Derived SF", "Status", "Computed",
+                         "Basis", "Source"]
+
+
+def load_type_rows(project: Project) -> List[dict]:
+    """Table 1 of design note 90 as rows: every load type, its paragraphs on
+    each basis, and the factor this project states for it. The one row builder
+    behind the companion CSV and the GUI's Load types page."""
+    from .. import load_types
+    from ..safety_factors import GoverningTable
+
+    return [{"Load type": r.label, "Component": r.component,
+             "Part 23": r.part23 or "N/A", "Part 25": r.part25,
+             "Group": r.group,
+             "Load class": r.load_class, "SF": format_value(r.factor),
+             "Derived SF": format_value(r.derived_factor),
+             "Status": r.status,
+             "Computed": "yes" if r.computed else "no",
+             "Basis": r.basis, "Source": load_types.get(r.key).source}
+            for r in GoverningTable.for_project(project).rows]
 
 
 def safety_factors_csv(project: Project, header_comment: str = "") -> str:
@@ -257,16 +280,10 @@ def safety_factors_csv(project: Project, header_comment: str = "") -> str:
     behind an exported deck is legible without the report beside it. ``Derived SF``
     is the regulation's own value, kept next to ``SF`` precisely so an override is
     self-evident in the file rather than only in the prose."""
-    from ..safety_factors import GoverningTable
-
     buf = _io.StringIO()
     writer = csv_text.dict_writer(buf, _SAFETY_FACTOR_FIELDS)
     writer.writeheader()
-    for r in GoverningTable.for_project(project).rows:
-        writer.writerow({"Family": r.label, "FAR": r.far_reference,
-                         "Load class": r.load_class, "SF": format_value(r.factor),
-                         "Derived SF": format_value(r.derived_factor),
-                         "Status": r.status, "Basis": r.basis})
+    writer.writerows(load_type_rows(project))
     return header_comment + buf.getvalue()
 
 

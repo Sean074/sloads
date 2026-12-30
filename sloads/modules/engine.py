@@ -22,6 +22,7 @@ from __future__ import annotations
 import math
 from typing import List, Optional, Sequence, Tuple
 
+from .. import load_types
 from ..basic import basic_int, basic_trunc3
 from ..basis import is_part25_reference
 from ..case_ids import ENGINE_BAND_PART25, CaseIdAllocator
@@ -929,10 +930,17 @@ def run_far25(inp: EngineInput) -> List[ConditionResult]:
     """
     if not inp.is_turboprop:
         return []
+    return [cond for _, cond in _typed_far25(inp)]
+
+
+def _typed_far25(inp: EngineInput) -> List[Tuple[str, ConditionResult]]:
+    """:func:`run_far25`'s conditions, each beside its load type."""
+    if not inp.is_turboprop:
+        return []
     return [
-        condition_25_361_a3i(inp),
-        condition_25_361_a3ii(inp),
-        condition_25_371(inp),
+        ("SUDDEN DECELERATION", condition_25_361_a3i(inp)),
+        ("MAXIMUM ACCELERATION", condition_25_361_a3ii(inp)),
+        ("GYROSCOPIC 25", condition_25_371(inp)),
     ]
 
 
@@ -947,17 +955,24 @@ def run_all(inp: EngineInput, *, part25: bool = False) -> List[ConditionResult]:
     FAR 25 cases (turbopropeller only) are appended after the FAR 23 set; the FAR 23 conditions themselves are
     unchanged either way.
     """
+    return [cond for _, cond in _typed(inp, part25=part25)]
+
+
+def _typed(inp: EngineInput, *, part25: bool) -> List[Tuple[str, ConditionResult]]:
+    """:func:`run_all`'s conditions, each beside its load type: the key of its
+    row in ``sloads.load_types`` (design note 90 D-90.3), named here where the
+    condition is chosen and never read back from its regulation reference."""
     results = [
-        condition_361_a1(inp),
-        condition_361_a2(inp),
-        condition_363(inp),
+        ("TAKEOFF TORQUE", condition_361_a1(inp)),
+        ("MAX CONTINUOUS TORQUE", condition_361_a2(inp)),
+        ("SIDE LOAD ENGINE", condition_363(inp)),
     ]
     if inp.is_turboprop:
-        results.append(condition_361_a3(inp))
-        results.append(condition_361_b1(inp))
-        results.append(condition_371_b(inp))
+        results.append(("PROPELLER MALFUNCTION", condition_361_a3(inp)))
+        results.append(("SUDDEN STOPPAGE", condition_361_b1(inp)))
+        results.append(("GYROSCOPIC", condition_371_b(inp)))
     if part25:
-        results.extend(run_far25(inp))
+        results.extend(_typed_far25(inp))
     return results
 
 
@@ -1002,7 +1017,13 @@ def mount_conditions(inp: EngineInput, *, part25: bool = False) -> List[Conditio
     so the two can never count an engine's conditions differently. ``run_all``
     stays the packed, oracle-shaped calc the Appendix B tests read.
     """
-    return [c for cond in run_all(inp, part25=part25) for c in split_gyro(cond)]
+    return [c for _, c in mount_cases(inp, part25=part25)]
+
+
+def mount_cases(inp: EngineInput, *, part25: bool = False) -> List[Tuple[str, ConditionResult]]:
+    """:func:`mount_conditions`, each beside its load type; a gyroscopic sign
+    combination is its parent condition's type."""
+    return [(key, c) for key, cond in _typed(inp, part25=part25) for c in split_gyro(cond)]
 
 
 # --------------------------------------------------------------------------- #
@@ -1038,7 +1059,7 @@ def run(project: Project) -> ModuleResult:
     # is not, and that is a property of the set (#241).
     tags = engine_tags(resolved)
     for i, eng in enumerate(resolved, start=1):
-        for cond in mount_conditions(eng, part25=project.is_part25):
+        for load_type, cond in mount_cases(eng, part25=project.is_part25):
             # Each gyroscopic sign combination is its own condition here and
             # mints its own EM- id (design note 66 Q7, #286); the render-time
             # a/b/c/d suffix it replaced could not be numbered as a subcase.
@@ -1054,6 +1075,7 @@ def run(project: Project) -> ModuleResult:
                 component="engine_mount",
                 condition=title,
                 far_reference=cond.far_reference,
+                load_type=load_types.get(load_type).key,
             )
             cond.case_ref = ref
             if not single:

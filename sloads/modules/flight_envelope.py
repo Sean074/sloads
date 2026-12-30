@@ -56,6 +56,7 @@ import math
 from dataclasses import dataclass, replace
 from typing import Callable, List, NamedTuple, Optional
 
+from .. import load_types
 from ..aero_curves import clmax_curve as _clmax_curve
 from ..aero_curves import drag_cd, lift_cl, moment_cm
 from ..cg_cases import flight_cases
@@ -830,6 +831,7 @@ def _point_conditions(env: EnvelopeResult, concept: bool) -> List[ConditionResul
         out.append(ConditionResult(
             title=f"{p.config} {p.cg} @ {p.altitude_ft:.0f} ft, case {p.case}: {p.condition}",  # note 65 exempt: a key
             far_reference=_FAR,
+            load_type=load_types.flight_point(p.condition),
             values=[
                 LoadValue("V (EAS)", p.v_eas_kt, "kt(EAS)", key="v_eas"),
                 LoadValue("Load factor NZ", p.nz, key="load_factor_nz"),

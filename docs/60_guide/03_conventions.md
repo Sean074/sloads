@@ -85,9 +85,12 @@ factor, is owned by
   the report and in every exported file, including the solver deck. No step
   multiplies a load by the factor.
 - **Every case states the factor it did not apply.** The `SF` column is that
-  factor, read from the governing safety-factor table — one row per FAR
-  condition family, each with a stated basis. Applying it belongs to the
-  sizing step downstream: size to `value × SF`.
+  factor, read from the load type table: one row per kind of analysis case
+  (PHAA, checked manoeuvre, side gust, tail-down landing), with the Part 23 and
+  Part 25 paragraph it addresses. The case index names each case's load type.
+  You may edit a load type's factor on the Load types page, with a stated
+  basis; the edit is marked wherever the case appears. Applying the factor
+  belongs to the sizing step downstream: size to `value × SF`.
 - A block that is **not loads** — speeds, load factors, weights, geometry,
   diagnostics — prescribes no factor at all, and its `SF` cell reads **N/A**.
   That is a statement, not a missing number.
