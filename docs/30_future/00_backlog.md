@@ -114,7 +114,6 @@ tier-S commit and states its reasoning in the milestone description.
 | 10 | **Mass-properties table gives lumped-item inertias under a "distributed" header, 27 to 66 % low** (#512) | The issue's failing test passes; a `[MAJOR]` of review #501, blocks the cut | E | M / M | review #501 |
 | 10 | **A stored envelope slice in the project file is used as it stands after the inputs change** (#514) | The issue's failing test passes; a `[MAJOR]` of review #501, blocks the cut | E | M / M | review #501 |
 | 10 | **A blank physical input is read as zero or replaced, and a load is delivered from it with no message** (#515) | The issue's failing test passes; a `[MAJOR]` of review #501, blocks the cut | E | M / M | review #501 |
-| 10 | **Horizontal tail root table prints the port side only and does not name it; handed cases read 19 to 71 % low** (#518) | The issue's failing test passes; a `[MAJOR]` of review #501, blocks the cut | E | M / M | review #501 |
 | 10 | **An entered wing case speed or CL moves the wing files and not the deck, under one case id** (#527) | The issue's failing test passes; a `[MAJOR]` of review #501, blocks the cut | E | M / M | review #501 |
 | 10 | **Collector: the minor findings and nits of the whole-program review #501** (#529) | Each item fixed, or parked with its number | E | M / M | review #501 |
 | 10 | **Oracle tests that take printed intermediate values as inputs: nine links not scored from the project file** (#530) | Each link scored from the project file, or recorded as not crossable | V | M / M | sweep of #506 |

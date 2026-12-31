@@ -1668,13 +1668,63 @@ def axial_total(result: TailSpanResult) -> float:
     return -result.n_case * result.surface_weight_lb
 
 
+#: The sides a root cut can be on (#518). ``ROOT_BOTH`` is a symmetric case, whose
+#: two halves carry the same load; ``ROOT_ONLY`` is a surface with one half.
+ROOT_STARBOARD = "starboard"
+ROOT_PORT = "port"
+ROOT_BOTH = "both sides"
+ROOT_ONLY = ""
+
+
+class RootCut(NamedTuple):
+    """Where one result's root values are read: the innermost strip station of
+    ``side``, the root attachment of that half. Not the centreline: the strips
+    stop at the innermost station, at butt line ``y``."""
+
+    station: int
+    side: str
+    y: float
+
+
+def root_cut(result: TailSpanResult) -> RootCut:
+    """The root cut of ``result``: on a handed case, the **heavier** half's (#518).
+
+    The h-tail's two root stations straddle the centreline at an equal ``|y|``.
+    The pick of "the station nearest the root" was a tie that list order gave
+    to the port side on every airplane, so a handed case (23.427, the T-tail's
+    induced roll) stated its lighter half and named no side: root shear 19 to
+    71 % low on the shipped airplanes. The half whose root shear is the larger
+    is the one stated, and it is named. A symmetric case is ``ROOT_BOTH``.
+    """
+    stations = result.stations
+
+    def innermost(side: Sequence[int]) -> int:
+        # Tie rule (CR-B-1): one half has one innermost station.
+        return extreme(side, lambda i: abs(stations[i].y), largest=False)
+
+    stbd = [i for i, st in enumerate(stations) if st.y > 0.0]
+    port = [i for i, st in enumerate(stations) if st.y < 0.0]
+    if not stbd or not port:
+        index = innermost(range(len(stations)))
+        return RootCut(index, ROOT_ONLY, stations[index].y)
+    s, p = innermost(stbd), innermost(port)
+    shear_s, shear_p = abs(stations[s].sz), abs(stations[p].sz)
+    if math.isclose(shear_s, shear_p, rel_tol=_SYMMETRIC_ROOT_TOL, abs_tol=_SYMMETRIC_ROOT_TOL):
+        # The port station, which is the one the symmetric cases have always stated.
+        return RootCut(p, ROOT_BOTH, abs(stations[p].y))
+    index, side = (s, ROOT_STARBOARD) if shear_s > shear_p else (p, ROOT_PORT)
+    return RootCut(index, side, stations[index].y)
+
+
+#: Two halves whose root shears agree to this (relative, and in lb) are one
+#: symmetric case: arithmetic noise between two sums of the same strips.
+_SYMMETRIC_ROOT_TOL = 1e-9
+
+
 def root_index(result: TailSpanResult) -> int:
-    """Index of the station nearest the surface root (the centreline for the
-    h-tail), where the cumulative columns carry the whole half's load."""
-    # Tie rule (CR-B-1): the h-tail's two root stations straddle the centreline
-    # at an equal |y|, so this pick is a tie by construction.
-    return extreme(range(len(result.stations)),
-                   lambda i: abs(result.stations[i].y), largest=False)
+    """Index of the station the root values are read at: :func:`root_cut`'s,
+    where the cumulative columns carry the whole half's load."""
+    return root_cut(result).station
 
 
 def run(project: Project) -> ModuleResult:
@@ -1754,11 +1804,23 @@ def run(project: Project) -> ModuleResult:
                           root.myy if root else 0.0, "lb-in",
                           key="tail_span_root_myy"),
             ] + extra,
-            note="; ".join(r.notes),
+            note="; ".join([*r.notes, *_root_cut_note(r)]),
             safety_factor=r.safety_factor,
             case_ref=r.case_ref,
         ))
     return ModuleResult(module=MODULE_NAME, conditions=conditions)
+
+
+def _root_cut_note(result: TailSpanResult) -> List[str]:
+    """Which half a handed case's root values are (#518); nothing on a symmetric
+    case or a one-sided surface, whose root needs no name."""
+    if not result.stations:
+        return []
+    cut = root_cut(result)
+    if cut.side in (ROOT_BOTH, ROOT_ONLY):
+        return []
+    return [f"root values are the {cut.side} half's, the heavier of the two, at "
+            f"its innermost station (butt line {format_value(cut.y, 'in')} in)"]
 
 
 register(MODULE_NAME, run)

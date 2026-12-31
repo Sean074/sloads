@@ -479,7 +479,8 @@ def test_the_spanwise_notation_defines_every_symbol_a_column_uses():
                 if t.title.endswith("at the root (LIMIT)"))
     for column in root.columns:
         symbol = column.replace("Root ", "").split(" ")[0]
-        if symbol in ("Case", "Applied", "SF"):
+        # ``Side`` names the half the row is (#518): identity, like ``Case``.
+        if symbol in ("Case", "Side", "Applied", "SF"):
             continue
         assert symbol in defined, column
 

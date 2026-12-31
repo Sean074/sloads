@@ -5644,7 +5644,7 @@ def _tail_span_root_table(results: Sequence[TailSpanResult], component: str,
     D-51.10) and the note says so: the tip set is not in them, so they are not
     what the root attachment carries (#517).
     """
-    from ..modules.tail_span import air_total, root_index
+    from ..modules.tail_span import ROOT_ONLY, air_total, root_cut
 
     if not results:
         return None
@@ -5652,17 +5652,23 @@ def _tail_span_root_table(results: Sequence[TailSpanResult], component: str,
     u = Units(system)
     force, moment = u.ult_label("force"), u.ult_label("moment")
     torsion = _TAIL_TORSION_SYMBOL[component]
-    columns = ["Case", f"Root Sn ({force})", f"Root Mxx ({moment})",
-               f"Root {torsion} ({moment})", f"Applied air load ({force})", "SF"]
+    cuts = [root_cut(r) for r in results if getattr(r, "stations", ())]
+    # A surface with two halves names the half each row is (#518): a handed
+    # case states its heavier one. A one-sided surface has no such column.
+    sided = any(cut.side != ROOT_ONLY for cut in cuts)
+    columns = (["Case"] + (["Side"] if sided else [])
+               + [f"Root Sn ({force})", f"Root Mxx ({moment})",
+                  f"Root {torsion} ({moment})", f"Applied air load ({force})", "SF"])
     rows = []
     for result in results:
         sf = case_sf(result)
         stations = list(getattr(result, "stations", ()))
         if not stations:
             continue
-        root = stations[root_index(result)]
+        cut = root_cut(result)
+        root = stations[cut.station]
         rows.append([
-            _tail_case_id(result),
+            _tail_case_id(result), *([cut.side] if sided else []),
             u.load(root.sz, "force", sf), u.load(root.mxx, "moment", sf),
             u.load(root.myy, "moment", sf),
             u.load(air_total(result), "force", sf),
@@ -5676,11 +5682,26 @@ def _tail_span_root_table(results: Sequence[TailSpanResult], component: str,
         note=((_VTAIL_OWN_LOADS_NOTE if tip_set else
                "The shear, bending and torsion the structure carries at its root "
                "attachment, which is where each of them is greatest, with the "
-               "applied air load they accumulate from. ") + "Torsion is about the "
+               "applied air load they accumulate from. ")
+              + (_root_cut_sentence(cuts, u) if sided else "")
+              + "Torsion is about the "
               "loads reference axis, not the quarter chord, and that axis runs "
               f"along this surface's span -- the airplane "
               f"{_TAIL_TORSION_AXIS_NAME[component]} axis, which is why it is "
               f"{torsion}."))
+
+
+def _root_cut_sentence(cuts: Sequence[Any], u: Units) -> str:
+    """Which half and which cut the root table's rows are (#518)."""
+    y = max(abs(cut.y) for cut in cuts)
+    return ("Each row is one half of the surface, named in the Side column: a "
+            "case that loads its two halves differently states the half with the "
+            "larger root shear, and a symmetric case states either. The cut is "
+            "the innermost strip station of that half, at butt line "
+            f"{u.plain(y, 'length')} {u.label('length')}, and not the centreline: "
+            "the bending about the centreline is larger, and is the per-side "
+            "root bending stated for the fin-tip joint where the tail is a "
+            "T-tail. ")
 
 
 def _control_load_mode_sentence(project: Project, component: str) -> str:
