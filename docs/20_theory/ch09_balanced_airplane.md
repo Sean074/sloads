@@ -1092,7 +1092,7 @@ the march's `ψ̈` after the Izz ratio to 2–3 % on both twins
 ### 11.3 The lateral (±β) cases (step B8a-3, 2026-08-09)
 
 **Equations.** No new aerodynamics: the fin load is SELECT's, `LV` per FAR
-23.441(a)(1)–(a)(3) and 23.443(b) (cited in the `select` row of
+23.441(a)(1)–(a)(3) and 23.443(c) (cited in the `select` row of
 [`00_theory_sources.md`](00_theory_sources.md), Ref 1 Ch 9,
 `SELECT.BAS` subr 8300), distributed along the span by `tail_span`'s
 chord-proportional shape and mapped to airplane axes by `export/coordinates.py`.

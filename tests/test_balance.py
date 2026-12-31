@@ -2459,7 +2459,9 @@ _LATERAL_CASE_NUMBERS = {
     # gust lift is 0.04 % higher: fin 603.9910 -> 604.2286 lb, Ny and both
     # accelerations by the same ratio. The other three stay at sea level.
     'ga6_normal.project.json': {
-        'SIDE GUST': (604.2286, +0.177714, +182.520982, -95.467093),
+        # #510 (2026-12-31): the lateral mass ratio is 23.443(c)'s, so the load falls and
+        # the governing loading moves aft, where the shorter arm raises the ratio.
+        'SIDE GUST': (585.7079, +0.172267, +165.107020, -85.998499),
         'SUDDEN RUDDER': (585.6409, +0.172247, +174.891983, -84.825712),
         'YAW 15 NEUTRAL': (-525.6850, -0.154613, -148.187003, +77.185451),
         'YAW TO SIDESLIP': (-97.7496, -0.028750, -17.751121, +15.515374),
@@ -2474,7 +2476,9 @@ _LATERAL_CASE_NUMBERS = {
     # rose by the reciprocal.
     'baron_58.project.json': {
         # #487: SIDE GUST governs at `mzfw fwd` (5,270 lb) on that loading's own Izz.
-        'SIDE GUST': (1015.7747, +0.192747, +158.391073, -53.562190),
+        # #510 (2026-12-31): the lateral mass ratio is 23.443(c)'s, so the load falls and
+        # the governing loading moves aft, where the shorter arm raises the ratio.
+        'SIDE GUST': (971.1064, +0.176565, +118.174659, -35.349107),
         # #331 (2026-10-03): the three VA cases move x1.151 = (172.8/161.0)^2
         # with the POH's 4.2 entered as chosen n; SIDE GUST (VC) is unmoved.
         # #337 (design note 75): `aft gross` is entered as the MZFW payload
@@ -2545,7 +2549,9 @@ _LATERAL_CASE_NUMBERS = {
         # with the no-ballast loadings at the limit points.
         # #111: fin loads and Ny hold; the fuel in its tank turns more easily.
         # #487: SIDE GUST governs at `mzfw fwd` (33,510 lb) on that loading's own Izz.
-        'SIDE GUST': (7612.1970, +0.227162, +57.473288, -50.433509),
+        # #510 (2026-12-31): the lateral mass ratio is 23.443(c)'s, so the load falls and
+        # the governing loading moves aft, where the shorter arm raises the ratio.
+        'SIDE GUST': (7327.5730, +0.199027, +37.874504, -20.239426),
         'SUDDEN RUDDER': (7246.6208, +0.196828, +40.268995, -17.619829),
         'YAW 15 NEUTRAL': (-8232.6923, -0.223611, -42.667293, +20.253540),
         'YAW TO SIDESLIP': (-3455.8791, -0.093866, -15.198486, +8.709773),
@@ -2566,7 +2572,9 @@ _LATERAL_CASE_NUMBERS = {
         # #422 (design note 76): fin loads and Ny hold; the accelerations move
         # with the full-fuel, no-ballast `fwd gross` loading.
         # #487: the fin load on that loading's own Izz, +0.06 %; same loading.
-        'SIDE GUST': (7086.8843, +0.214754, +46.794241, -106.098467),
+        # #510 (2026-12-31): the lateral mass ratio is 23.443(c)'s, so the load falls and
+        # the governing loading moves aft, where the shorter arm raises the ratio.
+        'SIDE GUST': (6889.6943, +0.208779, +36.981018, -110.677647),
         'SUDDEN RUDDER': (6907.5555, +0.209320, +40.546752, -96.426208),
         'YAW 15 NEUTRAL': (-8042.9389, -0.243725, -43.798939, +113.441987),
         'YAW TO SIDESLIP': (-3548.2651, -0.107523, -16.391869, +51.048375),

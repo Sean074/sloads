@@ -8,7 +8,7 @@ what the term does once it is applied beside the fin in ``balance``:
 * **G3** static directional stability -- fin + body ``Cn_beta`` restoring on
   every fixture that assembles lateral cases, and *flagged* (not silently
   emitted) when it is not;
-* **G4** the rudder-neutral conditions (23.441(a)(3), 23.443(b)) keep a
+* **G4** the rudder-neutral conditions (23.441(a)(3), 23.443(c)) keep a
   restoring yaw acceleration with the term on;
 * **G5** direction: ``|psi_ddot|`` falls and ``|n_y|`` rises on every
   ``beta != 0`` case -- the corrected 2026-08-15 statement, asserted;
@@ -145,7 +145,7 @@ def test_g3_an_unstable_configuration_is_flagged_not_silently_emitted():
 @pytest.mark.parametrize("example", EXAMPLES)
 def test_g4_rudder_neutral_conditions_keep_a_restoring_yaw_acceleration(example):
     """23.441(a)(3) is a +beta case: restoring = nose to starboard = -mz = r_dot < 0.
-    23.443(b)'s computed hand is -beta (SC-1): restoring = r_dot > 0."""
+    23.443(c)'s computed hand is -beta (SC-1): restoring = r_dot > 0."""
     on = _lateral(build_balanced_cases(_project(example, True)))
     assert on["YAW 15 NEUTRAL"].beta_deg > 0 and on["YAW 15 NEUTRAL"].r_dot < 0.0
     assert on["SIDE GUST"].beta_deg < 0 and on["SIDE GUST"].r_dot > 0.0

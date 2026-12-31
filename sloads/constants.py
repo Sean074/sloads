@@ -411,7 +411,7 @@ def gust_ude_fps(ref: str, altitude_ft: float) -> float:
     above 80,000 ft, where the taper would go negative.
 
     The one owner: FLTLOADS' gust load factor, the V-n diagram's gust lines,
-    SELECT's lateral gust (23.443(b)) and the T-tail induced moment's gust
+    SELECT's lateral gust (23.443(c)) and the T-tail induced moment's gust
     sideslip (note 51 D-51.3a) all read it. Three copies of the rule stood
     until #328 (``flight_envelope``, ``vn_diagram``, ``select``).
     """

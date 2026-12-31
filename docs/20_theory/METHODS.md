@@ -43,7 +43,7 @@ The functions `sloads/methods.py` names, in the order of the analysis.
 | `constants.standard_atmosphere` | Speed of sound (knots) and density ratio sigma at an altitude | Ch 6 | — | 7 |
 | `constants.dynamic_pressure_psf` | `q = 1/2 rho_0 V^2` (lb/ft^2) of an equivalent airspeed in knots | — | — | 9 |
 | `constants.gust_alleviation_factor` | `Kg = 0.88*mu / (5.3 + mu)` of the airplane (or tail) mass ratio, 23.341(c) | 23.341(c) | — | 1 |
-| `constants.gust_ude_fps` | Derived gust velocity Ude (fps): 50 at VC, 25 at VD and VF, tapering linearly above 20,000 ft to half at 50,000 ft (14 CFR 23.333(c); FLTLOADS subroutine 4864) | 23.333(c); 23.443(b) | — | 0 |
+| `constants.gust_ude_fps` | Derived gust velocity Ude (fps): 50 at VC, 25 at VD and VF, tapering linearly above 20,000 ft to half at 50,000 ft (14 CFR 23.333(c); FLTLOADS subroutine 4864) | 23.333(c); 23.443(c) | — | 0 |
 | `modules.structural_speeds.maneuver_load_factors` | Limit positive and negative maneuver load factors (FAR 23.337) | 23.337 | — | 1 |
 | `modules.structural_speeds.design_speed_values` | Compute the scalar STRSPEED design speeds + maneuver load factors | — | — | 30 |
 | `modules.mach_limit.mach_limit_lines` | The MNE Mach number and the per-altitude Mach-limited EAS table | — | — | 7 |

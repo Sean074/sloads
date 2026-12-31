@@ -112,7 +112,7 @@ The single shared weight database read by every mass-properties module.
 | `max_landing_weight_lb` | `float` | lb | input | `0.0` | MLW -- SSOT (G-4); moved off LandingInput |
 | `max_takeoff_weight_lb` | `float` | lb | input | `0.0` | MTOW -- SSOT (G-14); a single CG-independent |
 | `max_zero_fuel_weight_lb` | `float` | lb | input | `0.0` | MZFW -- SSOT (note 63 D-63.5); 0 = not entered. |
-| `inertia_basis` | `str` |  | input | `'distributed'` | Iyy, IZZ for 23.423(b), 23.443(b) and 23.367: |
+| `inertia_basis` | `str` |  | input | `'distributed'` | Iyy, IZZ for 23.423(b), 23.443(c) and 23.367: |
 
 ### `WeightEstimationInput`
 

@@ -4801,7 +4801,7 @@ _TAIL_METHOD = {
         "deflection of 14 CFR 23.441(a)(1), the yaw to a 19.5 degree sideslip "
         "with the rudder held of 23.441(a)(2), the 15 degree yaw with the "
         "rudder neutral of 23.441(a)(3), and the lateral gust at the design "
-        "cruising speed of 23.443(b)."),
+        "cruising speed of 23.443(c)."),
 }
 
 
@@ -5023,7 +5023,7 @@ def _inertia_basis(project: Project, component: str) -> str:
     from ..airplane_inertia import is_distributed, rod_fallbacks
 
     if is_distributed(project):
-        axis, load = (("yaw", "lateral gust load of 14 CFR 23.443(b)") if component == "vtail"
+        axis, load = (("yaw", "lateral gust load of 14 CFR 23.443(c)") if component == "vtail"
                       else ("pitch", "checked-manoeuvre increment of 14 CFR 23.423(b)"))
         try:
             rods = [r.case for r in rod_fallbacks(project)]
@@ -5059,7 +5059,7 @@ def _inertia_basis(project: Project, component: str) -> str:
         "The yaw inertia was not entered for this airplane and is estimated "
         "from the airplane's weight and length on a uniform-rod idealisation. "
         "That estimate has been measured 49 per cent above a database value on "
-        "a comparable airplane, and the lateral gust load of 14 CFR 23.443(b) "
+        "a comparable airplane, and the lateral gust load of 14 CFR 23.443(c) "
         "varies with it, so the condition below is stated on an estimate and "
         "not on a measurement. Entering the yaw inertia replaces it. ")
 

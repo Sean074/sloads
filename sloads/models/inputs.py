@@ -442,7 +442,7 @@ class WeightInput:
     max_zero_fuel_weight_lb: float = 0.0  # MZFW -- SSOT (note 63 D-63.5); 0 = not entered.
                                           # Stored since v67 (#289); the seeds it drives
                                           # ("mzfw aft"/"mzfw fwd"/"full fuel aft") are #292
-    inertia_basis: str = "distributed"    # Iyy, IZZ for 23.423(b), 23.443(b) and 23.367:
+    inertia_basis: str = "distributed"    # Iyy, IZZ for 23.423(b), 23.443(c) and 23.367:
                                           # "distributed" / "rod_estimate" (note 86 D-86.9)
 
     def database_totals(self) -> Tuple[float, float, float]:

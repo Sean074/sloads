@@ -3,7 +3,7 @@
 Design note 86 (``docs/25_notes/86_distributed_mass_model_note.md``), R-5, R-6 and
 D-86.9. Conventions: ``docs/10_standard/CONVENTIONS.md`` §1.
 
-``WeightInput.inertia_basis`` selects where SELECT (23.423(b), 23.443(b)) and the
+``WeightInput.inertia_basis`` selects where SELECT (23.423(b), 23.443(c)) and the
 engine-out march (23.367) take the inertia from:
 
 * ``distributed`` (the default): the placed masses (:mod:`sloads.mass_points`) of the
@@ -120,7 +120,7 @@ def ignored_entries(project: Project) -> List[Tuple[str, float]]:
 def basis_statement(project: Project) -> str:
     """The project's inertia basis in one paragraph, for the stamp every file carries."""
     if not is_distributed(project):
-        return ("rod_estimate. The checked-manoeuvre (23.423(b)), side-gust (23.443(b)) and "
+        return ("rod_estimate. The checked-manoeuvre (23.423(b)), side-gust (23.443(c)) and "
                 "engine-out (23.367) tail loads use the original program's inertias: "
                 "SELECT's slender-rod estimates and the weight data base's items, or an "
                 "entered yaw inertia.")
@@ -129,7 +129,7 @@ def basis_statement(project: Project) -> str:
     # refusal: the analyses that need the inertia refuse by name
     except (MissingInputError, ValueError):
         rods = []
-    return ("distributed. The checked-manoeuvre (23.423(b)), side-gust (23.443(b)) and "
+    return ("distributed. The checked-manoeuvre (23.423(b)), side-gust (23.443(c)) and "
             "engine-out (23.367) tail loads use the pitch and yaw inertia of the payload "
             "case each is assessed at, from the masses the balanced cases carry."
             + (f" The loading of {', '.join(rods)} cannot be derived from the weight items, "

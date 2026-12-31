@@ -602,6 +602,29 @@ predicted outside the fold, `tests/test_net_loads.py::
 test_the_delivered_case22_torsion_departs_by_the_panel_weight_times_its_shift`. The file
 against the deck: `tests/test_wing_panel_position.py`.
 
+### The side gust's lateral mass ratio follows 23.443(c) *(approved 2026-12-31, issue #510)*
+
+14 CFR 23.443(c) (1-1-16 edition, Amdt 23-48, p. 228) prints the lateral mass ratio as
+`μgt = [2W / (ρ c̄t g avt Svt)] · (K/lvt)²`: the airplane's effective mass at the fin is
+`Izz/l² = m(K/l)²`. `SELECT.BAS` (Reference 1 Appendix C p. 447, near line 8910)
+**divides** by `(K/l)²`, with the remark "REGULATIONS INCORRECT SINCE 1978", and the
+printed side gust (Appendix A p. 199, 604 lb) follows the program.
+
+sloads delivers the regulation's form (`select.lateral_mass_ratio`). The program's gives a
+ratio of several thousand, which pins the alleviation factor at its 0.88 limit whatever
+the yaw inertia; the regulation's is of order 100, so the inertia counts. The fin's side
+gust load falls: `ga6_normal` 604.2 to 585.7 lb, `baron_58` 1015.8 to 971.1,
+`atr42_300` 7612.2 to 7327.6, `concept_regional_jet` 7086.9 to 6889.7. The condition is
+cited as 23.443(c), the paragraph that prints the formula; Appendix A's lettering, (b),
+is an earlier amendment's.
+
+**Authority.** The regulation's own text, read at the page cited; the owner's ruling of
+2026-12-31. **Guards, two.** `tests/test_select.py::
+test_the_programmed_side_gust_reproduces_appendix_a` reproduces the printed 604 lb with
+the program's form, so the page is explained and the departure is the form alone;
+`test_the_delivered_side_gust_is_23_443_c_by_hand` scores the delivered load against a
+hand evaluation of the regulation.
+
 ## Withdrawn from scope
 
 **A third category, and not a deviation.** The entries above say *the manual's

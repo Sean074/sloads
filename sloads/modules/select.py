@@ -60,7 +60,7 @@ When ``Project.vtail_loads`` is present it also computes the four critical
 ``BAL A`` (VA) and ``BAL C`` (VC) points: sudden full rudder deflection
 (FAR 23.441(a)(1)), yaw to a 19.5 deg sideslip with the rudder held
 (FAR 23.441(a)(2)), a 15 deg yaw with the rudder neutral (FAR 23.441(a)(3)) and the
-lateral gust at VC (FAR 23.443(b)).
+lateral gust at VC (FAR 23.443(c)).
 
 The other horizontal-tail conditions are searched here too: the unchecked and
 checked maneuvers (:func:`select_htail_maneuver`), the gust
@@ -1584,13 +1584,33 @@ def rudder_load_parts(lrud: float, lyaw: float,
     return cam, att
 
 
-def _vt_side_gust_terms(p: VnPoint, cg: CgCase, vt: VTailLoadsInput, izz: float
-                        ) -> Tuple[float, float]:
-    """``(side load, effective sideslip deg)`` of the lateral gust at VC
-    (FAR 23.443(b), SELECT.BAS 8840-8930).
+def lateral_mass_ratio(weight_lb: float, rho: float, chord_ft: float, slope: float,
+                       area_sqft: float, k_over_l: float, *,
+                       as_programmed: bool = False) -> float:
+    """The lateral mass ratio of 14 CFR 23.443(c) (1-1-16 edition, Amdt 23-48, p. 228):
+    ``mu_gt = [2W / (rho c_t g a_vt S_vt)] (K / l_vt)^2``, ``K`` the radius of gyration
+    in yaw and ``l_vt`` the arm from the c.g. to the fin's lift centre. The airplane's
+    effective mass at the fin is ``Izz / l^2 = m (K/l)^2``, which is what the ratio
+    scales.
 
-    The load is the .BAS's own ``Kgt*Ude*V*AVT*SV/498``; the sideslip it
-    corresponds to, ``beta = Kgt*Ude/V`` (radians, ``V`` in ft/s), is
+    ``as_programmed`` is SELECT.BAS's form (Reference 1 Appendix C p. 447, near line
+    8910, remark "REGULATIONS INCORRECT SINCE 1978"), which **divides** by
+    ``(K/l)^2`` and is what Appendix A p. 199 prints 604 lb with. It is kept to
+    reproduce that figure and delivers nothing: the regulation's form is an approved
+    correction (#510, ``docs/20_theory/02_approved_corrections.md``).
+    """
+    base = 2.0 * weight_lb / (rho * chord_ft * G * slope * area_sqft)
+    return base / k_over_l ** 2 if as_programmed else base * k_over_l ** 2
+
+
+def _vt_side_gust_terms(p: VnPoint, cg: CgCase, vt: VTailLoadsInput, izz: float, *,
+                        as_programmed: bool = False) -> Tuple[float, float]:
+    """``(side load, effective sideslip deg)`` of the lateral gust at VC
+    (FAR 23.443(c), SELECT.BAS 8840-8930).
+
+    The load is ``Kgt*Ude*V*AVT*SV/498`` with the regulation's mass ratio
+    (:func:`lateral_mass_ratio`; ``as_programmed`` gives the .BAS's). The sideslip
+    it corresponds to, ``beta = Kgt*Ude/V`` (radians, ``V`` in ft/s), is
     **published** with it (L-7, decision L-7.6) rather than re-derived downstream
     -- the same ``Kgt`` and ``Ude``, so it is the load's own angle and not a
     second opinion of it. Signed for the *computed* case: the returned load is
@@ -1601,16 +1621,18 @@ def _vt_side_gust_terms(p: VnPoint, cg: CgCase, vt: VTailLoadsInput, izz: float
     rho = density_ratio(p.altitude_ft) * RHO_SL
     lxvt = (vt.xv25 - cg.xcg) / IN_PER_FT                     # tail arm, ft
     ude = gust_ude_fps("C", p.altitude_ft)
-    ugt = 2.0 * cg.weight_lb / (rho * (vt.vtail_mac_in / IN_PER_FT) * G * av * vt.vtail_area_sqft * (k / lxvt) ** 2)
+    ugt = lateral_mass_ratio(cg.weight_lb, rho, vt.vtail_mac_in / IN_PER_FT, av,
+                             vt.vtail_area_sqft, k / lxvt, as_programmed=as_programmed)
     kgt = gust_alleviation_factor(ugt)
     load = kgt * ude * p.v_eas_kt * av * vt.vtail_area_sqft / GUST_LOAD_FACTOR_DIVISOR
     beta_deg = -DEG_PER_RAD * kgt * ude / (p.v_eas_kt * KT_TO_FPS)
     return load, beta_deg
 
 
-def _vt_side_gust(p: VnPoint, cg: CgCase, vt: VTailLoadsInput, izz: float) -> float:
-    """Lateral gust side load at VC (FAR 23.443(b), SELECT.BAS 8840-8930)."""
-    return _vt_side_gust_terms(p, cg, vt, izz)[0]
+def _vt_side_gust(p: VnPoint, cg: CgCase, vt: VTailLoadsInput, izz: float, *,
+                  as_programmed: bool = False) -> float:
+    """Lateral gust side load at VC (FAR 23.443(c), SELECT.BAS 8840-8930)."""
+    return _vt_side_gust_terms(p, cg, vt, izz, as_programmed=as_programmed)[0]
 
 
 def vtail_sideslip_derivatives(project: Project, vt: VTailLoadsInput
@@ -1718,11 +1740,11 @@ def select_vtail(project: Project, envelope: Optional[EnvelopeResult] = None) ->
         alpha_tail_deg=-15.0, delta_deg=0.0,
         q_psf=dynamic_pressure_psf(p3.v_eas_kt)))
 
-    # 4. Lateral gust at VC (FAR 23.443(b)) -- largest.
+    # 4. Lateral gust at VC (FAR 23.443(c)) -- largest.
     p4 = extreme(bal_c, lambda p: _vt_side_gust(p, cg_map[p.cg], vt, izz(p)))
     gust_load, gust_beta = _vt_side_gust_terms(p4, cg_map[p4.cg], vt, izz(p4))
     out.append(CriticalCondition(
-        component="vtail", label="SIDE GUST", far_reference="23.443(b)", case=p4.case,
+        component="vtail", label="SIDE GUST", far_reference="23.443(c)", case=p4.case,
         loads=[LoadValue("Total tail load (cp 25%)", gust_load, "lb",
             key="total_tail_load_cp_25_pct"),
                LoadValue("Yaw inertia IZZ", izz(p4), "slug-ft^2", key="yaw_inertia_izz"),
@@ -1738,7 +1760,7 @@ def select_vtail(project: Project, envelope: Optional[EnvelopeResult] = None) ->
         beta_deg=gust_beta, cy_beta_fin=cy_vtail, cn_beta_fin=cn_vtail,
         # The effective gust AoA on the fin, -beta in the SC-1 hand -- the very
         # Kgt*Ude/V that made the load, so lt25 = alpha*AVT/57.3*q*SV holds
-        # exactly. q_psf stays None: 23.443(b) is linear in V, no q term (AS-4).
+        # exactly. q_psf stays None: 23.443(c) is linear in V, no q term (AS-4).
         alpha_tail_deg=-gust_beta, delta_deg=0.0,
         note=_inertia_note("Yaw", inertias, p4, entered)))
     return out

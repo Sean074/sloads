@@ -744,9 +744,60 @@ def test_critical_vtail_loads_match_appendix_a():
     v3 = _vals(vt["YAW 15 NEUTRAL"])
     assert math.isclose(v3["Total tail load (cp 25%)"], -526, rel_tol=1e-3)  # exact
 
+    # The side gust is an approved correction (#510): the delivered load uses the
+    # lateral mass ratio of 14 CFR 23.443(c), and the page's +604 is SELECT.BAS's
+    # form of it. Both are scored below.
     v4 = _vals(vt["SIDE GUST"])
-    assert math.isclose(v4["Total tail load (cp 25%)"], 604, rel_tol=1e-3)   # exact
     assert math.isclose(v4["Yaw inertia IZZ"], 4169.164, rel_tol=1e-3)
+
+
+def _side_gust_inputs():
+    p = _ga6_three_altitudes()
+    p.vtail_loads = _VTAIL
+    gust = next(c for c in select.build_critical(p).conditions if c.label == "SIDE GUST")
+    return p, gust, _vals(gust)["Yaw inertia IZZ"]
+
+
+def test_the_programmed_side_gust_reproduces_appendix_a():
+    """The oracle gate (#510). SELECT.BAS (Reference 1 Appendix C p. 447, near line
+    8910) divides the lateral mass ratio by ``(K/l)^2``; with that form the search over
+    the VC points gives the +604 lb of Appendix A p. 199. So the page is reproduced from
+    the page's own method, and what is delivered differs from it by the form alone."""
+    p, _gust, izz = _side_gust_inputs()
+    cgs = {k.name: k for k in flight_cases(p)}
+    programmed = max(
+        select._vt_side_gust(v, cgs[v.cg], _VTAIL, izz, as_programmed=True)
+        for v in select.default_envelope(p).vn if v.condition == "BAL C")
+    assert math.isclose(programmed, 604, rel_tol=1e-3)
+
+
+def test_the_delivered_side_gust_is_23_443_c_by_hand():
+    """14 CFR 23.443(c), 1-1-16 edition (Amdt 23-48) p. 228:
+    ``mu_gt = [2W / (rho c_t g a_vt S_vt)] (K/l_vt)^2``, ``k_gt = 0.88 mu / (5.3 + mu)``,
+    ``L_vt = k_gt U_de V a_vt S_vt / 498``. With ``K^2 = Izz g / W`` the weight and g
+    cancel: ``mu_gt = 2 Izz / (rho c_t a_vt S_vt l_vt^2)``. Evaluated here from the
+    entered data at the delivered point: 170 kt at 12,000 ft, CG1 (station 85.1 in)."""
+    p, gust, izz = _side_gust_inputs()
+    point = next(v for v in select.default_envelope(p).vn if v.case == gust.case)
+    assert (point.cg, point.altitude_ft) == ("CG1", 12000.0)
+    assert math.isclose(point.v_eas_kt, 170.0, rel_tol=1e-9)
+    rho = 0.6929149 * 0.0023769          # slug/ft^3: the standard atmosphere at 12,000 ft
+    chord, area, slope = 3.367, 14.84, 2.713194     # ft, ft^2, per rad (AR 1.52)
+    assert math.isclose(slope, select._avt(_VTAIL), rel_tol=1e-6)
+    arm = (266.83 - 85.1) / 12.0                    # ft, c.g. to the fin's 25 % MAC
+    mu = 2.0 * izz / (rho * chord * slope * area * arm ** 2)
+    k_gt = 0.88 * mu / (5.3 + mu)
+    by_hand = k_gt * 50.0 * 170.0 * slope * area / 498.0
+    assert math.isclose(mu, 163.0, rel_tol=1e-3) and math.isclose(by_hand, 585.7, rel_tol=1e-3)
+    assert math.isclose(_vals(gust)["Total tail load (cp 25%)"], by_hand, rel_tol=1e-4)
+    # the two forms of the ratio, each way round
+    base = mu / (izz * 32.174 / 3400.0 / arm ** 2)
+    k_over_l = math.sqrt(izz * 32.174 / 3400.0) / arm
+    assert math.isclose(select.lateral_mass_ratio(3400.0, rho, chord, slope, area, k_over_l),
+                        mu, rel_tol=1e-4)
+    assert math.isclose(
+        select.lateral_mass_ratio(3400.0, rho, chord, slope, area, k_over_l, as_programmed=True),
+        base / k_over_l ** 2, rel_tol=1e-4)
 
 
 def test_vtail_far_references():
@@ -754,7 +805,7 @@ def test_vtail_far_references():
     p.vtail_loads = _VTAIL
     vt = {c.label: c for c in select.build_critical(p).conditions if c.component == "vtail"}
     assert vt["SUDDEN RUDDER"].far_reference == "23.441(a)(1)"
-    assert vt["SIDE GUST"].far_reference == "23.443(b)"
+    assert vt["SIDE GUST"].far_reference == "23.443(c)"
 
 
 def test_vtail_large_deflection_factor_recovers_oracle():

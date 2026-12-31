@@ -406,7 +406,7 @@ def run(project: Project) -> ModuleResult:
                 (c.p_dot, 0.0, 0.0))[0]), "deg/s^2", key="balanced_p_dot"),
         ] if lateral else []
         # A lateral case names the rule SELECT picked it under (23.441(a)(1)
-        # ... 23.443(b)) and a ground case the condition LANDLOAD computed it
+        # ... 23.443(c)) and a ground case the condition LANDLOAD computed it
         # under (23.479 ... 23.493, R6-C1 -- 23.471 is the family's general
         # sentence, the fallback a ref-less ground case would deserve). The
         # symmetric flight families keep their literals: their CaseRefs name

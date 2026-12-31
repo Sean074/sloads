@@ -175,7 +175,7 @@ APPROVED_CORRECTIONS = (
      "which gives the larger load. The static rudder conditions take no "
      "large-deflection reduction."),
     ("The airplane's inertia comes from its distributed masses",
-     "23.423(b) / 23.443(b) / 23.367",
+     "23.423(b) / 23.443(c) / 23.367",
      "Airplane inertia: on the distributed inertia basis the checked-"
      "manoeuvre, side-gust and engine-out loads use the pitch and yaw "
      "inertia of the payload case's own masses, and the engine failure is "
@@ -189,6 +189,12 @@ APPROVED_CORRECTIONS = (
      "as the balanced deck has them; the manual puts them on the 50% chord "
      "line whatever the weight data says. Wing torsion moves with the "
      "difference; shear and bending do not."),
+    ("The side gust's lateral mass ratio follows 23.443(c)",
+     "23.443(c)",
+     "Side gust: the lateral mass ratio is the regulation's, 2W/(rho c g a S) "
+     "multiplied by (K/l)^2; the original program divides by it, which holds "
+     "the gust alleviation factor at its 0.88 limit and gives a fin load 3 to "
+     "5% higher."),
 )
 
 #: Limitations that hold for every run, regardless of project content, as

@@ -114,14 +114,14 @@ _M_R = {
 _ROOT_WITH_TIP = {
     "concept_regional_jet": {
         "SUDDEN RUDDER": -706_830, "YAW TO SIDESLIP": +363_087,
-        "YAW 15 NEUTRAL": +823_013, "SIDE GUST": -824_818,
+        "YAW 15 NEUTRAL": +823_013, "SIDE GUST": -812_531,   # #510: 23.443(c) mass ratio (-824,818)
     },
     "atr42_300": {
         # #444, the one ATR fixture: +8 to +16 % (667,817 / 318,507 / 758,711 /
         # 785,479 / 2,150,904 on the former build) -- higher loads on a fin
         # 11.6 in taller.
         "SUDDEN RUDDER": -776_117, "YAW TO SIDESLIP": +370_127,
-        "YAW 15 NEUTRAL": +881_726, "SIDE GUST": -902_776,
+        "YAW 15 NEUTRAL": +881_726, "SIDE GUST": -882_448,   # #510: 23.443(c) mass ratio (-902,776)
         "ONE ENGINE OUT — VD (limit) (engine 1)": +2_568_059,
         "ONE ENGINE OUT — VD (limit) (engine 2)": -2_568_059,
     },
@@ -136,13 +136,13 @@ _ROOT_WITH_TIP = {
 _INDUCED_BENDING = {
     "concept_regional_jet": {
         "SUDDEN RUDDER": 148_657, "YAW TO SIDESLIP": 83_801,
-        "YAW 15 NEUTRAL": 170_579, "SIDE GUST": 290_655,   # #422: `fwd gross` loading (291,033)
+        "YAW 15 NEUTRAL": 170_579, "SIDE GUST": 247_147,   # #510: 23.443(c) moves the pick to `aft gross`, a smaller trim tail load beside the roll (290,655)
     },
     # Re-measured at #444 on the one ATR fixture (129,582 / 73,511 / 144,172 /
     # 202,202 and 257,439 / 354,586 / 113,082 on the former build).
     "atr42_300": {
         "SUDDEN RUDDER": 130_452, "YAW TO SIDESLIP": 70_234,
-        "YAW 15 NEUTRAL": 146_116, "SIDE GUST": 199_362,
+        "YAW 15 NEUTRAL": 146_116, "SIDE GUST": 176_401,   # #510: 23.443(c) moves the pick to `aft gross` (199,362)
         "ONE ENGINE OUT — VC (ultimate) (engine 1)": 270_482,
         "ONE ENGINE OUT — VD (limit) (engine 1)": 378_114,
         "ONE ENGINE OUT — VS (engine 1)": 128_288,
