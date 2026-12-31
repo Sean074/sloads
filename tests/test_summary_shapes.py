@@ -189,7 +189,7 @@ def test_the_floor_keeps_every_column_the_data_fills():
     carry case identity (a ref, a speed) keeps exactly those columns."""
     rows = results_to_rows([ConditionResult(
         title="t", far_reference="23.1",
-        values=[LoadValue("Load", 10.0, "lb")],
+        values=[LoadValue("Load", 10.0, "lb")], load_type="PHAA",
         case_ref=CaseRef(case_id="W-01", component="wing",
                          condition="PHAA", speed_kt=100.0))])
     assert {"ID", "Component", "Speed (kt)", "SF"} <= set(rows[0])

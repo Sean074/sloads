@@ -44,7 +44,7 @@ import re
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, NamedTuple, Optional, Sequence, Tuple, Type
 
-from .. import csv_text
+from .. import csv_text, load_types
 from ..aero_curves import inertia_drag_factor
 from ..case_ids import EXTENDED_HTAIL_CONDITIONS, stated_paragraph
 from ..cg_cases import flight_case_ids, flight_cases
@@ -77,6 +77,7 @@ from ..modules.rolling import entered_rolling_case
 from ..modules.select import flaps_by_config_name
 from ..picks import extreme
 from ..power import family_label, is_substitute
+from ..safety_factors import is_ultimate
 from ..units import UnitSystem, convert_results
 from .content import (
     _EXTRA_DIMENSIONS,
@@ -1667,7 +1668,7 @@ _WING_ASSESSED = 3
 _WING_DISTRIBUTIONS = 4
 
 
-def _load_cell(value: LoadValue, sf: float) -> Tuple[str, str]:
+def _load_cell(value: LoadValue, ultimate: bool) -> Tuple[str, str]:
     """``(formatted value, units)`` for one **load**, through the boundary.
 
     :func:`_cell`'s sibling, and deliberately a separate function rather than a
@@ -1684,7 +1685,7 @@ def _load_cell(value: LoadValue, sf: float) -> Tuple[str, str]:
     A load computed already ultimate keeps its ``-ULT`` marker (OR-118); section
     2's ``sf=1.0`` cannot trip that, because it passes no loads.
     """
-    marked = ultimate_units(value.units, value.quantity) if sf == 1.0 else value.units
+    marked = ultimate_units(value.units, value.quantity) if ultimate else value.units
     return format_value(value.value, value.units), marked
 
 
@@ -2811,7 +2812,7 @@ def _wing_summary_table(result: Optional[ModuleResult],
     labels = {value.key: value for value in first.values}
     columns = ["Case", "Condition", "SF"]
     for key in keys:
-        _text, units = _load_cell(labels[key], _required_sf(first))
+        _text, units = _load_cell(labels[key], is_ultimate(first))
         columns.append(f"{labels[key].label} ({units})".replace(" ()", ""))
     rows = []
     for condition in conditions:
@@ -2822,7 +2823,7 @@ def _wing_summary_table(result: Optional[ModuleResult],
                format_value(_required_sf(condition))]
         for key in keys:
             value = by_key.get(key)
-            row.append(_load_cell(value, _required_sf(condition))[0]
+            row.append(_load_cell(value, is_ultimate(condition))[0]
                        if value is not None else "--")
         rows.append(row)
     return Table(
@@ -3969,7 +3970,7 @@ def _critical_summary_table(project: Project,
             if value is None:
                 row.append("--")
             elif dim:
-                row.append(_load_cell(value, sf)[0])
+                row.append(_load_cell(value, is_ultimate(condition))[0])
             else:
                 row.append(format_value(value.value, value.units))
         rows.append(row)
@@ -4023,9 +4024,11 @@ def _pull_up_table(project: Project,
         sf = _required_sf(condition)
         by_key = _by_key(condition)
 
-        def cell(key: str, _by_key=by_key, _sf=sf) -> str:
+        ultimate = is_ultimate(condition)
+
+        def cell(key: str, _by_key=by_key, _ultimate=ultimate) -> str:
             value = _by_key.get(key)
-            return _load_cell(value, _sf)[0] if value is not None else "--"
+            return _load_cell(value, _ultimate)[0] if value is not None else "--"
 
         rows.append([
             getattr(ref, "case_id", "") or "--",
@@ -5364,7 +5367,7 @@ def _ttail_htail_paragraphs(project: Project, results: Sequence["TailSpanResult"
     u = Units(system)
     governing = extreme(results, lambda r: ultimate_basis(htail_root_bending(r),
                                                           r.safety_factor))
-    label = u.ult_label("moment", governing.safety_factor)
+    label = u.ult_label("moment", is_ultimate(governing))
     return [
         "This airplane is a T-tail, so the rolling moment the fin's side load "
         "induces on the horizontal tail (FAA AC 23-9 paragraph 5a) is carried "
@@ -5408,7 +5411,7 @@ def _ttail_vtail_paragraphs(project: Project, results: Sequence["TailSpanResult"
         t = r.tip_transfer
         if t is None:
             continue
-        label = u.ult_label("moment", r.safety_factor)
+        label = u.ult_label("moment", is_ultimate(r))
         root = f"{u.load(vtail_root_roll_with_tip(r), 'moment', r.safety_factor)} {label}"
         if t.induced is None:
             if r.case == HTAIL_UNSYM_LABEL:
@@ -6854,6 +6857,8 @@ class _EngineCase(NamedTuple):
     moment: Tuple[float, float, float]
     torque: float
     thrust: float
+    #: Whether the condition's load type is ULTIMATE (``safety_factors.is_ultimate``).
+    ultimate: bool
 
 
 class _EngineRecord(NamedTuple):
@@ -6918,7 +6923,7 @@ def _engine_cases(number: int, eng: EngineInput, axis: Tuple[float, float, float
                 out.append(_EngineCase(
                     number, case_id or base, stated_paragraph(condition),
                     _engine_condition_name(desc), sf, point, force, moment,
-                    0.0, _engine_number(thrust)))
+                    0.0, _engine_number(thrust), is_ultimate(condition)))
             continue
         values = _by_key(condition)
         torque = _engine_value(values, MX_MOUNT_TORQUE)
@@ -6929,7 +6934,7 @@ def _engine_cases(number: int, eng: EngineInput, axis: Tuple[float, float, float
         out.append(_EngineCase(
             number, base, condition.far_reference,
             _engine_condition_name(condition.title), sf, point, force, moment,
-            torque, 0.0))
+            torque, 0.0, is_ultimate(condition)))
     return out
 
 
@@ -7353,8 +7358,15 @@ def _engine_moment_channel(records: Sequence[_EngineRecord],
     to_lb_in = IN_PER_FT  # the module's ft-lb into the document's lb-in
     scale, label = _scalar_channel("lb-in", system)
     scale *= to_lb_in
-    factors = {case.sf for record in records for case in record.cases}
-    return scale, (ultimate_units(label) if factors == {1.0} else label)
+    return scale, (ultimate_units(label) if _every_engine_case_ultimate(records)
+                   else label)
+
+
+def _every_engine_case_ultimate(records: Sequence[_EngineRecord]) -> bool:
+    """Whether every printed engine-mount case is of an ULTIMATE load type: the
+    one test the force and moment column headers share (#516)."""
+    every = [case for record in records for case in record.cases]
+    return bool(every) and all(case.ultimate for case in every)
 
 
 def _engine_components_table(records: Sequence[_EngineRecord],
@@ -7373,8 +7385,7 @@ def _engine_components_table(records: Sequence[_EngineRecord],
                 + [u.load(component, "force", case.sf) for component in case.force]
                 + [format_value(component * scale, "lb-in") for component in case.moment]
                 + [sf_cell(case.sf)])
-    force_label = u.ult_label("force", 1.0 if {c.sf for r in records
-                                              for c in r.cases} == {1.0} else 0.0)
+    force_label = u.ult_label("force", _every_engine_case_ultimate(records))
     return Table(
         title="Engine mount loads in airplane axes (LIMIT)",
         columns=["Engine", "Case ID", "Condition",
@@ -8709,7 +8720,8 @@ def _oei_figures(cases: Sequence["VtailCase"], system: UnitSystem
                      f"{format_value(fc.load_case.safety_factor)}"
                      + (" — 23.367(a)(2) classifies its loads as ULTIMATE, so the "
                         "prescribed factor is 1.0 and nothing further is applied."
-                        if fc.load_case.safety_factor == 1.0 else
+                        if load_types.get(fc.load_case.load_type).load_class
+                        == load_types.ULTIMATE else
                         ", stated and applied nowhere."))))
     return out, plotted
 

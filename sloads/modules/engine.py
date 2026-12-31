@@ -20,6 +20,7 @@ amended at #319; #332).
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from typing import List, Optional, Sequence, Tuple
 
 from .. import load_types
@@ -99,7 +100,6 @@ def effective_engine(project: Project, eng: EngineInput,
     rather than resolving to 0 (#122); only an incomplete *speeds* slice lets the
     blank stand. Every typed fixture passes through unchanged, field for field.
     """
-    from dataclasses import replace
 
     updates: dict = {}
     if eng.engine_mass_item:
@@ -930,7 +930,8 @@ def run_far25(inp: EngineInput) -> List[ConditionResult]:
     """
     if not inp.is_turboprop:
         return []
-    return [cond for _, cond in _typed_far25(inp)]
+    return [replace(cond, load_type=load_types.get(load_type).key)
+            for load_type, cond in _typed_far25(inp)]
 
 
 def _typed_far25(inp: EngineInput) -> List[Tuple[str, ConditionResult]]:
@@ -955,7 +956,10 @@ def run_all(inp: EngineInput, *, part25: bool = False) -> List[ConditionResult]:
     FAR 25 cases (turbopropeller only) are appended after the FAR 23 set; the FAR 23 conditions themselves are
     unchanged either way.
     """
-    return [cond for _, cond in _typed(inp, part25=part25)]
+    # Each names its load type (#516): the class a renderer states is the load
+    # type's, and a condition that names none is refused there.
+    return [replace(cond, load_type=load_types.get(load_type).key)
+            for load_type, cond in _typed(inp, part25=part25)]
 
 
 def _typed(inp: EngineInput, *, part25: bool) -> List[Tuple[str, ConditionResult]]:

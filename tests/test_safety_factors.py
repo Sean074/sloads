@@ -846,8 +846,8 @@ def test_the_ultimate_basis_is_magnitude_times_the_prescribed_factor():
 
 def test_uniform_factor_names_the_shared_factor_or_refuses():
     """The same-basis owner for cross-case value constructs -- distinct from
-    shared_basis_factor, which answers the -ULT header-wording question and
-    returns 1.0 or None only."""
+    shared_ultimate, which answers the -ULT header-wording question from the
+    load class and returns a truth value only."""
     from sloads.safety_factors import uniform_factor
 
     assert uniform_factor([1.5, 1.5, 1.5]) == 1.5

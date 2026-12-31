@@ -417,6 +417,7 @@ def _m4_14_project_dict():
     from sloads.models import (
         BodyLoadResult,
         BodyStationLoad,
+        CaseRef,
         ControlSurfaceLoadResult,
         ControlSurfaceStation,
         CriticalCondition,
@@ -435,7 +436,11 @@ def _m4_14_project_dict():
         wing_net=[WingLoadResult(case="PHAA", stations=[
             WingStationLoad(x=1.0, y=2.0, z=3.0, fx=1.0, fz=2.0, sx=1.0, sz=2.0,
                             mxx=3.0, myy=4.0, mzz=5.0)])],
-        body_net=[BodyLoadResult(case="net", stations=[
+        # A load names its load type (design note 90 D-90.3): the export states
+        # the class from it, and refuses a result that names none (#516).
+        body_net=[BodyLoadResult(case="net", case_ref=CaseRef(
+            case_id="F-01", component="fuselage", condition="MAX DOWN LOAD ON WING",
+            load_type="MAX DOWN LOAD ON WING"), stations=[
             BodyStationLoad(x=20.0, fx=0.0, fy=0.0, fz=100.0, sx=0.0, sy=0.0,
                             sz=100.0, mxx=0.0, myy=2000.0, mzz=0.0)])],
         tail_chordwise=[TailChordResult(case="balancing", component="htail", lt25=10.0,

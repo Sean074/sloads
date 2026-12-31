@@ -840,8 +840,9 @@ def test_a_mixed_basis_csv_keeps_a_plain_header_and_an_all_ultimate_one_is_marke
     cell, because a heading that claimed ``-ULT`` would over-state every limit
     row and one that claimed LIMIT would invite a reader to factor a load that
     is already factored. An **all-ultimate** file is marked. The basis is
-    :func:`sloads.safety_factors.shared_basis_factor`, which is the single owner
-    both the document and the export read.
+    :func:`sloads.safety_factors.shared_ultimate`, which is the single owner
+    both the document and the export read. It reads each case's load class, and
+    never the value of its factor (#516).
     """
     import glob
     import os
@@ -849,7 +850,7 @@ def test_a_mixed_basis_csv_keeps_a_plain_header_and_an_all_ultimate_one_is_marke
     from sloads.io import load_project
     from sloads.modules.tail_span import build_tail_span
     from sloads.report.applied import applied_load_csv
-    from sloads.safety_factors import shared_basis_factor
+    from sloads.safety_factors import is_ultimate, shared_ultimate
 
     def _header_marked(text):
         return "-ULT" in [ln for ln in text.splitlines()
@@ -865,20 +866,21 @@ def test_a_mixed_basis_csv_keeps_a_plain_header_and_an_all_ultimate_one_is_marke
         if not results:
             continue
         factors = {r.safety_factor for r in results}
+        classes = {is_ultimate(r) for r in results}
         text = applied_load_csv(results, component="vtail", project=project)
-        if len(factors) > 1:
+        if len(classes) > 1:
             saw_mixed = True
             assert not _header_marked(text), (
                 f"{os.path.basename(path)}: a table mixing "
                 f"{sorted(factors)} must keep a plain header (OR-118a)")
-            assert shared_basis_factor(results) is None
+            assert shared_ultimate(results) is False
             # ...and the distinction has to be somewhere, so it is in the rows.
             assert any(row.strip().endswith(",1.0")
                        for row in text.splitlines()
                        if not row.startswith("#")), (
                 f"{os.path.basename(path)}: the already-ultimate row states no "
                 f"SF of 1.0, so the mixed file states its basis nowhere")
-        elif factors == {1.0}:
+        elif classes == {True}:
             assert _header_marked(text), (
                 f"{os.path.basename(path)}: every row is already ultimate, so "
                 f"the load columns must carry -ULT (OR-118)")
@@ -893,22 +895,30 @@ def test_a_mixed_basis_csv_keeps_a_plain_header_and_an_all_ultimate_one_is_marke
 def test_the_shared_basis_owner_is_asked_by_both_deliverables():
     """One owner for OR-118a, read by the document and by the export (rule 3).
 
-    The rule was written twice -- once in ``report.render._table_sf``, once as
+    The rule was written twice -- once in ``report.render``, once as
     an assumption in ``report.applied._load_label`` -- which is how a mixed
     table became expressible in one deliverable and unthinkable in the other.
     """
-    from sloads.report.render import _table_sf
-    from sloads.safety_factors import shared_basis_factor
+    from sloads import load_types
+    from sloads.report.render import _table_ultimate
+    from sloads.safety_factors import shared_ultimate
 
     class _R:
-        def __init__(self, sf):
-            self.safety_factor = sf
+        def __init__(self, load_type, sf):
+            self.load_type, self.safety_factor = load_type, sf
 
-    for case in ([], [_R(1.5)], [_R(1.0)], [_R(1.0), _R(1.5)], [_R(1.0), _R(1.0)]):
-        assert _table_sf(case) == shared_basis_factor(case)
-    assert shared_basis_factor([_R(1.0), _R(1.0)]) == 1.0
-    assert shared_basis_factor([_R(1.0), _R(1.5)]) is None
-    assert shared_basis_factor([]) is None
+    ultimate = load_types.ENGINE_FAILURE["mechanical"]     # 23.367(a)(2): ULTIMATE
+    limit = "PHAA"
+    for case in ([], [_R(limit, 1.5)], [_R(ultimate, 1.0)],
+                 [_R(ultimate, 1.0), _R(limit, 1.5)], [_R(ultimate, 1.0), _R(ultimate, 1.0)]):
+        assert _table_ultimate(case) == shared_ultimate(case)
+    assert shared_ultimate([_R(ultimate, 1.0), _R(ultimate, 1.0)]) is True
+    assert shared_ultimate([_R(ultimate, 1.0), _R(limit, 1.5)]) is False
+    assert shared_ultimate([]) is False
+    # The class is the load type's: a factor of 1.0 entered against a LIMIT type
+    # marks nothing, and an ULTIMATE type keeps its marker at any factor (#516).
+    assert shared_ultimate([_R(limit, 1.0)]) is False
+    assert shared_ultimate([_R(ultimate, 1.5)]) is True
 
 
 # --------------------------------------------------------------------------- #

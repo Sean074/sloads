@@ -126,6 +126,7 @@ from ..modules.wing_variants import flaps_down_statement
 from ..picks import extreme
 from ..power import is_substitute, substituted_label
 from ..resolution import scoped
+from ..safety_factors import is_ultimate
 from ..tail_geometry import HTAIL, VTAIL, h_tail_waterline, resolve_tail_planform
 from ..units import DeliverableUnits, Quantity, UnitSystem, UnitText, unit_text
 from .balanced_deck import in_subcase_order
@@ -1346,7 +1347,8 @@ def _case_header(case: BalancedCaseResult, sid: int, u: DeliverableUnits,
         f"LRA model case {label} -- {case.label}"
         f"{('-' + case.hand) if case.hand else ''}, SID {sid}: the balanced "
         f"case's load set transferred onto the beam nodes. "
-        f"{basis_sentence(case.safety_factor, part25=part25)} Identical resultant to the "
+        f"{basis_sentence(case.safety_factor, part25=part25, ultimate=is_ultimate(case))} "
+        "Identical resultant to the "
         "assembled set by the transfer rule (note 25 LM-1). "
         + _closure_sentence(case) + _applied_tail_sentence(case, u, trim)
     ) + feasibility_notes(case.notes)

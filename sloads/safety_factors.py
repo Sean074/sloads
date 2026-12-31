@@ -63,10 +63,11 @@ __all__ = [
     "UnknownLoadType",
     "clear_override",
     "family",
+    "is_ultimate",
     "load_type_of",
     "prescribes_factor",
     "set_override",
-    "shared_basis_factor",
+    "shared_ultimate",
     "stamp",
     "stamp_result",
     "stamps_factors",
@@ -250,34 +251,45 @@ def load_type_of(item: Any) -> str:
 # --------------------------------------------------------------------------- #
 # Does this condition prescribe a factor at all? (note 48 OR-83)
 # --------------------------------------------------------------------------- #
-def shared_basis_factor(results: Sequence[Any]) -> Optional[float]:
-    """The basis a **shared column header** may state: ``1.0``, or ``None``.
+def is_ultimate(item: Any) -> bool:
+    """Whether the regulation prescribes ``item``'s load as ULTIMATE (#516).
 
-    ``1.0`` only when every result in the table is already ultimate -- the two
-    families the regulation prescribes that way, ``engine_ultimate``
-    (23.367(a)(2)) and ``emergency`` (23.561(b)). A **mixed** table has no shared
-    basis: its header stays plain and the per-row ``SF`` column carries the
-    distinction, because a header that claimed ``-ULT`` over rows that are LIMIT
-    would over-state five of six rows, and one that claimed LIMIT over an
-    ultimate row would invite a reader to factor a load that is already factored
-    (note 49 OR-118a).
+    Read from the load type's **class** (``load_types.LoadType.load_class``,
+    design note 90 D-90.1), never from the factor's value. Any positive factor
+    may be entered against a load type (D-90.4): a LIMIT type edited to 1.0 is
+    still a limit load, and an ULTIMATE type edited away from 1.0 is still one
+    the regulation prescribes as ultimate (23.367(a)(2), 23.561(b)). The ``-ULT``
+    marker and the deck's basis sentence follow the class; the factor is stated
+    beside them as entered (CLAUDE.md SL-1).
 
-    **The single owner of that rule.** It was written twice -- once in
-    ``report.render._table_sf`` for the document's tables, once as an assumption
-    in ``export.deck_format.load_label`` that no already-ultimate case would
-    ever reach a per-component CSV. Note 44 OR-172 made the assumption false:
-    admitting 23.367 to the fin's critical set puts an ``engine_ultimate`` case
-    into the v-tail chordwise and spanwise sets alongside five LIMIT ones. The
-    guard that assumption was carrying fired on the first run, which is what it
-    was for; this function is where the rule lives now (CLAUDE.md rule 3).
+    A condition that states no load has no factor and no class: ``False``,
+    whether the table has stamped it (``None``) or not yet
+    (:func:`prescribes_factor`). One that states a load names its load type, and
+    one that does not is refused by :func:`load_type_of`.
     """
-    # Read directly, never through a ``getattr`` default (M4-16, #180). The
-    # sequence is heterogeneous -- conditions here, applied rows there -- but
-    # every element type mints the field, and a default of ``None`` would make
-    # a renamed field look exactly like a table with no shared basis: the
-    # ``-ULT`` header would simply stop appearing, with nothing raised.
-    factors = [r.safety_factor for r in results]
-    return 1.0 if factors and all(f == 1.0 for f in factors) else None
+    # Read directly, never through a ``getattr`` default (M4-16, #180): every
+    # element type mints the field, and a default would make a renamed field
+    # look like a table of limit loads.
+    if item.safety_factor is None or not prescribes_factor(item):
+        return False
+    return load_types.get(load_type_of(item)).load_class == LoadClass.ULTIMATE
+
+
+def shared_ultimate(results: Sequence[Any]) -> bool:
+    """Whether a **shared column header** may carry the ``-ULT`` marker: only
+    when every result in the table is of an ULTIMATE load type.
+
+    A **mixed** table has no shared class: its header stays plain and the
+    per-row ``SF`` column carries the distinction, because a header that claimed
+    ``-ULT`` over rows that are LIMIT would over-state them, and one that
+    claimed LIMIT over an ultimate row would invite a reader to factor a load
+    that is already factored (note 49 OR-118a). Note 44 OR-172 made the mixed
+    table real: 23.367(a)(2) sits in the v-tail's sets beside LIMIT cases.
+
+    **The single owner of that rule** (CLAUDE.md rule 3); ``report.render`` and
+    ``report.applied`` both read it.
+    """
+    return bool(results) and all(is_ultimate(r) for r in results)
 
 
 # --------------------------------------------------------------------------- #
@@ -314,7 +326,7 @@ def uniform_factor(factors: "Sequence[float]") -> Optional[float]:
     is not a governance statement, an ultimate-scaled trace would deliver a
     factored load (the G-OR-71 class), and the LIMIT values of ultimate-basis
     winners draw a non-enveloping curve. So a mixed set is refused by name,
-    never averaged or defaulted. Distinct from :func:`shared_basis_factor`,
+    never averaged or defaulted. Distinct from :func:`shared_ultimate`,
     which answers a *header wording* question (may a shared column claim
     ``-ULT``) and returns ``1.0`` or ``None`` only.
     """

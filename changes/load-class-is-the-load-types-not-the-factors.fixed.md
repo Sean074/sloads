@@ -1,0 +1,1 @@
+- **LIMIT or ULTIMATE is the load type's class (#516, tier M, 2026-12-31).** The deck's basis sentence, the `-ULT` marker and the report's banner asked whether the factor was 1.0, so PHAA edited to 1.0 was delivered as already ultimate. They read `safety_factors.is_ultimate`; a guard forbids a comparison with 1.0 in the exporters and renderers.

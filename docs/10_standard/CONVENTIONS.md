@@ -522,14 +522,23 @@ conventions"** section (`SUMMARY_REPORT.md` §4.2.1), single-sourced in
   stamp takes one and no shipped source names `LoadChannel`.
 - **The `-ULT` marker survives on exactly two families** (**OR-118**):
   23.367(a)(2) engine-failure unsymmetrical loads and 23.561(b) emergency-landing
-  inertia are computed already ultimate at SF = 1.0 and cannot be un-factored. They are now
+  inertia are prescribed as ultimate loads and cannot be un-factored. They are
   the only ultimate loads in the project, which makes the marker rare enough to
   be conspicuous — its whole purpose. A **shared column header** is marked only
   when *every* case in its table is already ultimate (**OR-118a**); otherwise it
   is plain and the per-case `SF` column carries the basis. **G-OR-51** pins the
   marker in both directions across every fixture.
-- The `safety_factor` field is **not** going away: it is what states the factor,
-  and it is the only record that those two families are already ultimate.
+- **LIMIT or ULTIMATE is the load type's class, never the factor's value (#516).**
+  The owner is `load_types.LoadType.load_class`, read through
+  `safety_factors.is_ultimate` (one case) and `shared_ultimate` (a table). Any
+  positive factor may be entered against a load type (design note 90 D-90.4): a LIMIT type stated
+  at 1.0 is still a limit load, and an ULTIMATE type stated at another factor
+  is still ultimate. The marker, the deck's basis sentence and the report's
+  banner follow the class and state the factor beside it as entered. Nothing in
+  `sloads/export/` or `sloads/report/` compares a value with 1.0 (guard
+  `tests/test_load_class_owner.py`).
+- The `safety_factor` field states the factor. The record that a load is already
+  ultimate is its load type.
 - **Loads only** — forces/moments/pressures. Never geometry, weights, inertias, areas,
   speeds, angles, or dimensionless load factors (`units.is_load_unit` — moved there at
   note 48 OR-83 and read by both the render boundary and

@@ -40,6 +40,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from ..models import BalancedCaseResult, Project
 from ..modules.balance import build_balanced_cases
+from ..safety_factors import is_ultimate
 from ..units import UnitSystem
 from .balanced_deck import in_subcase_order
 from .coordinates import SBEAM_CID, to_force, to_moment, transfer_couple
@@ -256,7 +257,8 @@ def lra_loads_on_imported_model(project: Project, imported: ImportedModel, *,
         lines += comment(
             f"Case {case.case_ref.case_id if case.case_ref else case.label} "
             f"-- SID {sid}. "
-            + basis_sentence(case.safety_factor, part25=project.is_part25))
+            + basis_sentence(case.safety_factor, part25=project.is_part25,
+                             ultimate=is_ultimate(case)))
         lines += feasibility_notes(case.notes)
         acc: Dict[int, Tuple[List[float], List[float]]] = {}
         for load in case.loads:

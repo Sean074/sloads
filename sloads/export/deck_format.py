@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import math
 import textwrap
-from typing import List, Optional, Sequence, Tuple, Union
+from typing import List, Sequence, Tuple, Union
 
 from ..constants import ULTIMATE_FACTOR
 from ..models import (
@@ -290,29 +290,21 @@ def solver_units(system: UnitSystem) -> DeliverableUnits:
     return deliverable_units(system, Channel.SOLVER)
 
 
-def load_label(label: str, table_sf: Optional[float] = None) -> str:
+def load_label(label: str, ultimate: bool = False) -> str:
     """The unit label for a load column in an export CSV.
 
     LIMIT is the project's only basis (note 49 OR-116) and every export file
     states it in the comment stamp, so a load column normally carries its plain
     unit and the row's ``SF`` cell states the factor that was not applied.
 
-    ``table_sf`` is the table's **shared** basis from
-    :func:`sloads.safety_factors.shared_basis_factor` -- ``1.0`` only when every
-    row of the file is already ultimate, which earns the ``-ULT`` marker on the
-    header, and ``None`` for a mixed file, whose header stays plain (OR-118a).
-
-    **This used to be a guarded assumption and is now a computation.** The
-    already-ultimate families -- ``engine_ultimate`` (23.367(a)(2)) and
-    ``emergency`` (23.561(b)) -- reached no per-component CSV when this was
-    written, and ``test_applied.py`` asserted it rather than trusting it.
-    Note 44 OR-172 admitted 23.367 to the fin's critical set, an
-    ``engine_ultimate`` case went into the v-tail chordwise and spanwise files
-    beside five LIMIT ones, and the guard fired on the first run -- which is
-    exactly what it was for. The mixed file keeps a plain header and states the
-    rule in its stamp; only an all-ultimate file is marked.
+    ``ultimate`` is the table's **shared** class from
+    :func:`sloads.safety_factors.shared_ultimate`: true only when every case in
+    the file is of a load type the regulation prescribes as ULTIMATE
+    (23.367(a)(2), 23.561(b)). Such a file keeps the marker on its header; a
+    mixed file's header stays plain and states the rule in its stamp (OR-118a).
+    The class is the load type's, never read off the factor's value (#516).
     """
-    return ult_label(label) if table_sf == 1.0 else label
+    return ult_label(label) if ultimate else label
 
 
 def ult_label(label: str) -> str:
@@ -341,16 +333,18 @@ def case_sf(result: Union[WingLoadResult, BodyLoadResult, TailChordResult,
     return result.safety_factor
 
 
-def basis_sentence(sf: float, *, part25: bool) -> str:
+def basis_sentence(sf: float, *, part25: bool, ultimate: bool) -> str:
     """The per-subcase basis line every deck carries (note 49 OR-117).
 
     The deck is read by a program, so the factor it does not apply is stated
-    where a person opening the file cannot miss it. A case computed already
-    ultimate says so instead, and asks for nothing further (OR-118). The
-    paragraph cited is the one of the project's certification basis (#511).
+    where a person opening the file cannot miss it. ``ultimate`` is the case's
+    load class (:func:`sloads.safety_factors.is_ultimate`), never a test of
+    ``sf`` (#516): a case the regulation prescribes as ultimate says so
+    (OR-118), whatever factor is stated against it. The paragraph cited is the
+    one of the project's certification basis (#511).
     """
-    if sf == 1.0:
-        return ("Loads are ALREADY ULTIMATE (SF=1.0) -- apply no further "
+    if ultimate:
+        return (f"Loads are ALREADY ULTIMATE (SF={sf_str(sf)}) -- apply no further "
                 "factor.")
     return (f"Loads are LIMIT. The {factor_paragraph(part25)} safety factor "
             f"SF={sf_str(sf)} is NOT applied here -- apply it in the sizing "
