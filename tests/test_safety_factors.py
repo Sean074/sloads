@@ -224,8 +224,12 @@ def test_no_factor_moved_from_the_recorded_baseline(path):
     condition's factor as commit 22a3cda6 stated it, the last commit before
     the load type register: by case id, and counted by factor over all 6,358
     conditions of the five examples. A new case adds an id here; a factor that
-    differs from the record is the defect.
+    differs from the record is the defect. A fuselage condition withheld since
+    #507 (no loading of its own) is counted at the factor its condition states:
+    the record holds its distribution, and no factor moved when it left.
     """
+    from sloads.modules.body_loads import withheld_conditions
+
     import collections
     import json
 
@@ -233,12 +237,15 @@ def test_no_factor_moved_from_the_recorded_baseline(path):
                            "factors_at_22a3cda6.json"), encoding="utf-8") as fh:
         recorded = json.load(fh)[os.path.basename(path)]
     stated, count = {}, collections.Counter()
-    for item in _all_cases(io.load_project(path)):
+    project = io.load_project(path)
+    for item in _all_cases(project):
         factor = getattr(item, "safety_factor", None)
         count[repr(factor)] += 1
         ref = getattr(item, "case_ref", None)
         if ref is not None:
             stated[ref.case_id] = factor
+    for cond, _stand_in in withheld_conditions(project):
+        count[repr(cond.safety_factor)] += 1
     moved = {case_id: (factor, stated[case_id])
              for case_id, factor in recorded["by_case_id"].items()
              if case_id in stated and stated[case_id] != factor}
