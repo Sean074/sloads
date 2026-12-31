@@ -156,6 +156,7 @@ line is the single owner of that question; a row here never repeats it (#187).
 | [`88_tail_and_fuselage_deck_cases_note.md`](25_notes/88_tail_and_fuselage_deck_cases_note.md) | The critical tail and fuselage conditions reach the LRA deck (design note 88; #490) |
 | [`89_flaps_down_airplane_cases_note.md`](25_notes/89_flaps_down_airplane_cases_note.md) | Flaps-down wing and tail conditions become airplane cases (design note 89; #491) |
 | [`90_load_type_register_note.md`](25_notes/90_load_type_register_note.md) | The load type register: every analysis case type owns its safety factor (design note 90; #497) |
+| [`91_documentation_pattern_note.md`](25_notes/91_documentation_pattern_note.md) | Documentation on the ssize and sprelim pattern (design note 91; #414) |
 
 ## 30_future — Future development
 
