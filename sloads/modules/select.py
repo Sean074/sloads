@@ -1810,11 +1810,65 @@ def resolved_wing_weight(project: Project) -> float:
     return WING_WEIGHT_STAND_IN_FRACTION * max_takeoff_weight(project, required=False)
 
 
+#: How :func:`wing_carried_weight` knows what the wing carries, as its second value.
+CARRIED_BY_LOADING = "loading"          # the wing-reacted rows of the point's own loading
+CARRIED_EMPTY_ONLY = "empty-only"       # loading not derivable: the wing's EMPTY rows
+CARRIED_ENTERED = "entered"             # no item data base: the entered wing weight
+
+#: Stated on a condition whose loading cannot be derived (#519).
+CARRIED_EMPTY_ONLY_NOTE = (
+    "The loading of this point is not derivable from the weight items, so only the "
+    "wing's own empty weight is taken off: any fuel the wing carries is counted on "
+    "the body, and the load on the wing is an upper bound.")
+
+
+def wing_carried_weights(project: Project) -> Dict[str, Tuple[float, str]]:
+    """``{CG case: (lb, basis)}``: everything the wing carries in each FLIGHT
+    loading, both sides -- its structure, the fuel in it, and the engines and gear
+    mounted on it (``mass_distribution.wing_parts`` of the loading's rows, #519).
+
+    The body beam reacts the body's masses and nothing the wing carries, so this
+    is the weight that comes off the wing lift to leave the body's load on the
+    wing. The manual takes off the wing's own weight alone (Reference 1 Ch 9
+    p. 198, ``LZW - NZ*WW``), which leaves the wing's fuel and engines on the
+    body: an approved correction (``docs/20_theory/02_approved_corrections.md``).
+
+    A loading the items cannot produce has no rows to ask: the wing's EMPTY rows
+    are taken (:func:`derived_wing_weight`), basis :data:`CARRIED_EMPTY_ONLY`,
+    and the condition says so. A project with no item data base has only the
+    entered wing weight (:func:`resolved_wing_weight`).
+    """
+    from ..mass_distribution import derive_case_loadings, wing_parts
+
+    weight = project.weight
+    if weight is None or not weight.items:
+        ww = resolved_wing_weight(project)
+        return {k.name: (ww, CARRIED_ENTERED) for k in flight_cases(project)}
+    out: Dict[str, Tuple[float, str]] = {}
+    for loading in derive_case_loadings(project):
+        if loading.derivable:
+            out[loading.name] = (math.fsum(
+                it.weight_lb for it in wing_parts(loading.items, project)), CARRIED_BY_LOADING)
+        else:
+            empty = derived_wing_weight(project)
+            out[loading.name] = (empty if empty is not None else resolved_wing_weight(project),
+                                 CARRIED_EMPTY_ONLY)
+    return out
+
+
 def select_fuselage(project: Project, envelope: Optional[EnvelopeResult] = None) -> List[CriticalCondition]:
     """The critical fuselage *conditions* (Ch 9): the fuselage load reacted at the
-    wing ``LZW - NZ*WW``, the aft-fuselage down/up bending (largest signed product
-    of that load and the tail load), and the greatest vertical inertia factor for
-    concentrated-weight installations. ``WW`` is the wing weight.
+    wing, the aft-fuselage down/up bending (largest signed product of the manual's
+    ``LZW - NZ*WW`` and the tail load), and the greatest vertical inertia factor
+    for concentrated-weight installations.
+
+    **The load on the wing is the body's (#519).** ``LZW - NZ*W_carried``, with
+    everything the wing carries in the point's own loading taken off
+    (:func:`wing_carried_weights`), so the published value is the reaction the
+    body beam delivers, and MAX DOWN LOAD ON WING is the point where that is
+    largest. The two bending searches keep the manual's proxy with its wing
+    weight ``WW`` (:func:`resolved_wing_weight`); the value they publish is the
+    body's all the same.
 
     **One quantity, one key (#222, 2026-09-20).** The wing reaction is
     ``fuselage_load_on_wing`` on every block that states it and the tail load is
@@ -1831,12 +1885,23 @@ def select_fuselage(project: Project, envelope: Optional[EnvelopeResult] = None)
     if not vn:
         return []
     ww = resolved_wing_weight(project)
+    carried = wing_carried_weights(project)
 
-    def fus_on_wing(p: VnPoint) -> float:      # fuselage load reacted at the wing
-        return p.lzw - p.nz * ww
+    def carried_at(p: VnPoint) -> Tuple[float, str]:
+        if p.cg not in carried:
+            raise MissingInputError(
+                f"V-n case {p.case} was balanced at CG case {p.cg!r}, which this project "
+                "does not carry as a FLIGHT case. Re-run the flight envelope (FLTLOADS).")
+        return carried[p.cg]
 
-    def bending(p: VnPoint) -> float:          # aft-fuselage bending proxy
-        return -fus_on_wing(p) * p.lt
+    def fus_on_wing(p: VnPoint) -> float:      # the body's load reacted at the wing
+        return p.lzw - p.nz * carried_at(p)[0]
+
+    def bending(p: VnPoint) -> float:          # aft-fuselage bending proxy, the manual's
+        return -(p.lzw - p.nz * ww) * p.lt
+
+    def note(p: VnPoint) -> str:
+        return CARRIED_EMPTY_ONLY_NOTE if carried_at(p)[1] == CARRIED_EMPTY_ONLY else ""
 
     out: List[CriticalCondition] = []
 
@@ -1845,7 +1910,8 @@ def select_fuselage(project: Project, envelope: Optional[EnvelopeResult] = None)
         component="fuselage", label="MAX DOWN LOAD ON WING", far_reference="23.301", case=vsmax.case,
         loads=[LoadValue("Fuselage load on wing", fus_on_wing(vsmax), "lb", key="fuselage_load_on_wing"),
                LoadValue("Load factor NZ", vsmax.nz, key="load_factor_nz"),
-               LoadValue("Tail load", vsmax.lt, "lb", key="tail_load")]))
+               LoadValue("Tail load", vsmax.lt, "lb", key="tail_load")],
+        note=note(vsmax)))
 
     pos = [p for p in vn if p.nz > 0]
     neg = [p for p in vn if p.nz < 0]
@@ -1855,14 +1921,16 @@ def select_fuselage(project: Project, envelope: Optional[EnvelopeResult] = None)
             component="fuselage", label="AFT DOWN BENDING", far_reference="23.331", case=bmmax.case,
             loads=[LoadValue("Fuselage load on wing", fus_on_wing(bmmax), "lb", key="fuselage_load_on_wing"),
                    LoadValue("Load factor NZ", bmmax.nz, key="load_factor_nz"),
-                   LoadValue("Tail load", bmmax.lt, "lb", key="tail_load")]))
+                   LoadValue("Tail load", bmmax.lt, "lb", key="tail_load")],
+            note=note(bmmax)))
     if neg:
         bmmin = extreme(neg, bending, largest=False)
         out.append(CriticalCondition(
             component="fuselage", label="AFT UP BENDING", far_reference="23.331", case=bmmin.case,
             loads=[LoadValue("Fuselage load on wing", fus_on_wing(bmmin), "lb", key="fuselage_load_on_wing"),
                    LoadValue("Load factor NZ", bmmin.nz, key="load_factor_nz"),
-                   LoadValue("Tail load", bmmin.lt, "lb", key="tail_load")]))
+                   LoadValue("Tail load", bmmin.lt, "lb", key="tail_load")],
+            note=note(bmmin)))
 
     nzmax = extreme(vn, lambda p: p.nz)
     out.append(CriticalCondition(

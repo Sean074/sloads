@@ -195,6 +195,13 @@ APPROVED_CORRECTIONS = (
      "multiplied by (K/l)^2; the original program divides by it, which holds "
      "the gust alleviation factor at its 0.88 limit and gives a fin load 3 to "
      "5% higher."),
+    ("The body's load on the wing takes off everything the wing carries",
+     "SELECT fuselage",
+     "Fuselage load on the wing: the wing lift less, at the case's load "
+     "factor, everything the wing carries in that payload case (structure, "
+     "wing fuel, wing-mounted engines and gear), which is the body beam's "
+     "wing reaction; the manual takes off the wing's own weight only. The "
+     "maximum down load on the wing is searched on it."),
 )
 
 #: Limitations that hold for every run, regardless of project content, as

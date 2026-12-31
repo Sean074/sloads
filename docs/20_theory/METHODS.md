@@ -56,7 +56,7 @@ The functions `sloads/methods.py` names, in the order of the analysis.
 | `modules.weight_estimate.estimate` | Estimate take-off, empty and component weights for the airplane | — | — | 6 |
 | `modules.weight_onecg.case_mass_properties` | The mass properties of every loading of record, and of the ceiling | — | — | 4 |
 | `modules.weight_envelope.envelope` | Compute the weight/CG envelope, structural limits and ballast | — | — | 15 |
-| `mass_distribution.derive_case_loadings` | One `CaseLoading` per weight/CG case | — | — | 57 |
+| `mass_distribution.derive_case_loadings` | One `CaseLoading` per weight/CG case | — | — | 58 |
 | `mass_distribution.payload_corner` | A note 75 §2 corner: `weight_lb` and `fuel_lb` with the CG on the `edge` limit at the weight the rows reach, else the rows' extreme nearest it (design note 76 D-76.1/D-76.2) | — | — | 0 |
 | `mass_distribution.fuel_vector` | The CG path from `case`'s zero-fuel loading to the case, as `[(weight_lb, x)]` (design note 76 D-76.4, #423, review C5) | — | — | 3 |
 | `fuel_tanks.tank_strips` | One side's strips of `tank` (all of a body tank) | — | — | 1 |
@@ -84,7 +84,7 @@ The functions `sloads/methods.py` names, in the order of the analysis.
 | `modules.tail_span.build_tail_span` | `{"htail": [...], "vtail": [...]}` -- one result per critical condition | — | — | 86 |
 | `modules.tail_span.induced_roll_moment` | The AC 23-9 ¶5a induced rolling moment of one T-tail fin condition | AC 23-9 | — | 0 |
 | `modules.taildist.chordwise_pressures` | The five chordwise pressure stations for one tail load (TAILDIST.BAS 3000) | TAILDIST.BAS 3000 | — | 4 |
-| `modules.select.select_fuselage` | The critical fuselage *conditions* (Ch 9): the fuselage load reacted at the wing `LZW - NZ*WW`, the aft-fuselage down/up bending (largest signed product of that load and the tail load), and the greatest vertical inertia factor for concentrated-weight installations | Ch 9 | — | 0 |
+| `modules.select.select_fuselage` | The critical fuselage *conditions* (Ch 9): the fuselage load reacted at the wing, the aft-fuselage down/up bending (largest signed product of the manual's `LZW - NZ*WW` and the tail load), and the greatest vertical inertia factor for concentrated-weight installations | Ch 9 | — | 0 |
 | `modules.select.substitute_conditions` | One stand-in for each wing, h-tail and fuselage condition of `conditions` whose loading the weight items cannot produce (design note 88 D-88.5, #490) | — | — | 1 |
 | `modules.body_loads.body_distribution` | The two body cantilevers for one condition (Ref 1 Ch 15 p103, note 64) | Ch 15 p103 | — | 3 |
 | `fuselage_moment.munk_slope_per_rad` | **The single owner of Munk's apparent-mass moment slope** (L-7 decision L-7.7): `(k2 - k1) Vol / (S l_ref)` per radian -- the free couple a closed slender body carries per unit angle of incidence in ideal flow, the same integrand whether the angle is `alpha` (`l_ref = mac`, the G4 pitch estimator `estimate`) or `beta` (`l_ref = b`, `munk_yaw_slope_per_deg`) | — | — | 0 |

@@ -625,6 +625,34 @@ the program's form, so the page is explained and the departure is the form alone
 `test_the_delivered_side_gust_is_23_443_c_by_hand` scores the delivered load against a
 hand evaluation of the regulation.
 
+### The body's load on the wing takes off everything the wing carries *(approved 2026-12-31, issue #519)*
+
+SELECT's fuselage load on the wing is `LZW − NZ·WW`, `WW` the wing's own weight
+(Reference 1 Ch 9 p. 198). On the manual's airplane the wing carries nothing but itself
+and the expression is the body's load. With fuel in the wing or engines on it, it leaves
+their weight on the body, which the body beam does not carry: the printed value stood
+44 % (`atr42_300`) and 89 % (`baron_58`) above the wing reaction of the same case, and
+the point it picked as MAX DOWN LOAD ON WING was not the one where the body puts most
+on the wing.
+
+sloads takes off everything the wing carries in the point's own loading: its structure,
+the fuel in it, and the engines and gear mounted on it (`select.wing_carried_weights`).
+The published value is then the body beam's reaction, and MAX DOWN LOAD ON WING is
+searched on it. A point whose loading cannot be derived takes off the wing's empty rows
+only and says so. The two aft bending searches keep the manual's proxy.
+
+`ga6_normal`'s data base holds a 330 lb wing group, "Wing, outboard", where the page's
+`WW` is the stand-in 0.09 × 3400 = 306 lb, so its three fuselage loads leave Appendix A
+p. 198 by 24 lb times the load factor: 13,347.6 printed, 13,254.6 delivered (0.7 %).
+
+**Authority.** The owner's ruling of 2026-12-31; the body beam of Reference 1 Ch 15
+p. 103, which excludes the wing's masses. **Guards, two.** `tests/test_select.py::
+test_critical_fuselage_conditions_match_appendix_a` scores the manual's expression, at
+the picked points, against the page; `test_the_delivered_fuselage_load_leaves_the_page_
+by_the_wing_group_alone` holds the delivered difference to those 24 lb.
+`tests/test_fuselage_load_on_wing.py` holds the value to the body beam's reaction on
+every example.
+
 ## Withdrawn from scope
 
 **A third category, and not a deviation.** The entries above say *the manual's

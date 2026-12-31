@@ -3962,8 +3962,11 @@ def _critical_summary_table(project: Project,
               "vertical inertia factor for concentrated-weight installations. "
               "Every load is LIMIT and states the safety factor prescribed for "
               "its case; nothing here has been multiplied by it. The fuselage "
-              "load on the wing is the fuselage weight reacted at the wing at "
-              "that case's load factor, less the wing's own weight."))
+              "load on the wing is the wing lift less, at that case's load "
+              "factor, everything the wing carries in that case's loading: its "
+              "structure, the fuel in it, and the engines and landing gear "
+              "mounted on it. It is the reaction the body beam delivers at the "
+              "wing. The manual takes off the wing's own weight only."))
 
 
 def _pull_up_table(project: Project,

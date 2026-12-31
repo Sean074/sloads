@@ -650,14 +650,46 @@ def test_critical_fuselage_conditions_match_appendix_a():
     # Appendix A "Critical Fuselage Loads": max fuselage down load on wing 13347.6
     # (GUST +C), aft down bending load 12569.6, aft up bending -6390.3 (GUST -C),
     # greatest vertical inertia factor NZ 5.81. ~0.15% FLTLOADS V-n noise.
+    #
+    # The page's quantity is the manual's ``LZW - NZ*WW`` with the Ch 9 stand-in
+    # WW = 0.09 x 3400 = 306 lb (Reference 1 p. 198). Since #519 the delivered load
+    # takes off everything the wing carries, so the page is scored on the manual's
+    # expression, evaluated here at the points the search picks: the oracle gate.
     p = _ga6_three_altitudes()
     f = {c.label: c for c in select.build_critical(p).conditions if c.component == "fuselage"}
     assert set(f) == {"MAX DOWN LOAD ON WING", "AFT DOWN BENDING", "AFT UP BENDING", "GREATEST NZ"}
-    assert math.isclose(_vals(f["MAX DOWN LOAD ON WING"])["Fuselage load on wing"],
-                        13347.6, rel_tol=1e-3)
-    assert math.isclose(_vals(f["AFT DOWN BENDING"])["Fuselage load on wing"], 12569.6, rel_tol=1e-3)
-    assert math.isclose(_vals(f["AFT UP BENDING"])["Fuselage load on wing"], -6390.3, rel_tol=3e-3)  # band: the program's q = V^2/295 (register: truncated constants, 2026-12-06 amendment); the GUST -C increment scales with q, the 1 g part does not
+    manual = _manual_fuselage_loads(p, f)
+    assert math.isclose(manual["MAX DOWN LOAD ON WING"], 13347.6, rel_tol=1e-3)
+    assert math.isclose(manual["AFT DOWN BENDING"], 12569.6, rel_tol=1e-3)
+    assert math.isclose(manual["AFT UP BENDING"], -6390.3, rel_tol=3e-3)  # band: the program's q = V^2/295 (register: truncated constants, 2026-12-06 amendment); the GUST -C increment scales with q, the 1 g part does not
     assert math.isclose(_vals(f["GREATEST NZ"])["Load factor NZ"], 5.81, rel_tol=1e-3)
+
+
+def _manual_fuselage_loads(p, conditions, ww=306.0):
+    """Reference 1 p. 198's ``LZW - NZ*WW`` at each condition's own V-n point."""
+    points = {v.case: v for v in select.default_envelope(p).vn}
+    return {label: points[c.case].lzw - points[c.case].nz * ww
+            for label, c in conditions.items()}
+
+
+def test_the_delivered_fuselage_load_leaves_the_page_by_the_wing_group_alone():
+    """#519, the delivered side. ``ga6_normal``'s wing carries its own structure and
+    nothing else: the data base's one wing row, "Wing, outboard", 330 lb, where the
+    page's stand-in is 306 lb. The delivered load on the wing is the page's less that
+    24 lb at each point's load factor: 0.7 to 1.0 % on this airplane."""
+    p = _ga6_three_altitudes()
+    assert select.resolved_wing_weight(p) == 306.0
+    assert set(select.wing_carried_weights(p).values()) == {(330.0, select.CARRIED_BY_LOADING)}
+    f = {c.label: c for c in select.build_critical(p).conditions
+         if c.component == "fuselage" and c.label != "GREATEST NZ"}
+    manual = _manual_fuselage_loads(p, f)
+    points = {v.case: v for v in select.default_envelope(p).vn}
+    for label, c in f.items():
+        delivered = _vals(c)["Fuselage load on wing"]
+        assert math.isclose(delivered, manual[label] - (330.0 - 306.0) * points[c.case].nz,
+                            rel_tol=1e-9), label
+    assert math.isclose(_vals(f["MAX DOWN LOAD ON WING"])["Fuselage load on wing"],
+                        13254.6, rel_tol=1e-4)
 
 
 def test_aft_up_bending_closes_on_the_page_with_the_programs_dynamic_pressure(monkeypatch):
@@ -668,10 +700,12 @@ def test_aft_up_bending_closes_on_the_page_with_the_programs_dynamic_pressure(mo
 
     monkeypatch.setattr(constants, "DYNAMIC_PRESSURE_DIVISOR", 295.0)
     p = _ga6_three_altitudes()
-    f = {c.label: c for c in select.build_critical(p).conditions if c.component == "fuselage"}
+    f = {c.label: c for c in select.build_critical(p).conditions
+         if c.component == "fuselage" and c.label != "GREATEST NZ"}
+    manual = _manual_fuselage_loads(p, f)
     for label, printed in (("MAX DOWN LOAD ON WING", 13347.6), ("AFT DOWN BENDING", 12569.6),
                            ("AFT UP BENDING", -6390.3)):
-        assert math.isclose(_vals(f[label])["Fuselage load on wing"], printed, rel_tol=1e-3), label
+        assert math.isclose(manual[label], printed, rel_tol=1e-3), label
 
 
 _FUSELAGE_KEYS = {"fuselage_load_on_wing", "load_factor_nz", "tail_load"}
