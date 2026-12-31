@@ -90,6 +90,7 @@ from typing import (
     List,
     NamedTuple,
     Optional,
+    Set,
     Tuple,
     Union,
     cast,
@@ -2054,10 +2055,41 @@ def _substitute_candidates(project: Project, env: EnvelopeResult,
                     if c.component == component and is_power_on(c.label) == bool(state)]
             if not here:
                 continue
-            found = {c.label: c for c in search(project, matrix)}
-            out += [(c, found[base_label(c.label)]) for c in here
-                    if base_label(c.label) in found]
+            # A flaps-down point can hold two slots (note 89 D-89.6), in either
+            # search: each slot is looked up on its own, so a slot whose stand-in
+            # is a different point from its partner's gets it (#495).
+            found: Dict[str, CriticalCondition] = {}
+            for answer in search(project, matrix):
+                for slot in slots_of(answer):
+                    found.setdefault(slot, answer)
+            given: Set[Tuple[str, Optional[int]]] = set()
+            for c in here:
+                for slot in slots_of(c):
+                    alt = found.get(base_label(slot))
+                    if alt is None or (alt.label, alt.case) in given:
+                        continue    # no stand-in, or one an earlier slot was given
+                    given.add((alt.label, alt.case))
+                    out.append((c if slot == c.label else replace(c, label=slot), alt))
     return out
+
+
+def substitute_of(conditions: Iterable[CriticalCondition],
+                  cond: CriticalCondition) -> Optional[CriticalCondition]:
+    """The substitute that stands in for ``cond``: the one under its name, else
+    the one whose point also holds its slot (design note 89 D-89.6)."""
+    stand_ins = [c for c in conditions
+                 if c.component == cond.component and is_substitute(c.label)]
+    name = substitute_label(cond.label)
+    return next((c for c in stand_ins if c.label == name),
+                next((c for c in stand_ins if cond.label in slots_of(c)[1:]), None))
+
+
+def slots_of(cond: CriticalCondition) -> Tuple[str, ...]:
+    """The slots ``cond`` is delivered for: its own, then the later flaps-down
+    slots its point also wins (design note 89 D-89.6)."""
+    from .wing_variants import also_slots  # lazy: see that module
+
+    return (cond.label, *(also_slots(cond.note) if cond.component == "wing" else ()))
 
 
 def substitute_quantities(cond: CriticalCondition, point: VnPoint,
@@ -2093,7 +2125,14 @@ def substitute_pairs(critical: CriticalLoadSet, vn: Iterable[VnPoint]
     """``(condition, its point, its substitute, the substitute's point)`` for
     every substitute in the set, in the set's order."""
     points = {p.case: p for p in vn}
-    named = {(c.component, c.label): c for c in critical.conditions}
+    # By slot: a condition is found under a later slot its point also holds, and
+    # is returned under that slot's name (design note 89 D-89.6, #495).
+    named: Dict[Tuple[str, str], CriticalCondition] = {}
+    for c in critical.conditions:
+        if not is_substitute(c.label):
+            for slot in slots_of(c):
+                named.setdefault((c.component, slot),
+                                 c if slot == c.label else replace(c, label=slot))
     out = []
     for alt in critical.conditions:
         cond = named.get((alt.component, substituted_label(alt.label)))

@@ -38,6 +38,8 @@ Checks (14 CFR / Reference-1 context in each predicate):
                              flaps-down coefficient set describe different pitching
                              moments (design note 89 D-89.9). See
                              ``_check_landing_section_moment``.
+- ``landing_section_drag_mismatch`` -- the same two descriptions state different
+                             flap drags (#495). See ``_check_landing_section_drag``.
 - ``tail_cp_station_unset`` -- a FLIGHT case present with the tail
                              centre-of-pressure station (``xtc``/``xtf``) at its
                              load-bearing 0.0 default: a tail CP at the datum
@@ -567,6 +569,78 @@ def _check_landing_section_moment(project: Project) -> List[ConsistencyWarning]:
             "mean error of DATCOM's flap moment method. The difference would act on the "
             "fuselage of every flaps-down case. Check the landing section cm and twist "
             "against M0 and M1 of the set."),
+        PAGE_AERO_COEFFS)]
+
+
+#: The share of the flap's induced drag two descriptions of one flap may differ by.
+#: The check exists to find a coefficient set built without that drag, which differs
+#: by all of it; ``ga6_normal``'s two descriptions, both Reference 1's, differ by 11 %.
+FLAP_INDUCED_DRAG_SHARE = 0.5
+
+
+def _check_landing_section_drag(project: Project) -> List[ConsistencyWarning]:
+    """#495: the flap's drag in the landing section data against the flaps-down set's.
+
+    The drag the airplane-less-tail polar keeps after the wing's own is the body's,
+    which a flap does not change, so at one CL the flaps-up and flaps-down remainders
+    agree. The wing's flap drag is its profile drag and the induced drag of the span
+    load its twist adds (AIRLOADS' ``cl*ai/57.3``); a set that holds only the first
+    leaves the balance and the wing strips of every flaps-down case with different
+    drags. The band is :data:`FLAP_INDUCED_DRAG_SHARE` of the induced part.
+    """
+    sets, aero_in, geometry = project.aero_coeffs, project.aero, project.geometry
+    if (sets is None or sets.cruise is None or sets.flaps_down is None
+            or aero_in is None or geometry is None):
+        return []
+    surface = project.wing_mass.surface if project.wing_mass is not None else "wing"
+    aero, geom = aero_in.by_name(surface), geometry.by_name(surface)
+    if aero is None or geom is None or aero.flaps_down is None:
+        return []
+    from dataclasses import replace
+
+    from .aero_curves import drag_cd
+    from .constants import DEG_PER_RAD, dynamic_pressure_psf
+    from .derived_geometry import require_wing_reference, wing_plane
+    from .modules.airloads import air_load_distribution, flaps_down_aero, schrenk_distribution
+
+    try:
+        landing, ref = flaps_down_aero(aero), require_wing_reference(project)
+        plane = wing_plane(project, surface)
+
+        def wing_cd(row: AeroSurfaceInput, cl: float) -> float:
+            # The strips' forces are in airplane axes: turned back by the wing's
+            # angle to the waterline, the fore-and-aft part is the drag.
+            table = schrenk_distribution(geom, row)
+            angle = (cl / table.m_wing - table.awo) / DEG_PER_RAD
+            air = air_load_distribution(geom, row, cl, 100.0, *plane)
+            drag = 2.0 * math.fsum(s.fx * math.cos(angle) + s.fz * math.sin(angle)
+                                   for s in air.stations)
+            return drag / (dynamic_pressure_psf(100.0) * ref.s_sqft)
+
+        clean_profile = replace(landing, profile_drag=aero.profile_drag)
+        worst = (0.0, 0.0, 0.0)
+        for cl in (0.0, 0.5, 1.0):
+            clean = wing_cd(aero, cl)
+            induced = wing_cd(clean_profile, cl) - clean
+            apart = ((drag_cd(sets.flaps_down, cl) - wing_cd(landing, cl))
+                     - (drag_cd(sets.cruise, cl) - clean))
+            if induced > 0.0 and abs(apart) / induced > abs(worst[0]) / (worst[2] or 1.0):
+                worst = (apart, cl, induced)
+    except REFUSALS:
+        return []      # the analysis refuses the input itself, by name
+    band = FLAP_INDUCED_DRAG_SHARE * worst[2]
+    if abs(worst[0]) <= band:
+        return []
+    return [ConsistencyWarning(
+        "landing_section_drag_mismatch",
+        unit_text(
+            f"The wing's landing section data and the {sets.flaps_down.name} coefficient set "
+            f"disagree on the flap's drag by CD {format_value(worst[0], signed=True)} at "
+            f"CL {format_value(worst[1])}, more than {format_value(band)}, half the induced "
+            "drag of the span load the flap adds. A set built without that induced drag "
+            "differs by all of it. The difference is a fore-and-aft force the balance and "
+            "the wing strips of every flaps-down case disagree on. Check D0 to D4 of the "
+            "set against the landing profile drag and twist."),
         PAGE_AERO_COEFFS)]
 
 
@@ -2515,6 +2589,7 @@ def _consistency_warnings(project: Project) -> List[ConsistencyWarning]:
     out += _check_migration_notes(project)
     out += _check_aero_coefficients(project)
     out += _check_landing_section_moment(project)
+    out += _check_landing_section_drag(project)
     out += _check_flap_slipstream(project)
     out += _check_derive_overrides(project)
     out += _check_ttail_induced_roll(project)

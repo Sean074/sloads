@@ -36,6 +36,7 @@ from sloads.modules.airloads import (
 from sloads.modules.balance.applied import wing_air_set
 from sloads.modules.flight_envelope import build_envelope
 from sloads.modules.net_loads import build_net_loads
+from sloads.units import UnitSystem
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _GA = os.path.join(_ROOT, "examples", "ga6_normal.project.json")
@@ -318,6 +319,36 @@ def test_landing_data_that_disagrees_with_the_coefficient_set_is_warned():
     aero = p.aero.by_name("wing")
     aero.flaps_down = replace(aero.flaps_down, section_cm=list(aero.section_cm))
     assert code in _codes(p)
+
+
+def test_a_coefficient_set_without_the_flap_s_induced_drag_is_warned():
+    """#495. The ATR's first landing set held the flap's profile drag and not the induced
+    drag of its span load; a review found it. Here the same is done to both airplanes.
+    The induced part is scored from the strips: the drag of the landing twist under
+    the clean profile drag, less the clean wing's."""
+    code = "landing_section_drag_mismatch"
+    for p in (landing_project(), example("atr42_300")):
+        assert code not in _codes(p)
+        aero, geom = p.aero.by_name("wing"), p.geometry.by_name("wing")
+        ref = require_wing_reference(p)
+
+        def wing_cd(row, geom=geom, ref=ref, p=p):
+            t = schrenk_distribution(geom, row)
+            a = math.radians(0.5 / t.m_wing - t.awo)
+            air = air_load_distribution(geom, row, 0.5, 100.0, *wing_plane(p, "wing"))
+            drag = 2.0 * sum(s.fx * math.cos(a) + s.fz * math.sin(a) for s in air.stations)
+            return drag / (dynamic_pressure_psf(100.0) * ref.s_sqft)
+
+        landing = flaps_down_aero(aero)
+        induced = wing_cd(replace(landing, profile_drag=aero.profile_drag)) - wing_cd(aero)
+        assert induced > 0.02                              # 0.029 and 0.023
+        down = p.aero_coeffs.flaps_down
+        whole = down.drag
+        down.drag = (whole[0] - 0.3 * induced, *whole[1:])
+        assert code not in _codes(p)                       # inside the band
+        down.drag = (whole[0] - induced, *whole[1:])
+        said = next(w for w in validation.consistency_warnings(p) if w.code == code)
+        assert "half the induced drag" in said.message.render(UnitSystem.IMPERIAL)
 
 
 if __name__ == "__main__":

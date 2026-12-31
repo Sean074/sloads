@@ -30,7 +30,7 @@ from ...models import (
     VnPoint,
     WingLoadCase,
 )
-from ...power import STATE_ON, family_label, is_substitute, substitute_label
+from ...power import STATE_ON, family_label, is_substitute
 from ...resolution import scoped
 from ...tail_geometry import HTAIL, VTAIL
 from ...units import Quantity, format_value, unit_text
@@ -40,6 +40,7 @@ from ..select import (
     default_critical,
     default_envelope,
     flaps_by_config_name,
+    substitute_of,
     substitute_statement,
     substitutes_cut,
 )
@@ -482,7 +483,6 @@ def build_balanced_cases(
     cut: Optional[List[Tuple[str, str]]] = None
     covering: Dict[Tuple[str, str], BalancedCaseResult] = {}
     substituted: List[Tuple[int, CriticalCondition, VnPoint, CriticalCondition]] = []
-    labels = {(c.component, c.label): c for c in critical.conditions}
     landing_wing = carries_landing_wing(project)
 
     def at_flaps_down_point(cond: CriticalCondition) -> bool:
@@ -553,7 +553,7 @@ def build_balanced_cases(
             record.append(_skip(cond, "no-cg-case"))
             continue
         if not loading.derivable:
-            stand_in = labels.get((cond.component, substitute_label(cond.label)))
+            stand_in = substitute_of(critical.conditions, cond)
             if stand_in is None or stand_in.case_ref is None or stand_in.case not in vn:
                 if cut is None:
                     cut = substitutes_cut(project, envelope, critical.conditions)
@@ -565,6 +565,14 @@ def build_balanced_cases(
                 # a case already in the deck, and that is the one to name.
                 substituted.append((len(record), cond, point, stand_in))
                 record.append(_skip(cond, "substituted"))
+            # A later slot of the same point with a stand-in of its own (#495).
+            for slot in also_slots(cond.note) if cond.component == "wing" else ():
+                held = replace(cond, label=slot)
+                other = substitute_of(critical.conditions, held)
+                if (other is not None and other is not stand_in
+                        and other.case_ref is not None and other.case in vn):
+                    substituted.append((len(record), held, point, other))
+                    record.append(_skip(held, "substituted"))
             continue
         if cond.component == "wing" and family in ROLLING_WING_CONDITIONS:
             unb = unbalanced_rolling_moment(project, cond.label, point, vn, sources)

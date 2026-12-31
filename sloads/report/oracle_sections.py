@@ -3159,22 +3159,31 @@ def _cumulative_table(net: Sequence[WingLoadResult], system: UnitSystem,
 
 
 def _wing_hosted_id_sentence() -> str:
-    """Why a W- case id from 50 up is not in Appendix B (#240 R19).
+    """Why a W- case id in the 50s to 70s is not in Appendix B (#240 R19).
 
     The aileron, flap and wing-tab conditions take the wing's prefix because
     the wing hosts them, so a reader searching this appendix for W-50 finds
     nothing and is not told why. The bands are read from their owner,
     :mod:`sloads.case_ids`, so the sentence cannot drift from the ids minted."""
-    from ..case_ids import WING_BAND_AILERON, WING_BAND_FLAP, WING_BAND_TAB
+    from ..case_ids import (
+        WING_BAND_AILERON,
+        WING_BAND_FLAP,
+        WING_BAND_SUBSTITUTE_FLAPS_DOWN,
+        WING_BAND_TAB,
+        band_last,
+    )
 
+    tab_last = band_last("wing", WING_BAND_TAB)
     return (
-        f"A wing case id from W-{WING_BAND_AILERON} up is not a wing load "
-        f"distribution and does not appear here: W-{WING_BAND_AILERON} to "
+        f"A wing case id from W-{WING_BAND_AILERON} to W-{tab_last} is not a wing "
+        f"load distribution and does not appear here: W-{WING_BAND_AILERON} to "
         f"W-{WING_BAND_FLAP - 1} are the aileron's conditions, "
         f"W-{WING_BAND_FLAP} to W-{WING_BAND_TAB - 1} the flap's and "
-        f"W-{WING_BAND_TAB} on a wing tab's. They share the wing's prefix "
-        "because the wing carries the surface, and their loads are stated in "
-        "that surface's own section.")
+        f"W-{WING_BAND_TAB} to W-{tab_last} a wing tab's. They share the wing's "
+        "prefix because the wing carries the surface, and their loads are stated in "
+        f"that surface's own section. W-{WING_BAND_SUBSTITUTE_FLAPS_DOWN} to "
+        f"W-{band_last('wing', WING_BAND_SUBSTITUTE_FLAPS_DOWN)} are substitutes "
+        "for the flaps-down wing conditions and do appear here.")
 
 
 def _station_appendix(project: Project, *, system: UnitSystem,
