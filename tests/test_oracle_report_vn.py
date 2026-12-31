@@ -569,7 +569,7 @@ def test_every_engine_condition_states_its_own_point():
 
         # ...and the applied-load records, which read the same owner, land on
         # those points and nowhere else.
-        records = point_load_records(conditions)
+        records = point_load_records(conditions, [(-1.0, 0.0, 0.0)] * len(conditions))
         assert records, name
         assert {(r.x, r.y, r.z) for r in records} == set(seen), name
 

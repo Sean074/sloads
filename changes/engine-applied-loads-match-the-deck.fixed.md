@@ -1,0 +1,1 @@
+- **The engine applied-load file states the deck's loads (#504, #505, tier M, 2026-12-31).** `engine_applied_loads.csv` gave zero gyroscopic moments on three of four sign combinations, and thrust, vertical load and torque with the sign opposite to its airplane axes. Every row is now resolved by the owner the deck uses. The deck was right.
