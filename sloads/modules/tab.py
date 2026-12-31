@@ -78,6 +78,19 @@ def _surface_tag(spec: TabSpec) -> str:
     return f"tab:{spec.surface}"
 
 
+def _design_vc(project: Project) -> float:
+    """The design cruising speed the tab is loaded at (#522): STRSPEED's, so an
+    entered VC below the minimum is raised to it as every other module has it."""
+    from .structural_speeds import cruise_dive_stall
+
+    vc = cruise_dive_stall(project, project.speeds)[0]   # type: ignore[arg-type]
+    if not vc:
+        raise MissingInputError(
+            "tab needs the design cruising speed: enter the chosen VC in 'speeds', "
+            "or the inputs STRSPEED derives it from")
+    return vc
+
+
 @stamps_factors
 def build_tabs(project: Project) -> List[ControlSurfaceLoadResult]:
     """Each tab's load as a control-surface result record (trapezoid LE = 2x TE)."""
@@ -85,10 +98,7 @@ def build_tabs(project: Project) -> List[ControlSurfaceLoadResult]:
         raise MissingInputError("tab needs the 'tab_loads' input slice")
     if project.speeds is None:
         raise MissingInputError("tab needs 'speeds' (STRSPEED VC)")
-    vc = project.speeds.chosen_vc or 0.0
-    if vc <= 0:
-        from .structural_speeds import design_speed_values
-        vc = design_speed_values(project, project.speeds).vc
+    vc = _design_vc(project)
     # Own allocator, scoped to this call -- tabs are not SELECT-critical
     # conditions, so each host component's band is seeded away from SELECT's own
     # sequence for that component (see case_ids.py's HTAIL_BAND_TAB/VTAIL_BAND_TAB/
@@ -127,10 +137,7 @@ def run(project: Project) -> ModuleResult:
         raise MissingInputError("Project has no 'tab_loads' inputs for the tab module")
     if project.speeds is None:
         raise MissingInputError("tab needs 'speeds' (STRSPEED VC)")
-    vc = project.speeds.chosen_vc or 0.0
-    if vc <= 0:
-        from .structural_speeds import design_speed_values
-        vc = design_speed_values(project, project.speeds).vc
+    vc = _design_vc(project)
     conditions: List[ConditionResult] = []
     note = ("Full tab deflection at VC; trapezoidal chordwise distribution "
             "(LE = 2x TE) per CAM 3.224-1(b).")

@@ -579,25 +579,22 @@ def _load_cases(project: Project, oeo: OneEngineOutInput) -> List[_LoadCase]:
                 f"one_engine_out: the minimum control speed must be positive, "
                 f"got {oeo.vmc_kt!r} kt; leave it blank to substitute VS")
         floor, floor_label, floor_basis = float(oeo.vmc_kt), "VMC", _BASIS_VMC
-    else:
-        from .structural_speeds import design_speed_values
-        try:
-            vs = design_speed_values(project, sp).vs
-        # refusal: no aero coefficients, no VS -- the documented low-end gap; a
-        # present-but-invalid STRSPEED input refuses here, by name, rather than
-        # dropping the 23.367 low-end case unstated (#344); no third kind
-        # escapes, since the derivation never divides by zero (#365)
-        except MissingInputError:
-            vs = 0.0
+    # VC and VD are the design speeds (#522; 14 CFR 25.367(a)(1), "between VMC
+    # and VD"): a blank chosen VD is the computed one, never a dropped case. No
+    # aero coefficients means no STRSPEED and no VS -- the documented low-end
+    # gap; a present-but-invalid STRSPEED input refuses there, by name (#344).
+    from .structural_speeds import cruise_dive_stall
+    vc, vd, vs = cruise_dive_stall(project, sp)
+    if oeo.vmc_kt is None:
         floor, floor_label, floor_basis = float(vs or 0.0), "VS", _BASIS_VS
     cases: List[_LoadCase] = []
-    if sp.chosen_vc:
-        v_hi = float(sp.chosen_vc)
+    if vc:
+        v_hi = float(vc)
         cases.append(_LoadCase("VC (ultimate)", "23.367(a)(2)", "ULTIMATE", 1.0,
                                floor or v_hi, v_hi, _BASIS_VC,
                                load_types.ENGINE_FAILURE["mechanical"], mech_failure=True))
-    if sp.chosen_vd:
-        v_hi = float(sp.chosen_vd)
+    if vd:
+        v_hi = float(vd)
         cases.append(_LoadCase("VD (limit)", "23.367(a)(1)", "LIMIT", ULTIMATE_FACTOR,
                                floor or v_hi, v_hi, _BASIS_VD,
                                load_types.ENGINE_FAILURE["fuel"]))

@@ -1,0 +1,1 @@
+- **One-engine-out and the tab fly the design speeds (#522, tier M, 2026-12-31).** Both read the entered VC and VD, so a blank VD dropped the engine failure's VD condition, the governing one on `atr42_300`, and an entered VC below the minimum was used unraised. They now read STRSPEED's speeds, as the aileron and flap do.
