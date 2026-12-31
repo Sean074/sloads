@@ -1236,10 +1236,19 @@ def _mass_properties_table(conditions: Sequence[ConditionResult]) -> Optional[Ta
         rows.append([name] + [
             _cell(by_key[key])[0] if key in by_key else "--"
             for key, _ in _MASS_COLUMNS])
+    from ..modules.weight_onecg import DISTRIBUTED_BASIS
+
     note = ("The last row is the data-base ceiling, every row aboard at once; "
             "it is a loading only when the data base sums to one. Each other "
             "row is computed over the items aboard in that case's loading of "
             "record.")
+    if any(DISTRIBUTED_BASIS in c.note for c in conditions):
+        # #512: one report states one inertia for one loading.
+        note += (" The inertias of each loading are the distributed mass model's, "
+                 "the structure spread along its members, which is what the "
+                 "tail-load tables and the LRA mass deck carry. The ceiling row "
+                 "is the original program's sum over the weight items as points, "
+                 "the figure the reference prints, and is lower for that reason.")
     return Table(title="Mass properties by weight and centre-of-gravity case",
                  columns=columns, rows=rows, note=note)
 

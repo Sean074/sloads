@@ -27,7 +27,7 @@ Each analysis module's entry, with the name it is registered and run under. Its 
 | `modules.flap.run` (flap) | Flap loads, from FLAPLOAD.BAS (Reference 1 Ch 17) | FLAPLOAD.BAS; Ch 17; 23.345; 23.457(a); 23.345(a); 23.457(b); and 4 more | — | 7 |
 | `modules.mach_limit.run` (mach_limit) | Mach-limit lines for the flight-limits diagram, ported from MACHLIM.BAS | MACHLIM.BAS; Ch 6; 23.629; 25.253; Appendix A p160 | — | 3 |
 | `modules.net_loads.run` (net_loads) | Net wing loads along the 25% chord, from NETLOADS.BAS | NETLOADS.BAS; 23.301(b); NETLOADS.BAS lines 1560; Appendix C p461-463; Ch 14 | — | 5 |
-| `modules.weight_onecg.run` (weight_onecg) | Weight, centre of gravity and inertia for one loading -- WTONECG.BAS | WTONECG.BAS; WTONECG.BAS lines 780-860; Appendix C p377-381; Appendix A p137 | — | 3 |
+| `modules.weight_onecg.run` (weight_onecg) | Weight, centre of gravity and inertia for one loading -- WTONECG.BAS | WTONECG.BAS; WTONECG.BAS lines 780-860; Appendix C p377-381; Appendix A p137 | — | 6 |
 | `modules.one_engine_out.run` (one_engine_out) | One-engine-out vertical-tail loads (ONENGOUT.BAS, Reference 1 Ch 11) | ONENGOUT.BAS; Ch 11; 23.367; 23.367(b); Ch 22 | — | 16 |
 | `modules.tab.run` (tab) | Control-surface tab loads, from TABLOADS.BAS (Reference 1 Ch 18) | TABLOADS.BAS; Ch 18; NACA TN 353; Appendix C p490-491; Ch 18 p113-114; 23.409 | — | 2 |
 | `modules.taildist.run` (taildist) | Chordwise tail-load distribution, from TAILDIST.BAS (Reference 1 Ch 10) | TAILDIST.BAS; Ch 10; TAILDIST.BAS subroutine 3000; TAILDIST.BAS 3010-3145; Ch 10 p82-84 | — | 6 |

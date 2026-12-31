@@ -430,7 +430,11 @@ def _header(project: Project, u: DeliverableUnits, cards: Sequence[MassCard]) ->
     skipped = [ld for ld in derive_case_loadings(project) if not ld.derivable]
     lines = [
         "$ ==================================================== SLOADS MASS MODEL",
-        "$ CONM2 distributed mass from the itemized weight database. The base is",
+        "$ CONM2 mass from the itemized weight database, one card per weight item",
+        "$ at the item's own CG. The INERTIA of this set is the items as points:",
+        "$ the wing, tail and fuselage structure are not spread along their",
+        "$ members here, so it is lower than the airplane's. The LRA mass deck",
+        "$ carries the distributed mass model; take inertia from that. The base is",
         "$ the always-aboard items; each other item is a mass increment in its own",
         "$ BEGIN MASSID section, and one MASSSET per derivable payload case adds",
         "$ the increments that case carries (MSC Nastran mass combinations).",
