@@ -494,7 +494,11 @@ def build_body_loads(project: Project) -> List[BodyLoadResult]:
     for cond in _critical_fuselage(project):
         p = vn.get(cond.case) if cond.case is not None else None
         if p is None:
-            continue
+            # Every fuselage condition is selected at a point of this matrix;
+            # one that is not is a defect, never a case to leave out (#515).
+            raise ValueError(
+                f"body_loads: fuselage condition {cond.label!r} names V-n point "
+                f"{cond.case!r}, which the envelope does not hold")
         # One resolution per CG case: the same loading the balanced deck and
         # WINGINER read for it (D-63.1), so the body and the wing describe one
         # state. A condition whose loading the weight items cannot produce is
@@ -509,7 +513,11 @@ def build_body_loads(project: Project) -> List[BodyLoadResult]:
         # on it), and the condition's longitudinal inertia (P-16).
         stations = [(s.x, s.weight_lb, (s.z - lra.z_at(s.x)) if s.z else 0.0)
                     for s in case_beam]
-        nx = inertia_drag_factor(p.dx, weights.get(p.cg, 0.0), p.thrust_fx)
+        if p.cg not in weights:
+            raise ValueError(
+                f"body_loads: V-n point {p.case} of {cond.label!r} names CG case "
+                f"{p.cg!r}, which is not a flight case of weight.cg_cases (#515)")
+        nx = inertia_drag_factor(p.dx, weights[p.cg], p.thrust_fx)
         rows, info = body_distribution(stations, p.nz, p.lt, trim_station(project, p),
                                        x_wing, carry, nx, tail_entry_x=entry.x)
         results.append(BodyLoadResult(

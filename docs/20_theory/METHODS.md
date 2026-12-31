@@ -23,7 +23,7 @@ Each analysis module's entry, with the name it is registered and run under. Its 
 | `modules.balance.run` (balance) | Balanced free-free airplane cases -- wing tip to wing tip, nose to tail | 23.349; 23.427(a) | — | 3 |
 | `modules.body_loads.run` (body_loads) | Net fuselage loads -- the body analogue of NETLOADS (Reference 1 Ch 15) | Ch 15 | — | 4 |
 | `modules.configuration.run` (configuration) | General configuration & layout (modern addition -- no original `.BAS`) | Ch 5; Ch 8 | — | 2 |
-| `modules.engine.run` (engine) | Pure engine-mount load calculations, ported from ENGLOADS.BAS | ENGLOADS.BAS | — | 25 |
+| `modules.engine.run` (engine) | Pure engine-mount load calculations, ported from ENGLOADS.BAS | ENGLOADS.BAS | — | 27 |
 | `modules.flap.run` (flap) | Flap loads, from FLAPLOAD.BAS (Reference 1 Ch 17) | FLAPLOAD.BAS; Ch 17; 23.345; 23.457(a); 23.345(a); 23.457(b); and 4 more | — | 7 |
 | `modules.mach_limit.run` (mach_limit) | Mach-limit lines for the flight-limits diagram, ported from MACHLIM.BAS | MACHLIM.BAS; Ch 6; 23.629; 25.253; Appendix A p160 | — | 3 |
 | `modules.net_loads.run` (net_loads) | Net wing loads along the 25% chord, from NETLOADS.BAS | NETLOADS.BAS; 23.301(b); NETLOADS.BAS lines 1560; Appendix C p461-463; Ch 14 | — | 5 |
