@@ -199,7 +199,7 @@ def test_the_ultimate_cases_state_one(name):
     every other one-engine-out case 1.5."""
     _, cases, _ = _built(name)
     for c in _oei(cases):
-        want = 1.0 if c.case_ref.far_reference == "23.367(a)(2)" else 1.5
+        want = 1.0 if c.case_ref.far_reference in ("23.367(a)(2)", "25.367(a)(2)") else 1.5
         assert c.safety_factor == want, c.label
 
 

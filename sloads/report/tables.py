@@ -28,7 +28,7 @@ import io as _io
 from typing import List, Optional, Sequence
 
 from .. import csv_text
-from ..case_ids import ASSEMBLED_DECK, COMPONENT_DECK, deck_load_id
+from ..case_ids import ASSEMBLED_DECK, COMPONENT_DECK, deck_load_id, stated_paragraph
 from ..export.coordinates import to_force, to_grid, to_moment
 from ..export.deck_format import fmt, load_label, sf_str, solver_units
 from ..gear_loads import (
@@ -395,7 +395,7 @@ def gear_report_rows(project: Project, units: Optional[DeliverableUnits] = None,
                 "ID": case.case_ref.case_id if case.case_ref else "",
                 "Case": str(case.case),
                 "Condition": case.description,
-                "FAR": case.far_reference,
+                "FAR": stated_paragraph(case),
                 "Loading": case.cg_name,
                 "Design weight": fmt(case.weight_lb * u.force.factor),
                 "Leg": leg.leg,

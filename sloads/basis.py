@@ -41,6 +41,9 @@ PART25_ROWS: Tuple[Part25Row, ...] = (
               "sudden engine stoppage torque with 1 g (turbopropeller)"),
     Part25Row("25.361(a)(3)(ii)", "engine",
               "maximum engine acceleration torque with 1 g (turbopropeller)"),
+    Part25Row("25.367", "one_engine_out",
+              "the engine-failure conditions, which state this paragraph and are "
+              "calculated by the 14 CFR 23.367 method (design note 90 Q4)"),
     Part25Row("25.371", "engine",
               "gyroscopic loads on the A2 load factor (turbopropeller)"),
 )
@@ -53,6 +56,13 @@ PART25_REFERENCES: Tuple[str, ...] = tuple(r.far_reference for r in PART25_ROWS)
 #: "23.361 / 25.361(a)". Not preceded by a digit or a point, so "125.3" and
 #: "23.25.1" are not read as one.
 _PART25_PARAGRAPH = re.compile(r"(?<![\d.])25\.\d")
+
+
+def is_part25_row(far_reference: str) -> bool:
+    """True when ``far_reference`` is a row of :data:`PART25_ROWS` or one of
+    its sub-paragraphs (``25.367(a)(2)`` under ``25.367``)."""
+    return any(far_reference == row or far_reference.startswith(row + "(")
+               for row in PART25_REFERENCES)
 
 
 def is_part25_reference(far_reference: str) -> bool:

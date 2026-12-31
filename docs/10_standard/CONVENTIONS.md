@@ -553,7 +553,14 @@ conventions"** section (`SUMMARY_REPORT.md` §4.2.1), single-sourced in
   load condition's id, load type and factor; its `Run` column is the flight point a
   pick was taken at, itself a load type. **Every case names its load type where it is
   minted** (`CaseRef.load_type`, or `load_type` on a load-stating condition with no
-  case id), and `GoverningTable.factor_for(case)` reads that row. No regulation
+  case id), and `GoverningTable.factor_for(case)` reads that row. **A case states the
+  paragraph its load type holds for the project's basis** (#498): the stamp that
+  writes the factor states `CaseRef.far_reference` from the row (on a replaced
+  reference: a stamp never changes the project), the Part 25
+  paragraph on a Part 25 project where the row has one, else Part 23, and every
+  table that prints a case id reads it through `case_ids.stated_paragraph`. A
+  result's own `far_reference` stays the module's citation, which the coverage
+  table reads. No regulation
   reference is read to decide a factor, and a load case that names no registered load
   type is refused by name, never defaulted:
   `tests/test_safety_factors.py::test_a_load_case_that_names_no_load_type_is_refused_by_name`.

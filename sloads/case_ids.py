@@ -489,6 +489,22 @@ def deck_load_id(case_id: str, family: str = COMPONENT_DECK, hand: str = "") -> 
 NO_LOAD_ID = "—"
 
 
+def stated_paragraph(item: object) -> str:
+    """The regulation paragraph a result states beside its case id (#498).
+
+    A result that identifies a case states the paragraph of its case
+    reference, which the governing table writes from the case's load type for
+    the project's certification basis (``GoverningTable.stamp``): every table
+    that prints a case id prints the paragraph the case index prints. A result
+    with no case reference states its own citation.
+    """
+    ref = getattr(item, "case_ref", None)
+    stated: str = getattr(ref, "far_reference", "") if ref is not None else ""
+    own: str = getattr(item, "far_reference", "")
+    return stated or own or ""
+
+
+
 def case_label(case_ref: object, family: str = COMPONENT_DECK, *, condition: str = "") -> str:
     """One case's display identity: ``"W-03 · LOAD 103 · PHAA · FAR 23.333(b)"``.
 

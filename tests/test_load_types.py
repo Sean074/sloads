@@ -183,6 +183,40 @@ def test_the_case_index_names_each_conditions_load_type(produced):
             load_types.flight_point(r["Run"])
 
 
+def test_every_case_states_its_load_types_paragraph_for_the_basis(produced):
+    """#498: a case's stated paragraph is the one its load type holds for the
+    project's certification basis: Part 25 where the project is Part 25 and
+    the row has one, else Part 23 (design note 90 D-90.8). The expectation is
+    read from the register's two columns, not from the table that stamps it.
+    Every table that prints a case id prints that paragraph."""
+    from sloads.case_ids import stated_paragraph
+    from sloads.report import tables as rt
+
+    bases = set()
+    for name, (cases, _) in produced.items():
+        part25 = io.load_project(os.path.join(_ROOT, "examples", name)).is_part25
+        bases.add(part25)
+
+        def expected(key):
+            row = load_types.get(key)
+            return row.part25 if (part25 and row.part25) or not row.part23 else row.part23
+
+        index = rt.case_index_rows_from(cases)
+        assert index, name
+        for r in index:
+            assert r["FAR"] == expected(r["Load type"]), (name, r["ID"])
+        for item in cases:
+            assert stated_paragraph(item) == expected(item.case_ref.load_type), (
+                name, item.case_ref.case_id)
+    assert bases == {True, False}          # both bases are among the examples
+
+    atr = {r["ID"]: r for r in rt.case_index_rows_from(produced["atr42_300.project.json"][0])}
+    assert atr["VT-30"]["Load type"] == "ENGINE FAILURE VC"
+    assert atr["VT-30"]["FAR"] == "25.367(a)(2)"
+    ga = {r["ID"]: r for r in rt.case_index_rows_from(produced["ga6_normal.project.json"][0])}
+    assert all(not r["FAR"].startswith("25.") for r in ga.values())
+
+
 def test_a_failure_case_row_fits_the_register_unchanged():
     """G-90.11: the owner's 25.302 example is a row like any other."""
     row = load_types.LoadType("OVERSPEED PROTECTION FAILED", "wing", "", "25.302",

@@ -26,6 +26,7 @@ from sloads.basis import (  # noqa: E402
     PART25_REFERENCES,
     PART25_ROWS,
     is_part25_reference,
+    is_part25_row,
 )
 from sloads.report.methods import bundle_stamps, methods_statement  # noqa: E402
 from sloads.report.package_data import BUILT_ON_REDUCTION  # noqa: E402
@@ -224,7 +225,8 @@ def _references(project):
 def test_every_part25_result_is_a_registry_row_and_only_on_part25(name):
     project = _load(name)
     cited = {ref for ref in _references(project) if is_part25_reference(ref)}
-    assert cited <= set(PART25_REFERENCES), cited - set(PART25_REFERENCES)
+    # A sub-paragraph of a row is that row (25.367(a)(2) under 25.367, #498).
+    assert all(is_part25_row(ref) for ref in cited), cited - set(PART25_REFERENCES)
     if not project.is_part25:
         assert not cited, f"Part 25 rows on a Part 23 project: {sorted(cited)}"
 

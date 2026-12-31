@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 from typing import Callable, Dict, List, NamedTuple, Optional, Sequence
 
-from ..case_ids import NO_LOAD_ID, deck_load_id
+from ..case_ids import NO_LOAD_ID, deck_load_id, stated_paragraph
 from ..constants import IN_PER_FT
 from ..frames import is_report_only
 from ..load_keys import (
@@ -203,7 +203,7 @@ def results_to_rows(results: List[ConditionResult]) -> List[Dict[str, str]]:
             rows.append(
                 {
                     "ID": ref.case_id if ref else "",
-                    "FAR": r.far_reference,
+                    "FAR": stated_paragraph(r),
                     "Condition": r.title,
                     "Component": ref.component if ref else "",
                     "CG": ref.cg if ref else "",
@@ -286,7 +286,7 @@ def governing_loads_table(
             "ID": ref.case_id if ref else "—",
             "LOAD": (deck_load_id(ref.case_id) or NO_LOAD_ID) if ref else NO_LOAD_ID,
             "Condition": c.label,
-            "FAR": c.far_reference,
+            "FAR": stated_paragraph(c),
             "V-n case": _num(c.case) if c.case is not None else "—",
             "SF": sf_cell(sf),
         }
@@ -353,7 +353,7 @@ def critical_rows(results: List[ConditionResult]) -> List[Dict[str, object]]:
             "LOAD": (deck_load_id(ref.case_id) or NO_LOAD_ID) if ref else NO_LOAD_ID,
             "Component": ref.component if ref else "—",
             "Condition": r.title,
-            "FAR": r.far_reference,
+            "FAR": stated_paragraph(r),
             # The run key's other two names (design note 63 D-63.11; #292):
             # with Altitude among the quantities they name the balanced point
             # the row was taken from, which is what tells a slot delivered at
