@@ -176,14 +176,18 @@ def test_the_atr_front_spar_bending_rises_by_the_shells_own_moment():
             -n * moment, rel=0.01), new.case  # band: the axial couple, not in this prediction
 
 
-def test_a_blank_tail_station_falls_back_to_a_row_and_not_to_a_strip():
+def test_the_tail_row_is_at_the_tail_joint_and_never_on_a_strip():
+    """The tail load enters at the tail's joint (#509), whatever the shell's carriage
+    and whether or not the 25 % MAC station is entered: no strip of a spread row, and
+    no row's CG, decides where the body receives it."""
+    from sloads.modules.body_loads import tail_entry
+
     p, q = _load("ga6_normal"), _load("ga6_normal")
     _shell(q, "ga6_normal").carriage = None
-    at = []
-    for project in (p, q):
-        project.tail_loads.xt25 = 0.0
-        at.append({s.x for s in build_body_loads(project)[0].stations if "tail" in s.source})
-    assert at[0] == at[1] == {max(it.x for it in md.beam_rows(p))}
+    q.tail_loads.xt25 = 0.0
+    at = [{s.x for s in build_body_loads(project)[0].stations if "tail" in s.source}
+          for project in (p, q)]
+    assert at[0] == at[1] == {tail_entry(p).x}
 
 
 @pytest.mark.parametrize("override", [False, True])

@@ -32,7 +32,15 @@ beam model has a member (design note 64 D-64.2, D-64.4, D-64.5):
 1. Multiply each fuselage station weight of the case's loading (chapter 10)
    by the load factor to get its inertia force (`fz = −NZ·w`, down for
    positive `NZ`).
-2. Apply the balancing tail air load `LT` at the tail station.
+2. Apply the balancing tail air load `LT`. Its line of action is the station the
+   trim solves it at (`flight_loads.xtc`, or `xtf` flaps down). The body receives
+   it at the tail's joint, as the beam model does: the horizontal tail attachment
+   on a conventional tail, the fin root on a T-tail. So the row sits at the joint
+   and carries the force and the couple of the offset, `−(x_trim − x_joint)·LT`.
+   Forward of the joint that is the same as the force on its line; between the
+   two stations only the joint is right. A project that resolves no tail joint
+   takes the load at the trim station as a plain force, and its fuselage file
+   says so. Reference 1 p. 103 says only "include the air load on the tail".
 3. Close the free body at the **wing station** — the side of body's own
    fuselage station, where the LRA model's wing post stands: the reaction is
    `R = −ΣFz` and the couple that zeroes the whole set's moment about that

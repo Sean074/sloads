@@ -63,7 +63,7 @@ pounds and inch-pounds.
 from __future__ import annotations
 
 import math
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from ..aero_curves import inertia_drag_factor
 from ..cg_cases import flight_cases
@@ -73,10 +73,9 @@ from ..derived_geometry import (
     fuselage_lra,
     require_wing_reference,
 )
-from ..joints import wing_station
+from ..joints import JointName, joints, wing_station
 from ..mass_distribution import (
     WingMassState,
-    aftmost_beam_mass,
     fuselage_beam_stations,
     wing_mass_state,
 )
@@ -92,6 +91,7 @@ from ..models import (
 )
 from ..registry import register
 from ..safety_factors import stamps_factors
+from .airloads import is_flaps_down_point
 from .select import _stamp_case_refs, default_envelope, select_fuselage_all
 
 MODULE_NAME = "body_loads"
@@ -120,10 +120,76 @@ def cantilever_sign(aft: bool) -> float:
     return -1.0 if aft else 1.0
 
 
-def _tail_station(project: Project, fallback: float) -> float:
-    """Fuselage station of the tail air load (25% h-tail MAC) if available."""
-    ti = project.tail_loads
-    return ti.xt25 if ti is not None and ti.xt25 else fallback
+#: How the tail load reaches the body beam (#509), as :attr:`TailEntry.basis`.
+ENTRY_HTAIL_ATTACH = "the horizontal tail attachment"
+ENTRY_VTAIL_ROOT = "the fin root (T-tail)"
+ENTRY_TRIM_STATION = "the trim station -- no tail attachment resolves, assumed"
+
+
+class TailEntry(NamedTuple):
+    """Where the balancing tail load enters the body beam.
+
+    ``x`` is the fuselage station of the beam model's connection: the body
+    node the horizontal tail's attachments are tied to, or on a T-tail the one
+    the fin root is tied to (``joints``, the owner the LRA deck builds from).
+    ``None`` when the project resolves neither, and the load then enters at
+    its own line of action as a plain force, which :func:`tail_entry_notes`
+    states as an assumption.
+    """
+    x: Optional[float]
+    basis: str
+
+
+def tail_entry(project: Project) -> TailEntry:
+    """The body station the tail load is received at (#509).
+
+    The trim solves the tail load on a line of action, ``flight_loads.xtc``
+    (``xtf`` flaps down), and the balanced set applies it there. The body does
+    not receive it there: the load reaches the fuselage through the tail's
+    joint, so the body beam takes it at that station as a force and the couple
+    of the offset. Forward of the joint the two are the same load; between the
+    joint and the line of action only the joint is right.
+    """
+    register = joints(project)
+    if JointName.VTAIL_TIP_HTAIL in register.names:
+        return TailEntry(register.one(JointName.VTAIL_ROOT).counterpart[0],
+                         ENTRY_VTAIL_ROOT)
+    attach = register.by_name(JointName.HTAIL_ATTACH)
+    if attach:
+        return TailEntry(attach[0].counterpart[0], ENTRY_HTAIL_ATTACH)
+    return TailEntry(None, ENTRY_TRIM_STATION)
+
+
+def trim_station(project: Project, point: VnPoint) -> float:
+    """The fuselage station of the tail load's line of action at ``point``:
+    the one the trim solved it at (``flight_envelope``), ``xtf`` on a
+    flaps-down point and ``xtc`` otherwise. Raises when it is not entered."""
+    fl = project.flight_loads
+    if fl is None:
+        raise MissingInputError("body_loads needs 'flight_loads'")
+    flaps = is_flaps_down_point(project, point)
+    x = fl.xtf if flaps else fl.xtc
+    if not x:
+        raise MissingInputError(
+            "body_loads cannot place the tail load: flight_loads."
+            f"{'xtf' if flaps else 'xtc'}, the station the trim solves it at, "
+            "is not entered")
+    return x
+
+
+def tail_entry_notes(project: Project) -> List[str]:
+    """What a delivered fuselage file says about the tail row (#509)."""
+    entry = tail_entry(project)
+    if entry.x is None:
+        return ["ASSUMED: this project resolves no tail attachment, so the "
+                "balancing tail load enters the body beam at the station the "
+                "trim solves it at (flight_loads.xtc, or xtf flaps down) as a "
+                "plain force. With tail geometry entered it enters at the "
+                "tail's joint with the couple of the offset."]
+    return ["The balancing tail load acts on the station the trim solves it at "
+            "(flight_loads.xtc, or xtf flaps down) and enters the body beam at "
+            f"{entry.basis}, the beam model's connection, as a force and the "
+            "couple of the offset between the two stations."]
 
 
 #: One applied body row: ``(x, fz, source, fx, couple)`` -- the couple is the
@@ -216,6 +282,7 @@ def closure_residuals(result: BodyLoadResult) -> Tuple[float, float]:
 
 def body_distribution(stations, nz: float, tail_load: float, tail_x: float,
                       x_wing: float, carry: CarryThrough, nx: float = 0.0,
+                      *, tail_entry_x: Optional[float] = None,
                       ) -> Tuple[List[BodyStationLoad], Dict[str, float]]:
     """The two body cantilevers for one condition (Ref 1 Ch 15 p103, note 64).
 
@@ -235,6 +302,11 @@ def body_distribution(stations, nz: float, tail_load: float, tail_x: float,
     axial column carries the load the airplane carries. Its couple about the
     beam line, ``dz * fx``, joins the bending, and the wing reaction closes
     both (``rx_wing`` and the couple).
+
+    ``tail_x`` is the station of the tail load's line of action, where the trim
+    solved it. ``tail_entry_x`` is the station the body receives it at, the
+    tail's joint (:func:`tail_entry`): the tail row sits there with the couple
+    of the offset. Left out, the load enters on its line of action.
     """
     applied: List[_Applied] = []
     for row in stations:
@@ -242,9 +314,17 @@ def body_distribution(stations, nz: float, tail_load: float, tail_x: float,
         dz = row[2] if len(row) > 2 else 0.0
         fx = nx * w
         applied.append((x, -nz * w, "mass", fx, dz * fx))
-    applied.append((tail_x, tail_load, "tail", 0.0, 0.0))
-    x_ref = max(pt[0] for pt in applied)
-    m_ub = math.fsum(fz * (x_ref - x) for x, fz, _, _, _ in applied)
+    # The tail load acts on ``tail_x`` and is received at ``tail_entry_x``
+    # (#509): a force there and the right-handed couple of the offset, which a
+    # load fz at arm dx makes as My = -dx fz. Pass 1's moment is the load set's
+    # own, so it is taken on the line of action.
+    on_line: List[_Applied] = applied + [(tail_x, tail_load, "tail", 0.0, 0.0)]
+    x_ref = max(pt[0] for pt in on_line)
+    m_ub = math.fsum(fz * (x_ref - x) for x, fz, _, _, _ in on_line)
+    x_in = tail_x if tail_entry_x is None else tail_entry_x
+    offset = tail_x - x_in
+    applied.append((x_in, tail_load, "tail", 0.0,
+                    -offset * tail_load if offset else 0.0))
 
     # The wing reaction closes the whole set at the wing station: force and
     # right-handed couple about +y (a load fz at arm dx makes My = -dx fz; an
@@ -395,7 +475,7 @@ def build_body_loads(project: Project) -> List[BodyLoadResult]:
     # is an input error, not a deck with no cases.
     vn: Dict[int, VnPoint] = {p.case: p for p in default_envelope(project).vn}
     require_wing_reference(project)
-    tail_x = _tail_station(project, aftmost_beam_mass(project))
+    entry = tail_entry(project)
     # The wing reacts the body at the wing post (note 64 D-64.5). No post, no
     # beam: the register's own sentence is the refusal (§8 ruling 1).
     carry = carry_through(project)
@@ -430,7 +510,8 @@ def build_body_loads(project: Project) -> List[BodyLoadResult]:
         stations = [(s.x, s.weight_lb, (s.z - lra.z_at(s.x)) if s.z else 0.0)
                     for s in case_beam]
         nx = inertia_drag_factor(p.dx, weights.get(p.cg, 0.0), p.thrust_fx)
-        rows, info = body_distribution(stations, p.nz, p.lt, tail_x, x_wing, carry, nx)
+        rows, info = body_distribution(stations, p.nz, p.lt, trim_station(project, p),
+                                       x_wing, carry, nx, tail_entry_x=entry.x)
         results.append(BodyLoadResult(
             case=cond.label, stations=rows, case_ref=cond.case_ref,
             safety_factor=cond.safety_factor, mass_state=state.label,
