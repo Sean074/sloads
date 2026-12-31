@@ -1064,8 +1064,12 @@ _LIMITATIONS_DROPPED = (
 
 
 def default_limitations(project: Project,
-                        system: UnitSystem = UnitSystem.IMPERIAL) -> str:
+                        system: UnitSystem = UnitSystem.IMPERIAL, *,
+                        entered: Optional[Project] = None) -> str:
     """The limitations and scope text the GUI pre-fills.
+
+    ``entered`` is the project as entered when ``project`` is already its
+    reduction; left out, ``project`` is the entered one.
 
     Taken from :func:`sloads.report.methods.methods_statement` -- the single
     owner of that statement across every export channel -- so the report opens
@@ -1088,7 +1092,10 @@ def default_limitations(project: Project,
 
     # The statement of the project this report is built on: the oracle
     # reduction, which carries no Part 25 basis (design note 80 Q9).
-    text = methods_statement(reduce_to_oracle_inputs(project), system=system)
+    # The fuel basis is the exception (#520): it states what the entered project
+    # holds and what was run, as the case index of the same package does.
+    text = methods_statement(reduce_to_oracle_inputs(project), system=system,
+                             entered=entered if entered is not None else project)
     kept = [para for para in text.split("\n\n")
             if para.strip()
             and not para.lstrip().startswith(_LIMITATIONS_BANNER)
@@ -1311,7 +1318,7 @@ def _assemble(project: Project, spec: ReportSpec, *, implemented: FrozenSet[str]
         fingerprint_version=fingerprint_version,
         abstract=spec.abstract,
         limitations=(spec.limitations.strip()
-                     or default_limitations(project, system)),
+                     or default_limitations(project, system, entered=entered)),
         units_note=("All values are stated in SI units." if system is UnitSystem.SI
                     else "All values are stated in Imperial units."),
         plan=plan,

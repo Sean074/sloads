@@ -595,8 +595,14 @@ def methods_statement(
     deselected_case_ids: Optional[List[str]] = None,
     system: UnitSystem = UnitSystem.IMPERIAL,
     advise_basis: bool = True,
+    entered: Optional[Project] = None,
 ) -> str:
     """The full methods & limitations statement for ``project``.
+
+    ``entered`` is the project as entered, when ``project`` is a reduction of it
+    (the oracle report's, #520). The fuel basis is stated for the entered one: the
+    reduction drops the usable-fuel tags, and a statement built on it denied fuel
+    the project enters and listed zero-fuel cases the case index says were not run.
 
     One basis (note 49 OR-116): every stamped file -- deck, case index, gear
     report, per-module CSV, text report -- says LIMIT; the ``channel`` argument
@@ -677,7 +683,8 @@ def methods_statement(
     # Design note 75 D-75.11: the minimum-weight rule, the structural reserve
     # not taken and whether a zero-fuel case was run are as much a statement
     # about every load as the factor is, so they travel the same way.
-    L.append("FUEL BASIS: " + " ".join(fuel_basis(project).lines))
+    L.append("FUEL BASIS: " + " ".join(
+        fuel_basis(entered if entered is not None else project).lines))
     L.append("")
 
     # Inertia basis: whose pitch and yaw inertia the tail loads use (design note
