@@ -515,7 +515,13 @@ _APPLIED_CSV_WHAT = {
         "# gyroscopic condition appears as its four sign combinations, each its\n"
         "# own row and its own case id -- the condition's id with an a/b/c/d\n"
         "# suffix, which the case index lists as the one case it is.\n"
-        "# Mx is the mount reaction torque about the thrust axis.\n"
+        "# Each row is what the engine applies to the airframe, resolved from\n"
+        "# its thrust line onto the airplane axes above: thrust forward is a\n"
+        "# negative Fx, a downward load a negative Fz, and the torque of a\n"
+        "# propeller turning clockwise from the pilot's seat a positive Mx.\n"
+        "# These are the loads of the deck's cards for the same case id. The\n"
+        "# load-case file engine_mount.csv states the same cases as scalars\n"
+        "# about the thrust line, under its own headings and senses.\n"
         "# TorsionAxis is n/a: a point load has no torsion reference axis.\n"),
 }
 
@@ -1090,6 +1096,28 @@ def _stated_factor(rec: Any) -> float:
     return float(rec.safety_factor)
 
 
+def _engine_axes(project: Project, conditions: Sequence[Any]) -> List[Tuple[float, float, float]]:
+    """Each engine condition's thrust axis, in the module's own order.
+
+    The module concatenates every engine's conditions and ``engine.run`` mints
+    their ids in that order, so each engine takes as many as it produces. A
+    count that does not consume the list exactly raises: a row resolved about
+    another engine's line would be a guess.
+    """
+    from ..export.coordinates import engine_thrust_axis
+    from ..modules.engine import mount_conditions, resolved_engines
+
+    axes: List[Tuple[float, float, float]] = []
+    for eng in resolved_engines(project):
+        axis, _assumed = engine_thrust_axis(eng)
+        axes += [axis] * len(mount_conditions(eng, part25=project.is_part25))
+    if len(axes) != len(conditions):
+        raise ValueError(
+            f"engine applied loads: the engines account for {len(axes)} conditions "
+            f"and the engine module delivered {len(conditions)}")
+    return axes
+
+
 def engine_applied_load_rows(project: Project) -> List[AppliedLoad]:
     """The engine mount's applied load set: six components at one point per case.
 
@@ -1101,16 +1129,18 @@ def engine_applied_load_rows(project: Project) -> List[AppliedLoad]:
     this file and the load-case index cannot come to state different loads for
     the same case.
 
-    Moments are already right-handed about CID 0 -- the mount reaction torque and
-    the gyroscopic couple are stated in airplane axes at the combined engine and
-    propeller CG -- so the row says so rather than being routed through a beam's
-    convention it does not have.
+    Each row is what the engine applies to the airframe, in airplane axes at the
+    combined engine and propeller CG: :func:`render.point_load_records` resolves
+    the module's thrust-line scalars through ``coordinates.engine_applied_load``,
+    the owner the deck and the report's table ask (#505), so the moments are
+    right-handed about CID 0 and are not routed through a beam's convention.
     """
     from ..registry import get
     from .render import point_load_records
 
+    conditions = get("engine")(project).conditions
     out: List[AppliedLoad] = []
-    for rec in point_load_records(get("engine")(project).conditions):
+    for rec in point_load_records(conditions, _engine_axes(project, conditions)):
         out.append(AppliedLoad(
             # No loading: an engine-mount condition is not computed at a named
             # CG, and :func:`case_identity`'s rule is that an absent identity is

@@ -14,7 +14,7 @@ text output (see CLAUDE.md's ultimate-load contract).
 from __future__ import annotations
 
 import re
-from typing import Callable, Dict, List, NamedTuple, Optional, Sequence
+from typing import Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from ..case_ids import NO_LOAD_ID, deck_load_id, stated_paragraph
 from ..constants import IN_PER_FT
@@ -702,8 +702,30 @@ def _gyro_lb_in(r: ConditionResult, case: int, component: str) -> float:
     Read from the value rather than from :func:`_gyro_subcases`' tuple, because
     the tuple carries the number and not the unit, and this record is unit-fixed.
     The key is minted by the one owner (:func:`sloads.load_keys.gyro_key`).
+    A combination the condition does not hold raises: a missing couple read as
+    zero put ``My = Mz = 0`` on three of every four gyroscopic rows (#504).
     """
-    return _moment_lb_in(_find(r.values, gyro_key(case, component)))
+    found = _find(r.values, gyro_key(case, component))
+    if found is None:
+        raise ValueError(
+            f"point_load_records: {r.title!r} holds no {gyro_key(case, component)!r}; "
+            "a gyroscopic sign combination without its couple is not a load")
+    return _moment_lb_in(found)
+
+
+def _plain(value: float) -> float:
+    """``value`` with a negative zero made a zero: a rotation about the forward
+    axis turns an absent component into ``-0.0``, which a file would print."""
+    return float(value) + 0.0
+
+
+def _gyro_numbers(r: ConditionResult) -> List[int]:
+    """The sign combinations ``r`` holds, by the number in their keys.
+
+    A condition split by ``engine.split_gyro`` holds one, under its own number
+    (2 for the second combination), so the number is read and never counted."""
+    return sorted({parsed[0] for parsed in (parse_gyro_key(v.key) for v in r.values)
+                   if parsed is not None})
 
 
 def _moment_lb_in(v: Optional[LoadValue]) -> float:
@@ -728,48 +750,62 @@ def _moment_lb_in(v: Optional[LoadValue]) -> float:
         "record is raw lb-in and knows how to convert ft-lb only")
 
 
-def point_load_records(results: Sequence[ConditionResult]) -> List[PointLoadRecord]:
-    """Every condition of ``results`` as six components at one point.
+def point_load_records(results: Sequence[ConditionResult],
+                       axes: Sequence[Tuple[float, float, float]],
+                       ) -> List[PointLoadRecord]:
+    """Every engine condition of ``results`` as what the engine applies to the
+    airframe: six components in airplane axes at one point, ``lb`` and ``lb-in``.
 
-    The single owner of the extraction :func:`load_cases_to_rows` performs
-    inline: which value is the vertical force, which the mount torque, and how
-    the 23.371(b) gyroscopic condition expands into its four sign combinations.
-    Written when the engine mount gained an applied-load file of its own
-    (OR-186), so that the file and the index cannot come to disagree about the
-    same case -- the failure mode M4-9 was written about, one level up.
+    ``axes`` is each condition's thrust axis. The module publishes scalars about
+    that line (a positive-down vertical, a thrust, a torque printed in the mount
+    reaction's sense); :func:`sloads.export.coordinates.engine_applied_load` is
+    the one owner that turns them into airplane-axis components, and the deck
+    and the report's table already ask it. This record asks it too, so the
+    applied-load file states the same load as the card (#505). The load-case
+    index keeps the module's scalars under its own headings.
 
     Every condition states its own point (#210), read through
     :func:`_running_locations` -- the same owner the load-case index uses, so
     the two files state one point per case. A point whose coordinate is blank
     is skipped: a point load with no point is not a load (design note 39).
     """
+    from ..export.coordinates import engine_applied_load
+
+    if len(axes) != len(results):
+        raise ValueError(
+            f"point_load_records: {len(results)} conditions and {len(axes)} thrust "
+            "axes; each condition is resolved about its own engine's line")
     out: List[PointLoadRecord] = []
-    for r, loc in zip(results, _running_locations(results)):
+    for r, loc, axis in zip(results, _running_locations(results), axes):
         if any(v is None for v in loc):
             continue
         x, y, z = (_f(v) for v in loc)
+        thrust = _f(_val(_find(r.values, FX_THRUST)))
         if _has_gyro_subcases(r):
-            for num, (desc, my, mz, fx, fz, gyro_id) in enumerate(
-                    _gyro_subcases(r), start=1):
-                del my, mz          # read through _gyro_lb_in, for the units
+            for num, (desc, my, mz, fx, fz, gyro_id) in zip(
+                    _gyro_numbers(r), _gyro_subcases(r)):
+                del my, mz, fx      # read through _gyro_lb_in, for the units
+                force, moment = engine_applied_load(
+                    axis, thrust=thrust, vertical_down=_f(fz),
+                    myy=_gyro_lb_in(r, num, "myy"), mzz=_gyro_lb_in(r, num, "mzz"))
                 out.append(PointLoadRecord(
                     case_id=gyro_id, far_reference=r.far_reference,
-                    description=r.title, label=desc,
-                    x=x, y=y, z=z,
-                    fx=_f(fx), fy=0.0, fz=_f(fz),
-                    mx=0.0, my=_gyro_lb_in(r, num, "myy"),
-                    mz=_gyro_lb_in(r, num, "mzz"),
+                    description=r.title, label=desc, x=x, y=y, z=z,
+                    fx=_plain(force[0]), fy=_plain(force[1]), fz=_plain(force[2]),
+                    mx=_plain(moment[0]), my=_plain(moment[1]), mz=_plain(moment[2]),
                     safety_factor=r.safety_factor))
             continue
+        force, moment = engine_applied_load(
+            axis, thrust=thrust,
+            torque=_moment_lb_in(_find(r.values, MX_MOUNT_TORQUE)),
+            vertical_down=_f(_val(_find_any(r.values, VERTICAL_KEYS))),
+            side=_f(_val(_find(r.values, FY_SIDE))))
         out.append(PointLoadRecord(
             case_id=r.case_ref.case_id if r.case_ref else "",
             far_reference=r.far_reference, description=r.title, label=r.title,
             x=x, y=y, z=z,
-            fx=_f(_val(_find(r.values, FX_THRUST))),
-            fy=_f(_val(_find(r.values, FY_SIDE))),
-            fz=_f(_val(_find_any(r.values, VERTICAL_KEYS))),
-            mx=_moment_lb_in(_find(r.values, MX_MOUNT_TORQUE)),
-            my=0.0, mz=0.0,
+            fx=_plain(force[0]), fy=_plain(force[1]), fz=_plain(force[2]),
+            mx=_plain(moment[0]), my=_plain(moment[1]), mz=_plain(moment[2]),
             safety_factor=r.safety_factor))
     return out
 
