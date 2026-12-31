@@ -9,7 +9,7 @@ Every value is LIMIT as delivered; the SF column is the factor the case states a
 | --- | --- | --- | --- | --- |
 | [Weight & Mass Properties](../02_weight_mass.md) | Aft-gross weight (MTOW) | 36,817 | lb | N/A |
 | [Weight & Mass Properties](../02_weight_mass.md) | Aft-gross CG station | 390.8 | in | N/A |
-| [Weight & Mass Properties](../02_weight_mass.md) | Aft-gross pitch inertia IYY | 102,798 | slug-ft^2 | N/A |
+| [Weight & Mass Properties](../02_weight_mass.md) | Aft-gross pitch inertia IYY | 164,251 | slug-ft^2 | N/A |
 | [Structural Speeds](../04_structural_speeds.md) | Limit positive load factor n₊ (entered, category C) | 2.61 | — | N/A |
 | [Structural Speeds](../04_structural_speeds.md) | Limit negative load factor n₋ | -1.00 | — | N/A |
 | [Structural Speeds](../04_structural_speeds.md) | Maneuver speed VA | 163.9 | kt(EAS) | N/A |

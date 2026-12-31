@@ -148,7 +148,7 @@ def test_the_ceiling_row_run_emits_is_the_appendix_a_oracle():
 def test_every_case_row_is_wtonecg_over_that_cases_loading_of_record(path):
     """G-70.2 (identity, not closeness): each row's weight and CG are the
     ``CaseLoading``'s own, its inertias are ``weights_and_inertia`` over that
-    loading's items, in case order; G-70.4: the ceiling is last and heaviest,
+    loading's items (the placed masses' on the distributed basis, #512), in case order; G-70.4: the ceiling is last and heaviest,
     and a case that derives no loading is stated, never invented."""
     from sloads.mass_distribution import derive_case_loadings
 
@@ -174,8 +174,15 @@ def test_every_case_row_is_wtonecg_over_that_cases_loading_of_record(path):
         assert math.isclose(row.weight_lb, ld.weight_lb, rel_tol=1e-9)
         assert math.isclose(row.cg_x, ld.cg_x, rel_tol=1e-9)
         assert math.isclose(row.cg_z, ld.cg_z, rel_tol=1e-9)
-        assert (row.ixx, row.iyy, row.izz, row.ixz) == (
-            v["ixx_lb_in_2"], v["iyy_lb_in_2"], v["izz_lb_in_2"], v["ixz_lb_in_2"])
+        if project.weight.inertia_basis == "distributed":
+            # #512: the loading's placed masses, which is what the mass deck carries.
+            from sloads.mass_points import mass_properties, place_rows
+
+            t = mass_properties(place_rows(list(ld.items), project)).tensor
+            assert (row.ixx, row.iyy, row.izz, row.ixz) == (t.ixx, t.iyy, t.izz, t.ixz)
+        else:
+            assert (row.ixx, row.iyy, row.izz, row.ixz) == (
+                v["ixx_lb_in_2"], v["iyy_lb_in_2"], v["izz_lb_in_2"], v["ixz_lb_in_2"])
         assert row.gear_down is True
     if skipped:
         note = calc.run(project).conditions[-1].note

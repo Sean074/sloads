@@ -54,8 +54,46 @@ _SLUGFT2 = "slug-ft^2"
 _LBIN2 = "lb-in^2"
 
 
-def weights_and_inertia(items: List[MassItem]) -> ConditionResult:
-    """Total weight, CG and moments of inertia for the given loading."""
+#: What a row's note says of where its inertia came from (#512).
+ITEM_BASIS = ("Inertia basis: the weight items as points, each with its entered own "
+              "inertia (the original program's sum, WTONECG.BAS).")
+DISTRIBUTED_BASIS = ("Inertia basis: the distributed mass model, the wing, tail and "
+                     "fuselage structure spread along their members as the LRA mass "
+                     "deck carries them (design note 86 R-5).")
+
+
+class _Placed(NamedTuple):
+    """A loading's inertia from its placed masses, lb-in^2: the terms about the
+    loading's CG, and the part of each the masses' own inertias supply."""
+
+    ixx: float
+    iyy: float
+    izz: float
+    ixz: float
+    own: Tuple[float, float, float]
+
+
+def _placed_inertia(items: List[MassItem], project: Project) -> _Placed:
+    """The tensor of ``items`` where the airplane model carries them: the one the
+    balanced cases close with and the ``lra_mass`` deck's cards sum to."""
+    from ..mass_points import mass_properties, place_rows
+
+    masses = place_rows(items, project)
+    tensor = mass_properties(masses).tensor
+    own = tuple(math.fsum(getattr(m.inertia, term) for m in masses)
+                for term in ("ixx", "iyy", "izz"))
+    return _Placed(tensor.ixx, tensor.iyy, tensor.izz, tensor.ixz,
+                   (own[0], own[1], own[2]))
+
+
+def weights_and_inertia(items: List[MassItem],
+                        placed: Optional[_Placed] = None) -> ConditionResult:
+    """Total weight, CG and moments of inertia for the given loading.
+
+    With ``placed`` the inertias are the distributed model's (#512); without it
+    they are the original program's sum over the items as points, which is what
+    Appendix A p137 prints.
+    """
     loaded = [it for it in items if it.weight_lb != 0]
     if not loaded:
         raise MissingInputError("WTONECG needs at least one non-zero weight item")
@@ -82,6 +120,9 @@ def weights_and_inertia(items: List[MassItem]) -> ConditionResult:
     own_ixx = math.fsum(it.ixx for it in loaded)
     own_iyy = math.fsum(it.iyy for it in loaded)
     own_izz = math.fsum(it.izz for it in loaded)
+    if placed is not None:
+        ixx, iyy, izz, ixz = placed.ixx, placed.iyy, placed.izz, placed.ixz
+        own_ixx, own_iyy, own_izz = placed.own
 
     # Convert lb-in^2 -> slug-ft^2.
     ixx_s = ixx / LBIN2_PER_SLUGFT2
@@ -125,7 +166,8 @@ def weights_and_inertia(items: List[MassItem]) -> ConditionResult:
             LoadValue("IZZ share from item own inertia", 100.0 * own_izz / izz if izz else 0.0, "%",
                       quantity="diagnostic", key="izz_own_inertia_share"),
         ],
-        note="Theta measured up from the waterline and aft from the CG.",
+        note=("Theta measured up from the waterline and aft from the CG. "
+              + (ITEM_BASIS if placed is None else DISTRIBUTED_BASIS)),
     )
 
 
@@ -184,8 +226,13 @@ def case_mass_properties(project: Project) -> CaseMassProperties:
     weight = project.weight
     if weight is None or not weight.items:
         raise MissingInputError("Project has no 'weight.items' data base for the mass slice")
+    from ..airplane_inertia import is_distributed
     from ..mass_distribution import derive_case_loadings
 
+    # #512: on the distributed basis a loading's inertia is its placed masses'
+    # (note 86 R-5, D-86.12), the tensor the mass deck carries. The item sum held
+    # the fuselage and wing structure as points: 27 to 66 % low on the ATR.
+    distributed = is_distributed(project)
     rows: List[MassCase] = []
     conditions: List[ConditionResult] = []
     skipped: List[Tuple[str, str]] = []
@@ -206,9 +253,14 @@ def case_mass_properties(project: Project) -> CaseMassProperties:
                             else "no loading of record derives from the weight data base"))
             continue
         try:
-            condition = weights_and_inertia(list(ld.items))
-        # refusal: a loading with no non-zero row has no mass properties
-        except MissingInputError as exc:
+            condition = weights_and_inertia(list(ld.items), _placed_inertia(
+                list(ld.items), project) if distributed else None)
+        # refusal: a loading with no non-zero row has no mass properties, and
+        # one the model cannot place (a geometry input missing, or two that
+        # disagree) has no distributed inertia; the case gets no row and the
+        # reason is stated. The slice is refreshed when a file is opened, and
+        # the file must still open for its page to repair it.
+        except (MissingInputError, ValueError) as exc:
             skipped.append((case.name, str(exc)))
             continue
         condition = replace(
@@ -223,7 +275,8 @@ def case_mass_properties(project: Project) -> CaseMassProperties:
         note=("Every row of the weight data base aboard at once -- the ceiling of "
               "OEW <= MLW <= MTOW <= the item total, not a loading the airplane flies "
               "unless its data base sums to one. The Appendix A p137 figures are "
-              "this row. " + weights_and_inertia(weight_rows(project)).note))
+              "this row, so it keeps the original program's item sum on either "
+              "inertia basis. " + weights_and_inertia(weight_rows(project)).note))
     conditions.append(ceiling)
     rows.append(_mass_case(ceiling, CEILING_TITLE, ceiling=True))
     return CaseMassProperties(rows, conditions, skipped)

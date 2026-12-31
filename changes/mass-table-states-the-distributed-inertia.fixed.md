@@ -1,0 +1,1 @@
+- **The mass-properties table states the inertia the mass deck carries (#512, tier M, 2026-12-31).** On the distributed basis each loading's row took the weight items as points, 27 to 66 % under the LRA mass deck on the ATR. Rows now carry the placed masses' tensor; the ceiling row keeps the printed oracle's sum.
