@@ -1,0 +1,1 @@
+- **The whole-program review of 0.13.0 is on record (#501, tier M, 2026-12-31).** Four slices, three independent reviewers each, on calculation, data flow and output. The LRA deck's load values were found right; six critical and nineteen major findings in the package files, the report and edited inputs are filed as #504 to #528.

@@ -204,6 +204,7 @@ line is the single owner of that question; a row here never repeats it (#187).
 |------|-------|
 | [`PROJECT_REVIEW_2026-07-19.md`](50_reviews/PROJECT_REVIEW_2026-07-19.md) | FAR23LOADS — Critical Project Review |
 | [`CODE_REVIEW_2026-07-21.md`](50_reviews/CODE_REVIEW_2026-07-21.md) | Critical Code & Documentation Review — 2026-07-21 |
+| [`2026-12-31_whole_program_review_0_13_0.md`](50_reviews/2026-12-31_whole_program_review_0_13_0.md) | Whole-program review before the 0.13.0 cut: calculation, data flow and delivered output |
 | [`2026-11-01_critical_review_physics_atr42_docs.md`](50_reviews/2026-11-01_critical_review_physics_atr42_docs.md) | Critical review — physics, ATR 42 capability, user documentation, issue priority |
 | [`2026-10-17_weight_mass_page_review.md`](50_reviews/2026-10-17_weight_mass_page_review.md) | Weight & Mass Properties page — critical review (2026-10-17) |
 | [`2026-09-09_ga6_atr42_concept_capability_review.md`](50_reviews/2026-09-09_ga6_atr42_concept_capability_review.md) | 2026-09-09 — GA6 + ATR-42 concept capability review (both GUIs) |
