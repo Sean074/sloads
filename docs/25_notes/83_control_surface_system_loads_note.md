@@ -9,7 +9,7 @@ scope statement of the same day. The numbers in §1 are a prototype run outside 
 every case. **Step 2 (#457):** the actuator slice, the hinge moment available, blowdown, and the
 spoiler. **Step 3 (#458):** control-system loads and ground gust. **Step 4 (#459):** the failure-state
 register and the 25.302 factors. **Step 5 (#460):** the load conditions stress needs for its deflection
-analysis. Elevator #463, rudder #464, spoiler #465, jam #466; milestone 0.14.0.
+analysis. Elevator #463, rudder #464, spoiler #465, jam #466; milestone 0.15.0 (moved from 0.14.0 by the re-cut of 2026-12-30, #500).
 
 **Scope.** sloads delivers control-surface air loads from full deflection and marks the
 control-system rules as outside the suite (`report/coverage.py`). This note adds, on the
