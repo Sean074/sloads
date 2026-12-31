@@ -76,6 +76,9 @@ dev = [
     # Validates project files against the published schema in the tests (design
     # note 82). Never imported by sloads at runtime.
     "jsonschema>=4.18",
+    # Reads the limitations register for `scripts/limitations.py` and its guard
+    # (design note 91). Never imported by sloads at runtime.
+    "pyyaml>=6.0",
     # Git hooks (item 8): `pre-commit install --hook-type pre-commit --hook-type
     # pre-push` once per clone; ruff + mypy on commit, the suite on push. Opt-in
     # convenience -- CI is the gate.

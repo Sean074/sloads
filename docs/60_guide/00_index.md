@@ -82,6 +82,8 @@ Both ship with the tool: load them from the sidebar's **New from example**.
 - [Before you start](02_before_you_start.md) — the data to collect first.
 - [Conventions](03_conventions.md) — axes, stations, units, and the one
   LIMIT-load statement.
+- [Known limitations and open items](LIMITATIONS.md) — what sloads does not yet
+  calculate; read it before relying on a load.
 - [Appendix C — Troubleshooting](C_troubleshooting.md) — what the tool's
   messages mean.
 - [Appendix D — Where next](D_where_next.md) — the rest of the application.

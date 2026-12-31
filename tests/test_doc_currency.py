@@ -48,7 +48,10 @@ _STANDARD_DOCS = (
     ["README.md", "CLAUDE.md", os.path.join("docs", "00_INDEX.md")] + _md_in("10_standard") + _md_in("20_theory")
 )
 _GENERATED = {os.path.join("docs", "60_guide", "DATA_DICTIONARY.md"),
-              os.path.join("docs", "20_theory", "VALIDATION.md")}
+              os.path.join("docs", "20_theory", "VALIDATION.md"),
+              os.path.join("docs", "20_theory", "METHODS.md")}
+_METHODS_SCRIPT = os.path.join(_ROOT, "scripts", "methods.py")
+_LIMITATIONS_SCRIPT = os.path.join(_ROOT, "scripts", "limitations.py")
 
 #: (name, pattern) — each is a claim about the code's *current* state that a
 #: constant, CI, or a generated file owns instead. Word-form numbers ("two
@@ -241,6 +244,42 @@ def test_the_retired_claim_guards_would_catch_each_spelling(tmp_path, monkeypatc
         assert not _retired_hits("ok.md", RETIRED_CONTRACT), ok
     # ...but the historical heading is true only outside the user-doc scope
     assert "docs/10_standard/PROGRAM_SPEC.md" not in _USER_DOCS
+
+
+# --- LIMITATIONS = the register's output (design note 91, G-91.1) -----------
+
+
+def test_the_limitations_page_is_the_register_s_output():
+    """`docs/60_guide/LIMITATIONS.md` is written from `docs/30_future/limitations.yaml`
+    by `scripts/limitations.py --write`; every page an entry names carries its issue
+    number and every parked item it names is in `02_parked.md`."""
+    spec = importlib.util.spec_from_file_location("limitations", _LIMITATIONS_SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    entries = mod.load()
+    with open(mod.PAGE, encoding="utf-8") as fh:
+        assert mod.render(entries) == fh.read(), "run scripts/limitations.py --write"
+    assert mod.problems(entries) == []
+
+
+# --- METHODS = the code, the tests and the manual (design note 91, G-91.3) --
+
+
+def test_the_method_map_is_the_generator_output():
+    """`docs/20_theory/METHODS.md` is collected by `scripts/methods.py --write` from each
+    method's own description, the tests that name it and the manual's `Code:` lines. It
+    lists every registered module, and no `Code:` line names a function that is not a
+    method."""
+    from sloads import registry
+
+    spec = importlib.util.spec_from_file_location("methods_script", _METHODS_SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    found = mod.collect()
+    with open(mod.PAGE, encoding="utf-8") as fh:
+        assert mod.render(found) == fh.read(), "run scripts/methods.py --write"
+    assert sorted(m["module"] for m in found if m["module"]) == sorted(registry.available())
+    assert mod.problems(found) == []
 
 
 # --- INDEX = the generator's output (#359) ---------------------------------

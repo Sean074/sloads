@@ -213,6 +213,7 @@ FAR23LOADS/
 │   ├── picks.py                  # THE platform-stable keyed pick (`extreme`): ties go first-in-order, no built-in keyed max/min in the package (CONVENTIONS §7)
 │   ├── cg_cases.py               # the one resolver for weight/CG cases and the two design weights (step 10 piece 2)
 │   ├── mass_distribution.py      # MASS SSOT: weight.items -> per-component station inertia (B1/B-2)
+│   ├── methods.py                # the methods by name: the list the generated method map (20_theory/METHODS.md) is collected from (note 91)
 │   ├── mass_points.py            # where each mass is: weight rows -> the placed masses the balanced cases and the LRA mass deck both read (note 86)
 │   ├── airplane_inertia.py       # THE pitch and yaw inertia of a payload case for SELECT and the engine-out march, or the rod basis (note 86 D-86.9, #487)
 │   ├── wing_panel.py             # WINGINER's panel mass shape, below the modules so mass_points can read it (note 86 D-86.2)

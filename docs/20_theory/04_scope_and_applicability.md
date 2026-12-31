@@ -6,6 +6,8 @@ code or document that owns it; the values live there, not here, except where a
 guard test pins this page to its owner (`tests/test_book.py`).
 
 What sloads computes is listed in [`CAPABILITIES.md`](../../CAPABILITIES.md).
+What it does not yet do, as open items that leave the list when they close, is
+[Known Limitations and Open Items](../60_guide/LIMITATIONS.md).
 Why its numbers can be trusted is the
 [validation rationale](03_validation_rationale.md).
 

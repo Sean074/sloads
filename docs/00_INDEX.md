@@ -51,6 +51,7 @@ assumptions and validation populated first.
 | [`02_approved_corrections.md`](20_theory/02_approved_corrections.md) | Approved corrections to the source (oracle deviations) — register of record |
 | [`03_validation_rationale.md`](20_theory/03_validation_rationale.md) | Validation Rationale — Why the Results Can Be Trusted |
 | [`04_scope_and_applicability.md`](20_theory/04_scope_and_applicability.md) | Scope and Applicability — What sloads Covers, and Where It Stops |
+| [`METHODS.md`](20_theory/METHODS.md) | The Method Map |
 | [`VALIDATION.md`](20_theory/VALIDATION.md) | Validation Matrix |
 | [`ch01_introduction.md`](20_theory/ch01_introduction.md) | Chapter 1 — Introduction: What sloads Computes, and How to Read This Manual |
 | [`ch02_conventions.md`](20_theory/ch02_conventions.md) | Chapter 2 — Conventions: Axes, Signs, Units and the Load Contract, Explained |
@@ -254,6 +255,7 @@ Structure per design note 34 ([`25_notes/34_oracle_user_guide_note.md`](25_notes
 | [`E_worked_concept.md`](60_guide/E_worked_concept.md) | Appendix E — Worked example: the concept twin (`atr42_300`) |
 | [`F_typical_questions.md`](60_guide/F_typical_questions.md) | Appendix F — Typical questions |
 | [`GUI_USER_GUIDE.md`](60_guide/GUI_USER_GUIDE.md) | GUI User Guide |
+| [`LIMITATIONS.md`](60_guide/LIMITATIONS.md) | Known Limitations and Open Items |
 
 ---
 
