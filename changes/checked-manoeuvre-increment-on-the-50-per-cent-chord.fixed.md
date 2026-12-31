@@ -1,0 +1,1 @@
+- **The checked-manoeuvre tail increment acts at the 50 % chord (#506, tier M, 2026-12-31).** SELECT put the 23.423(b) increment on the 25 % chord load, so the chordwise pressures, elevator load and tail torsion of HT-05 and HT-06 were wrong. The split follows Reference 1 p. 74 and is tested from the project file against Appendix A p. 237.

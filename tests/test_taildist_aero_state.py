@@ -125,8 +125,11 @@ def test_the_published_state_reconstructs_the_split_on_every_fixture():
                             * aht / DEG_PER_RAD * c.q_psf * st)
                     assert math.isclose(c.lt50, lt50, rel_tol=REL), ident
                 elif c.label.startswith("CHECKED"):
+                    # the increment is on the 50 % chord (#506): LT25 is the trim's
                     inc = loads["maneuver_load_increment"]
-                    assert math.isclose(c.lt25 - inc, lt25_trim, rel_tol=REL), ident
+                    assert math.isclose(c.lt25, lt25_trim, rel_tol=REL), ident
+                    assert math.isclose(c.lt25 + c.lt50, loads["balanced_tail_load"] + inc,
+                                        rel_tol=REL), ident
                 elif c.label.startswith("GUST"):
                     inc = loads["gust_increment_cp_25_pct"]
                     assert math.isclose(c.lt25 - inc, lt25_trim, rel_tol=REL), ident

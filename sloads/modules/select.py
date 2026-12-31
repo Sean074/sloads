@@ -1293,7 +1293,13 @@ def select_htail_maneuver(project: Project,
             LoadValue("Pitch inertia Iyy", iyy(p), "slug-ft^2", key="pitch_inertia_iyy"),
             LoadValue("Unbalanced moment about CG", pitch_moment(p, -increment(p)),
                       "lb-in", key="unbalanced_moment_about_cg")],
-            lt25=b.lt25 - increment(p), lt50=b.lt50, ti=ti,
+            # The increment acts at the tail's 50 % chord: "T = the unbalanced
+            # load increment times the distance of the cg to .5 mac of the
+            # tail" (Reference 1 Ch 9 p. 74; SELECT.BAS LT50UNBALH7CASE,
+            # Appendix C p. 436). The balanced LT50 stays with it in both
+            # conditions (#506): Appendix A p. 237 prints condition 8 so and
+            # condition 7 without it, 5.34 lb apart.
+            lt25=b.lt25, lt50=b.lt50 - increment(p), ti=ti,
             # Trim AT only; delta_deg stays None -- the 23.423(b) increment is
             # the pitching-acceleration inertia term, no delta in the method
             # (AS-2/AS-4; the display states the reason).
@@ -1307,7 +1313,8 @@ def select_htail_maneuver(project: Project,
             LoadValue("Pitch inertia Iyy", iyy(p), "slug-ft^2", key="pitch_inertia_iyy"),
             LoadValue("Unbalanced moment about CG", pitch_moment(p, increment(p)),
                       "lb-in", key="unbalanced_moment_about_cg")],
-            lt25=b.lt25 + increment(p), lt50=b.lt50, alpha_tail_deg=b.at, ti=ti,
+            # at the 50 % chord, as the pull-up above (LT50UNBALH8CASE)
+            lt25=b.lt25, lt50=b.lt50 + increment(p), alpha_tail_deg=b.at, ti=ti,
             note=_inertia_note("Pitch", inertias, p)))
     return out
 
