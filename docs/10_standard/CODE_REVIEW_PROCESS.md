@@ -18,7 +18,7 @@ Review depth scales with the change, matching the S/M/L closure tiers of the pro
 |---|---|
 | **S** (small fix, hygiene, docs, display-only) | **Light checklist only:** `ruff` + `pytest` green (oracle and closure gates run with the suite); `CONVENTIONS.md` consulted if units/signs/IDs are touched; same-class defect sweep done; closure tier done. No numbered review steps. |
 | **M** (behavior change, existing capability) | Steps 1 and 8, plus **only the ordered steps (2–7) whose areas the diff touches**. |
-| **L** (new module / load case / physics / schema change) | The full ordered process below, plus the **design-note-before-code** check: theory reference, `CONVENTIONS.md` citations, and the oracle/closure target with expected numbers agreed *before* implementation. |
+| **L** (new module / load case / physics / schema change) | The full ordered process below, plus the **design-note-before-code** check: theory reference, `CONVENTIONS.md` citations, and the oracle/closure target with expected numbers agreed *before* implementation. Then the **independent review of §8** before the item closes (P1 §8.2). |
 
 **Scoping rule (all tiers):** steps 2–7 apply only to areas the diff touches — do not
 walk the porting checklist for a view-layer change.
@@ -199,3 +199,32 @@ A change may be approved **only** when:
 - [ ] `pytest` passes; the module's Appendix A/B assertions pass within ±0.1%.
 - [ ] `ruff check sloads/ cli.py oracle.py app_shell/ oracle_app/ scripts/` and `mypy` are clean.
 - [ ] The closure tier (P1 §3) is complete for every item the change closes.
+
+---
+
+## 8. Independent review of a tier L item (P1 §8.2)
+
+A tier L item is reviewed by a reviewer that has not seen the implementation session.
+The implementing session does not meet this; a fresh agent session does.
+
+| Question | Answer |
+|---|---|
+| **When** | After the gate is green on the finished work, before `scripts/close.sh` |
+| **Given** | The design note, the diff, the gate output, and the repository to read and run |
+| **Not given** | The implementation conversation, its conclusions, or a list of what to expect. A reviewer handed a hypothesis returns it confirmed |
+| **Asked** | To check the result against each gate number of the note, scored by its own means where it can (§3 P-2), and to state what it checked and found correct as well as what it found wrong |
+| **Returns** | Findings in the format of §6 with the severities of P1 §8.3 |
+| **Findings** | `[CRITICAL]` and `[MAJOR]` are fixed before the close. Each other finding is fixed, or filed with a body in the same session (P1 rule 5): below rule 6's bar, into one collector issue per review |
+| **Recorded** | The closing issue comment names the review, its findings by severity and the issue numbers they went to |
+
+The reviewer writes nowhere in the tree. A fix made after the review is checked by the
+gate; a fix to a `[CRITICAL]` is shown to the reviewer, or to a second one, before the close.
+
+**A whole-program review** (a review of the delivered result before a release cut, not of
+one item) follows the same table, with three changes:
+
+1. It is cut into slices, each with a stated scope and a stated out-of-scope.
+2. Each slice is read by **three reviewers that do not see each other's work**, on
+   different models where the session offers them. A finding two reviewers raise
+   independently stands. A finding one reviewer raises is verified before it is filed.
+3. Its result is a dated file in `docs/50_reviews/`, which names every issue it filed.
