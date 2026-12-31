@@ -3086,7 +3086,7 @@ def _applied_table(net: Sequence[WingLoadResult], system: UnitSystem,
     definition. The rows come from the export channel and the shape from
     :func:`applied_load_table`, so this function is now a title and a note.
     """
-    from .applied import applied_loads
+    from .applied import APPLIED_VERSUS_DECK, WING_ONE_SIDE, applied_loads
 
     if not net:
         return None
@@ -3113,6 +3113,7 @@ def _applied_table(net: Sequence[WingLoadResult], system: UnitSystem,
               "A concentrated mass has a name and no GID: the exported stick "
               "model nodes the load stations only, so there is no grid at its "
               "coordinates to reference. "
+              + WING_ONE_SIDE + " " + APPLIED_VERSUS_DECK + " "
               "Moments are right-handed about the airplane axes. Every load is "
               "LIMIT, with its case's safety factor stated in its own row and "
               f"applied to nothing, as set out in {assessed}; the coordinates "
@@ -4345,7 +4346,12 @@ def _body_station_appendix(project: Project, *, system: UnitSystem,
     ``fuselage_applied_loads.csv`` is written from, converted at this
     document's own boundary rather than the solver deck's.
     """
-    from .applied import applied_loads, body_station_gids
+    from .applied import (
+        APPLIED_VERSUS_DECK,
+        BODY_FREE_BODY,
+        applied_loads,
+        body_station_gids,
+    )
 
     net = _body_net(project)
     body = [
@@ -4387,6 +4393,7 @@ def _body_station_appendix(project: Project, *, system: UnitSystem,
               "from the mass's own waterline (and, at the wing station, the "
               "closing couple); Mx and Mz are zero AT THE STATION and carry "
               "here only the transfer to the grid. " + LUMPED_SET_NOTE + " "
+              + BODY_FREE_BODY + " " + APPLIED_VERSUS_DECK + " "
               "Moments are right-handed about the airplane "
               "axes. Every load is LIMIT and states in its own row the factor "
               "it does not apply; the station is geometry and is neither "
@@ -5403,8 +5410,13 @@ def _ttail_vtail_paragraphs(project: Project, results: Sequence["TailSpanResult"
         "23-9 paragraph 5a, in the sense of the fin's own bending. The "
         "horizontal tail carries that moment too, as its own condition "
         f"{INDUCED_ROLL_LABEL} for each fin condition (design note 51 D-51.12), "
-        "stated with the horizontal tail's loads. The station columns above are "
-        "the fin's own loads; the numbers below include the tip set.")
+        "stated with the horizontal tail's loads. The station columns of the "
+        "appendix and the root table of this subsection are the fin's own "
+        "loads, without the tip set; the fin root rolling moments in the next "
+        "paragraph include it, and they are what the root attachment carries. "
+        "They are right-handed about the airplane x axis, where the table's "
+        "Root Mxx is the beam's own bending, so the two can differ in sign for "
+        "one condition.")
     limits = (
         "The AC's method is for static strength only and is not a flutter "
         "input, and it includes neither compressibility nor stabilizer "
@@ -5552,9 +5564,26 @@ def _tail_span_notation_table(system: UnitSystem, component: str) -> Table:
               "and not the other surface's letter."))
 
 
+#: The root table's note on a T-tail's fin (#517; design note 51 D-51.10).
+_VTAIL_OWN_LOADS_NOTE = (
+    "The shear, bending and torsion of the fin's own loads at its root, with "
+    "the applied air load they accumulate from. On this T-tail they are not "
+    "what the root attachment carries: the horizontal tail's loads at the fin "
+    "tip are left out of these columns, so a condition with no air load on the "
+    "fin of its own is a row of zeros. The fin root rolling moment with the "
+    "tip set is stated for each condition in the paragraph before this table, "
+    "and the applied table of the appendix and the exported deck carry the "
+    "tip set. ")
+
+
 def _tail_span_root_table(results: Sequence[TailSpanResult], component: str,
                           system: UnitSystem) -> Optional[Table]:
-    """The root values and the control-surface loads, one row per condition."""
+    """The root values and the control-surface loads, one row per condition.
+
+    On a T-tail's fin the columns are the fin's own loads (design note 51
+    D-51.10) and the note says so: the tip set is not in them, so they are not
+    what the root attachment carries (#517).
+    """
     from ..modules.tail_span import air_total, root_index
 
     if not results:
@@ -5580,12 +5609,14 @@ def _tail_span_root_table(results: Sequence[TailSpanResult], component: str,
             format_value(sf)])
     if not rows:
         return None
+    tip_set = any(getattr(r, "tip_transfer", None) is not None for r in results)
     return Table(
         title=f"{names['surface'].capitalize()} spanwise loads at the root (LIMIT)",
         columns=columns, rows=rows,
-        note=("The shear, bending and torsion the structure carries at its root "
-              "attachment, which is where each of them is greatest, with the "
-              "applied air load they accumulate from. Torsion is about the "
+        note=((_VTAIL_OWN_LOADS_NOTE if tip_set else
+               "The shear, bending and torsion the structure carries at its root "
+               "attachment, which is where each of them is greatest, with the "
+               "applied air load they accumulate from. ") + "Torsion is about the "
               "loads reference axis, not the quarter chord, and that axis runs "
               f"along this surface's span -- the airplane "
               f"{_TAIL_TORSION_AXIS_NAME[component]} axis, which is why it is "
@@ -5848,7 +5879,7 @@ def _tail_station_appendix(project: Project, component: str, *,
             f"the {names['surface']} spanwise loads were not produced for this "
             "project, so there are no stations to list.",
             _refusal(lambda: build_tail_span(project), _TAIL_REFUSALS)), page_break=True)
-    from .applied import applied_loads
+    from .applied import APPLIED_VERSUS_DECK, applied_loads
 
     torsion = "My" if component == "htail" else "Mz"
     normal = "Fz" if component == "htail" else "Fy"
@@ -5905,10 +5936,10 @@ def _tail_station_appendix(project: Project, component: str, *,
         f"Every {names['surface']} design condition's applied load, at every "
         f"station of its beam. This is the load set a structural model is "
         f"given: one row per load, at the point stated beside it, in airplane "
-        f"axes. The grid identifiers are the ones the exported deck uses, so a "
-        f"row here and the card that carries it are the same load -- every "
-        f"card, not the normal force alone: the strip torsion is a MOMENT card "
-        f"at the same grid, and its column is beside the forces here.",
+        f"axes. The grid identifiers are the ones the exported deck uses. All "
+        f"six components of the load are here, not the normal force alone: the "
+        f"strip torsion has its column beside the forces.",
+        APPLIED_VERSUS_DECK,
         # The rows are the deck's grids since note 56 D-56.9; a control-surface
         # load and the T-tail transfer are summed into a grid, never rows of
         # their own, and the sentence used to promise rows that never appeared
@@ -10097,7 +10128,7 @@ def _load_file_note(section: Section) -> List[str]:
             "exported deck is, and the package's own list of files says so if it "
             "could not be built. This appendix is built on the FAR 23 programs' "
             "inputs only, so the file can hold more cases, and different loads "
-            "for the same case. Use the file with the deck."]
+            "for the same case. Beside the deck, use the file and not this appendix."]
 
 
 def build_appendix(project: Project, entry: SectionPlan,

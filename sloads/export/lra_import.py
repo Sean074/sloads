@@ -248,7 +248,8 @@ def lra_loads_on_imported_model(project: Project, imported: ImportedModel, *,
         lines.append("$")
         lines += comment(
             f"Case {case.case_ref.case_id if case.case_ref else case.label} "
-            f"-- SID {sid}. {basis_sentence(case.safety_factor)}")
+            f"-- SID {sid}. "
+            + basis_sentence(case.safety_factor, part25=project.is_part25))
         acc: Dict[int, Tuple[List[float], List[float]]] = {}
         for load in case.loads:
             member = members.get(_member_key(load, members), members["all"])

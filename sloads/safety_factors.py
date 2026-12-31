@@ -140,6 +140,16 @@ _LIMIT_BASIS = ("14 CFR 23.303 / 25.303 — a factor of safety of 1.5 must be "
                 "applied to the prescribed limit load, by the sizing analysis "
                 "and not by sloads (note 49 OR-116)")
 
+def factor_paragraph(part25: bool) -> str:
+    """The paragraph that prescribes the factor of safety on a limit load.
+
+    14 CFR 25.303 on the Part 25 basis and 23.303 otherwise: a sentence that
+    states the factor beside a case cites the paragraph of the project's
+    basis, as the case's own paragraph does (#511).
+    """
+    return "14 CFR 25.303" if part25 else "14 CFR 23.303"
+
+
 #: The one noun for the 23.367(a)(2) family (#233; #178 found this table's old
 #: "sudden-stoppage torque" — a 23.361(b)(1) LIMIT case, not this family). The
 #: section is "Unsymmetrical loads due to engine failure"; (a)(2) makes ultimate

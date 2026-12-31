@@ -1142,6 +1142,15 @@ one column set in one order:
   `fuselage_applied_loads.csv`, `htail_applied_loads.csv`,
   `vtail_applied_loads.csv`. One per surface, not one airframe file with a
   component column: a consumer loads the surface they are sizing.
+- **Each file says what its rows are** (`applied.APPLIED_VERSUS_DECK`,
+  `WING_ONE_SIDE`, `BODY_FREE_BODY`; the appendices print the same sentences). A
+  row is the component's own applied load and is not the deck's card, which adds
+  the closure field, body-axial drag and thrust. The wing file is the starboard
+  wing, with the starboard half of the centre-line load. The fuselage file is a
+  closed free body whose wing reaction is a row of its own, Station
+  `wing carry-through reaction`. On a T-tail the fin root table is the fin's own
+  loads, without the tip set, and says so. Guard:
+  `tests/test_applied_file_statements.py`.
 - **The appendix, the file and the deck have one producer.** `applied_loads` is the
   single entry point, with one producer per component. The file and the deck give
   it the project as entered and the appendix the FAR 23 reduction (design note 87); **G-OR-90** holds the

@@ -34,6 +34,7 @@ from ..models import (
     TailSpanResult,
     WingLoadResult,
 )
+from ..safety_factors import factor_paragraph
 from ..units import (
     Channel,
     DeliverableUnits,
@@ -322,16 +323,17 @@ def case_sf(result: Union[WingLoadResult, BodyLoadResult, TailChordResult,
     return result.safety_factor
 
 
-def basis_sentence(sf: float) -> str:
+def basis_sentence(sf: float, *, part25: bool) -> str:
     """The per-subcase basis line every deck carries (note 49 OR-117).
 
     The deck is read by a program, so the factor it does not apply is stated
     where a person opening the file cannot miss it. A case computed already
-    ultimate says so instead, and asks for nothing further (OR-118).
+    ultimate says so instead, and asks for nothing further (OR-118). The
+    paragraph cited is the one of the project's certification basis (#511).
     """
     if sf == 1.0:
         return ("Loads are ALREADY ULTIMATE (SF=1.0) -- apply no further "
                 "factor.")
-    return (f"Loads are LIMIT. The 14 CFR 23.303 safety factor "
+    return (f"Loads are LIMIT. The {factor_paragraph(part25)} safety factor "
             f"SF={sf_str(sf)} is NOT applied here -- apply it in the sizing "
             f"analysis.")

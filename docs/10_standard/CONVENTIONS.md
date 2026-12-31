@@ -484,6 +484,10 @@ conventions"** section (`SUMMARY_REPORT.md` §4.2.1), single-sourced in
 - **The sizing step applies it** (**OR-117**). A deck goes to a solver that sizes
   structure to ultimate, so the deck **states, per subcase, the factor it did not
   apply** (`export.deck_format.basis_sentence`) and the recipient applies it.
+  The sentence cites the factor paragraph of the project's certification basis
+  (`safety_factors.factor_paragraph`: 23.303, or 25.303 on Part 25), and a file
+  that prints a paragraph beside a case id prints the case reference's, through
+  `case_ids.stated_paragraph` (guard `tests/test_stated_paragraph_agrees.py`).
   That statement is the obligation which *replaces* the multiply, and it is
   gated: **G-OR-73** (`tests/test_deck_basis.py`) holds every deck and its
   companion document to it, and **G-OR-74** (`tests/test_basis_statements.py`)

@@ -1,0 +1,1 @@
+- **Delivered files state the right paragraph and what their rows are (#511, tier S, 2026-12-31).** Part 25 engine-out rows and deck comments cite Part 25. Applied-load files say a row is not the deck card, the wing file is one wing, the fuselage wing reaction is named, and a T-tail fin root table omits the tip set.
