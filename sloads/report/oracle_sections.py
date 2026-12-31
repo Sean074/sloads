@@ -46,7 +46,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, NamedTuple
 
 from .. import csv_text
 from ..aero_curves import inertia_drag_factor
-from ..case_ids import EXTENDED_HTAIL_CONDITIONS
+from ..case_ids import EXTENDED_HTAIL_CONDITIONS, stated_paragraph
 from ..cg_cases import flight_case_ids, flight_cases
 from ..constants import CORRECTIVE_DELAY_S, IN2_PER_FT2, IN_PER_FT
 from ..derived_geometry import (
@@ -3733,7 +3733,7 @@ def _body_case_table(project: Project,
         rows.append([
             getattr(ref, "case_id", "") or "--",
             label,
-            condition.far_reference or "--",
+            stated_paragraph(condition) or "--",
             str(vn.get(label, "--")),
             cg or "--",
             u.plain(weight, "mass") if weight is not None else "--",
@@ -3927,7 +3927,7 @@ def _critical_summary_table(project: Project,
         name = getattr(ref, "condition", "") or condition.title
         sf = _required_sf(condition)
         row = [getattr(ref, "case_id", "") or "--", name,
-               condition.far_reference or "--", str(vn.get(name, "--")),
+               stated_paragraph(condition) or "--", str(vn.get(name, "--")),
                format_value(sf)]
         for _label, key, dim in _BODY_QUANTITIES:
             value = _first_value(condition, (key,))
@@ -3990,7 +3990,7 @@ def _pull_up_table(project: Project,
 
         rows.append([
             getattr(ref, "case_id", "") or "--",
-            condition.far_reference or "--",
+            stated_paragraph(condition) or "--",
             cg or "--",
             u.plain(getattr(case, "weight_lb", None), "mass") if case else "--",
             u.plain(getattr(case, "xcg", None), "length") if case else "--",
@@ -4867,7 +4867,7 @@ def _tail_category_table(conditions: Sequence[CriticalCondition], *,
         title="Design conditions analysed",
         columns=["Case", "Condition", "14 CFR", "SF"],
         rows=[[_tail_case_id(c), getattr(c, "label", ""),
-               getattr(c, "far_reference", "") or "--",
+               stated_paragraph(c) or "--",
                format_value(_required_sf(c))] for c in conditions],
         note=("One governing case per requirement"
               + (", and a substitute for each whose loading the itemized weights "
@@ -6846,7 +6846,7 @@ def _engine_cases(number: int, eng: EngineInput, axis: Tuple[float, float, float
                     vertical_down=_engine_number(vertical),
                     myy=_engine_number(myy), mzz=_engine_number(mzz))
                 out.append(_EngineCase(
-                    number, case_id or base, condition.far_reference,
+                    number, case_id or base, stated_paragraph(condition),
                     _engine_condition_name(desc), sf, point, force, moment,
                     0.0, _engine_number(thrust)))
             continue
@@ -8446,7 +8446,7 @@ def _oei_case_list_table(cases: Sequence["VtailCase"]) -> Optional[Table]:
             fc.case_id,
             _oei_engine_number(fc.engine_index),
             fc.case_label,
-            fc.load_case.far_reference,
+            stated_paragraph(fc.load_case),
             format_value(fc.inputs.v_kt, "kt(EAS)"),
             format_value(fc.inputs.alt_ft, "ft"),
             format_value(fc.load_case.safety_factor),

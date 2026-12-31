@@ -115,7 +115,7 @@ def test_every_balanced_case_states_the_tables_factor(name):
     the field was never set."""
     _, cases, _ = _built(name)
     for c in cases:
-        want = 1.0 if c.case_ref.far_reference == "23.367(a)(2)" else 1.5
+        want = 1.0 if c.case_ref.far_reference in ("23.367(a)(2)", "25.367(a)(2)") else 1.5
         assert c.safety_factor == want, (c.label, c.case_ref.far_reference, c.safety_factor)
     assert {c.safety_factor for c in _em(cases)} <= {1.5}
 

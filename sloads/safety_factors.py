@@ -41,7 +41,7 @@ from __future__ import annotations
 
 import functools
 import math
-from dataclasses import dataclass, field, fields, is_dataclass
+from dataclasses import dataclass, field, fields, is_dataclass, replace
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from . import load_types
@@ -401,6 +401,15 @@ class Row:
         """The paragraphs the row addresses, Part 23 first (the baseline)."""
         return " / ".join(p for p in (self.part23, self.part25) if p)
 
+    def paragraph(self, part25: bool) -> str:
+        """The paragraph a case of this load type states on a project's basis.
+
+        Part 23 is the baseline (design note 90 D-90.8): the Part 25 paragraph
+        is stated only on a Part 25 project and only where the row holds one,
+        and a row that exists for Part 25 alone states that one.
+        """
+        return (self.part25 if part25 and self.part25 else self.part23) or self.part25
+
     @property
     def is_override(self) -> bool:
         return self.status == RowStatus.OVERRIDE
@@ -434,6 +443,9 @@ class GoverningTable:
     #: F-R1 closed, and a silent ``hasattr`` skip is how it would come back.
     #: Empty on every shipped path, and a test says so.
     unstampable: List[str] = field(default_factory=list)
+    #: Whether the project's certification basis is Part 25: it picks the
+    #: paragraph a case states (:meth:`Row.paragraph`).
+    part25: bool = False
 
     @classmethod
     def for_project(cls, project: Any = None) -> "GoverningTable":
@@ -461,7 +473,7 @@ class GoverningTable:
             rows.append(Row(lt.key, lt.component, lt.part23, lt.part25, lt.group,
                             lt.load_class, factor, lt.factor, basis, status,
                             lt.computed))
-        return cls(rows=rows)
+        return cls(rows=rows, part25=bool(getattr(project, "is_part25", False)))
 
     # -- lookups ----------------------------------------------------------- #
     def row(self, key: str) -> Row:
@@ -524,7 +536,18 @@ class GoverningTable:
         return resolution.factor
 
     def stamp(self, items: Sequence[Any]) -> "GoverningTable":
-        """Write the table's factor onto each result's ``safety_factor`` carrier.
+        """Write the table's factor onto each result's ``safety_factor`` carrier,
+        and the load type's paragraph onto its case reference.
+
+        **A case states the paragraph its load type holds for the project's
+        basis** (#498, design note 90 D-90.8): the case reference's
+        ``far_reference`` is the row's, so the case index, the load files and
+        the deck's case map agree with table 1 and a Part 25 project's cases
+        state the Part 25 paragraph where the row holds one. The reference is
+        replaced, never written to: a stored case and its copies share one, and
+        a stamp may not change the project. The result's own ``far_reference``
+        is the module's citation for that output and is left alone: the
+        coverage table reads it.
 
         The carrier stays where it is (M4-8: centralize the *policy*, not the
         carrier) — this is how an override reaches the export side, so a report
@@ -537,7 +560,14 @@ class GoverningTable:
                 # ``None`` is written through like any other resolution: a
                 # condition that prescribes no factor must not keep the
                 # dataclass default, or #154 survives the fix (note 48 OR-82).
-                item.safety_factor = self.factor_for(item).factor
+                resolution = self.factor_for(item)
+                item.safety_factor = resolution.factor
+                ref = getattr(item, "case_ref", None)
+                if ref is not None and resolution.load_type:
+                    key = getattr(ref, "load_type", "") or resolution.load_type
+                    stated = self.row(key).paragraph(self.part25)
+                    if ref.far_reference != stated:
+                        item.case_ref = replace(ref, far_reference=stated)
             else:
                 # Recorded, not passed over: see ``unstampable``.
                 name = type(item).__name__
