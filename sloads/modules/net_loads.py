@@ -50,8 +50,8 @@ from .wing_inertia import (
     _with_mass_state,
     build_wing_inertia,
     case_mass_state,
-    fold_units,
     resolve_wing_cases,
+    state_units,
     wing_case_ref,
     wing_case_sources,
     wing_inertia_distribution,
@@ -215,7 +215,7 @@ def build_net_loads(project: Project) -> LoadsResult:
     net_results: List[WingLoadResult] = []
     for i, case in enumerate(cases):
         state = case_mass_state(project, case, src)
-        units = fold_units(shape, state.panel_weight_lb, state.point_masses)
+        units = state_units(project, shape, state)
         ref = _with_mass_state(wing_case_ref(project, i, case, src), state)
         # The wing case's limit->ultimate factor, minted once here (net_loads owns
         # the wing conditions -- no upstream CriticalCondition exists for them) and

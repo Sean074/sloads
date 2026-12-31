@@ -64,8 +64,8 @@ The functions `sloads/methods.py` names, in the order of the analysis.
 | `modules.wing_geometry.geometry_properties` | Geometric properties for every surface, plus engine stations if applicable | — | — | 3 |
 | `modules.airloads.schrenk_distribution` | Spanwise Schrenk additive + basic + combined distribution for one surface | — | — | 23 |
 | `modules.airloads.air_load_distribution` | Air-load shear / bending / torsion along the 25% chord (AIRLOADS.BAS 4500-5060) | AIRLOADS.BAS 4500-5060; AIRLOADS.BAS subroutine 4500 | — | 8 |
-| `modules.wing_inertia.wing_inertia_distribution` | Combine the unit inertia distributions for one condition's Nz/Nx/UNB | — | — | 9 |
-| `modules.net_loads.build_net_loads` | Compute the air, inertia and net wing-load distributions for every case | — | — | 89 |
+| `modules.wing_inertia.wing_inertia_distribution` | Combine the unit inertia distributions for one condition's Nz/Nx/UNB | — | — | 10 |
+| `modules.net_loads.build_net_loads` | Compute the air, inertia and net wing-load distributions for every case | — | — | 92 |
 | `modules.net_loads.to_loads_ref_axis` | Transfer cumulative torsion from the 25% chord to the surface's LRA | WINGINER.BAS | — | 1 |
 | `modules.rolling.complete_rolling_case` | `case` with its accelerated-roll quantities filled from the owners | — | — | 0 |
 | `modules.rolling.steady_roll_deflection` | The down-aileron deflection (deg) at steady-roll point `point` -- SELECT's own schedule value, which the applied increment also uses | — | — | 0 |

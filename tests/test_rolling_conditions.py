@@ -181,8 +181,14 @@ def test_winginer_at_the_derived_unb():
 # --------------------------------------------------------------------------- #
 # G-52.4, G-52.6, G-52.10, G-52.11 -- what the GA6 delivers
 # --------------------------------------------------------------------------- #
-def _delivered(label):
-    loads = build_net_loads(_ga6())
+def on_half_chord(project):
+    from fixtures import on_half_chord as move
+
+    return move(project)
+
+
+def _delivered(label, project=None):
+    loads = build_net_loads(project if project is not None else _ga6())
     return tuple(next(r for r in fam if r.case == label)
                  for fam in (loads.wing_air, loads.wing_inertia, loads.wing_net))
 
@@ -232,7 +238,8 @@ def test_the_delivered_acrl_pick_and_its_numbers():
     assert math.isclose(got["condition_a_cl"], 1.519, rel_tol=1e-3)
     assert math.isclose(got["unbalanced_rolling_moment"], -129141.6, rel_tol=1e-3)
     assert math.isclose(got["roll_acceleration"], -11.515, rel_tol=1e-3)
-    _, _, net = _delivered("ACRL")
+    # the torsion on the oracle's input, the panel on the 50 % chord (#508)
+    _, _, net = _delivered("ACRL", on_half_chord(_ga6()))
     root = net.stations[0]
     assert math.isclose(root.sz, 5404.4, rel_tol=1e-3)
     assert math.isclose(root.mxx, 400817.0, rel_tol=1e-3)
@@ -260,7 +267,8 @@ def test_tors_with_blank_butt_lines_is_the_printed_run():
     assert p.aileron_loads.inboard_y_in is None
     aero = p.aero.by_name("wing")
     assert steady_roll_aero(p, aero, "TORS", None, []) is aero
-    air, inertia, net = _delivered("TORS")
+    # scored on the oracle's input, the panel on the 50 % chord (#508)
+    air, inertia, net = _delivered("TORS", on_half_chord(_ga6()))
     root = net.stations[0]
     assert _oracle(root.mxx, 282393)
     assert _oracle(root.sz, 3823, rel=2e-3)  # band: the programs' q = V^2/295 puts the air 0.080 % up; the net amplifies it by |air|/|net| = 1.11

@@ -65,7 +65,7 @@ from .rolling import (
 from .wing_geometry import chord_fraction_x
 from .wing_inertia import (
     _InertiaUnits,
-    fold_units,
+    state_units,
     wing_inertia_distribution,
 )
 
@@ -193,7 +193,7 @@ def wing_variant_table(project: Project, envelope: Optional[EnvelopeResult] = No
         if not vn_k:
             continue
         state = wing_mass_state(project, k.name)
-        units = fold_units(model.shape, state.panel_weight_lb, state.point_masses)
+        units = state_units(project, model.shape, state)
         rows = [(label, far, p) for label, far, p in _select.wing_slot_picks(project, vn_k, rank)
                 if p is not None]
         # Every air pick has a row at its own CG case (#294): the whole-matrix
@@ -324,8 +324,8 @@ class Assessor:
                 "Re-run the flight envelope (FLTLOADS) to rebuild the matrix.")
         if k.name not in self._loading:
             state = wing_mass_state(self._project, k.name)
-            self._loading[k.name] = (state, fold_units(
-                self._model.shape, state.panel_weight_lb, state.point_masses))
+            self._loading[k.name] = (state, state_units(
+                self._project, self._model.shape, state))
         state, units = self._loading[k.name]
         return _assess(self._project, self._model, vn, {p.case: p for p in vn}, k,
                        state, units, self._percent, slot, far, point)

@@ -50,8 +50,11 @@ def test_air_load_distribution_matches_appendix_a():
 
 
 def test_net_loads_case22_matches_appendix_a():
-    # Net Loads, Case 22 PHAA (p222) = air + inertia.
-    loads = build_net_loads(io.load_project(_GA))
+    # Net Loads, Case 22 PHAA (p222) = air + inertia. Scored on the oracle's input:
+    # the wing panel on the 50 % chord line, where WINGINER has it (#508).
+    from fixtures import on_half_chord
+
+    loads = build_net_loads(on_half_chord(io.load_project(_GA)))
     net = next(r for r in loads.wing_net if r.case == "PHAA")
     root, tip = net.stations[0], net.stations[-1]
     assert _close(root.fx, -68) and _close(root.fz, 466)
@@ -65,6 +68,37 @@ def test_net_loads_case22_matches_appendix_a():
     assert _close(air.myy / q_over_295 + inertia.myy, -60940)
     assert _close(tip.fx, -12, abs_=2.0) and _close(tip.fz, 118)
     assert _close(tip.myy, 85, abs_=3.0)
+
+
+def test_the_delivered_case22_torsion_departs_by_the_panel_weight_times_its_shift():
+    """#508, the second gate: the entered wing row sits 0.66 in forward of and 1.49 in
+    below the 50 % chord line's own centre, and the delivered root torsion differs from
+    the oracle run's by that panel's inertia through those two arms and nothing else."""
+    import pytest
+    from fixtures import on_half_chord
+    from sloads.derived_geometry import wing_plane
+    from sloads.mass_distribution import panel_weight
+    from sloads.mass_points import panel_centroid
+    from sloads.wing_panel import panel_shape
+
+    project = io.load_project(_GA)
+    delivered = build_net_loads(project)
+    oracle = build_net_loads(on_half_chord(io.load_project(_GA)))
+    wm = project.wing_mass
+    shape = panel_shape(project.geometry.by_name(wm.surface), wm,
+                        *wing_plane(project, wm.surface), panel_weight(project))
+    x_c, z_c = panel_centroid(shape)
+    row = next(it for it in project.weight.items if it.name == "Wing, outboard")
+    assert (row.x, row.z) == (97.87, 87.73)
+    panel = math.fsum(shape.w)                       # lb, one side
+    inertia = next(r for r in delivered.wing_inertia if r.case == "PHAA")
+    predicted = (inertia.nz * -panel * (row.x - x_c)     # vertical inertia, chordwise arm
+                 + inertia.nx * panel * (row.z - z_c))   # fore-and-aft inertia, height
+    got = [next(r for r in loads.wing_net if r.case == "PHAA").stations[0]
+           for loads in (delivered, oracle)]
+    assert predicted == pytest.approx(-568.5, abs=0.5)
+    assert got[0].myy - got[1].myy == pytest.approx(predicted, rel=1e-6)
+    assert (got[0].sz, got[0].mxx, got[0].mzz) == (got[1].sz, got[1].mxx, got[1].mzz)
 
 
 def test_net_is_air_plus_inertia_identity():

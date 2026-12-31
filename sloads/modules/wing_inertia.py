@@ -43,7 +43,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field, replace
-from typing import Dict, List, NamedTuple, Optional, Sequence
+from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from .. import load_types
 from ..aero_curves import inertia_drag_factor
@@ -57,6 +57,7 @@ from ..case_ids import (
 from ..cg_cases import flight_cases
 from ..derived_geometry import wing_plane
 from ..mass_distribution import WingMassState, panel_weight, wing_mass_state
+from ..mass_points import panel_mass_offset
 from ..models import (
     CaseRef,
     ConcentratedLoad,
@@ -103,8 +104,12 @@ class _InertiaUnits:
     (100 000 in-lb) cumulative distributions."""
     ye: List[float] = field(default_factory=list)
     c25x: List[float] = field(default_factory=list)
-    #: 50% chord -- where WINGINER models the panel mass CG (see ``tyy_v``).
+    #: The panel mass line (see ``tyy_v``): WINGINER's 50 % chord, moved by the
+    #: mass state's ``mass_offset`` onto the entered panel rows' own CG (#508).
     c50x: List[float] = field(default_factory=list)
+    #: The panel mass line's height above the strip stations ``z`` (in): zero on
+    #: WINGINER's own line, the entered rows' waterline offset otherwise.
+    mass_dz: float = 0.0
     z: List[float] = field(default_factory=list)
     w: List[float] = field(default_factory=list)
     sz_v: List[float] = field(default_factory=list)
@@ -132,8 +137,13 @@ class _InertiaUnits:
     iwxx: float = 0.0
 
 
+#: WINGINER's own panel line: the 50 % chord, at the strip stations' waterline.
+ON_HALF_CHORD: Tuple[float, float] = (0.0, 0.0)
+
+
 def fold_units(shape: PanelShape, panel_weight_lb: float,
-               point_masses: Sequence[MassItem] = ()) -> _InertiaUnits:
+               point_masses: Sequence[MassItem] = (), *,
+               mass_offset: Tuple[float, float] = ON_HALF_CHORD) -> _InertiaUnits:
     """The three unit inertia distributions for one mass state.
 
     The panel strips are ``shape`` scaled to ``panel_weight_lb`` (exactly 1.0
@@ -143,14 +153,22 @@ def fold_units(shape: PanelShape, panel_weight_lb: float,
     ``Iwxx`` and the unit-roll forces are built from both, per WINGINER.BAS
     1350-1610, so a case with a different point list has its own roll
     distribution as the ``.BAS`` would give it.
+
+    ``mass_offset`` is ``(dx, dz)`` from WINGINER's panel line, the 50 % chord
+    (Reference 1 Ch 13 p. 91), to where the mass state's entered panel rows put
+    it (:func:`~sloads.mass_points.panel_mass_offset`, #508). Left at
+    :data:`ON_HALF_CHORD` the fold is the manual's, which is what the Appendix A
+    oracle is scored on. A project's own runs go through :func:`state_units`.
     """
-    ye, c25x, c50x, z, dy = shape.ye, shape.c25x, shape.c50x, shape.z, shape.dy
+    dx_mass, dz_mass = mass_offset
+    ye, c25x, z, dy = shape.ye, shape.c25x, shape.z, shape.dy
+    c50x = [x + dx_mass for x in shape.c50x]
     h = len(ye)
     scale = (panel_weight_lb / shape.target) if shape.target > 0.0 else 0.0
     w = [wi * scale for wi in shape.w] if scale != 1.0 else list(shape.w)
 
     u = _InertiaUnits(ye=list(ye), c25x=list(c25x), c50x=list(c50x), z=list(z), w=w,
-                      density_root=shape.density_root, density_tip=shape.density_tip)
+                      mass_dz=dz_mass, density_root=shape.density_root, density_tip=shape.density_tip)
 
     iwxx = 2.0 * (math.fsum(w[i] * ye[i] ** 2 for i in range(h))
                   + math.fsum(cw.weight_lb * cw.y ** 2 for cw in point_masses)) or 1.0
@@ -173,6 +191,9 @@ def fold_units(shape: PanelShape, panel_weight_lb: float,
     sz_r[h - 1] = fz_r[h - 1]
     tyy_v[h - 1] = -w[h - 1] * (c50x[h - 1] - c25x[h - 1])
     tyy_r[h - 1] = -fz_r[h - 1] * (c50x[h - 1] - c25x[h - 1])
+    # A strip's own mass above its station: the drag case's free moment, in the
+    # sense a concentrated mass's ``(z_mass - z_station)`` takes below.
+    tvyy_d[h - 1] = w[h - 1] * dz_mass
     for i in range(h - 2, -1, -1):
         sz_v[i] = sz_v[i + 1] + w[i]
         sx_d[i] = sx_d[i + 1] + w[i]
@@ -181,7 +202,7 @@ def fold_units(shape: PanelShape, panel_weight_lb: float,
         mzz_d[i] = mzz_d[i + 1] + sx_d[i + 1] * dy
         mxx_r[i] = mxx_r[i + 1] + sz_r[i + 1] * dy
         tyy_v[i] = tyy_v[i + 1] - sz_v[i + 1] * (c25x[i + 1] - c25x[i]) - w[i] * (c50x[i] - c25x[i])
-        tvyy_d[i] = tvyy_d[i + 1] + sx_d[i + 1] * (z[i + 1] - z[i])
+        tvyy_d[i] = tvyy_d[i + 1] + sx_d[i + 1] * (z[i + 1] - z[i]) + w[i] * dz_mass
         tyy_r[i] = tyy_r[i + 1] - sz_r[i + 1] * (c25x[i + 1] - c25x[i]) - fz_r[i] * (c50x[i] - c25x[i])
 
     # Concentrated wing masses (gear, engine, fuel, store) add spanwise steps to
@@ -226,6 +247,18 @@ def inertia_units(geom: SurfaceInput, wm: WingMassInput,
     return fold_units(shape, panel_weight_lb, point_masses)
 
 
+def state_units(project: Project, shape: PanelShape, state: WingMassState) -> _InertiaUnits:
+    """The unit distributions of one mass state of ``project``: its panel weight,
+    its concentrated masses, and its panel where its rows put it (#508).
+
+    The one fold a project's own run makes, so the wing chain, the net loads and
+    the variants cannot place the panel differently from each other or from the
+    balanced set (guard: ``tests/test_wing_panel_position.py``).
+    """
+    return fold_units(shape, state.panel_weight_lb, state.point_masses,
+                      mass_offset=panel_mass_offset(state.items, project, shape))
+
+
 def wing_inertia_distribution(case: WingLoadCase, units: _InertiaUnits
                               ) -> WingLoadResult:
     """Combine the unit inertia distributions for one condition's Nz/Nx/UNB.
@@ -250,13 +283,15 @@ def wing_inertia_distribution(case: WingLoadCase, units: _InertiaUnits
             mxx=nz * u.mxx_v[i] + ur * u.mxx_r[i],
             myy=nz * u.tyy_v[i] + nx * u.tvyy_d[i] + ur * u.tyy_r[i],
             mzz=nx * u.mzz_d[i],
-            # The panel mass acts at the 50% chord, the axis is at the 25%, so
-            # the strip's own inertia force carries an offset moment about the
-            # axis -- the ``- w*(c50x - c25x)`` and ``- fz_r*(c50x - c25x)``
-            # terms of ``tyy_v``/``tyy_r``. The drag case has no free term:
-            # ``tvyy_d`` is transfer only.
+            # The panel mass acts on its mass line (``c50x``), the axis is at
+            # the 25%, so the strip's own inertia force carries an offset moment
+            # about the axis -- the ``- w*(c50x - c25x)`` and
+            # ``- fz_r*(c50x - c25x)`` terms of ``tyy_v``/``tyy_r``. The drag
+            # case's free term is the mass line's height above the station,
+            # zero on WINGINER's own line.
             myy_free=(nz * -u.w[i] * (u.c50x[i] - u.c25x[i])
-                      + ur * -u.fz_r[i] * (u.c50x[i] - u.c25x[i])),
+                      + ur * -u.fz_r[i] * (u.c50x[i] - u.c25x[i])
+                      + nx * u.w[i] * u.mass_dz),
         ))
     # The same three factors the strips are scaled by, applied to the point
     # masses -- so the published applied set sums to the published cumulative
@@ -565,7 +600,7 @@ def build_wing_inertia(project: Project) -> List[WingLoadResult]:
     results = []
     for i, c in enumerate(cases):
         state = case_mass_state(project, c, src)
-        units = fold_units(shape, state.panel_weight_lb, state.point_masses)
+        units = state_units(project, shape, state)
         r = wing_inertia_distribution(_resolve_case(project, c, src), units)
         r.case_ref = _with_mass_state(wing_case_ref(project, i, c, src), state)
         r.mass_state = state.label

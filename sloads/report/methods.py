@@ -182,6 +182,13 @@ APPROVED_CORRECTIONS = (
      "run at every flight payload case; the manual estimates both from "
      "weight and length as slender rods. The INERTIA BASIS line says which "
      "basis this project is on."),
+    ("The wing panel mass acts where the wing item is entered",
+     "WINGINER",
+     "Wing panel mass: the panel's strips keep the manual's spanwise shape "
+     "and are centred on the entered wing item's own station and waterline, "
+     "as the balanced deck has them; the manual puts them on the 50% chord "
+     "line whatever the weight data says. Wing torsion moves with the "
+     "difference; shear and bending do not."),
 )
 
 #: Limitations that hold for every run, regardless of project content, as
