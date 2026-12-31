@@ -31,6 +31,24 @@ EXAMPLES = os.path.join(
 GA6 = os.path.join(EXAMPLES, "ga6_normal.project.json")
 
 
+def _results_read(d):
+    """A written project dict with its result slices read by their own converters.
+
+    The loader does not read a stored ``envelope`` or ``loads`` (#514: a result of
+    inputs the file may no longer hold); ``envelope_from_dict`` and
+    ``loads_from_dict`` are what reads sloads' own written output, and the
+    round-trip tests below hold the written form to them."""
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        project = io.project_from_dict(d)
+    assert project.envelope is None and project.loads is None
+    project.envelope = io.envelope_from_dict(d["envelope"]) if d.get("envelope") else None
+    project.loads = io.loads_from_dict(d["loads"]) if d.get("loads") else None
+    return project
+
+
 def test_example_project_loads():
     project = io.load_project(GA6)
     assert isinstance(project, Project)
@@ -149,12 +167,12 @@ def test_wing_load_result_torsion_axis_round_trips():
     project = io.load_project(GA6)
     project.loads = LoadsResult(
         wing_net=[WingLoadResult(case="X", torsion_axis="LRA 40% chord")])
-    again = io.project_from_dict(io.project_to_dict(project))
+    again = _results_read(io.project_to_dict(project))
     assert again.loads.wing_net[0].torsion_axis == "LRA 40% chord"
     # And the default when absent in the file:
     d = io.project_to_dict(project)
     del d["loads"]["wing_net"][0]["torsion_axis"]
-    assert io.project_from_dict(d).loads.wing_net[0].torsion_axis == "25% chord"
+    assert _results_read(d).loads.wing_net[0].torsion_axis == "25% chord"
 
 
 def test_project_engineer_date_round_trip():
@@ -241,7 +259,7 @@ def test_critical_load_set_selected_case_ids_round_trip():
     project.envelope = EnvelopeResult(critical=critical)
     d = io.project_to_dict(project)
     assert d["envelope"]["critical"]["selected_case_ids"] == ["W-01"]
-    again = io.project_from_dict(d)
+    again = _results_read(d)
     assert again.envelope.critical.selected_case_ids == ["W-01"]
 
 
@@ -347,7 +365,7 @@ def test_c6_slices_round_trip():
     ])
     project = Project(name="c6", mass=mass, fuselage_mass=fuselage_mass,
                       envelope=envelope, loads=loads)
-    again = io.project_from_dict(io.project_to_dict(project))
+    again = _results_read(io.project_to_dict(project))
     # ``mass`` is rebuilt from the weight rows on load (note 82 D-82.7), so its own
     # reader and writer are what round-trips it here: this project has no rows.
     assert again.mass is None
@@ -397,7 +415,7 @@ def test_safety_factor_round_trips_on_result_slices():
                                                   stations=[ControlSurfaceStation(x=0.0, psi=1.0)])],
     )
     project = Project(name="m4-7", envelope=envelope, loads=loads)
-    again = io.project_from_dict(io.project_to_dict(project))
+    again = _results_read(io.project_to_dict(project))
 
     assert again.envelope.critical == envelope.critical   # incl. note + safety_factor
     assert again.loads.wing_net == loads.wing_net
@@ -409,7 +427,7 @@ def test_safety_factor_round_trips_on_result_slices():
     d = io.project_to_dict(project)
     for r in d["loads"]["wing_net"]:
         r.pop("safety_factor")
-    assert io.project_from_dict(d).loads.wing_net[0].safety_factor == ULTIMATE_FACTOR
+    assert _results_read(d).loads.wing_net[0].safety_factor == ULTIMATE_FACTOR
 
 
 def _m4_14_project_dict():
@@ -461,7 +479,7 @@ def _set_all_safety_factors(d, value):
 
 
 def _all_loaded_safety_factors(d):
-    p = io.project_from_dict(d)
+    p = _results_read(d)
     return ([c.safety_factor for c in p.envelope.critical.conditions]
             + [r.safety_factor for r in p.loads.wing_net + p.loads.body_net
                + p.loads.tail_chordwise + p.loads.control_surface])
@@ -498,7 +516,7 @@ def test_safety_factor_null_no_longer_crashes_the_export():
 
     d = _m4_14_project_dict()
     _set_all_safety_factors(d, None)
-    p = io.project_from_dict(d)
+    p = _results_read(d)
     csv_text = applied_load_csv(p.loads.body_net, component="fuselage", project=p)
     rows = [ln for ln in csv_text.splitlines() if not ln.startswith("#")]
     assert rows[1].endswith("1.5")
@@ -747,7 +765,7 @@ def test_unknown_field_in_every_result_slice_is_ignored():
     clean = io.project_to_dict(project)
     # Sanity: the augmented dict actually carries the extra slices.
     assert {"envelope", "mass", "loads", "one_engine_out"} <= set(clean)
-    loaded = io.project_from_dict(_inject_unknown(clean))  # must not raise
+    loaded = _results_read(_inject_unknown(clean))  # must not raise
     assert io.project_to_dict(loaded) == clean
 
 

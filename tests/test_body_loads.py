@@ -327,6 +327,7 @@ def test_moment_closure_fields_round_trip_through_io():
     """The ``BodyLoadResult`` closure fields (and the station ``source``,
     ``region`` and ``couple`` the export and the tables key off) survive
     save/load."""
+    import json
     import tempfile
 
     from sloads.models import LoadsResult
@@ -337,8 +338,11 @@ def test_moment_closure_fields_round_trip_through_io():
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, "p.json")
         io.save_project(p, path)
-        back = io.load_project(path)
-    got, want = back.loads.body_net[0], results[0]
+        # The loader does not read a stored result slice (#514); the slice's
+        # own converter is what reads the written form.
+        with open(path, encoding="utf-8") as fh:
+            back = io.loads_from_dict(json.load(fh)["loads"])
+    got, want = back.body_net[0], results[0]
     for f in ("m_unbalanced", "r_front", "r_rear", "x_front", "x_rear",
               "x_wing", "r_wing", "m_wing"):
         assert math.isclose(getattr(got, f), getattr(want, f), rel_tol=1e-9), f

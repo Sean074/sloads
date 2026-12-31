@@ -275,10 +275,11 @@ def test_a_clamped_row_carries_its_state_no_further_than_memory():
     project = _clamped_atr()
     project.envelope = fe.build_envelope(project)
     assert project.envelope.clamped_cases
-    reloaded = io.project_from_dict(io.project_to_dict(project))
-    assert reloaded.envelope is not None
-    assert len(reloaded.envelope.vn) == 480
-    assert reloaded.envelope.clamped_cases == []
+    # The loader does not read a stored result slice (#514); the slice's own
+    # converter is what reads the written form.
+    reloaded = io.envelope_from_dict(io.project_to_dict(project)["envelope"])
+    assert len(reloaded.vn) == 480
+    assert reloaded.clamped_cases == []
 
 
 # --------------------------------------------------------------------------- #
