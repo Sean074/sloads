@@ -242,6 +242,17 @@ def _gyro_notes(index: int, partners: Sequence[Tuple[int, EngineInput, Condition
     return [n for n in notes if n]
 
 
+def _stated(values: Dict[str, float], key: str, cond: ConditionResult) -> float:
+    """The value ``cond`` states under ``key``, refused by name when it states
+    none: a missing torque or thrust is a defect in the condition, never a zero
+    load (#515, P1 rule 9)."""
+    if key not in values:
+        raise ValueError(
+            f"engine condition {cond.title!r} states no {key!r} value, and its "
+            "balanced case is built from it")
+    return values[key]
+
+
 def _increment(project: Project, index: int, eng: EngineInput, cond: ConditionResult,
                kind: str) -> Tuple[List[BalancedLoad], bool]:
     """The engine's own loads for ``cond`` and whether the axis was assumed.
@@ -259,7 +270,7 @@ def _increment(project: Project, index: int, eng: EngineInput, cond: ConditionRe
     member = engine_member(index)
     loads: List[BalancedLoad] = []
     if kind == "torque":
-        _, m = engine_applied_load(axis, torque=values.get(MX_MOUNT_TORQUE, 0.0))
+        _, m = engine_applied_load(axis, torque=_stated(values, MX_MOUNT_TORQUE, cond))
         m_in = tuple(c * IN_PER_FT for c in m)
         loads.append(BalancedLoad(x=mount[0], y=mount[1], z=mount[2],
                                   mx=m_in[0], my=m_in[1], mz=m_in[2],
@@ -281,7 +292,7 @@ def _increment(project: Project, index: int, eng: EngineInput, cond: ConditionRe
                                   mx=m[0] * IN_PER_FT, my=m[1] * IN_PER_FT,
                                   mz=m[2] * IN_PER_FT,
                                   source=ENGINE_GYRO_SOURCE, side=side, carrier=member))
-        f, _ = engine_applied_load(axis, thrust=values.get(FX_THRUST, 0.0))
+        f, _ = engine_applied_load(axis, thrust=_stated(values, FX_THRUST, cond))
         loads.append(BalancedLoad(x=hub[0], y=hub[1], z=hub[2],
                                   fx=f[0], fy=f[1], fz=f[2],
                                   source=ENGINE_MOUNT_THRUST_SOURCE, side=side,

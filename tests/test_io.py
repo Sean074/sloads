@@ -911,10 +911,15 @@ def test_the_coerced_field_set_is_read_off_the_model_not_a_hand_list():
     for cls in vars(model_inputs).values():
         if not dataclasses.is_dataclass(cls):
             continue
+        # A field with no default is refused when absent (#515); this sample
+        # holds one field, so the rest are declared as passed by the caller.
+        required = [f.name for f in dataclasses.fields(cls)
+                    if f.default is dataclasses.MISSING
+                    and f.default_factory is dataclasses.MISSING]
         for field, shape in io._numeric_containers(cls).items():
             with warnings.catch_warnings():  # every sample is a repair, by design
                 warnings.simplefilter("ignore")
-                loaded = io._filtered(cls, {field: sample[shape]})[field]
+                loaded = io._filtered(cls, {field: sample[shape]}, given=required)[field]
             flat = [v for m in loaded for v in (m if isinstance(m, tuple) else [m])] \
                 if shape == "points" else list(loaded)
             assert all(isinstance(v, float) for v in flat), f"{cls.__name__}.{field}"

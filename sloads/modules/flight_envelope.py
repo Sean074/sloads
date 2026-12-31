@@ -356,7 +356,12 @@ def _gust_at_vf(project: Project) -> "tuple[Optional[float], Optional[str]]":
     wr = wing_reference(project)
     if wr is None:
         return None, "there is no integrable wing planform"
-    flapped = [c for c in balance_configs(project.aero_coeffs) if c.flaps_down]
+    try:
+        flapped = [c for c in balance_configs(project.aero_coeffs) if c.flaps_down]
+    # refusal: a coefficient set the balance cannot use derives no NG; the
+    # reason is the refusal's own sentence, naming the field (#515)
+    except MissingInputError as exc:
+        return None, f"the aerodynamic coefficient sets cannot be used ({exc})"
     if not flapped:
         return None, "the project has no flaps-down aerodynamic coefficient set"
     cgs = flight_cases(project)

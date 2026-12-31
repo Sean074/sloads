@@ -268,8 +268,9 @@ def test_the_rpm_weight_and_diameter_reads_are_refused_by_name():
     for field, condition in (("takeoff_rpm", calc.condition_361_a1),
                              ("max_cont_rpm", calc.condition_361_a2)):
         for bad in (0.0, -1.0):
+            # A zero on an engine with a propeller is refused there first (#515).
             refused(condition, replace(io520bb(), **{field: bad}),
-                    rf"EngineInput\.{field} is .*must be positive")
+                    rf"EngineInput\.{field} is .*(must be positive|has a propeller)")
     # Elsewhere a magnitude is refused only below zero.
     tp = turboprop()
     rotor = tp.rotors[0]
@@ -293,7 +294,12 @@ def test_the_rpm_weight_and_diameter_reads_are_refused_by_name():
     # A fan with no propeller: every prop magnitude zero, and it still runs.
     calc.condition_361_b1(replace(tp, takeoff_rpm=0.0, max_cont_rpm=0.0, prop_weight_lb=0.0,
                                   hub_weight_lb=0.0, prop_diameter_in=0.0))
-    calc.condition_371_b(replace(tp, max_cont_rpm=0.0))
+    calc.condition_371_b(replace(tp, max_cont_rpm=0.0, prop_weight_lb=0.0, hub_weight_lb=0.0,
+                                 prop_diameter_in=0.0))
+    # With the propeller entered a zero rpm is a blank, refused by name (#515):
+    # the couple would be the rotors' alone.
+    refused(calc.condition_371_b, replace(tp, max_cont_rpm=0.0),
+            r"EngineInput\.max_cont_rpm is zero and the engine has a propeller")
 
 def test_measured_prop_inertia_overrides_geometry():
     from dataclasses import replace

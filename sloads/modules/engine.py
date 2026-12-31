@@ -253,7 +253,7 @@ def angular_momentum(inp: EngineInput) -> float:
     for both conditions and for the balanced case's statement of which engines
     spin together.
     """
-    return spin_momentum(inp, _positive(inp.max_cont_rpm, "max_cont_rpm", zero_ok=True))
+    return spin_momentum(inp, _prop_rpm(inp, "max_cont_rpm"))
 
 
 def spin_momentum(inp: EngineInput, prop_rpm: float) -> float:
@@ -393,6 +393,24 @@ def _positive(value: float, name: str, zero_ok: bool = False) -> float:
             f"be {'zero or ' if zero_ok else ''}positive -- the engine's convention "
             "supplies every load's sign (#343)")
     return value
+
+
+def _prop_rpm(inp: EngineInput, name: str) -> float:
+    """A propeller speed the spin momentum is taken at, refused by name when it
+    is zero on an engine that has a propeller (#515, P1 rule 9).
+
+    Zero is a jet's entry and stays legal there: the rotors carry their own
+    speeds. With a propeller entered a zero rpm is a blank, and the stoppage
+    torque or the gyroscopic couple would be delivered from the rotors alone
+    (the ATR 42: -3,571 ft-lb for -24,473, 85 % low).
+    """
+    rpm = _positive(getattr(inp, name), name, zero_ok=True)
+    if rpm == 0.0 and _prop_inertia(inp) > 0.0:
+        raise ValueError(
+            f"EngineInput.{name} is zero and the engine has a propeller (polar "
+            f"inertia {format_value(_prop_inertia(inp))} slug-ft^2): the propeller's "
+            "spin momentum would be left out of the load. Enter the rpm (#515)")
+    return rpm
 
 
 def torque_from_hp(hp: float, rpm: float) -> float:
@@ -777,7 +795,7 @@ def _stoppage_torque(inp: EngineInput) -> Tuple[float, List[LoadValue]]:
     duplicate 23.361(b)(1) kept).
     """
     dt = _required(inp.stop_time_s, "stop_time_s")
-    torq = spin_momentum(inp, _positive(inp.takeoff_rpm, "takeoff_rpm", zero_ok=True)) / dt
+    torq = spin_momentum(inp, _prop_rpm(inp, "takeoff_rpm")) / dt
     detail = [LoadValue("Ixx propeller", _prop_inertia(inp), "slug-ft^2", key="ixx_propeller")]
     detail.extend(LoadValue(f"Ixx rotor({i})", _rotor_inertia(rotor), "slug-ft^2",
                             key=f"ixx_rotor_{i}")

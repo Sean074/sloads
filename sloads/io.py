@@ -17,7 +17,7 @@ import json
 import os
 import re
 import warnings
-from dataclasses import asdict
+from dataclasses import MISSING, asdict
 from functools import lru_cache
 from typing import (
     Any,
@@ -25,6 +25,7 @@ from typing import (
     FrozenSet,
     List,
     Optional,
+    Sequence,
     Tuple,
     Union,
     get_args,
@@ -308,13 +309,29 @@ def _reject_nulls(cls: Any, d: Dict[str, Any], where: str = "") -> Dict[str, Any
     return d
 
 
-def _filtered(cls: Any, d: Dict[str, Any]) -> Dict[str, Any]:
+def _need(d: Dict[str, Any], key: str, where: str) -> Any:
+    """``d[key]``, refused by name when the file lacks it (#515, P1 rule 9): a
+    field with no default cannot be read as one."""
+    if key not in d:
+        raise ValueError(f"{where}.{key} is not in the project file, and it has no "
+                         "default: enter it")
+    return d[key]
+
+
+def _filtered(cls: Any, d: Dict[str, Any], given: Sequence[str] = ()) -> Dict[str, Any]:
     """Keep only the keys of ``d`` that are fields of dataclass ``cls``, with
     every numeric container coerced to numbers and every non-``Optional``
-    ``null`` refused (see the block comment above)."""
+    ``null`` refused (see the block comment above). ``given`` names the fields
+    the caller passes to the constructor itself."""
     fields = cls.__dataclass_fields__
     shapes = _numeric_containers(cls)
     _reject_nulls(cls, d)
+    # A field with no default has no value to fall back on: refused by name,
+    # not as the constructor's bare TypeError (#515).
+    for name, spec in fields.items():
+        if (name not in d and name not in given and spec.default is MISSING
+                and spec.default_factory is MISSING):
+            _need(d, name, cls.__name__)
     out: Dict[str, Any] = {}
     for k, v in d.items():
         if k not in fields:
@@ -339,9 +356,9 @@ def _case_ref_from_dict(raw) -> Any:
 def _rotor_from_dict(d: Dict[str, Any]) -> Rotor:
     _reject_nulls(Rotor, d)
     return Rotor(
-        diameter_in=d["diameter_in"],
-        weight_lb=d["weight_lb"],
-        max_rpm=d["max_rpm"],
+        diameter_in=_need(d, "diameter_in", "Rotor"),
+        weight_lb=_need(d, "weight_lb", "Rotor"),
+        max_rpm=_need(d, "max_rpm", "Rotor"),
         rotor_type=RotorType(d.get("rotor_type", "T")),
         inertia=d.get("inertia"),
     )
@@ -560,7 +577,7 @@ def _opt_float(raw) -> Optional[float]:
 def _surface_from_dict(d: Dict[str, Any]) -> SurfaceInput:
     _reject_nulls(SurfaceInput, d)
     return SurfaceInput(
-        name=d["name"],
+        name=_need(d, "name", "SurfaceInput"),
         leading_edge=_points(d.get("leading_edge"), "SurfaceInput.leading_edge"),
         trailing_edge=_points(d.get("trailing_edge"), "SurfaceInput.trailing_edge"),
         symmetric=d.get("symmetric", True),
@@ -587,7 +604,9 @@ def _fuselage_outline_from_dict(d: Dict[str, Any]) -> FuselageOutline:
     _reject_nulls(FuselageOutline, d)
     return FuselageOutline(
         sections=[
-            FuselageSection(x=s["x"], width=s["width"], height=s["height"],
+            FuselageSection(x=_need(s, "x", "FuselageSection"),
+                            width=_need(s, "width", "FuselageSection"),
+                            height=_need(s, "height", "FuselageSection"),
                             z_centre=_opt_float(s.get("z_centre")))
             for s in (_reject_nulls(FuselageSection, sec, "FuselageOutline.sections[]")
                       for sec in d.get("sections", []) or [])
@@ -1586,6 +1605,17 @@ def project_from_dict(d: Dict[str, Any]) -> Project:
                 f"slice{'s are' if len(unread) > 1 else ' is'} not read: sloads "
                 "derives it from the file's inputs (design note 82 D-82.7)",
                 stacklevel=2)
+        # #515: a field the file lacks is read as the model's default, and the
+        # default of a physical input is a number a load is then delivered from.
+        # Named once, on the same two channels a migration note takes.
+        absent = absent_inputs(project, d)
+        if absent:
+            note = (f"this project file lacks {len(absent)} input field(s), and each "
+                    "was read as the program's default, not as an entry: "
+                    f"{', '.join(absent)}. Enter each one, or check its spelling "
+                    "and place")
+            project.migration_notes.append(note)
+            warnings.warn(note, stacklevel=2)
         # A result slice in a file is a copy of what the inputs derive, and the
         # inputs may have been written by something else (design note 82 D-82.7).
         try:
@@ -1608,6 +1638,56 @@ def project_from_dict(d: Dict[str, Any]) -> Project:
             warnings.warn(f"{problem}; results are withheld until the category is C",
                           stacklevel=2)
         return project
+
+
+#: Top-level keys :func:`absent_inputs` does not compare: results the loader
+#: derives or does not read, and what is not an input.
+_NOT_INPUT_KEYS = frozenset({"schema_version", "migration_notes", "envelope", "loads",
+                             *DERIVED_SLICES})
+
+
+def absent_inputs(project: Project, given: Dict[str, Any]) -> List[str]:
+    """The numeric input fields sloads writes for ``project`` that ``given``,
+    the file it was read from, does not hold (#515, P1 rule 9).
+
+    Each was read as its model default: a zero strut stroke, a zero rudder
+    travel, a zero rpm. The comparison is against the writer, not against any
+    one reader, so a field read by a hand-written ``d.get(key, 0.0)`` is found
+    as surely as one read through ``_filtered``, and a field added tomorrow is
+    covered the day the writer writes it. A list index prints as ``[]`` and a
+    repeated field is named once. A whole section the file lacks and the writer
+    fills is named as the section; a list shorter than the one written (a
+    coefficient set padded with zeros, an empty altitude list read as sea
+    level) is named with both lengths. A field written as ``null`` (blank:
+    derived) is named when the file lacks the key, since a file sloads wrote
+    holds the ``null``. Text and flags are not compared: only a number is a
+    load's input here.
+    """
+    found: Dict[str, None] = {}
+
+    def number(v: Any) -> bool:
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+    def walk(written: Any, got: Any, path: str) -> None:
+        if isinstance(written, dict) and isinstance(got, dict):
+            for key, value in written.items():
+                here = f"{path}.{key}" if path else key
+                if not path and key in _NOT_INPUT_KEYS:
+                    continue
+                if key in got and got[key] is not None:
+                    walk(value, got[key], here)
+                elif number(value) or (value is None and key not in got):
+                    found[here] = None
+                elif isinstance(value, (dict, list)) and value:
+                    found[f"{here} (the whole section)"] = None
+        elif isinstance(written, list) and isinstance(got, list):
+            if len(got) < len(written) and all(number(v) for v in written):
+                found[f"{path} ({len(got)} of {len(written)} values)"] = None
+            for a, b in zip(written, got):
+                walk(a, b, f"{path}[]")
+
+    walk(project_to_dict(project), given, "")
+    return list(found)
 
 
 def _basis_from_dict(d: Dict[str, Any]) -> CertificationBasis:

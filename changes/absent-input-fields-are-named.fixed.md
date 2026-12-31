@@ -1,0 +1,1 @@
+- **An input field a project file lacks is named, never read as zero in silence (#515, tier M, 2026-12-31).** A deleted rudder travel delivered a 0 lb sudden-rudder load. Loading now warns with every absent field, a field with no default is refused, and a zero rpm with a propeller is refused.
