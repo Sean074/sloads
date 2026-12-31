@@ -693,7 +693,7 @@ def test_the_side_view_draws_the_mass_the_beam_and_the_load_paths():
     stations = fuselage_beam_stations(reduce_to_oracle_inputs(io.load_project(_GA)))
     assert len(figure.data.points) == len([s for s in stations if s.weight_lb])
     assert [label for label, _x in figure.data.vlines] == [
-        "front spar", "rear spar", "h-tail load"]
+        "front spar", "rear spar", "h-tail load enters"]
     # Every marker is labelled with its own mass: the figure shows how much, not
     # merely where.
     assert all(label for label, _x, _y in figure.data.points)

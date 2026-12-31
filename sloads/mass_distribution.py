@@ -404,18 +404,6 @@ def derived_fuselage_stations(project: Project,
             for x, w, my, mz in merged]
 
 
-def aftmost_beam_mass(project: Project) -> float:
-    """The station of the aft-most mass **entered** on the fuselage beam: a row's own
-    CG, never a strip of a spread one, whose last strip is the end of the tail cone."""
-    fm = project.fuselage_mass
-    rows = beam_rows(project)
-    if fm is not None and fm.stations and (fm.stations_are_override or not rows):
-        return max(s.x for s in fm.stations)
-    if not rows:
-        raise MissingInputError("'weight.items' has no row on the fuselage beam")
-    return max(it.x for it in rows)
-
-
 def fuselage_beam_stations(project: Project,
                            loading: Optional["CaseLoading"] = None
                            ) -> List[FuselageStation]:
@@ -2313,7 +2301,6 @@ __all__ = [
     "PayloadPlacement",
     "WingMassState",
     "WingPartRow",
-    "aftmost_beam_mass",
     "beam_rows",
     "carriage_of",
     "case_loading_checks",

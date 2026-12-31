@@ -33,7 +33,7 @@ The top-level `Project` fields. `name`/`engineer`/`date` are free-text metadata;
 | `fuselage_mass` | `Optional[FuselageMassInput]` | Weight & Mass Properties | `body_loads` | Fuselage mass distribution (SELECT / Ch 15) |
 | `tail_mass` | `List[TailMassInput]` | Weight & Mass Properties | `tail_span` | Empennage surface mass override — derived from the component-tagged weight.items by default (plan 09 T-3) |
 | `select_input` | `Optional[SelectInput]` | Aerodynamic Data / Geometry / Weight & Mass Properties | `select` | Critical-load selection inputs (SELECT) |
-| `tail_loads` | `TailLoadsInput` | Aerodynamic Data / Geometry | `balloads`, `body_loads`, `select`, `tail_span`, `taildist` | Rational horizontal-tail inputs (via geometry.empennage) |
+| `tail_loads` | `TailLoadsInput` | Aerodynamic Data / Geometry | `balloads`, `select`, `tail_span`, `taildist` | Rational horizontal-tail inputs (via geometry.empennage) |
 | `vtail_loads` | `VTailLoadsInput` | Geometry / Weight & Mass Properties | `balance`, `one_engine_out`, `select`, `tail_span`, `taildist` | Rational vertical-tail inputs (via geometry.empennage) |
 | `aileron_loads` | `Optional[AileronLoadsInput]` | Aileron Loads / Geometry | `aileron`, `rolling`, `select` | Aileron simplified loads (AILERON) |
 | `flap_loads` | `Optional[FlapLoadsInput]` | Flap Loads / Geometry | `flap` | Flap simplified loads (FLAPLOAD) |

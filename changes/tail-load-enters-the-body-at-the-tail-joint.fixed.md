@@ -1,0 +1,1 @@
+- **The fuselage beam takes the tail load where the tail joins the body (#509, tier M, 2026-12-31).** The load acts on the trim station and enters at the horizontal tail attachment, or the fin root on a T-tail, as a force and couple; with no tail geometry, at the trim station. `concept_heavy` aft bending was 26 % low.

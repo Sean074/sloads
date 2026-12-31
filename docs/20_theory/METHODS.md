@@ -101,7 +101,7 @@ The functions `sloads/methods.py` names, in the order of the analysis.
 | `modules.landing.landing_reactions` | The 24 main-wheel + 33 nose-wheel ground-condition reactions (LANDLOAD.BAS) | LANDLOAD.BAS; 23.473(b) | — | 10 |
 | `gear_loads.gear_case_loads` | Every LANDLOAD case as a gear free body -- **all 33** (G-6's amendment) | 23.499 | — | 24 |
 | `modules.balance.air.assemble` | Assemble one balanced case and close its residual | 23.349; 23.441; 23.443; 23.427(a) | — | 4 |
-| `modules.balance.air.build_balanced_cases` | One `BalancedCaseResult` per condition SELECT picked -- **two** for a condition that has a hand | — | — | 212 |
+| `modules.balance.air.build_balanced_cases` | One `BalancedCaseResult` per condition SELECT picked -- **two** for a condition that has a hand | — | — | 213 |
 | `modules.balance.lateral.lateral_aero_terms` | The L-7 wing-body term for one lateral case (design note 19 §6) | — | — | 2 |
 | `modules.balance.ground.build_ground_cases` | The ground/landing conditions as assembled balanced cases (G-1) | 23.485; 23.499 | — | 0 |
 | `modules.balance.engine_cases.build_engine_cases` | The EM family: one balanced case per ENGLOADS condition that pairs with a flight state, per engine, in ENGLOADS's own order (note 66 D-66.4) | — | — | 0 |

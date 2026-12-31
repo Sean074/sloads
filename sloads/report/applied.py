@@ -1552,7 +1552,7 @@ def _withheld_block(component: str, project: Optional[Project]) -> str:
     its substitute here, in the file, and not only in the case index."""
     if component != "fuselage" or project is None:
         return ""
-    from ..modules.body_loads import withheld_notes
+    from ..modules.body_loads import tail_entry_notes, withheld_notes
 
     try:
         notes = withheld_notes(project)
@@ -1560,7 +1560,11 @@ def _withheld_block(component: str, project: Optional[Project]) -> str:
         # No flight envelope: the builder delivered no fuselage row either, and
         # the file's own refusal says why. There is no selection to leave out.
         return ""
-    return "".join(f"# NOT IN THIS FILE: {note}\n" for note in notes)
+    # Where the tail row is, and what it carries (#509): the row is at the
+    # tail's joint with a couple, or on its line of action as an assumption.
+    tail = "".join(_comment_block("TAIL LOAD: " + note)
+                   for note in tail_entry_notes(project))
+    return tail + "".join(f"# NOT IN THIS FILE: {note}\n" for note in notes)
 
 
 def write_applied_load_csv(arg: ResultsArg, path: str, *,

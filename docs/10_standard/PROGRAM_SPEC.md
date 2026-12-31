@@ -732,8 +732,10 @@ regression oracle**; Appendix A/B geometry is used only as a *sanity* fixture.
   (fuselage net-load distribution along the body).
 - **Reads:** SELECT's fuselage critical conditions via `select.select_fuselage(project)`
   (not a persisted `Project.envelope.critical` read — it calls SELECT's fuselage
-  selection directly), `Project.tail_loads` (h-tail balancing load + `xt25` tail
-  station), `Project.fuselage_mass` (`FuselageMassInput` — the per-station
+  selection directly), the balancing tail load of each V-n point, on the station
+  the trim solved it at (`flight_loads.xtc`/`xtf`) and entered at the tail's joint
+  (`body_loads.tail_entry`, read from `joints`: the h-tail attachment, or the fin
+  root on a T-tail; #509), `Project.fuselage_mass` (`FuselageMassInput` — the per-station
   lumped fuselage weight distribution, which should exclude wing mass per Ch 15;
   **since design note 63 D-63.8 (#289) the derived table is per condition**: each
   fuselage condition's V-n point names its CG case, that case's loading — entered

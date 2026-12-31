@@ -3565,9 +3565,11 @@ def _body_side_view(project: Project, system: UnitSystem) -> Figure:
     if carry is not None:
         vlines += [("front spar", carry.x_f * scale),
                    ("rear spar", carry.x_r * scale)]
-    ti = project.tail_loads
-    if ti is not None and ti.xt25:
-        vlines.append(("h-tail load", ti.xt25 * scale))
+    from ..modules.body_loads import tail_entry
+
+    entry = tail_entry(project)
+    if entry.x is not None:
+        vlines.append(("h-tail load enters", entry.x * scale))
     if not points and not series:
         return Figure(key=key, title=title, absent_reason=(
             "the fuselage beam carries no mass and no resolvable axis to draw."))
@@ -3850,13 +3852,17 @@ def _body_nomenclature_table(system: UnitSystem) -> Table:
               "Myy are LIMIT, each case stating the factor it does not apply."))
 
 
-def _body_derivation_note() -> str:
+def _body_derivation_note(project: Project) -> str:
     """How the fuselage beam is built, in the manual's own two passes."""
+    from ..modules.body_loads import tail_entry_notes
+
     return (
         "The beam follows Reference 1 page 103 with the wing reacting the body "
         "at one station. The inertia of each station weight at that case's "
-        "load factor and the balancing tail air load at the tail station "
-        "leave a vertical force and a moment over; the wing carries both, as "
+        "load factor and the balancing tail air load "
+        "leave a vertical force and a moment over. "
+        + " ".join(tail_entry_notes(project)) +
+        " The wing carries both, as "
         "a force and a couple at the wing station -- the side of body's own "
         "fuselage station, where the wing post of the beam model stands. The "
         "body is then integrated as two cantilevers, each from its free end "
@@ -3903,7 +3909,7 @@ def _body_cases(project: Project, results: Mapping[str, Optional[ModuleResult]],
         _body_negative_sentence(conditions),
         _BODY_LOAD_FACTOR_SIGN,
         _BODY_ABSENCES,
-        _body_derivation_note(),
+        _body_derivation_note(project),
     ]
     if table is None:
         return Section("", body=body,

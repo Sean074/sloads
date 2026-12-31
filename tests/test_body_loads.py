@@ -139,7 +139,8 @@ def test_the_wing_reaction_closes_the_applied_set_at_the_wing_station():
     ``Rx = -sum(fx)`` and the couple that zeroes the whole set's moment about
     that station (right-handed about +y). It is a box row. Since design note 21
     P-16 each mass row carries a couple of its own -- its axial inertia's
-    moment about the beam line -- and the tail row none."""
+    moment about the beam line -- and since #509 the tail row carries the couple
+    of the offset between the trim station and the joint it enters at."""
     p = _project()
     x_w = wing_station(p).x
     for r in body_loads.build_body_loads(p):
@@ -154,7 +155,11 @@ def test_the_wing_reaction_closes_the_applied_set_at_the_wing_station():
         assert reaction[0].x == x_w and reaction[0].fz == r.r_wing
         assert reaction[0].couple == r.m_wing
         assert math.isclose(reaction[0].fx, -sum(s.fx for s in loads), rel_tol=1e-12, abs_tol=1e-9)
-        assert all(s.couple == 0.0 and s.fx == 0.0 for s in r.stations if s.source == "tail")
+        entry = body_loads.tail_entry(p)
+        for s in r.stations:
+            if s.source == "tail":
+                assert s.fx == 0.0 and s.x == entry.x
+                assert math.isclose(s.couple, -(p.flight_loads.xtc - s.x) * s.fz, rel_tol=1e-12)
 
 
 def test_spar_reactions_are_the_static_equivalent_of_the_one_reaction():
