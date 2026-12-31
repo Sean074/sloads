@@ -224,6 +224,37 @@ def test_a_failure_case_row_fits_the_register_unchanged():
     assert (row.part23, row.part25, row.factor) == ("", "25.302", 1.23)
 
 
+def test_a_condition_naming_a_failure_case_row_states_its_factor(monkeypatch):
+    """G-90.11's second half (#499): with the owner's 25.302 example in the
+    register, a condition that names it states 1.23 and its paragraph, on a
+    Part 25 project. Test-only: the 25.302 rows themselves are #459's."""
+    from sloads.models.results import ConditionResult, LoadValue
+    from sloads.safety_factors import GoverningTable
+
+    row = load_types.LoadType("OVERSPEED PROTECTION FAILED", "wing", "", "25.302",
+                              factor=1.23)
+    monkeypatch.setattr(load_types, "LOAD_TYPES", load_types.LOAD_TYPES + (row,))
+    monkeypatch.setitem(load_types._BY_KEY, row.key, row)
+    monkeypatch.setattr(load_types, "KEYS", load_types.KEYS | {row.key})
+    project = io.load_project(os.path.join(_ROOT, "examples", "atr42_300.project.json"))
+    condition = ConditionResult(
+        title="overspeed protection failed", far_reference="25.302",
+        values=[LoadValue("Wing shear", 1000.0, "lb")],
+        case_ref=CaseRef("W-80", "wing", "overspeed protection failed",
+                         load_type=row.key))
+    GoverningTable.for_project(project).stamp([condition])
+    assert condition.safety_factor == 1.23
+    assert condition.case_ref.far_reference == "25.302"
+
+
+def test_an_unknown_load_type_is_not_read_as_inputs_absent():
+    """#499: handlers take ``KeyError`` and ``ValueError`` to mean a module's
+    inputs are absent and skip it. A case with no load type is not that."""
+    from sloads.report.content import _CALC_ERRORS
+
+    assert not issubclass(load_types.UnknownLoadType, _CALC_ERRORS)
+
+
 def test_a_twin_and_a_substitute_are_their_parents_type():
     """D-90.5."""
     assert load_types.of_label("PLAA-P") == "PLAA"
@@ -278,6 +309,12 @@ def test_the_atr_cases_at_1_are_the_engine_failure_at_vc_and_its_induced_roll(pr
     ultimate = {i.case_ref.case_id for i in cases
                 if load_types.get(i.case_ref.load_type).factor == 1.0}
     assert ultimate == {"VT-30", "VT-33", "HT-24", "HT-27"}
+    # The other half (#499): every other case id states 1.5, counted. 138 is
+    # the count recorded at 22a3cda6 (tests/fixtures_safety_factors).
+    stated = {i.case_ref.case_id: i.safety_factor for i in cases}
+    others = [sf for case_id, sf in stated.items() if case_id not in ultimate]
+    assert set(others) == {1.5} and len(others) == 138
+    assert {stated[case_id] for case_id in ultimate} == {1.0}
 
 
 def test_every_computed_load_type_is_produced_or_says_why_not(produced):

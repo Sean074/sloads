@@ -1205,7 +1205,10 @@ def safety_factors_from_dict(d: Dict[str, Any]) -> SafetyFactorPolicyInput:
         if not ov.load_type:
             raise ValueError(f"{where}.load_type is empty; name a row of the load "
                              "type table (sloads/load_types.py)")
-        load_types.get(ov.load_type)        # refuses an unregistered one by name
+        if ov.load_type not in load_types.KEYS:
+            raise ValueError(f"{where}.load_type {ov.load_type!r} is not in the "
+                             "register (sloads/load_types.py); name a row of the "
+                             "load type table")
         if not safety_factor_valid(ov.factor):
             raise ValueError(f"{where}.factor = {ov.factor!r} for {ov.load_type!r} "
                              "is not a positive number")

@@ -132,7 +132,9 @@ _FACTORS_TABLE_NOTE = (
     "methods & limitations statement so it reaches a reader who sees only one "
     "file. A case that names no row of this table is refused, never "
     "defaulted. 'Not computed' marks a row no module produces a case for. A "
-    "factor of 1.0 marks a load the regulation prescribes as ultimate."
+    "factor of 1.0 marks a load the regulation prescribes as ultimate. The "
+    "load class, the basis and the source of each row are columns of "
+    "safety_factors.csv in the report package."
 )
 
 
@@ -173,9 +175,10 @@ def governing_factors_section(heading: str, project: Project,
         heading,
         body=body,
         tables=[Table(
-            title="Governing safety factors of record",
-            # No load class column: seven columns do not set upright, and
-            # the factor says it (1.0 is a load prescribed as ultimate).
+            title="Load types and their safety factors",
+            # Six columns (owner, 2026-12-30, #499): seven do not set upright.
+            # The load class is said by the factor (1.0 is a load prescribed
+            # as ultimate); class and basis are columns of the CSV.
             columns=["Load type", "Component", "Part 23", "Part 25", "SF", "Status"],
             rows=[[r.label, r.component.replace("_", " "), r.part23 or "N/A",
                    r.part25 or "—", format_value(r.factor),

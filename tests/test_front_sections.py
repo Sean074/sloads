@@ -86,6 +86,18 @@ def test_every_merged_section_is_built_and_carries_content(example):
         "the three sign-convention diagrams are the statement's other half")
 
 
+def test_the_factor_table_is_titled_as_the_load_type_table():
+    """#499 (design note 90 D-90.11): the report's table is table 1, six
+    columns by ruling, and its note says where load class and basis are."""
+    doc = _doc(_EXAMPLES[0])
+    tables = [t for s in doc.sections for t in s.tables
+              if t.columns[:1] == ["Load type"] and "SF" in t.columns]
+    assert [t.title for t in tables] == ["Load types and their safety factors"]
+    assert tables[0].columns == ["Load type", "Component", "Part 23", "Part 25",
+                                 "SF", "Status"]
+    assert "safety_factors.csv" in tables[0].note
+
+
 @pytest.mark.parametrize("example", _EXAMPLES)
 def test_the_merged_sections_reach_the_rendered_document(example):
     """Built is not rendered: the assertion is on the ``.tex`` the package ships."""

@@ -69,8 +69,11 @@ ULTIMATE = "ULTIMATE"
 FLIGHT_POINT = "flight_point"
 
 
-class UnknownLoadType(KeyError):
-    """A case names a load type the register does not hold (P1 rule 9)."""
+class UnknownLoadType(Exception):
+    """A case names a load type the register does not hold (P1 rule 9).
+
+    Not a ``KeyError``: handlers that read a ``KeyError`` or a ``ValueError`` as
+    "inputs absent" would then skip a case that has no factor (#499)."""
 
 
 @dataclass(frozen=True)
@@ -111,6 +114,8 @@ _P25_ENGINE = "reference/14CFR_Part25_engine_torque.md"
 _WING = _rows(
     "wing", "flight", _REF1 + "Ch. 9 p. 69",
     ("PHAA", "23.333(b)(1)"), ("PLAA", "23.333(b)(1)"),
+    # PMAA and NMAA name the manoeuvre and the gust paragraph, because the
+    # pick may be either (D-90.7); kept as built (owner, 2026-12-30, #499).
     ("PMAA", "23.333(b)(1) / 23.333(c)(1)(i)"),
     ("NMAA", "23.333(b)(2) / 23.333(c)(1)(i)"),
     ("TORS", "23.349(b)"),
@@ -165,6 +170,8 @@ _CONTROL = _rows(
     ("FLAP CRITICAL", "23.345(a)"), ("FLAP GUST", "23.345"),
     ("FLAP SLIPSTREAM", "23.457(b)"),
 ) + _rows("tab", "control_system", _REF1 + "Ch. 18 p. 113", ("TAB", "23.409"))
+# TAB's component is "tab", not the H-tail of design note 90 section 3: a tab is
+# on any surface (owner, 2026-12-30, #499).
 
 _FUSELAGE = _rows(
     "fuselage", "general", _REF1 + "p. 78",
@@ -243,6 +250,8 @@ _ENGINE = _rows(
     "engine_mount", "flight", _REF1 + "Ch. 19 p. 117",
     ("TAKEOFF TORQUE", "23.361(a)(1)"), ("MAX CONTINUOUS TORQUE", "23.361(a)(2)"),
     ("PROPELLER MALFUNCTION", "23.361(a)(3)"), ("SUDDEN STOPPAGE", "23.361(b)(1)"),
+    # SIDE LOAD ENGINE, not the SIDE LOAD of design note 90 section 3, which is
+    # the landing gear's key: a key is unique (owner, 2026-12-30, #499).
     ("SIDE LOAD ENGINE", "23.363"), ("GYROSCOPIC", "23.371(b)"),
 ) + (
     LoadType("SUDDEN DECELERATION", "engine_mount", "", "25.361(a)(3)(i)",
@@ -265,6 +274,8 @@ _LANDING = _rows(
 #: The V-n matrix's own point labels (note 90 Q1). A flight point cites the
 #: paragraphs the matrix is built to: the manual describes the envelope's
 #: points as a set and assigns no paragraph to each.
+# 23.349 is in the list because the roll points are V-n points too; kept as
+# built (owner, 2026-12-30, #499).
 _VN = "23.333 / 23.337 / 23.341 / 23.345 / 23.349 / 23.421"
 _FLIGHT_POINTS = tuple(
     LoadType(key, FLIGHT_POINT, _VN, source=_REF1 + "p. 60") for key in (

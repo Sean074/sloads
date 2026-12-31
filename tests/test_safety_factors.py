@@ -216,6 +216,50 @@ def test_the_table_reproduces_every_minted_factor(path):
             f"governing table resolves {resolved.factor} via '{resolved.family_key}'")
 
 
+@pytest.mark.parametrize("path", _EXAMPLES, ids=lambda p: os.path.basename(p))
+def test_no_factor_moved_from_the_recorded_baseline(path):
+    """G-90.2 against a record, not against the table that stamps (#499).
+
+    ``tests/fixtures_safety_factors/factors_at_22a3cda6.json`` is every
+    condition's factor as commit 22a3cda6 stated it, the last commit before
+    the load type register: by case id, and counted by factor over all 6,358
+    conditions of the five examples. A new case adds an id here; a factor that
+    differs from the record is the defect.
+    """
+    import collections
+    import json
+
+    with open(os.path.join(_ROOT, "tests", "fixtures_safety_factors",
+                           "factors_at_22a3cda6.json"), encoding="utf-8") as fh:
+        recorded = json.load(fh)[os.path.basename(path)]
+    stated, count = {}, collections.Counter()
+    for item in _all_cases(io.load_project(path)):
+        factor = getattr(item, "safety_factor", None)
+        count[repr(factor)] += 1
+        ref = getattr(item, "case_ref", None)
+        if ref is not None:
+            stated[ref.case_id] = factor
+    moved = {case_id: (factor, stated[case_id])
+             for case_id, factor in recorded["by_case_id"].items()
+             if case_id in stated and stated[case_id] != factor}
+    assert not moved, moved
+    assert set(recorded["by_case_id"]) <= set(stated)
+    assert dict(count) == recorded["count_by_factor"]
+
+
+def test_an_engine_mount_load_with_no_factor_is_refused():
+    """#499: the applied-load file stated 1.0 for a load whose condition had
+    no factor, which reads as a load already ultimate (P1 rule 9)."""
+    from types import SimpleNamespace
+
+    from sloads.report.applied import _stated_factor
+
+    assert _stated_factor(SimpleNamespace(safety_factor=1.5)) == 1.5
+    with pytest.raises(ValueError, match="'EM-04' states a load and no safety factor"):
+        _stated_factor(SimpleNamespace(safety_factor=None, case_id="EM-04",
+                                       description="vertical"))
+
+
 def test_a_load_case_that_names_no_load_type_is_refused_by_name():
     """Nothing defaults (design note 90 D-90.3, P1 rule 9).
 
