@@ -43,7 +43,14 @@ from ..modules.balance import build_balanced_cases
 from ..units import UnitSystem
 from .balanced_deck import in_subcase_order
 from .coordinates import SBEAM_CID, to_force, to_moment, transfer_couple
-from .deck_format import basis_sentence, comment, fmt3, solver_units, stamped
+from .deck_format import (
+    basis_sentence,
+    comment,
+    feasibility_notes,
+    fmt3,
+    solver_units,
+    stamped,
+)
 from .equilibrium import parse_cards
 from .lra_model import (
     LraModel,
@@ -250,6 +257,7 @@ def lra_loads_on_imported_model(project: Project, imported: ImportedModel, *,
             f"Case {case.case_ref.case_id if case.case_ref else case.label} "
             f"-- SID {sid}. "
             + basis_sentence(case.safety_factor, part25=project.is_part25))
+        lines += feasibility_notes(case.notes)
         acc: Dict[int, Tuple[List[float], List[float]]] = {}
         for load in case.loads:
             member = members.get(_member_key(load, members), members["all"])

@@ -151,6 +151,7 @@ from .deck_format import (
     basis_sentence,
     case_text,
     comment,
+    feasibility_notes,
     fmt,
     fmt3,
     orientation_vector,
@@ -1347,7 +1348,8 @@ def _case_header(case: BalancedCaseResult, sid: int, u: DeliverableUnits,
         f"case's load set transferred onto the beam nodes. "
         f"{basis_sentence(case.safety_factor, part25=part25)} Identical resultant to the "
         "assembled set by the transfer rule (note 25 LM-1). "
-        + _closure_sentence(case) + _applied_tail_sentence(case, u, trim))
+        + _closure_sentence(case) + _applied_tail_sentence(case, u, trim)
+    ) + feasibility_notes(case.notes)
 
 
 @scoped
