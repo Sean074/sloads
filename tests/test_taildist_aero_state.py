@@ -303,9 +303,11 @@ def test_the_new_fields_round_trip_and_default_to_none():
     crit = default_critical(p, env)
     p.envelope = replace(env, critical=crit)
     doc = io.project_to_dict(p)
-    back = io.project_from_dict(doc)
+    # The loader does not read a stored result slice (#514); the slice's own
+    # converter is what reads the written form.
+    back = io.envelope_from_dict(doc["envelope"])
     orig = {c.label: c for c in crit.conditions if c.component in ("htail", "vtail")}
-    got = {c.label: c for c in back.envelope.critical.conditions
+    got = {c.label: c for c in back.critical.conditions
            if c.component in ("htail", "vtail")}
     assert orig.keys() == got.keys()
     for label, c in orig.items():

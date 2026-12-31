@@ -252,16 +252,20 @@ def test_the_pages_do_not_move_on_the_basis_and_the_load_files_do():
 
 @pytest.mark.parametrize("critical", [False, True], ids=["matrix", "matrix-and-set"])
 def test_a_stored_envelope_builds_the_same_deck_and_package(critical):
-    """A file saved with its V-n matrix, and with its critical set. SELECT stamps
-    ids onto the one and flags onto the other, and inside a build the project
-    may not change, so the deck (and from #482 the report) stopped on
-    ``ProjectChangedInScope``. Through a saved file, because the loader drops
-    the flags and the set in memory still carries them."""
+    """A project holding its V-n matrix, and its critical set, in memory. SELECT
+    stamps ids onto the one and flags onto the other, and inside a build the
+    project may not change, so the deck (and from #482 the report) stopped on
+    ``ProjectChangedInScope``. Through the written form, because the reader drops
+    the flags and the set in memory still carries them. The loader itself does
+    not read a stored envelope (#514), so the slice is assigned after the load."""
     project = _load("ga6_normal")
     project.envelope = default_envelope(project)
     if critical:
         project.envelope.critical = default_critical(project)
-    project = io.project_from_dict(json.loads(io.project_to_json(project)))
+    written = json.loads(io.project_to_json(project))
+    stored = io.envelope_from_dict(written.pop("envelope"))
+    project = io.project_from_dict(written)
+    project.envelope = stored
     assert (project.envelope.critical is not None) is critical
     before = copy.deepcopy(project)
     assert balanced_deck(project) == balanced_deck(_load("ga6_normal"))

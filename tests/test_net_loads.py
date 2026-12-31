@@ -213,11 +213,12 @@ def test_run_requires_slices():
 def test_loads_slice_round_trips_through_io():
     p = io.load_project(_GA)
     p.loads = build_net_loads(p)
-    rebuilt = io.project_from_dict(io.project_to_dict(p))
-    assert rebuilt.loads is not None
-    assert rebuilt.loads.wing_net[0].case == "PHAA"
-    assert math.isclose(rebuilt.loads.wing_net[0].stations[0].mxx, p.loads.wing_net[0].stations[0].mxx)
-    assert len(rebuilt.loads.wing_air) == len(p.loads.wing_air)
+    # The loader does not read a stored result slice (#514); the slice's own
+    # converter is what reads the written form.
+    rebuilt = io.loads_from_dict(io.project_to_dict(p)["loads"])
+    assert rebuilt.wing_net[0].case == "PHAA"
+    assert math.isclose(rebuilt.wing_net[0].stations[0].mxx, p.loads.wing_net[0].stations[0].mxx)
+    assert len(rebuilt.wing_air) == len(p.loads.wing_air)
 
 
 # --------------------------------------------------------------------------- #
@@ -373,16 +374,18 @@ def test_the_axis_transfer_moves_the_free_moment_on_its_own_force():
 def test_point_loads_survive_the_io_round_trip():
     p = io.load_project(_BARON)
     p.loads = build_net_loads(p)
-    rebuilt = io.project_from_dict(io.project_to_dict(p))
+    # The loader does not read a stored result slice (#514); the slice's own
+    # converter is what reads the written form.
+    rebuilt = io.loads_from_dict(io.project_to_dict(p)["loads"])
     before = p.loads.wing_net[0].point_loads
-    after = rebuilt.loads.wing_net[0].point_loads
+    after = rebuilt.wing_net[0].point_loads
     assert len(after) == len(before) == 8
     assert [c.name for c in after] == [c.name for c in before]
     assert math.isclose(after[0].fz, before[0].fz)
     # The mass state the distribution was built from rides the same round trip
     # (note 63 D-63.6), so a reloaded result still says what it ran on.
-    assert rebuilt.loads.wing_net[0].mass_state == p.loads.wing_net[0].mass_state
-    assert rebuilt.loads.wing_net[0].mass_state.startswith("loading 'mzfw fwd'")   # #337
+    assert rebuilt.wing_net[0].mass_state == p.loads.wing_net[0].mass_state
+    assert rebuilt.wing_net[0].mass_state.startswith("loading 'mzfw fwd'")   # #337
 
 
 if __name__ == "__main__":

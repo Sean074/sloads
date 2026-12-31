@@ -1550,7 +1550,7 @@ def project_from_dict(d: Dict[str, Any]) -> Project:
             aero=aero_from_dict(aero) if aero else None,
             aero_coeffs=aero_coefficients_from_dict(aero_coeffs) if aero_coeffs else None,
             flight_loads=flight_loads_from_dict(flight_loads) if flight_loads else None,
-            envelope=envelope_from_dict(envelope) if envelope else None,
+            # ``envelope`` and ``loads`` are not read (#514): see below.
             mass=mass_from_dict(mass) if mass else None,
             wing_mass=wing_mass_from_dict(wing_mass) if wing_mass else None,
             tail_mass=[TailMassInput(**_filtered(TailMassInput, t))
@@ -1569,9 +1569,23 @@ def project_from_dict(d: Dict[str, Any]) -> Project:
             safety_factors=(safety_factors_from_dict(safety_factors)
                             if safety_factors else None),
             lra_mesh=lra_mesh_from_dict(lra_mesh) if lra_mesh else None,
-            loads=loads_from_dict(loads) if loads else None,
             certification_basis=_basis_from_dict(d),
         )
+        # #514: a stored ``envelope`` or ``loads`` slice is a result of inputs
+        # the file may no longer hold. It used to be taken as it stood: a CG
+        # weight changed in the file left the V-n matrix, the selection, the
+        # tail and fuselage files and the deck 11 to 12 % off, with no message.
+        # Read-only means replaced (D-82.7): neither slice is read, each is
+        # derived from the inputs where it is used, and the file's reader is
+        # told once (D-82.8's channel).
+        unread = [name for name, value in (("envelope", envelope), ("loads", loads))
+                  if value]
+        if unread:
+            warnings.warn(
+                f"the file's stored {' and '.join(unread)} result "
+                f"slice{'s are' if len(unread) > 1 else ' is'} not read: sloads "
+                "derives it from the file's inputs (design note 82 D-82.7)",
+                stacklevel=2)
         # A result slice in a file is a copy of what the inputs derive, and the
         # inputs may have been written by something else (design note 82 D-82.7).
         try:

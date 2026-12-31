@@ -408,9 +408,11 @@ def test_critical_set_round_trips_through_io():
     p = _ga6_three_altitudes()
     p.envelope = build_envelope(p)
     p.envelope.critical = select.build_critical(p)
-    rebuilt = io.project_from_dict(io.project_to_dict(p))
-    assert rebuilt.envelope.critical is not None
-    labels = {c.label for c in rebuilt.envelope.critical.conditions}
+    # The loader does not read a stored envelope (#514); its own converter is
+    # what reads the written form.
+    rebuilt = io.envelope_from_dict(io.project_to_dict(p)["envelope"])
+    assert rebuilt.critical is not None
+    labels = {c.label for c in rebuilt.critical.conditions}
     assert {"PHAA", "PLAA", "PMAA", "NMAA", "ACRL", "TORS"} <= labels
 
 

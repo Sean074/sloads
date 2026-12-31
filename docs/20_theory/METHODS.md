@@ -51,10 +51,10 @@ The functions `sloads/methods.py` names, in the order of the analysis.
 | `aero_curves.drag_cd` | Airplane-less-tail `CD` at lift coefficient `cl` (the drag polar) | — | — | 1 |
 | `aero_curves.moment_cm` | Airplane-less-tail `CM` at `alpha_deg` (deg), Glauert-scaled by `g/gmn` | — | — | 1 |
 | `aero_curves.stall_limits` | The (positive, negative) Mach-adjusted stall CL the balance clamps to | — | — | 1 |
-| `modules.flight_envelope.build_envelope` | Compute the full balanced V-n matrix + balancing tail loads (the `EnvelopeResult` payload for `Project.envelope`) | — | — | 175 |
+| `modules.flight_envelope.build_envelope` | Compute the full balanced V-n matrix + balancing tail loads (the `EnvelopeResult` payload for `Project.envelope`) | — | — | 179 |
 | `modules.flight_envelope.gust_at_vf` | The flaps-extended gust load factor NG the envelope itself computes at its GUST VF corner, or `None` when the envelope cannot answer (note 36, OV-6; C210-39, owner directive) | FLTLOADS.BAS line 3000 | — | 1 |
 | `modules.weight_estimate.estimate` | Estimate take-off, empty and component weights for the airplane | — | — | 6 |
-| `modules.weight_onecg.case_mass_properties` | The mass properties of every loading of record, and of the ceiling | — | — | 4 |
+| `modules.weight_onecg.case_mass_properties` | The mass properties of every loading of record, and of the ceiling | — | — | 5 |
 | `modules.weight_envelope.envelope` | Compute the weight/CG envelope, structural limits and ballast | — | — | 15 |
 | `mass_distribution.derive_case_loadings` | One `CaseLoading` per weight/CG case | — | — | 58 |
 | `mass_distribution.payload_corner` | A note 75 §2 corner: `weight_lb` and `fuel_lb` with the CG on the `edge` limit at the weight the rows reach, else the rows' extreme nearest it (design note 76 D-76.1/D-76.2) | — | — | 0 |

@@ -375,12 +375,13 @@ def test_run_requires_flight_loads_slice():
 def test_envelope_round_trips_through_io():
     project = io.load_project(_GA)
     project.envelope = build_envelope(project)
-    rebuilt = io.project_from_dict(io.project_to_dict(project))
-    assert rebuilt.envelope is not None
-    assert len(rebuilt.envelope.vn) == len(project.envelope.vn)
-    assert rebuilt.envelope.vn[2].condition == "MAN A"
-    assert math.isclose(rebuilt.envelope.vn[2].lt, project.envelope.vn[2].lt)
-    assert len(rebuilt.envelope.tail_balance) == len(project.envelope.tail_balance)
+    # The loader does not read a stored result slice (#514); the slice's own
+    # converter is what reads the written form.
+    rebuilt = io.envelope_from_dict(io.project_to_dict(project)["envelope"])
+    assert len(rebuilt.vn) == len(project.envelope.vn)
+    assert rebuilt.vn[2].condition == "MAN A"
+    assert math.isclose(rebuilt.vn[2].lt, project.envelope.vn[2].lt)
+    assert len(rebuilt.tail_balance) == len(project.envelope.tail_balance)
 
 
 def test_flight_loads_slice_round_trips_through_io():
