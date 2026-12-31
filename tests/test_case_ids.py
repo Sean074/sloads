@@ -446,10 +446,10 @@ def test_the_shipped_case_index_states_the_same_pairs_as_the_csv():
     shipped = [r[cols["ID"]] for r in rows]
     assert shipped, "the package ships no case index"
     assert len(set(shipped)) == len(shipped), "the shipped index repeats a case id"
-    # The shipped index is the index *of what ships*, so it is a subset: the
-    # computed set includes cases no shipped artifact carries (ga6's up-aileron
-    # W-51, whose down-aileron sibling is the critical one the applied set
-    # writes). What it may not do is disagree.
+    # The shipped index is the index *of what ships*, so it is a subset of the
+    # computed set. What it may not do is disagree. The up aileron, W-51, ships:
+    # its rows are in ``aileron_loads.csv`` and the report, so it is indexed (#526).
+    assert "W-51" in shipped
     assert set(shipped) <= set(csv_rows), (
         f"the package indexes cases the analysis never produced: "
         f"{sorted(set(shipped) - set(csv_rows))}")

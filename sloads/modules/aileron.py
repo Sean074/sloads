@@ -208,23 +208,27 @@ def run(project: Project) -> ModuleResult:
             "LE->hinge tapering to 0 at the TE.")
     if project.is_concept:
         note += " Concept mode -- unverified extrapolation past the FAR23 band."
-    condition = ConditionResult(
-        title="Critical aileron loads",
-        far_reference="23.455",
-        values=[
-            LoadValue("Critical down aileron load", down.load_lb, "lb", key="critical_down_aileron_load"),
-            LoadValue("Down aileron speed", down.v_kt, "kt(EAS)", key="down_aileron_speed"),
-            LoadValue("Critical up aileron load", up.load_lb, "lb", key="critical_up_aileron_load"),
-            LoadValue("Up aileron speed", up.v_kt, "kt(EAS)", key="up_aileron_speed"),
-            LoadValue("Pressure fwd of hinge (down)", down.stations[0].psi, "lb/in^2",
-                key="pressure_fwd_of_hinge_down"),
-            LoadValue("Pressure fwd of hinge (up)", up.stations[0].psi, "lb/in^2", key="pressure_fwd_of_hinge_up"),
-        ],
-        note=note,
-        case_ref=down.case_ref,
-        safety_factor=down.safety_factor,
-    )
-    return ModuleResult(module=MODULE_NAME, conditions=[condition])
+    # One condition per throw (#526): each is its own case, W-50 and W-51, with its
+    # own load type and so its own factor. One condition for both filed the up
+    # load under the down throw's id and factor.
+    conditions = [
+        ConditionResult(
+            title=f"Critical {word} aileron load",
+            far_reference="23.455",
+            values=[
+                LoadValue(f"Critical {word} aileron load", result.load_lb, "lb",
+                          key=f"critical_{word}_aileron_load"),
+                LoadValue(f"{word.capitalize()} aileron speed", result.v_kt, "kt(EAS)",
+                          key=f"{word}_aileron_speed"),
+                LoadValue(f"Pressure fwd of hinge ({word})", result.stations[0].psi, "lb/in^2",
+                          key=f"pressure_fwd_of_hinge_{word}"),
+            ],
+            note=note,
+            case_ref=result.case_ref,
+            safety_factor=result.safety_factor,
+        )
+        for word, result in (("down", down), ("up", up))]
+    return ModuleResult(module=MODULE_NAME, conditions=conditions)
 
 
 register(MODULE_NAME, run)

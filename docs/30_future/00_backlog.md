@@ -120,7 +120,6 @@ tier-S commit and states its reasoning in the milestone description.
 | 10 | **Infeasible-state flags (note 73 D-73.9) reach neither the report nor the deck** (#521) | The issue's failing test passes; a `[MAJOR]` of review #501, blocks the cut | V | M / M | review #501 |
 | 10 | **One-engine-out and tab read the entered VC and VD, not the design speeds; a blank VD drops the governing case** (#522) | The issue's failing test passes; a `[MAJOR]` of review #501, blocks the cut | E | M / M | review #501 |
 | 10 | **Whole case families vanish from the LRA deck with no statement when an input is missing** (#523) | The issue's failing test passes; a `[MAJOR]` of review #501, blocks the cut | V | M / M | review #501 |
-| 10 | **aileron_loads.csv files the up-aileron load under W-50 with the down-aileron factor; the report says W-51** (#526) | The issue's failing test passes; a `[MAJOR]` of review #501, blocks the cut | E | M / M | review #501 |
 | 10 | **An entered wing case speed or CL moves the wing files and not the deck, under one case id** (#527) | The issue's failing test passes; a `[MAJOR]` of review #501, blocks the cut | E | M / M | review #501 |
 | 10 | **An edited safety factor does not reach the report's engine-out tables or its fixed prose** (#528) | The issue's failing test passes; a `[MAJOR]` of review #501, blocks the cut | E | M / M | review #501 |
 | 10 | **Collector: the minor findings and nits of the whole-program review #501** (#529) | Each item fixed, or parked with its number | E | M / M | review #501 |
