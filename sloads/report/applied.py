@@ -126,7 +126,7 @@ from __future__ import annotations
 import io as _io
 import math
 from dataclasses import dataclass, replace
-from typing import Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from .. import csv_text
 from ..case_ids import subcase_id
@@ -1075,6 +1075,21 @@ def gear_applied_load_rows(project: Project) -> List[AppliedLoad]:
     return out
 
 
+def _stated_factor(rec: Any) -> float:
+    """The factor an engine-mount load row states; refused when there is none.
+
+    An applied row is a load, so its condition is a load case and the table
+    gave it a factor. A row without one is a defect upstream, and a substituted
+    1.0 would state a limit load as already ultimate (#499, P1 rule 9).
+    """
+    if rec.safety_factor is None:
+        raise ValueError(
+            f"engine-mount load {rec.case_id or rec.description!r} states a "
+            "load and no safety factor (safety_factor); its condition names "
+            "no load type the table could stamp")
+    return float(rec.safety_factor)
+
+
 def engine_applied_load_rows(project: Project) -> List[AppliedLoad]:
     """The engine mount's applied load set: six components at one point per case.
 
@@ -1105,10 +1120,7 @@ def engine_applied_load_rows(project: Project) -> List[AppliedLoad]:
             case=rec.description, case_id=rec.case_id, label=rec.label, gid=None,
             x=rec.x, y=rec.y, z=rec.z, fx=rec.fx, fy=rec.fy, fz=rec.fz,
             mxx_free=rec.mx, myy_free=rec.my, mzz_free=rec.mz,
-            # A non-load condition prescribes no factor (#154); the applied row
-            # needs a number, and 1.0 is the one that changes nothing.
-            safety_factor=(1.0 if rec.safety_factor is None
-                           else rec.safety_factor),
+            safety_factor=_stated_factor(rec),
             torsion_axis=_NO_TORSION_AXIS,
             component="engine", body_moments=True))
     return out
