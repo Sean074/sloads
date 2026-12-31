@@ -572,6 +572,36 @@ distributed basis the assembled airplane has it, and on the manual's it has 28 t
 more on `ga6_normal`. **Guards.** `tests/test_airplane_inertia.py`; the yaw half is
 `tests/test_engine_out_cases.py::test_the_closure_yaw_is_onengouts`.
 
+### The wing panel mass acts where the wing item is entered *(approved 2026-12-31, issue #508)*
+
+WINGINER puts the wing panel's mass on the 50 % chord line (Reference 1 Ch 13 p. 91;
+`WINGINER.BAS`), wherever the weight data base says the wing is. The balanced set and the
+LRA deck centre the same strips on the entered wing row's own CG, because the item owns
+where the mass is (design note 86 D-86.5, D-86.13). One case id then carried two wing
+torsions: the wing files on the manual's line, the deck's cards on the item.
+
+The wing chain now takes the entered position too: the strips keep WINGINER's spanwise
+shape and move, as one, onto the mass state's `WING` `PANEL` rows' CG, in station and in
+waterline (`mass_points.panel_mass_offset`, applied by `wing_inertia.state_units`). A
+state with no panel row keeps the manual's line. Shear and bending do not move.
+
+`ga6_normal` enters its wing row 0.66 in forward of and 1.49 in below the 50 % chord
+line's centre, so its wing torsions leave Appendix A: the case 22 net root torsion
+(p. 222, −60,940 lb-in) is delivered as −61,446, 0.9 % more nose-down. On `atr42_300`
+the row is 17.8 in forward of that line, and the file's W-01 root torsion differed from
+the deck's by 81,706 lb-in with the opposite sign.
+
+**Authority.** The owner's ruling of 2026-12-31 on the whole-program review's finding;
+note 86 R-5, "the distributed model is the mass model throughout". **Guards, two.** The
+departure comes from the input and from nothing else: (1) with the wing row entered on
+the 50 % chord line the printed torsions are reproduced, `tests/test_net_loads.py::
+test_net_loads_case22_matches_appendix_a` and the rolling cases of
+`tests/test_rolling_conditions.py`, with `tests/test_wing_inertia.py` on WINGINER's own
+entry; (2) the delivered difference is the panel's inertia through the two shifts,
+predicted outside the fold, `tests/test_net_loads.py::
+test_the_delivered_case22_torsion_departs_by_the_panel_weight_times_its_shift`. The file
+against the deck: `tests/test_wing_panel_position.py`.
+
 ## Withdrawn from scope
 
 **A third category, and not a deviation.** The entries above say *the manual's

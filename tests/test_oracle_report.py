@@ -2533,7 +2533,7 @@ def test_the_flaps_down_span_load_is_the_landing_wings_own():
 
 
 def test_the_flaps_down_conditions_are_tabled_with_what_they_are_the_extreme_of():
-    from fixtures import clean_project
+    from fixtures import clean_project, on_half_chord
 
     def titles(project):
         _, envelope = osec._wing_selection(project)
@@ -2542,7 +2542,9 @@ def test_the_flaps_down_conditions_are_tabled_with_what_they_are_the_extreme_of(
     assert titles(clean_project()) is None
     rows = titles(io.load_project(_GA)).rows
     assert [r[0] for r in rows] == ["FDUP", "FDDN / FDTN", "FDAF"]
-    # [MCMASTER-1996]'s airplane, design note 89 section 3: -77,684 lb-in about the LRA.
+    # [MCMASTER-1996]'s airplane, design note 89 section 3: -77,684 lb-in about the LRA,
+    # found with the wing panel on the 50 % chord line (#508).
+    rows = titles(on_half_chord(io.load_project(_GA))).rows
     assert float(rows[1][6].replace(",", "")) == pytest.approx(-77_684, rel=1e-3)
 
 

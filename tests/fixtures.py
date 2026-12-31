@@ -134,3 +134,27 @@ def landing_project():
     p.aero_coeffs.flaps_down = copy.deepcopy(APPENDIX_A_LANDING)
     p.aero.by_name("wing").flaps_down = copy.deepcopy(APPENDIX_A_LANDING_SECTION)
     return p
+
+
+def on_half_chord(project):
+    """``project`` with its wing panel rows entered where WINGINER models the panel:
+    on the 50 % chord line, at the strip table's own mass centre (Reference 1 Ch 13
+    p. 91). The oracle's input (#508): a figure printed in Appendix A, or computed on
+    that model, is scored on this project, and the delivered one against it plus the
+    shift the entered rows make. Returns the project, changed in place.
+    """
+    from sloads.derived_geometry import wing_plane
+    from sloads.mass_distribution import panel_weight, wing_parts
+    from sloads.mass_points import panel_centroid
+    from sloads.models import WingCarriage
+    from sloads.wing_panel import panel_shape
+
+    wm = project.wing_mass
+    shape = panel_shape(project.geometry.by_name(wm.surface), wm,
+                        *wing_plane(project, wm.surface), panel_weight(project))
+    x, z = panel_centroid(shape)
+    names = {it.name for it in wing_parts(project.weight.items, project, WingCarriage.PANEL)}
+    for item in project.weight.items:
+        if item.name in names:
+            item.x, item.z = x, z
+    return project

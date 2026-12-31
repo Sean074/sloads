@@ -17,7 +17,7 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from fixtures import clean_project, landing_project
+from fixtures import clean_project, landing_project, on_half_chord
 from fixtures import example as load_example
 
 from sloads.case_ids import (
@@ -95,7 +95,11 @@ def test_the_slots_are_the_extremes_note_89_predicts():
     picks = {k.slot: k for k in flaps_down_picks(p, default_envelope(p).vn)}
     assert set(picks) == {"FDUP", "FDDN", "FDAF"}
     assert picks["FDDN"].run.run == "GUST -VF" and picks["FDDN"].also == ("FDTN",)  # D-89.6
-    assert picks["FDDN"].run.root_myy_lra == pytest.approx(ROOT_TORSION, rel=1e-3)
+    # note 89's figure was found with the panel on the 50 % chord line (#508)
+    q = on_half_chord(landing_project())
+    on_line = {k.slot: k for k in flaps_down_picks(q, default_envelope(q).vn)}
+    assert on_line["FDDN"].run.root_myy_lra == pytest.approx(ROOT_TORSION, rel=1e-3)
+    assert picks["FDDN"].run.root_myy_lra == pytest.approx(ROOT_TORSION, rel=2e-3)  # band: the entered wing row is 0.66 in off that line, 0.13 % of this torsion
     assert picks["FDAF"].value == pytest.approx(ROOT_AFT_BENDING, rel=1e-3)
     assert picks["FDUP"].run.run == "STALL 2G"
 

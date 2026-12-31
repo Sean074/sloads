@@ -67,6 +67,7 @@ from .mass_distribution import (
     is_spread_on_body,
     panel_weight,
     reacted_parts,
+    wing_parts,
 )
 from .models import (
     FuelTank,
@@ -78,7 +79,7 @@ from .models import (
 )
 from .rigid_body import InertiaTensor, PointMass, SelfInertia, inertia_tensor
 from .tail_geometry import HTAIL, VTAIL, resolve_tail_planform, strip_spans
-from .wing_panel import panel_shape
+from .wing_panel import PanelShape, panel_shape
 
 #: The ``source`` a placed mass -- and the inertia load it makes -- is known by.
 #: The LRA transfer routes on it, so the deck ties a mass to the node its
@@ -142,10 +143,43 @@ def panel_strips(project: Project) -> PanelStrips:
     rows = [(i, w) for i, w in enumerate(s.w) if w]
     if not rows or not panel:
         return PanelStrips([], 0.0)
-    x_c = math.fsum(w * s.c50x[i] for i, w in rows) / panel
-    z_c = math.fsum(w * s.z[i] for i, w in rows) / panel
+    x_c, z_c = panel_centroid(s)
     return PanelStrips([(s.c50x[i] - x_c, s.ye[i], s.z[i] - z_c, w, s.chord[i])
                         for i, w in rows], 2.0 * panel)
+
+
+def panel_centroid(s: PanelShape) -> Tuple[float, float]:
+    """``(x, z)`` of the panel shape's own mass centre, on its 50 % chord line."""
+    panel = math.fsum(s.w)
+    if not panel:
+        raise MissingInputError(
+            "the wing mass model integrates no panel mass "
+            "(wing_mass.panel_weight_override_lb = 0), so its panel has no centre")
+    return (math.fsum(w * x for w, x in zip(s.w, s.c50x)) / panel,
+            math.fsum(w * z for w, z in zip(s.w, s.z)) / panel)
+
+
+def panel_mass_offset(items: Sequence[MassItem], project: Project,
+                      s: PanelShape) -> Tuple[float, float]:
+    """``(dx, dz)`` from WINGINER's 50 % chord line to where ``items`` put the panel.
+
+    The balanced set centres each ``WING`` ``PANEL`` row's strips on the row's own
+    CG (:func:`_spread_panel`), because the item owns where the mass is (design
+    note 86 D-86.5). The wing chain carries one panel per mass state, so its line
+    is the same strips moved to the rows' common CG, which is statically the same
+    set: every row has the one shape. This is the one owner of that move, so the
+    wing files and the deck's cards put the panel in one place (#508).
+
+    ``(0, 0)`` -- the manual's line, Reference 1 Ch 13 p. 91 -- when the state
+    carries no panel row to state a position, or the shape has no mass to move.
+    """
+    rows = [it for it in wing_parts(items, project, WingCarriage.PANEL) if it.weight_lb]
+    weight = math.fsum(it.weight_lb for it in rows)
+    if not weight or not math.fsum(s.w):
+        return (0.0, 0.0)
+    x_c, z_c = panel_centroid(s)
+    return (math.fsum(it.weight_lb * it.x for it in rows) / weight - x_c,
+            math.fsum(it.weight_lb * it.z for it in rows) / weight - z_c)
 
 
 def _strip_inertia(weight_lb: float, chord: float) -> SelfInertia:
@@ -383,6 +417,8 @@ __all__ = [
     "PlacedMass",
     "TailStrips",
     "mass_properties",
+    "panel_centroid",
+    "panel_mass_offset",
     "panel_strips",
     "place_rows",
     "starboard_wing",

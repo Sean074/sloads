@@ -190,7 +190,11 @@ the deflection schedule on `TORS`). The TORS increment reads the existing
 2. **Spanwise inertia** — WINGINER's strip masses (the panel derived from the
    `WING`-tagged `PANEL` items plus the `POINT` rows of the case's own loading,
    per side — one mass model, design note 63) under the case's load factor,
-   plus the unit-roll recurrence for the accelerated-roll case.
+   plus the unit-roll recurrence for the accelerated-roll case. The strips
+   keep WINGINER's spanwise shape and are centred, in station and waterline,
+   on the entered panel rows' own CG, where the balanced set has them; the
+   manual's 50 % chord line (Reference 1 Ch 13 p. 91) is where they sit when
+   the rows are entered there (approved correction, #508).
 3. **Net loads** — NETLOADS integrates air minus inertia to the running shear,
    bending and LRA torsion tables per station (the station-table conventions
    of chapter 2 §2.3).

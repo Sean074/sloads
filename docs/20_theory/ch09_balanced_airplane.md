@@ -75,7 +75,7 @@ One `BalancedLoad` list per case, each load tagged with its `source`:
 |---|---|---|
 | `wing-air` | Spanwise strip lift/drag + **free** section moment, both wings | strip 25 % chord, per side |
 | `tail-air` | The balancing tail load `LT` from the case's own V-n point, spread by strip area with the couple that keeps its moment (§2.2) | h-tail strip 25 % chord, both halves |
-| `wing-inertia` | The loading's `WING`-tagged item mass, spread over WINGINER's spanwise shape, × `−n_z` | strip 50 % chord, per side |
+| `wing-inertia` | The loading's `WING`-tagged item mass, spread over WINGINER's spanwise shape, × `−n_z` | strip 50 % chord moved onto the row's own CG, per side: the wing chain's line too (#508) |
 | `htail-inertia`, `vtail-inertia` | The tail rows, spread over their surface by strip area about their own CG, × `−n_z` | strip 50 % chord |
 | `body-inertia` | The fuselage structure spread along the body outline (chapter 10), and every item the assembly does not spread, × `−n_z` | strip centre; each item's own `(x, y, z)` |
 | `fuselage-cm` | The fuselage's share of the trim pitching moment (lumped free moment) | wing AC, centreline |
