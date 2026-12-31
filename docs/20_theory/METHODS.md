@@ -18,7 +18,7 @@ Each analysis module's entry, with the name it is registered and run under. Its 
 | `modules.select.run` (select) | Critical-load selection (SELECT.BAS, Reference 1 Ch 9) | SELECT.BAS; Ch 9; SELECT.BAS subroutine 3000; 23.333(b); 23.333(c); 23.349(a); and 10 more | — | 9 |
 | `modules.balloads.run` (balloads) | Balanced-tail-load verification utility (BALLOADS.BAS, Reference 1 Ch 8-9) | BALLOADS.BAS; Ch 8; Ch 9 | — | 1 |
 | `modules.landing.run` (landing) | Landing / ground loads, from LGFACTOR.BAS and LANDLOAD.BAS (Reference 1 Ch 20) | LGFACTOR.BAS; LANDLOAD.BAS; Ch 20; 23.473(d); 23.473(g); 23.473; and 4 more | — | 16 |
-| `modules.tail_span.run` (tail_span) | Spanwise empennage load distribution -- the tail's structural deliverable | Ch 10; 23.427(a) | — | 2 |
+| `modules.tail_span.run` (tail_span) | Spanwise empennage load distribution -- the tail's structural deliverable | Ch 10; 23.427(a) | — | 3 |
 | `modules.wing_inertia.run` (wing_inertia) | Wing inertia loads along the 25% chord, from WINGINER.BAS | WINGINER.BAS; 23.301(b); WINGINER.BAS lines 690-880; Appendix C p455-458; Ch 13 | — | 2 |
 | `modules.balance.run` (balance) | Balanced free-free airplane cases -- wing tip to wing tip, nose to tail | 23.349; 23.427(a) | — | 3 |
 | `modules.body_loads.run` (body_loads) | Net fuselage loads -- the body analogue of NETLOADS (Reference 1 Ch 15) | Ch 15 | — | 4 |
@@ -81,7 +81,7 @@ The functions `sloads/methods.py` names, in the order of the analysis.
 | `modules._vtail.lift_curve_slope` | Finite-surface lift-curve slope 2*pi/(1 + 2/AR) (per radian) | Ch 9 | — | 4 |
 | `modules._vtail.rudder_effectiveness` | Rudder effectiveness EFFECTV, a cubic in the rudder/tail area ratio SR/SV (SELECT.BAS / ONENGOUT.BAS) -- the dalpha/ddelta chart fit (small deflections) | SELECT.BAS; ONENGOUT.BAS | — | 5 |
 | `modules._vtail.large_deflection_factor` | Large-deflection effectiveness factor EF(deflection, control/surface area ratio) -- subroutine 10000 of SELECT.BAS (`surface="elevator"`) and ONENGOUT.BAS (`surface="rudder"`), each on its own listing's curves (`EF_CURVES`) | SELECT.BAS; ONENGOUT.BAS | — | 5 |
-| `modules.tail_span.build_tail_span` | `{"htail": [...], "vtail": [...]}` -- one result per critical condition | — | — | 86 |
+| `modules.tail_span.build_tail_span` | `{"htail": [...], "vtail": [...]}` -- one result per critical condition | — | — | 88 |
 | `modules.tail_span.induced_roll_moment` | The AC 23-9 ¶5a induced rolling moment of one T-tail fin condition | AC 23-9 | — | 0 |
 | `modules.taildist.chordwise_pressures` | The five chordwise pressure stations for one tail load (TAILDIST.BAS 3000) | TAILDIST.BAS 3000 | — | 4 |
 | `modules.select.select_fuselage` | The critical fuselage *conditions* (Ch 9): the fuselage load reacted at the wing, the aft-fuselage down/up bending (largest signed product of the manual's `LZW - NZ*WW` and the tail load), and the greatest vertical inertia factor for concentrated-weight installations | Ch 9 | — | 0 |

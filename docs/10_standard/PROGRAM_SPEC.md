@@ -841,6 +841,14 @@ regression oracle**; Appendix A/B geometry is used only as a *sanity* fixture.
   engine-failure case, which is already ULTIMATE. The factor itself is the
   case's load type's (design note 90), carried on the same `case_ref`. The 23.427(a)/23.421 pair
   survives as the fallback for a condition that names no case of its own.
+- **Root values (#518):** `root_cut(result)` is the one owner of where a
+  result's root shear, bending and torsion are read: the innermost strip station
+  of one half, not the centreline. A case that loads the two halves differently
+  (23.427(a), the T-tail's induced roll) states the half with the larger root
+  shear and names it, in the module view's note and in the report's `Side`
+  column; a symmetric case states `both sides`; the vertical tail has one half.
+  The centreline bending is `htail_root_bending`. Guard `tests/test_tail_root_side.py`
+  scores the table against the two side sums of `htail_applied_loads.csv`.
 - **Source:** `sloads/modules/tail_span.py`; planform resolution and the
   half/full bookkeeping in `sloads/tail_geometry.py`. Design note:
   [`../25_notes/09_distributed_empennage_loads_plan.md`](../25_notes/09_distributed_empennage_loads_plan.md)
