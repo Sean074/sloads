@@ -375,7 +375,7 @@ class CriticalCondition:
     The published state is the state the method actually used, never a derived
     "total effective" one -- a quantity a method never defines stays ``None``
     with its reason stated at the point of display (AS-4: the checked
-    23.423(b) increment is an inertia term with no delta; 23.443(b) is linear
+    23.423(b) increment is an inertia term with no delta; 23.443(c) is linear
     in V with no q term). Tail-scoped like ``lt25``/``lt50``: ``None`` on
     wing/fuselage conditions, and on a persisted set that predates them."""
     component: str

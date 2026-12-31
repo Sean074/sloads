@@ -1451,7 +1451,7 @@ REGISTRY: Tuple[FieldEntry, ...] = (
     _E("weight.max_takeoff_weight_lb", _WT, _ORIG, "MTOW, every module's design weight", "max take-off weight"),
     _E("weight.max_landing_weight_lb", _WT, _ORIG, "MLW, LANDLOAD design landing weight"),
     _E("weight.inertia_basis", _WT, _SLDS,
-       "where the checked manoeuvre (23.423(b)), side gust (23.443(b)) and engine-out (23.367) "
+       "where the checked manoeuvre (23.423(b)), side gust (23.443(c)) and engine-out (23.367) "
        "tail loads take the airplane's pitch and yaw inertia: 'distributed' (each payload "
        "case's own, from the distributed mass model) or 'rod_estimate' (the original program's; "
        "design note 86 D-86.9, #487)"),

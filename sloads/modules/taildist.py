@@ -77,7 +77,7 @@ STALE_STATE_NOTE = ("Aero state not recorded -- critical set predates these "
 CHECKED_DELTA_NOTE = ("Elevator deflection: not defined by the method -- the "
                       "23.423(b) increment is the pitching-acceleration "
                       "inertia term.")
-SIDE_GUST_Q_NOTE = "Dynamic pressure: 23.443(b) is linear in V -- no q term."
+SIDE_GUST_Q_NOTE = "Dynamic pressure: 23.443(c) is linear in V -- no q term."
 HTAIL_BETA_NOTE = ("Sideslip: not defined by the method -- a symmetric "
                    "pitch-plane condition has no sideslip.")
 

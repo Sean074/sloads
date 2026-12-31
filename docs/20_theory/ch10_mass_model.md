@@ -61,7 +61,7 @@ the empennage inertia is built on, and the exported `CONM2` mass model.
   `2W[((a+b)/2)² + (b−a)²/12]` (`tests/test_fuel_tanks.py`). Owner
   `sloads/fuel_tanks.py`.
 - **One inertia for the loads analysis.** The checked manoeuvre (23.423(b)), the side
-  gust (23.443(b)) and the engine-out march (23.367) take the pitch or yaw inertia of
+  gust (23.443(c)) and the engine-out march (23.367) take the pitch or yaw inertia of
   the masses above, for the payload case each is assessed at: the tensor the balanced
   case of that loading is closed with. The engine failure is marched at every FLIGHT
   loading, because which governs is not evident: more yaw inertia slows the yaw but

@@ -211,7 +211,7 @@ ENGINE_FAILURE: Dict[str, str] = {
 _VTAIL = _rows(
     "vtail", "control_system", _REF1 + "p. 77",
     ("SUDDEN RUDDER", "23.441(a)(1)"), ("YAW TO SIDESLIP", "23.441(a)(2)"),
-    ("YAW 15 NEUTRAL", "23.441(a)(3)"), ("SIDE GUST", "23.443(b)"),
+    ("YAW 15 NEUTRAL", "23.441(a)(3)"), ("SIDE GUST", "23.443(c)"),
 ) + _rows(
     "vtail", "control_system", _REF1 + "p. 76; design note 51 D-51.2a",
     ("HTAIL UNSYM", "23.427(c)"),

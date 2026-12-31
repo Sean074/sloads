@@ -141,7 +141,7 @@ def test_far_reference_propagates_from_select():
     cites = {c.far_reference for c in run(p).conditions}
     assert cites != {"23.421"}
     # The four v-tail conditions carry their 23.441/23.443 citations.
-    assert {"23.441(a)(1)", "23.441(a)(2)", "23.441(a)(3)", "23.443(b)"} <= cites
+    assert {"23.441(a)(1)", "23.441(a)(2)", "23.441(a)(3)", "23.443(c)"} <= cites
 
 
 # --------------------------------------------------------------------------- #

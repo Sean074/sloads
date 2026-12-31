@@ -164,7 +164,7 @@ def test_neither_section_borrows_the_others_selection_method():
     into the other reads a different airplane."""
     doc = _doc()
     vtail = _prose(_section(doc, "vtail_loads"))
-    assert "23.441(a)(1)" in vtail and "23.443(b)" in vtail
+    assert "23.441(a)(1)" in vtail and "23.443(c)" in vtail
     # The horizontal tail's own requirements are named in section 5 and are not
     # borrowed here as though they had been searched for this surface.
     for far in ("23.421", "23.423", "23.425"):

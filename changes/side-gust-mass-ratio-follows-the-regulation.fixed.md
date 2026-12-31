@@ -1,0 +1,1 @@
+- **The side gust uses the regulation's lateral mass ratio (#510, tier M, 2026-12-31).** 14 CFR 23.443(c) multiplies by (K/l)²; SELECT.BAS divides, which held the alleviation factor at 0.88. The fin's side gust load falls 3 to 5 % (`ga6_normal` 604.2 to 585.7 lb). An approved correction; the printed 604 lb is still reproduced with the program's form.

@@ -983,7 +983,7 @@ What follows is what is true of the vertical tail and of nothing else.
 - **Four conditions, not nine, and stated in their own terms (OR-131).** The
   sudden full rudder deflection of 23.441(a)(1), the yaw to a 19.5° sideslip
   with the rudder held of 23.441(a)(2), the 15° yaw with the rudder neutral of
-  23.441(a)(3), and the lateral gust at V_C of 23.443(b). Section 6 **SHALL NOT**
+  23.441(a)(3), and the lateral gust at V_C of 23.443(c). Section 6 **SHALL NOT**
   state the flaps-extended gust absence of 23.425(a)(2): that is a *horizontal*
   tail requirement with no counterpart in 23.441 or 23.443, and printing it here
   would have section 6 borrowing section 5's method to describe an absence that

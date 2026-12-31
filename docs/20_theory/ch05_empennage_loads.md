@@ -39,7 +39,7 @@ design speeds but not selected from the matrix:
 | V-tail | sudden full rudder at VA | 23.441(a)(1) |
 | V-tail | yaw to 19.5° sideslip, rudder held | 23.441(a)(2) |
 | V-tail | 15° yaw, rudder neutral | 23.441(a)(3) |
-| V-tail | lateral gust at VC | 23.443(b) |
+| V-tail | lateral gust at VC | 23.443(c) |
 | V-tail | **one engine out** — the yaw transient after critical-engine failure | 23.367 |
 | T-tail | h-tail loads carried by the fin — the transfer pairing | 23.445 / note 51 (AC 23-9 method) |
 
