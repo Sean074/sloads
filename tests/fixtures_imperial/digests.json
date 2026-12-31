@@ -62,7 +62,7 @@
     "txt/wing_inertia": "41616a4775f9b78b74cdb595728eb61846433e6b97f1cf36ba85f9ba27770357"
   },
   "baron_58.project.json": {
-    "case_index": "30f3dcecc8a27fbd0ab70ebabe6793b190fa18aaed249e62884dfd573583649a",
+    "case_index": "18755854b3c7ead906dfa2053b9c139ae272a85ecee0b7ade8de337a5a68a3a7",
     "csv/aileron": "6de2affd1fbc4413cc52767008cd5a467cfc2ff8e55188cd78e197496303b45d",
     "csv/airloads": "52e17829e4fb7d5bd5e8fe7d24e2c2f7ff69ba82b2db7f1e5d351074c5979420",
     "csv/balance": "d55f3c5451c94752e7c002f1db8bb8e3fb4e92856b6dea37133047ac0e794608",
@@ -88,7 +88,7 @@
     "csv/wing_inertia": "4ee815e42dc3342fb48ed8cd4ba9f87374421286518ae6687f59a7ef42e877d4",
     "gear_report": "afdba1f3ba7d51a2521f2a1df07db7a4230504b65d0158a564331f07a617390b",
     "sbeam/balanced_deck": "7d980314caa81cf8068ea80a48aae172b0d09906da877bde45ead1f47105bc80",
-    "sbeam/body_applied": "2806adbe30a1765a87341016bb960434934cd8a06cd748c2019f6041405b47f3",
+    "sbeam/body_applied": "a342cd2a1d812ea3e6be7552eec9f28044fe6ad0203396deb640257656676a26",
     "sbeam/engine_applied": "0d8d56981f8ed929707f3528d80d4958afac3f6a6b327da54efc14a9bc1a2cde",
     "sbeam/htail_applied": "db606cd94ce848ef7d78619ccc4f092f367038acb91bf636c23f04768496154c",
     "sbeam/landing_gear_applied": "4791f3f4e06780c98c37c75d6bf95ddb09a92a6263a5cbf41f0b435c286a5439",

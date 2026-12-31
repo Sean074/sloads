@@ -1483,8 +1483,27 @@ def applied_load_csv(arg: ResultsArg, header_comment: str = "", *,
     if component == "landing_gear" and zeros:
         zeros += _GEAR_COUPLE_NOTE
     grids = _APPLIED_CSV_GRIDS if rows and rows[0].at_grid else ""
-    return (header_comment + _APPLIED_CSV_WHAT[component] + zeros + grids
-            + _APPLIED_CSV_IDENTITY + buf.getvalue())
+    return (header_comment + _APPLIED_CSV_WHAT[component] + _withheld_block(component, project)
+            + zeros + grids + _APPLIED_CSV_IDENTITY + buf.getvalue())
+
+
+def _withheld_block(component: str, project: Optional[Project]) -> str:
+    """The fuselage conditions this file leaves out and what stands in for each.
+
+    A critical condition whose loading the weight items cannot produce has no
+    rows (#507): a reader who looks for its id finds the reason and the id of
+    its substitute here, in the file, and not only in the case index."""
+    if component != "fuselage" or project is None:
+        return ""
+    from ..modules.body_loads import withheld_notes
+
+    try:
+        notes = withheld_notes(project)
+    except MissingInputError:
+        # No flight envelope: the builder delivered no fuselage row either, and
+        # the file's own refusal says why. There is no selection to leave out.
+        return ""
+    return "".join(f"# NOT IN THIS FILE: {note}\n" for note in notes)
 
 
 def write_applied_load_csv(arg: ResultsArg, path: str, *,

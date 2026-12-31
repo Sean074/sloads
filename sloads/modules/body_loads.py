@@ -323,6 +323,53 @@ def case_list_source(project: Project) -> str:
     return "selection"
 
 
+def _no_loading(cg: Optional[str], state: WingMassState) -> bool:
+    """Whether a condition at the CG case ``cg`` has no mass state of its own.
+
+    ``wing_mass_state`` answers a named case it cannot load with the whole item
+    data base, every row aboard. A beam built from that carries more mass than
+    the case weighs (``baron_58``: 6,540 lb of rows for a 4,200 lb point, #507),
+    so the condition is withheld and its substitute stands in (note 88)."""
+    return bool(cg) and state.source == "database"
+
+
+def withheld_conditions(project: Project) -> List[Tuple[CriticalCondition, Optional[CriticalCondition]]]:
+    """``(condition, its substitute or None)`` for each critical fuselage
+    condition :func:`build_body_loads` does not deliver, in the selection's order.
+
+    A condition is withheld when the weight items cannot produce the loading of
+    its CG case. Its substitute, where the selection found one, is delivered
+    under its own id; the case index and the report state the pair."""
+    from .select import substitute_of
+
+    conditions = _critical_fuselage(project)
+    vn: Dict[int, VnPoint] = {p.case: p for p in default_envelope(project).vn}
+    states: Dict[str, WingMassState] = {}
+    out: List[Tuple[CriticalCondition, Optional[CriticalCondition]]] = []
+    for cond in conditions:
+        p = vn.get(cond.case) if cond.case is not None else None
+        if p is None or not p.cg:
+            continue
+        if p.cg not in states:
+            states[p.cg] = wing_mass_state(project, p.cg)
+        if _no_loading(p.cg, states[p.cg]):
+            out.append((cond, substitute_of(conditions, cond)))
+    return out
+
+
+def withheld_notes(project: Project) -> List[str]:
+    """One sentence for each withheld condition: what, why, and what stands in."""
+    notes = []
+    for cond, stand_in in withheld_conditions(project):
+        name = cond.case_ref.case_id if cond.case_ref is not None else cond.label
+        other = (f"{stand_in.case_ref.case_id if stand_in.case_ref is not None else stand_in.label} "
+                 f"({stand_in.label}) is delivered in its place"
+                 if stand_in is not None else "no substitute was found, so no distribution is delivered")
+        notes.append(f"{name} ({cond.label}) has no fuselage load distribution: the weight "
+                     f"items cannot produce the loading of its weight and CG case; {other}.")
+    return notes
+
+
 @stamps_factors
 def build_body_loads(project: Project) -> List[BodyLoadResult]:
     """Net fuselage load distribution for each critical fuselage condition."""
@@ -370,11 +417,13 @@ def build_body_loads(project: Project) -> List[BodyLoadResult]:
             continue
         # One resolution per CG case: the same loading the balanced deck and
         # WINGINER read for it (D-63.1), so the body and the wing describe one
-        # state. A loading the search cannot produce falls back to the data
-        # base with the reason in the result's ``mass_state``.
+        # state. A condition whose loading the weight items cannot produce is
+        # not delivered (:func:`withheld_conditions`): its substitute is.
         state = states.get(p.cg)
         if state is None:
             state = states[p.cg] = wing_mass_state(project, p.cg or None)
+        if _no_loading(p.cg, state):
+            continue
         case_beam = fuselage_beam_stations(project, state.loading) or beam
         # Each mass's height above the beam line (an unentered waterline sits
         # on it), and the condition's longitudinal inertia (P-16).

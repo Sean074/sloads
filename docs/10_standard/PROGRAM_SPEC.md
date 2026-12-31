@@ -735,8 +735,10 @@ regression oracle**; Appendix A/B geometry is used only as a *sanity* fixture.
   loading)` lumps that loading's body parts, so a 2,063 lb airplane's beam carries
   1,733 lb of body mass and not the database's 3,070; the entered override table
   stays one per project and `fuselage_override_varies_by_case` says when that
-  cannot follow the cases; a loading the search cannot produce falls back to the
-  whole database with the reason in `BodyLoadResult.mass_state`)
+  cannot follow the cases; a condition whose loading the search cannot produce
+  is not delivered, because the whole database is heavier than its case:
+  `body_loads.withheld_conditions` names it with its substitute of design note 88,
+  which is delivered, and the applied-load file says so in its header, #507)
   and the wing carry-through resolved from `Project.geometry` by
   `derived_geometry.carry_through` (the entered fuselage stations `SurfaceInput`
   `front_spar_x_in`/`rear_spar_x_in`; blank derives from 20 %/60 % of the

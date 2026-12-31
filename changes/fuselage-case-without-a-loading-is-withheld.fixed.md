@@ -1,0 +1,1 @@
+- **A fuselage case with no loading of its own is no longer delivered (#507, tier M, 2026-12-31).** On `baron_58`, F-02, F-04, F-51 and F-53 carried the fuselage masses of every weight row, 15,456 lb on a 4,200 lb point. They are now withheld; their substitutes are delivered and the applied-load file names each pair. The deck was right.
