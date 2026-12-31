@@ -11,7 +11,7 @@ Each analysis module's entry, with the name it is registered and run under. Its 
 | Method | What it is | Cites | Explained in | Tests |
 |---|---|---|---|---|
 | `modules.structural_speeds.run` (structural_speeds) | Structural design speeds & limit maneuver load factors, from STRSPEED.BAS | STRSPEED.BAS; 23.335; 23.337; Ch 6; 23.335(b); Appendix A p158; and 5 more | — | 4 |
-| `modules.aileron.run` (aileron) | Aileron loads, from AILERON.BAS (Reference 1 Ch 16) | AILERON.BAS; Ch 16; 23.455(a)(2); Ch 16 p105; 23.455(a)(2)(ii); 23.455(a)(iii); and 3 more | — | 2 |
+| `modules.aileron.run` (aileron) | Aileron loads, from AILERON.BAS (Reference 1 Ch 16) | AILERON.BAS; Ch 16; 23.455(a)(2); Ch 16 p105; 23.455(a)(2)(ii); 23.455(a)(iii); and 3 more | — | 3 |
 | `modules.wing_geometry.run` (wing_geometry) | Aerodynamic surface geometry, ported from WINGGEOM.BAS (Hal C. McMaster) | WINGGEOM.BAS; Ch 5; WINGGEOM.BAS lines 510-940; Appendix A p141 | — | 2 |
 | `modules.airloads.run` (airloads) | Spanwise wing airloads by Schrenk's method, from AIRLOADS.BAS + TAU.BAS | AIRLOADS.BAS; TAU.BAS; Ch 7, p46-47; Ch 7 p46-47; Appendix A p161-163 | — | 3 |
 | `modules.flight_envelope.run` (flight_envelope) | Flight envelope (V-n diagram) + balancing tail loads, from FLTLOADS.BAS | FLTLOADS.BAS; 23.333; Ch 8; FLTLOADS.BAS subroutine 3900; Ch 7; 23.341; and 2 more | — | 5 |

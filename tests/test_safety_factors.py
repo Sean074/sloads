@@ -255,6 +255,11 @@ def test_no_factor_moved_from_the_recorded_baseline(path):
                         if c.label in ("MAX DOWN LOAD ON WING", "MAX DOWN LOAD ON WING-P")]
         assert [c.safety_factor for c in named_beside] == [1.5, 1.5]
         count[repr(1.5)] += len(named_beside)
+    # #526: the up-aileron throw is a condition of its own, W-51, where one condition
+    # carried both throws. The record counts the pair once; the factor is unchanged.
+    if project.aileron_loads is not None:
+        assert stated["W-51"] == recorded["by_case_id"].get("W-51", 1.5) == 1.5
+        count[repr(1.5)] -= 1
     moved = {case_id: (factor, stated[case_id])
              for case_id, factor in recorded["by_case_id"].items()
              if case_id in stated and stated[case_id] != factor}

@@ -60,7 +60,54 @@ def test_aileron_pipeline():
     assert len(down.stations) == 3
     assert down.stations[-1].psi == 0.0
     mod = run(p)
-    assert mod.module == "aileron" and len(mod.conditions) == 1
+    assert mod.module == "aileron"
+    # One condition per throw, each its own case (#526).
+    assert [(c.case_ref.case_id, c.case_ref.load_type) for c in mod.conditions] == [
+        ("W-50", "AILERON DOWN"), ("W-51", "AILERON UP")]
+
+
+def test_each_throw_states_its_own_id_and_its_own_factor():
+    """#526: one condition carried both throws under W-50 and the down throw's factor,
+    so the up load, the larger on ``atr42_300`` and ``baron_58``, had no row in the case
+    index and stated a factor that was not its load type's."""
+    from sloads.models import SafetyFactorOverride, SafetyFactorPolicyInput
+
+    p = io.load_project(_GA)
+    p.safety_factors = SafetyFactorPolicyInput(overrides=[SafetyFactorOverride(
+        load_type="AILERON UP", factor=1.75, basis="test: the up throw's own factor")])
+    by_id = {c.case_ref.case_id: c for c in run(p).conditions}
+    assert by_id["W-50"].safety_factor == 1.5 and by_id["W-51"].safety_factor == 1.75
+    assert [v.key for v in by_id["W-51"].values] == [
+        "critical_up_aileron_load", "up_aileron_speed", "pressure_fwd_of_hinge_up"]
+    assert by_id["W-51"].values[0].value < 0.0 < by_id["W-50"].values[0].value
+
+
+def test_the_package_files_the_up_throw_under_w51():
+    """The delivered files: ``aileron_loads.csv``'s up rows carry W-51 and 1.750 with
+    AILERON UP edited to 1.75, and ``case_index.csv`` has the W-51 row."""
+    import csv
+
+    from sloads.models import SafetyFactorOverride, SafetyFactorPolicyInput
+    from sloads.models.report import default_spec
+    from sloads.report.oracle_content import build_oracle_document
+
+    p = io.load_project(_GA)
+    p.safety_factors = SafetyFactorPolicyInput(overrides=[SafetyFactorOverride(
+        load_type="AILERON UP", factor=1.75, basis="test: the up throw's own factor")])
+    doc = build_oracle_document(p, default_spec(), fingerprint="test", fingerprint_version=1)
+    files = {f.name: f.content for f in doc.data}
+
+    def rows(name):
+        return list(csv.DictReader(ln for ln in files[name].splitlines()
+                                   if ln and not ln.startswith("#")))
+
+    up = [r for r in rows("data/load_cases/aileron_loads.csv") if "up" in r["Quantity"].lower()]
+    assert up and {r["ID"] for r in up} == {"W-51"}
+    assert {r["SF"] for r in up if r["SF"]} == {"1.750"}
+    down = [r for r in rows("data/load_cases/aileron_loads.csv") if r["ID"] == "W-50"]
+    assert {r["SF"] for r in down if r["SF"]} == {"1.500"}
+    index = {r["ID"]: r for r in rows("data/case_index.csv")}
+    assert "W-50" in index and "W-51" in index
 
 
 def test_aileron_io_roundtrip():
