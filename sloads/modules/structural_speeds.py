@@ -65,7 +65,7 @@ VD 212.5, VF 105.5; n = +3.8 / -1.52; MC 0.323, MD 0.403 at 12000 ft).
 from __future__ import annotations
 
 import math
-from typing import List, NamedTuple, Optional
+from typing import List, NamedTuple, Optional, Tuple
 
 from ..constants import (
     cruise_speed_coefficient,
@@ -355,6 +355,27 @@ def design_weight_lb(project: Project, inp: StructuralSpeedsInput) -> float:
     from ..cg_cases import max_takeoff_weight
 
     return inp.weight_lb or max_takeoff_weight(project, required=False)
+
+
+def cruise_dive_stall(project: Project, inp: StructuralSpeedsInput
+                      ) -> Tuple[Optional[float], Optional[float], float]:
+    """``(VC, VD, VS)`` in kt EAS for a module that flies them (#522): the **design**
+    speeds of :func:`design_speed_values`, so a blank chosen speed is the computed
+    minimum and one below the minimum is raised to it, as the field contract says.
+
+    The one reader of ``chosen_vc``/``chosen_vd`` outside the derivation (guard
+    ``tests/test_design_speeds_read.py``). Where STRSPEED cannot run for a missing
+    input (a project with no aero coefficients), the entered speeds are all the
+    project states: they are returned as entered, a blank one as ``None``, and
+    ``VS`` as zero. A present input that cannot be used still refuses by name.
+    """
+    try:
+        sv = design_speed_values(project, inp)
+    # refusal: STRSPEED lacks an input, so only the entered speeds exist
+    except MissingInputError:
+        return (float(inp.chosen_vc) if inp.chosen_vc else None,
+                float(inp.chosen_vd) if inp.chosen_vd else None, 0.0)
+    return sv.vc, sv.vd, sv.vs
 
 
 def design_speed_values(project: Project, inp: StructuralSpeedsInput) -> DesignSpeeds:

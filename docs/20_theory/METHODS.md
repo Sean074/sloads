@@ -28,7 +28,7 @@ Each analysis module's entry, with the name it is registered and run under. Its 
 | `modules.mach_limit.run` (mach_limit) | Mach-limit lines for the flight-limits diagram, ported from MACHLIM.BAS | MACHLIM.BAS; Ch 6; 23.629; 25.253; Appendix A p160 | — | 3 |
 | `modules.net_loads.run` (net_loads) | Net wing loads along the 25% chord, from NETLOADS.BAS | NETLOADS.BAS; 23.301(b); NETLOADS.BAS lines 1560; Appendix C p461-463; Ch 14 | — | 5 |
 | `modules.weight_onecg.run` (weight_onecg) | Weight, centre of gravity and inertia for one loading -- WTONECG.BAS | WTONECG.BAS; WTONECG.BAS lines 780-860; Appendix C p377-381; Appendix A p137 | — | 3 |
-| `modules.one_engine_out.run` (one_engine_out) | One-engine-out vertical-tail loads (ONENGOUT.BAS, Reference 1 Ch 11) | ONENGOUT.BAS; Ch 11; 23.367; 23.367(b); Ch 22 | — | 15 |
+| `modules.one_engine_out.run` (one_engine_out) | One-engine-out vertical-tail loads (ONENGOUT.BAS, Reference 1 Ch 11) | ONENGOUT.BAS; Ch 11; 23.367; 23.367(b); Ch 22 | — | 16 |
 | `modules.tab.run` (tab) | Control-surface tab loads, from TABLOADS.BAS (Reference 1 Ch 18) | TABLOADS.BAS; Ch 18; NACA TN 353; Appendix C p490-491; Ch 18 p113-114; 23.409 | — | 2 |
 | `modules.taildist.run` (taildist) | Chordwise tail-load distribution, from TAILDIST.BAS (Reference 1 Ch 10) | TAILDIST.BAS; Ch 10; TAILDIST.BAS subroutine 3000; TAILDIST.BAS 3010-3145; Ch 10 p82-84 | — | 6 |
 | `modules.weight_envelope.run` (weight_envelope) | Weight vs CG envelope of useful loadings, ported from WTENV.BAS (H. C. McMaster) | WTENV.BAS; Ch 3; Ch 3 p21-22; Appendix C p382-383; Appendix A p139 | — | 4 |
@@ -45,7 +45,7 @@ The functions `sloads/methods.py` names, in the order of the analysis.
 | `constants.gust_alleviation_factor` | `Kg = 0.88*mu / (5.3 + mu)` of the airplane (or tail) mass ratio, 23.341(c) | 23.341(c) | — | 1 |
 | `constants.gust_ude_fps` | Derived gust velocity Ude (fps): 50 at VC, 25 at VD and VF, tapering linearly above 20,000 ft to half at 50,000 ft (14 CFR 23.333(c); FLTLOADS subroutine 4864) | 23.333(c); 23.443(c) | — | 0 |
 | `modules.structural_speeds.maneuver_load_factors` | Limit positive and negative maneuver load factors (FAR 23.337) | 23.337 | — | 1 |
-| `modules.structural_speeds.design_speed_values` | Compute the scalar STRSPEED design speeds + maneuver load factors | — | — | 30 |
+| `modules.structural_speeds.design_speed_values` | Compute the scalar STRSPEED design speeds + maneuver load factors | — | — | 32 |
 | `modules.mach_limit.mach_limit_lines` | The MNE Mach number and the per-altitude Mach-limited EAS table | — | — | 7 |
 | `aero_curves.lift_cl` | Airplane-less-tail `CL` at `alpha_deg` (deg), Glauert-scaled by `g/gmn` | FLTLOADS.BAS subroutine 3900 | — | 3 |
 | `aero_curves.drag_cd` | Airplane-less-tail `CD` at lift coefficient `cl` (the drag polar) | — | — | 1 |
