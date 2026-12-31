@@ -167,7 +167,11 @@ assembled, quoting the refusal (`balance.skipped.family_refused`); and a
 **consistency check** whose upstream build refuses states that it could not run
 (`ttail_induced_roll_unchecked`) rather than withholding the warnings it exists
 to give. A `MissingInputError` — the chain does not exist yet — stays silent in
-both.
+the check. In the deck it does not (#523): a family emptied by an **absent** input
+is one `family-input-missing` entry naming the family and the field
+(`balance.skipped.family_input_missing`), and the command line repeats it as a
+warning beside the path it writes. A family that does not apply to the airplane
+(23.367 on one engine) has no entry.
 
 **No silent defaults at a read (CH-2, 2026-08-16).** `getattr(obj, name, default)`
 is the shape that hides a missing attribute behind a quiet fallback; a value the

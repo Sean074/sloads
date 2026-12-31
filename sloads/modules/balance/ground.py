@@ -26,7 +26,7 @@ from .air import _handed_ref, handed_twin
 from .applied import _mirror, _wing_slices, body_inertia, tail_point_notes, wing_inertia
 from .closure import _closure, resultant6
 from .queries import is_handed, point_mass_self_inertia
-from .skipped import SkippedCondition, _GroundCondition, _skip
+from .skipped import SkippedCondition, _GroundCondition, _skip, family_input_missing
 
 # The LANDLOAD case families -- ``GROUND_LIFT_CASES``,
 # ``GROUND_ONE_WHEEL_CASES``, ``GROUND_SIDE_CASES`` and
@@ -369,7 +369,8 @@ def build_ground_cases(
     record: List[SkippedCondition] = skipped if skipped is not None else []
     try:
         gear = gear_case_loads(project)
-    except MissingInputError:
+    except MissingInputError as exc:   # refusal: recorded, the family is absent (#523)
+        record.append(family_input_missing("landing_gear", "GROUND cases", exc))
         return []
     if not ground_cases(project):
         return []

@@ -99,6 +99,20 @@ def render_set(project: "Project", prefix: str, artifacts: Sequence[str], *,
             for artifact in artifacts}
 
 
+def families_without_input(project: "Project") -> List[str]:
+    """One sentence per case family the LRA deck lacks because an input is absent
+    (#523): the family, then the producing module's message naming the field.
+
+    For the route that writes the deck to say so beside the path it prints. The
+    deck states the same entries under CONDITIONS NOT ASSEMBLED.
+    """
+    from ..modules.balance import skipped_conditions
+    from ..modules.balance.skipped import FAMILY_INPUT_MISSING
+
+    return [f"{s.label} are not in this deck{s.detail}"
+            for s in skipped_conditions(project) if s.code == FAMILY_INPUT_MISSING]
+
+
 def write_set(rendered: Dict[str, str]) -> List[str]:
     """Write a rendered set; return the paths written, in order."""
     for path, text in rendered.items():

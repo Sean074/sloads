@@ -43,6 +43,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Dict, List, Optional, Sequence, Set, Tuple
 
+from ...applicability import engine_failure_not_applicable
 from ...mass_distribution import CaseLoading
 from ...models import (
     BalancedCaseResult,
@@ -56,7 +57,7 @@ from ...models import (
 from ...picks import extreme
 from ...units import format_value
 from .applied import engine_member
-from .skipped import SkippedCondition, _skip, family_refused
+from .skipped import SkippedCondition, _skip, family_input_missing, family_refused
 
 if TYPE_CHECKING:
     from ..one_engine_out import VtailCase
@@ -273,9 +274,14 @@ def build_engine_out_cases(project: Project, conditions: Sequence[CriticalCondit
     # ``family-refused`` record (#343); the march reads the same owner.
     for index, eng in enumerate(project.engines or []):
         entered_windmill_cd(eng, index)
+    # 23.367 does not apply (one engine, or the failed one on the centreline):
+    # no family, and nothing to enter, so no record (#523).
+    if engine_failure_not_applicable(project):
+        return []
     try:
         marches = vtail_cases(project)
-    except MissingInputError:   # refusal: no 23.367 condition (absent slice, or not applicable)
+    except MissingInputError as exc:   # refusal: recorded, the family is absent (#523)
+        record.append(family_input_missing("vtail", f"{ENGINE_OUT_PREFIX} cases", exc))
         return []
     except ValueError as exc:   # refusal: recorded, not swallowed into an empty family (#344)
         record.append(family_refused("vtail", f"{ENGINE_OUT_PREFIX} cases", exc))
