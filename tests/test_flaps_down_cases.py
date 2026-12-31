@@ -35,6 +35,7 @@ from sloads.derived_geometry import require_wing_reference
 from sloads.export.equilibrium import closes, parse_cards, resultant
 from sloads.export.lra_model import build_lra_model, lra_model_bdf
 from sloads.export.roundtrip import solve_deck, total_reaction
+from sloads.mass_distribution import derive_case_loadings
 from sloads.models import WingLoadCase
 from sloads.modules import flap
 from sloads.modules.airloads import air_load_distribution, flaps_down_aero, schrenk_distribution
@@ -43,8 +44,14 @@ from sloads.modules.balance.applied import TRIM_TAIL_SOURCE
 from sloads.modules.balance.constants import FORCE_RESIDUAL_ACCEPTANCE
 from sloads.modules.balance.queries import htail_load
 from sloads.modules.net_loads import build_net_loads, loads_ref_axis_results
-from sloads.modules.select import build_critical, default_envelope, vn_by_case
+from sloads.modules.select import (
+    build_critical,
+    default_envelope,
+    substitute_pairs,
+    vn_by_case,
+)
 from sloads.modules.wing_geometry import chord_fraction_x
+from sloads.power import is_substitute
 from sloads.modules.wing_variants import flaps_down_picks, flaps_down_statement
 from sloads.report.methods import methods_statement
 
@@ -93,12 +100,9 @@ def test_the_slots_are_the_extremes_note_89_predicts():
     assert picks["FDUP"].run.run == "STALL 2G"
 
 
-def test_the_slots_are_the_extremes_of_the_net_load_chain():
-    """Every flaps-down point run through NETLOADS, which shares neither the search
-    nor the root transfer: no point beats the slot that claims the extreme."""
-    p = landing_project()
-    points = [v for v in default_envelope(p).vn if v.config == "LANDING"]
-    p.wing_mass.cases = []
+def _net_roots(p, points):
+    """``V-n case -> root station`` of each point's net wing load about the loads
+    reference axis, through NETLOADS."""
     root = {}
     # The hand-authored band holds six: the points go through in its batches.
     for k in range(0, len(points), 6):
@@ -107,6 +111,15 @@ def test_the_slots_are_the_extremes_of_the_net_load_chain():
         for r in loads_ref_axis_results(q, build_net_loads(q).wing_net):
             root[int(r.case.split()[1])] = r.stations[0]
     assert len(root) == len(points)
+    return root
+
+
+def test_the_slots_are_the_extremes_of_the_net_load_chain():
+    """Every flaps-down point run through NETLOADS, which shares neither the search
+    nor the root transfer: no point beats the slot that claims the extreme."""
+    p = landing_project()
+    points = [v for v in default_envelope(p).vn if v.config == "LANDING"]
+    root = _net_roots(p, points)
     picks = {k.slot: k.run for k in flaps_down_picks(p, points)}
     for slot, name, pick in (("FDUP", "mxx", max), ("FDDN", "mxx", min), ("FDAF", "mzz", max)):
         extreme = pick(root, key=lambda c, n=name: getattr(root[c], n))
@@ -147,7 +160,58 @@ def test_a_flaps_down_condition_on_a_loading_the_items_cannot_make_gets_a_substi
     assert vn[critical["FDDN"].case].cg == lost
     stand_in = critical["FDDN SUBSTITUTE"]
     assert vn[stand_in.case].cg != lost and vn[stand_in.case].config == "LANDING"
-    assert stand_in.case_ref.case_id in [f"W-{n}" for n in range(30, 35)]
+    assert stand_in.case_ref.case_id == "W-77"            # FDDN's own place (#495)
+
+
+def _without(lost):
+    """The landing airplane with each CG case of ``lost`` moved off anything the
+    weight items can produce: ``{name: station shift}``."""
+    p = landing_project()
+    for cg in p.weight.cg_cases:
+        if cg.name in lost:
+            cg.loading = None
+            cg.xcg += lost[cg.name]
+    assert {ld.name for ld in derive_case_loadings(p) if not ld.derivable} == set(lost)
+    return p
+
+
+def test_every_flaps_down_slot_on_a_lost_loading_has_its_own_place():
+    """#495. Without CG2 five flaps-up wing slots fill ``W-30`` to ``W-34``; FDUP and
+    FDAF came after them and were cut. Their places are now fixed by slot."""
+    p = _without({"CG2": -5.0})
+    record = []
+    cases = build_balanced_cases(p, record)
+    vn = vn_by_case(p)
+    wing = {c.label: c for c in build_critical(p).conditions if c.component == "wing"}
+    assert {vn[wing[s].case].cg for s in ("FDUP", "FDAF")} == {"CG2"}
+    ids = {c.label: c.case_ref.case_id for c in cases if c.case_ref is not None}
+    assert ids["FDUP SUBSTITUTE"] == "W-76" and ids["FDAF SUBSTITUTE"] == "W-79"
+    assert sorted(c.case_ref.case_id for c in wing.values() if is_substitute(c.label)) == [
+        "W-30", "W-31", "W-32", "W-33", "W-34", "W-76", "W-79"]
+    codes = {s.label: s.code for s in record if s.label in ("FDUP", "FDAF")}
+    assert codes == {"FDUP": "substituted", "FDAF": "substituted"}
+
+
+def test_two_slots_of_one_point_each_get_their_own_stand_in():
+    """#495. FDDN's point is FDTN's too (D-89.6). Without CG3 and CG4 the smallest
+    root bending left and the most nose-down root torsion left are different points,
+    and only FDDN's was looked for. Scored through NETLOADS, as above."""
+    p = _without({"CG3": -5.0, "CG4": 1.0})
+    record = []
+    cases = {c.label: c for c in build_balanced_cases(p, record)}
+    vn = vn_by_case(p)
+    left = [v for v in default_envelope(p).vn
+            if v.config == "LANDING" and v.cg not in ("CG3", "CG4")]
+    root = _net_roots(p, left)
+    bending, torsion = cases["FDDN SUBSTITUTE"], cases["FDTN SUBSTITUTE"]
+    assert (bending.case_ref.case_id, torsion.case_ref.case_id) == ("W-77", "W-78")
+    assert bending.vn_case == min(root, key=lambda c: root[c].mxx)
+    assert torsion.vn_case == min(root, key=lambda c: root[c].myy) != bending.vn_case
+    said = {s.label: s.text() for s in record if s.code == "substituted"}
+    assert "-> W-77" in said["FDDN"] and "-> W-78" in said["FDTN"]
+    pairs = {c.label: alt.label for c, _, alt, _ in substitute_pairs(
+        build_critical(p), vn.values()) if c.label in FLAPS_DOWN_SLOTS}
+    assert pairs == {"FDDN": "FDDN SUBSTITUTE", "FDTN": "FDTN SUBSTITUTE"}
 
 
 # ---- G-89.6: the balanced cases ------------------------------------------------------ #

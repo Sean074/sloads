@@ -328,18 +328,21 @@ def test_a_substitute_never_stands_on_a_flaps_down_point():
 
 
 def test_a_condition_past_the_substitute_band_says_so():
-    """Five wing ids a power state: ``ga6_normal`` losing CG1 loses six conditions."""
+    """Five wing ids a power state for the flaps-up slots: ``ga6_normal`` losing CG1
+    loses six of them. The flaps-down slots have places of their own (#495)."""
     project = io.load_project(os.path.join(_EXAMPLES, "ga6_normal.project.json"))
     cg = next(c for c in project.weight.cg_cases if c.name == "CG1")
     cg.loading, cg.xcg = None, cg.xcg - 12.0
     record = []
     cases = build_balanced_cases(project, record)
     codes = {s.label: s.code for s in record if s.component == "wing"}
+    flaps_down = {label: codes.pop(label) for label in list(codes) if label in FLAPS_DOWN_SLOTS}
     assert sum(code == "substituted" for code in codes.values()) == 5
     assert codes["NHAA"] == "substitute-band-full"
+    assert flaps_down == {"FDUP": "substituted", "FDTN": "same-point", "FDAF": "substituted"}
     assert sorted(c.case_ref.case_id.rstrip("LR") for c in cases
                   if c.case_ref.component == "wing" and is_substitute(c.label)
-                  and c.hand != "L") == [f"W-3{i}" for i in range(5)]
+                  and c.hand != "L") == [f"W-3{i}" for i in range(5)] + ["W-76", "W-79"]
 
 
 def test_a_condition_no_search_names_is_not_blamed_on_the_band():

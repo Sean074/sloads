@@ -15,6 +15,8 @@ import math
 import os
 import sys
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from sloads import (
@@ -185,7 +187,7 @@ def test_sweep_operating_matches_basic_listing():
     # An arbitrary operating span load c·cl (need not integrate to cl_op pre-sweep).
     ccl_op = [22.0, 20.0, 17.0, 12.0, 6.0]
 
-    got = _sweep_operating(ccl_op, ye, span, mac, cl_op, area_side, dy, sweep_deg)
+    got = _sweep_operating(ccl_op, ye, span, mac, cl_op, area_side, dy, sweep_deg, ccl_op)
 
     # Reference reconstruction: COL18 (Pope) -> COL19 (subtraction) -> renormalize.
     cos_lam = math.cos(math.radians(sweep_deg))
@@ -197,6 +199,27 @@ def test_sweep_operating_matches_basic_listing():
         assert math.isclose(g, ref, rel_tol=1e-12)
     # The COL20 renormalization re-integrates the swept span load to the operating CL.
     assert math.isclose(sum(g * dy for g in got) / area_side, cl_op, rel_tol=1e-12)
+
+
+def test_the_swept_span_load_at_cl_zero_is_the_limit_of_its_neighbours():
+    """#495. The swept load is ``(basic + CL*unit)/k`` at every CL but zero, where the
+    rescale is 0/0 and the curve was drawn as zero. Two curves fix the line, so the
+    value at CL 0 is predicted from CL 0.2 and 0.4 without a small number in it."""
+    p = io.load_project(_REGIONAL)
+    t = schrenk_distribution(p.geometry.by_name("wing"), p.aero.by_name("wing"))
+    assert t.airload4 and t.sweep_deg
+    dy = t.ye[1] - t.ye[0]
+
+    def swept(cl):
+        ccl = [b + cl * a for b, a in zip(t.ccl_basic, t.ccl_additive)]
+        return _sweep_operating(ccl, t.ye, t.span, t.mac, cl, t.area_total / 2.0, dy,
+                                t.sweep_deg, t.ccl_additive)
+
+    at_zero = swept(0.0)
+    predicted = [2.0 * a - b for a, b in zip(swept(0.2), swept(0.4))]
+    assert max(abs(v) for v in at_zero) > 1.0            # the twist's load, not zero
+    assert at_zero == pytest.approx(predicted, rel=1e-9, abs=1e-9)
+    assert swept(1e-6) == pytest.approx(at_zero, abs=1e-3)       # the step is 1e-6 of the unit load
 
 
 def test_swept_deliverable_recovers_case_cl():

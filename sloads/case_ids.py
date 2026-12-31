@@ -53,7 +53,11 @@ physical cases (an outright collision, not merely a divergent sequence):
   their power-off originals (design note 21 §10, #226)
 * ``W-50``..``W-59`` -- AILERON
 * ``W-60``..``W-69`` -- FLAPLOAD
-* ``W-70``..``W-99`` -- a wing-hosted tab (TABLOADS)
+* ``W-70``..``W-75`` -- a wing-hosted tab (TABLOADS)
+* ``W-76``..``W-79`` -- :data:`WING_BAND_SUBSTITUTE_FLAPS_DOWN`: the flaps-down
+  wing conditions' substitutes, fixed by slot (#495). ``W-30``..``W-34`` has no
+  room for them: the ten flaps-up slots already share its five ids.
+  ``W-80``..``W-99`` are not free: agreed note 85 has reserved them.
 * ``HT-01``..``HT-15`` -- SELECT's rational h-tail conditions, the flaps-extended
   ones after the rest (design note 89 D-89.8)
 * ``HT-16``..``HT-19`` -- :data:`HTAIL_BAND_SUBSTITUTE_EXTENDED`: the
@@ -162,6 +166,8 @@ WING_BAND_POWER = 40       # the WING_SLOTS conditions' power-on twins: 40..49
 WING_BAND_AILERON = 50
 WING_BAND_FLAP = 60
 WING_BAND_TAB = 70
+# The flaps-down wing conditions' substitutes, one place per slot (#495).
+WING_BAND_SUBSTITUTE_FLAPS_DOWN = 76
 
 # TABLOADS mints from its own allocator (not SELECT's), so its HT-/VT- tab ids
 # are banded away from SELECT's own htail/vtail sequences.
@@ -200,7 +206,8 @@ EXTENDED_HTAIL_CONDITIONS: Tuple[str, ...] = (
 #: The place of each tail and fuselage condition's substitute in its band, so an id
 #: names one condition whichever others a project has to substitute (the printed
 #: report and the deck are built on two projects). The wing's ten slots do not fit
-#: its five ids, so the wing's are handed out in order.
+#: its five ids, so the wing's are handed out in order. The flaps-down wing slots
+#: have a band of their own, in :data:`FLAPS_DOWN_SLOTS` order.
 SUBSTITUTE_SLOTS: Dict[str, Tuple[str, ...]] = {
     "htail": ("BAL UP RETRACTED", "BAL DN RETRACTED", "UNCHECKED MAN DN", "UNCHECKED MAN UP",
               "CHECKED MAN DN", "CHECKED MAN UP", "GUST UP RETRACTED", "GUST DN RETRACTED",
@@ -221,7 +228,8 @@ BAND_LAST: Dict[str, Dict[int, int]] = {
              WING_BAND_FLAPS_DOWN: 29, 30: 34, 35: 39,
              WING_BAND_POWER: WING_BAND_AILERON - 1,
              WING_BAND_AILERON: WING_BAND_FLAP - 1, WING_BAND_FLAP: WING_BAND_TAB - 1,
-             WING_BAND_TAB: 99},
+             WING_BAND_TAB: WING_BAND_SUBSTITUTE_FLAPS_DOWN - 1,
+             WING_BAND_SUBSTITUTE_FLAPS_DOWN: 79},
     "htail": {1: HTAIL_BAND_SUBSTITUTE_EXTENDED - 1,
               HTAIL_BAND_SUBSTITUTE_EXTENDED: HTAIL_BAND_TTAIL - 1,
               HTAIL_BAND_TTAIL: HTAIL_BAND_TAB - 1,
@@ -240,7 +248,10 @@ def band_last(component: str, band_start: int) -> int:
 
 def substitute_band(component: str, family: str, power_on: bool) -> Tuple[int, Optional[int]]:
     """``(band start, place in it)`` of the substitute of ``component``'s condition
-    ``family``; the place is ``None`` for the wing, whose ids go out in order."""
+    ``family``; the place is ``None`` for the wing's flaps-up slots, whose ids go
+    out in order."""
+    if component == "wing" and family in FLAPS_DOWN_SLOTS:
+        return WING_BAND_SUBSTITUTE_FLAPS_DOWN, list(FLAPS_DOWN_SLOTS).index(family)
     if component == "htail" and family in EXTENDED_HTAIL_CONDITIONS:
         return HTAIL_BAND_SUBSTITUTE_EXTENDED, EXTENDED_HTAIL_CONDITIONS.index(family)
     slots = SUBSTITUTE_SLOTS.get(component)

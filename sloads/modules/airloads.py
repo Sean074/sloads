@@ -54,7 +54,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field, replace
-from typing import List, Optional
+from typing import List, Optional, Sequence
 
 from ..constants import DEG_PER_RAD, IN2_PER_FT2, dynamic_pressure_psf
 from ..derived_geometry import (
@@ -328,7 +328,8 @@ def schrenk_distribution(geom: SurfaceInput, aero: AeroSurfaceInput) -> Spanwise
         # only the combined ``ccl_total`` is swept (report + closure at target CL).
         # The deliverable path re-applies this per condition at its own CL.
         swept = _sweep_operating(table.ccl_total, table.ye, span, mac,
-                                 aero.target_cl, area_side, dy, aero.sweep_deg)
+                                 aero.target_cl, area_side, dy, aero.sweep_deg,
+                                 table.ccl_additive)
         table.ccl_total = swept
         table.cl_total = [cc / c for cc, c in zip(swept, table.chord)]
 
@@ -339,7 +340,7 @@ def schrenk_distribution(geom: SurfaceInput, aero: AeroSurfaceInput) -> Spanwise
 
 def _sweep_operating(ccl_op: List[float], ye: List[float], span: float, mac: float,
                      cl_op: float, area_side: float, dy: float,
-                     sweep_deg: float) -> List[float]:
+                     sweep_deg: float, ccl_additive: Sequence[float]) -> List[float]:
     """Sweepback redistribution + renormalization of an OPERATING span load (AIRLOAD4.BAS).
 
     Pope & Haney (JAS Aug 1949 p505 Eq. 12.38; Pope, *Basic Wing and Airfoil
@@ -374,12 +375,23 @@ def _sweep_operating(ccl_op: List[float], ye: List[float], span: float, mac: flo
     Compressibility (high Mach) is already carried by the operating ``CL`` from
     FLTLOADS' Glauert factor, so the high-Mach trigger adds no further shape change
     here. The Pope term vanishes at the tip and at Λ=0.
+
+    **At CL 0** the divide is 0/0: the basic load integrates to zero, so the swept
+    distribution's CL is ``cl_op`` times the CL of the swept unit load
+    (``ccl_additive`` less the Pope term at CL 1). The factor is that ratio's
+    limit, one over the swept unit load's CL, which is the value every other CL
+    has too: the curve at CL 0 is the basic load on the same scale as its
+    neighbours, not zero (#495).
     """
     cos_lam = math.cos(math.radians(sweep_deg))
-    col19 = [cc - (1.0 - 2.0 * y / span) * 2.0 * (1.0 - cos_lam) * mac * cl_op
-             for cc, y in zip(ccl_op, ye)]
-    recovered = math.fsum(c19 * dy for c19 in col19) / area_side if area_side else 0.0
-    factor = cl_op / recovered if recovered else 1.0
+    pope = [(1.0 - 2.0 * y / span) * 2.0 * (1.0 - cos_lam) * mac for y in ye]
+    col19 = [cc - term * cl_op for cc, term in zip(ccl_op, pope)]
+    if cl_op:
+        recovered = math.fsum(c19 * dy for c19 in col19) / area_side if area_side else 0.0
+    else:
+        recovered = (math.fsum((ca - term) * dy for ca, term in zip(ccl_additive, pope))
+                     / area_side if area_side else 0.0)
+    factor = (cl_op or 1.0) / recovered if recovered else 1.0
     return [c19 * factor for c19 in col19]
 
 
@@ -426,7 +438,7 @@ def air_load_distribution(geom: SurfaceInput, aero: AeroSurfaceInput, cl: float,
     if t.airload4 and t.sweep_deg:
         ccl_op = [k * t.chord[j] for j, k in enumerate(kcl_list)]
         ccl_op = _sweep_operating(ccl_op, t.ye, t.span, t.mac, cl,
-                                  t.area_total / 2.0, dy, t.sweep_deg)
+                                  t.area_total / 2.0, dy, t.sweep_deg, t.ccl_additive)
         kcl_list = [cc / t.chord[j] for j, cc in enumerate(ccl_op)]
 
     # Per-strip forces (root->tip) and the 25% chord coordinates.
