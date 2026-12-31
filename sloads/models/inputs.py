@@ -1491,9 +1491,12 @@ class SelectInput:
     """
     full_down_aileron_deg: float = 0.0
     basic_airfoil_cm: float = 0.0
-    # Critical fuselage-condition search (Ch 9): the wing weight WW reacted at the
-    # wing (the fuselage load on the wing is LZW - NZ*WW). 0 -> derived from the
-    # wing group's EMPTY rows, else the 0.09*MTOW stand-in (select.resolved_wing_weight, #385).
+    # Critical fuselage-condition search (Ch 9): the manual's wing weight WW, in the
+    # aft-bending proxy -(LZW - NZ*WW)*LT. 0 -> derived from the wing group's EMPTY
+    # rows, else the 0.09*MTOW stand-in (select.resolved_wing_weight, #385). The
+    # published load on the wing takes off what the loading's rows say the wing
+    # carries (select.wing_carried_weights, #519) and reads this only when the
+    # project has no weight items.
     wing_weight_lb: float = 0.0
 
 

@@ -229,6 +229,7 @@ def test_no_factor_moved_from_the_recorded_baseline(path):
     the record holds its distribution, and no factor moved when it left.
     """
     from sloads.modules.body_loads import withheld_conditions
+    from sloads.modules.select import select_fuselage_all
 
     import collections
     import json
@@ -246,6 +247,14 @@ def test_no_factor_moved_from_the_recorded_baseline(path):
             stated[ref.case_id] = factor
     for cond, _stand_in in withheld_conditions(project):
         count[repr(cond.safety_factor)] += 1
+    # #519: MAX DOWN LOAD ON WING, each power state, is now a wing case's own point on
+    # these two and is named beside it in the deck, not assembled again. The record
+    # holds the two balanced cases; their conditions still state 1.5.
+    if os.path.basename(path) in ("atr42_300.project.json", "baron_58.project.json"):
+        named_beside = [c for c in select_fuselage_all(project)
+                        if c.label in ("MAX DOWN LOAD ON WING", "MAX DOWN LOAD ON WING-P")]
+        assert [c.safety_factor for c in named_beside] == [1.5, 1.5]
+        count[repr(1.5)] += len(named_beside)
     moved = {case_id: (factor, stated[case_id])
              for case_id, factor in recorded["by_case_id"].items()
              if case_id in stated and stated[case_id] != factor}

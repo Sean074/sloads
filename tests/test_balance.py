@@ -246,16 +246,18 @@ for _example in ("atr42_300.project.json", "baron_58.project.json"):
 _HTAIL_CASES = [(c, "") for c in (
     "BAL UP RETRACTED", "BAL DN RETRACTED", "UNCHECKED MAN DN", "UNCHECKED MAN UP",
     "CHECKED MAN DN", "CHECKED MAN UP", "GUST UP RETRACTED", "GUST DN RETRACTED")]
-_ATR_NOTE_88 = _HTAIL_CASES + [
-    ("MAX DOWN LOAD ON WING", ""), ("AFT DOWN BENDING", ""), ("AFT UP BENDING", "")]
+# #519: the body's largest load on the wing is at the zero-fuel point that is already
+# W-03 (W-42 power on; W-02 and W-41 on the Baron), so that condition is named beside
+# the wing case and no longer assembled on its own.
+_ATR_NOTE_88 = _HTAIL_CASES + [("AFT DOWN BENDING", ""), ("AFT UP BENDING", "")]
 _NOTE_88_CASES = {
     "ga6_normal.project.json": _HTAIL_CASES + [("AFT DOWN BENDING", ""), ("AFT UP BENDING", "")],
     "atr42_300.project.json": _ATR_NOTE_88 + _power_on_twins(_ATR_NOTE_88),
     "baron_58.project.json": [(c, "") for c in (
         "BAL UP RETRACTED", "UNCHECKED MAN UP", "CHECKED MAN UP",
-        "GUST UP RETRACTED", "MAX DOWN LOAD ON WING", "AFT UP BENDING",
+        "GUST UP RETRACTED", "AFT UP BENDING",
         "BAL UP RETRACTED-P", "UNCHECKED MAN UP-P", "CHECKED MAN UP-P",
-        "GUST UP RETRACTED-P", "GUST DN RETRACTED-P", "MAX DOWN LOAD ON WING-P",
+        "GUST UP RETRACTED-P", "GUST DN RETRACTED-P",
         "AFT UP BENDING-P",
         "PNZ SUBSTITUTE", "BAL DN RETRACTED SUBSTITUTE", "UNCHECKED MAN DN SUBSTITUTE",
         "CHECKED MAN DN SUBSTITUTE",    # #487: governed at `fwd regardless`, on the rods
