@@ -77,7 +77,8 @@ def test_every_reader_uses_the_balanced_cases_tensor(name):
 
 def _pitch_ratios(project):
     """Each checked case's closure pitch acceleration over 23.423(b)'s, and the ratio the
-    method predicts: SELECT sizes the increment on the 50 % chord arm and applies it at 25 %."""
+    method predicts: 1, since SELECT sizes the increment on the 50 % chord arm and applies
+    it there (#506; it was applied at the 25 % chord, and the ratio was 0.96 to 0.97)."""
     vn, np_ = select.vn_by_case(project), select.design_inputs(project).n_pos
     ti, crit = select.effective_tail_inputs(project), _critical(project, "htail")
     cgs = {c.name: c for c in select.flight_cases(project)}
@@ -90,7 +91,7 @@ def _pitch_ratios(project):
         got = radians_per_s2((0.0, case.q_dot, 0.0))[1]
         assert got * (-1.0 if "UP" in case.label else 1.0) > 0.0, case.label
         x = cgs[point.cg].xcg
-        out.append((case.label, abs(got) / wanted, (ti.xt25 - x) / (ti.xt50 - x)))
+        out.append((case.label, abs(got) / wanted, 1.0))
     assert out
     return out
 
@@ -100,18 +101,17 @@ def _pitch_ratios(project):
 def test_a_checked_manoeuvre_accelerates_the_airplane_as_the_rule_says(name, band):
     """The independent physics: 23.423(b) prescribes a pitch acceleration, SELECT turns it
     into a tail load through Iyy, and the balanced case turns that load back into an
-    acceleration through its own masses. With one Iyy the two agree but for the arm ratio
-    (0.96-0.97, predicted case by case)."""
+    acceleration through its own masses. With one Iyy and one arm the two agree."""
     for label, got, predicted in _pitch_ratios(_project(name)):
         assert got == pytest.approx(predicted, abs=band), label
 
 
 def test_the_rod_estimate_over_accelerates_the_appendix_a_airplane():
-    """The same check on ``rod_estimate`` states what the original's Iyy is worth: 28 and
-    38 % more pitch acceleration than the rule asks, its rod being 35 to 45 % over the masses."""
+    """The same check on ``rod_estimate`` states what the original's Iyy is worth: 35 and
+    44 % more pitch acceleration than the rule asks, its rod being 35 to 45 % over the masses."""
     got = {label: ratio for label, ratio, _ in _pitch_ratios(_project("ga6_normal"))}
-    assert got["CHECKED MAN UP"] == pytest.approx(1.281, abs=5e-4)
-    assert got["CHECKED MAN DN"] == pytest.approx(1.375, abs=5e-4)
+    assert got["CHECKED MAN UP"] == pytest.approx(1.349, abs=5e-4)
+    assert got["CHECKED MAN DN"] == pytest.approx(1.443, abs=5e-4)
 
 
 # --- the rod basis is the original program's --------------------------------- #

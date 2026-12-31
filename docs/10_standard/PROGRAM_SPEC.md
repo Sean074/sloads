@@ -323,6 +323,12 @@ Appendix A sample-output value (−1111.8, gust-governed) is a stale printout fr
 superseded revision that excluded them, so the GA6 unsymmetrical is −1204.7 (DN
 unchecked governs). See `reference/23_427_unsymmetrical_candidate_set.md` and the
 approved-corrections register [`../20_theory/02_approved_corrections.md`](../20_theory/02_approved_corrections.md).
+**The split SELECT hands on (#506).** Every horizontal-tail condition carries `lt25`
+and `lt50`, the loads at the tail's 25 % and 50 % chord, and TAILDIST, the elevator
+load and the spanwise torsion are built from them. A checked manoeuvre's increment is
+in `lt50` (Reference 1 Ch 9 p. 74), with the balanced 50 % chord share. The pipeline is
+held to Appendix A p. 237 from the project file by `tests/test_tail_split_pipeline.py`;
+its conditions 5 and 6 follow SELECT's own printout (p. 196), which that page does not.
 - **FAR §:** 23.301 critical-load determination across the envelope.
 - **Source:** Ch 9, `SELECT.BAS`.
 - **Reads:** `Project.geometry` (WINGGEOM), `Project.envelope.vn` (FLTLOADS), the airplane's `Iyy` and `IZZ` at each point's own loading from `airplane_inertia.flight_inertias` (design note 86 D-86.9; on `weight.inertia_basis` `rod_estimate` the Ch 9 rod estimates or the typed `izz_slugft2`; never `Project.mass`); plus AIRLOADS/AIRLOAD4 spanwise airloads. Run once per component (wing, fuselage, htail, vtail).

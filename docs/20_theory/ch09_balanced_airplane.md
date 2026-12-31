@@ -689,9 +689,13 @@ arm, and the closure sums every load of the assembled airplane. They agree withi
 
 A **checked** manoeuvre is the one with a limit. Its load answers the pitch
 acceleration of 23.423(b), `39 n (n − 1.5) / V`, through the pitch inertia of the
-case's own masses, which is also what the closure divides by. So the assembled
-airplane accelerates as the rule says, less the few per cent between the 50 % chord
-arm SELECT sizes the increment on and the 25 % chord it applies it at. On the
+case's own masses, which is also what the closure divides by. The increment acts at
+the tail's 50 % chord, the arm it is sized on (Reference 1 Ch 9 p. 74: "the distance
+of the cg to .5 mac of the tail"; `LT50UNBALH7CASE` in SELECT.BAS, Appendix C
+p. 436), and the balanced load keeps its own split, so the assembled airplane
+accelerates as the rule says (within 2 % on the shipped Part 25 examples). Appendix A
+p. 237 prints the split so for the push-over and leaves the balanced 50 % chord share,
+5.34 lb, out of the pull-up; sloads keeps it in both. On the
 `rod_estimate` inertia basis the case's acceleration is the rule's times the ratio of
 the rod inertia to the masses'; the deck says so on each such case.
 
