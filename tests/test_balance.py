@@ -3086,7 +3086,8 @@ def test_no_surface_calls_a_ground_case_a_v_n_point(example):
     u = deliverable_units(UnitSystem.IMPERIAL, Channel.SOLVER)
     for c in cases:
         head = " ".join(" ".join(ln.lstrip("$ ") for ln
-                                 in balanced_deck_module._header(c, u)).split())
+                                 in balanced_deck_module._header(
+                                     c, u, part25=project.is_part25)).split())
         want = ("LANDLOAD case" if is_ground(c) else "V-n point")
         assert f"-- {want} {c.vn_case}, loading" in head, (example, c.label)
         if is_ground(c):

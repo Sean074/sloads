@@ -1338,13 +1338,14 @@ def _applied_tail_sentence(case: BalancedCaseResult, u: DeliverableUnits,
 
 
 def _case_header(case: BalancedCaseResult, sid: int, u: DeliverableUnits,
-                 trim: Optional[float] = None) -> List[str]:
+                 trim: Optional[float] = None, *,
+                 part25: bool) -> List[str]:
     label = case.case_ref.case_id if case.case_ref else case.label
     return comment(
         f"LRA model case {label} -- {case.label}"
         f"{('-' + case.hand) if case.hand else ''}, SID {sid}: the balanced "
         f"case's load set transferred onto the beam nodes. "
-        f"{basis_sentence(case.safety_factor)} Identical resultant to the "
+        f"{basis_sentence(case.safety_factor, part25=part25)} Identical resultant to the "
         "assembled set by the transfer rule (note 25 LM-1). "
         + _closure_sentence(case) + _applied_tail_sentence(case, u, trim))
 
@@ -1501,7 +1502,8 @@ def lra_model_bdf(project: Project, *,
     trims = ({p.case: p.lt for p in default_envelope(project).vn}
              if any(is_symmetric_htail(c) for c in cases) else {})
     for sid, case in zip(sids, cases):
-        bulk += ["$", *_case_header(case, sid, u, trims.get(case.vn_case))]
+        bulk += ["$", *_case_header(case, sid, u, trims.get(case.vn_case),
+                                    part25=project.is_part25)]
         loads = transferred_case_loads(case, model)
         for gid in sorted(loads):
             force, moment = loads[gid]

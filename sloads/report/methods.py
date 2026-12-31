@@ -41,7 +41,7 @@ from ..constants import ULTIMATE_FACTOR
 from ..mass_distribution import fuel_basis
 from ..models import SCHEMA_VERSION, Project
 from ..power import power_basis
-from ..safety_factors import ENGINE_FAILURE_NOUN
+from ..safety_factors import ENGINE_FAILURE_NOUN, GoverningTable, factor_paragraph
 from ..units import (
     Channel,
     UnitSystem,
@@ -616,21 +616,24 @@ def methods_statement(
     L.append("")
 
     # 1. Basis --------------------------------------------------------------- #
+    # The paragraphs are those of the project's basis, as each case states (#511).
+    engine_ultimate = GoverningTable.for_project(project).row(
+        "ENGINE FAILURE VC").paragraph(project.is_part25)
     L.append(
         f"BASIS: All loads reported here are LIMIT -- the safety factor is "
         f"stated but NOT applied, anywhere in sloads, including the "
         f"exported sbeam deck. APPLY IT IN THE SIZING ANALYSIS. Every case "
         f"states its factor in an 'SF' column or an 'SF=' marker; the "
-        f"default is {ULTIMATE_FACTOR} per 14 CFR 23.303 (25.303 for Part "
-        f"25), and 'N/A' means no factor applies to that condition because "
+        f"default is {ULTIMATE_FACTOR} per {factor_paragraph(project.is_part25)}, "
+        f"and 'N/A' means no factor applies to that condition because "
         f"it states no load. Load quantities carry plain units. The one "
         f"exception is a load computed ALREADY ULTIMATE -- 14 CFR "
-        f"23.367(a)(2) {ENGINE_FAILURE_NOUN}, and "
+        f"{engine_ultimate} {ENGINE_FAILURE_NOUN}, and "
         f"23.561(b) emergency-landing inertia -- which state SF=1.0; apply "
         f"nothing further to those. Where EVERY row of a file is already "
         f"ultimate its load columns carry a '-ULT' marker "
         f"({_ult_markers(system)}). Where a file MIXES bases -- as the "
-        f"vertical tail's do, since 23.367(a)(2) is an ultimate case among "
+        f"vertical tail's do, since {engine_ultimate} is an ultimate case among "
         f"limit ones -- the columns stay plain and the per-row 'SF' cell is "
         f"the basis: a column heading must not state a basis true of only "
         f"some of its rows. The "

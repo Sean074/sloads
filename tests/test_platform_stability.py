@@ -345,7 +345,7 @@ def test_a_zero_closure_load_factor_prints_unsigned_whatever_the_residue_sign():
     printed = []
     for dust in (+1e-17, -1e-17):
         c = replace(case, delta_nx=-0.56681, delta_ny=dust, delta_n=0.00399)
-        header = " ".join(_header(c, u))
+        header = " ".join(_header(c, u, part25=project.is_part25))
         assert "n = (-0.56681, +0.00000, +0.00399) g" in header, header
         row = balanced_case_rows([c])[0]
         assert row["Closure dNy (g)"] == "+0.00000", row

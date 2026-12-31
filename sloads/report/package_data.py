@@ -328,7 +328,12 @@ def _named_files(doc: "OracleDocument",
                  withheld: List[WithheldFile]) -> List[DataFile]:
     """The V-n conditions, the six applied sets, and the report's three tables."""
     from . import tables as rt
-    from .applied import APPLIED_CSV_NAMES, applied_load_csv
+    from .applied import (
+        APPLIED_CSV_NAMES,
+        BODY_FREE_BODY,
+        WING_ONE_SIDE,
+        applied_load_csv,
+    )
     from .oracle_sections import (
         VN_CONDITIONS_CSV,
         applied_set_source,
@@ -426,6 +431,13 @@ def _named_files(doc: "OracleDocument",
                                       assembled=assembled)
 
     human = ("as stated in this manifest's Units section")
+    versus = (" Its rows are the component's own applied loads and are not the "
+              "deck's cards: the file's header states what the deck adds.")
+    _APPLIED_SET_NOTES = {
+        "wing": " " + WING_ONE_SIDE + versus,
+        "fuselage": " " + BODY_FREE_BODY + versus,
+        "htail": versus, "vtail": versus,
+    }
     solver = ("the solver channel the exported deck is written in "
               "(N, mm and N-mm in SI; lb, in and lb-in in Imperial), stated in "
               "the column headings")
@@ -442,7 +454,8 @@ def _named_files(doc: "OracleDocument",
             f"The {component.replace('_', ' ')} applied load set: what to apply, "
             "where, for which case, at what factor. One row per load point per "
             "case, at the LRA beam grids, LIMIT throughout. This is the file a "
-            "structures model is built from -- nothing in it is a running total.",
+            "structures model is built from -- nothing in it is a running total."
+            + _APPLIED_SET_NOTES.get(component, ""),
             solver,
             _applied(component))
 

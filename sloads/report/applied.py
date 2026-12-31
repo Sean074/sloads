@@ -125,6 +125,7 @@ from __future__ import annotations
 
 import io as _io
 import math
+import textwrap
 from dataclasses import dataclass, replace
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
@@ -456,20 +457,69 @@ def subcase_map_block(results: Sequence) -> List[str]:
 # numbers moved and the sentence did not. So the *claim* is now read off the
 # rows and the prose supplies only the *reason*, which is what prose is for.
 # --------------------------------------------------------------------------- #
+#: The Station cell of the one fuselage row that is a reaction and not a mass
+#: (#525): the load the wing puts on the body at the wing station.
+WING_REACTION_LABEL = "wing carry-through reaction"
+
+#: What an applied row is beside the deck's card at the same grid (#513). One
+#: sentence set for the files and the report's appendices: the two were said to
+#: be the same load, and no row of any shipped example equals its card.
+APPLIED_VERSUS_DECK = (
+    "A row is not the exported deck's card at the same grid and case id. The "
+    "row is the component's own applied load: its air load and the inertia of "
+    "its own mass at the case's load factors. The deck's card is the load of "
+    "the balanced airplane at that grid: it adds the closure field, which is "
+    "the inertia of the pitch, roll and yaw acceleration the manoeuvre's "
+    "unbalanced load produces, with the body-axial drag load and the engine "
+    "thrust. The two generally differ at every grid. Apply the deck's cards to "
+    "a model of the whole airplane, and these rows to the component on its own.")
+
+#: The components whose file carries :data:`APPLIED_VERSUS_DECK`. The engine
+#: file's rows are the deck's cards and say so; the gear file has no deck grid.
+_VERSUS_DECK_COMPONENTS = ("wing", "fuselage", "htail", "vtail")
+
+#: Which wing the wing rows are (#524).
+WING_ONE_SIDE = (
+    "The rows are the starboard (right) wing only: Y is positive outboard on "
+    "that wing. For a symmetric case the port wing carries the mirror image. "
+    "For a rolling case the rows are the governing side, the one with the "
+    "whole air load. A row on the airplane centre line (Y = 0) holds the "
+    "starboard half of the load at that grid: for a symmetric case the "
+    "full-span load there, and the deck's card, is twice the row.")
+
+#: What the fuselage set is, and which of its rows is not a mass (#525).
+BODY_FREE_BODY = (
+    "The set is a closed free body: the forces of every case sum to zero. The "
+    f"row whose Station is '{WING_REACTION_LABEL}' is the load the wing puts "
+    "on the body at the wing station, with the couple that closes the set. It "
+    "is a reaction and not a mass: its Fx is the reaction to the masses' "
+    "longitudinal inertia, not an inertia of its own. Do not apply that row "
+    "together with the wing applied-load file of the same flight condition: "
+    "the wing's load would be counted twice.")
+
+
+def _comment_block(text: str) -> str:
+    """``text`` as ``#`` comment lines of the applied files' header width."""
+    return "".join(f"# {line}\n" for line in textwrap.wrap(
+        text, width=72, break_on_hyphens=False))
+
+
 #: What each file is: its row set, its point, and the rules particular to it.
 #: No zero claims here -- see :data:`_APPLIED_ZERO_REASONS`.
 _APPLIED_CSV_WHAT = {
     "wing": (
         "# The applied wing load set: one row per delivered grid, summing the\n"
         "# strip loads and concentrated wing masses that lump onto it. Nothing\n"
-        "# here is a running total.\n"),
+        "# here is a running total.\n"
+        + _comment_block(WING_ONE_SIDE)),
     "fuselage": (
         "# The applied fuselage load set: the body beam's applied loads at the\n"
         "# points on the fuselage loads reference axis the structure is at.\n"
         "# Nothing here is a running total.\n"
         "# Fx is each mass's longitudinal inertia nx*w (design note 21 P-16),\n"
         "# applied on the axis; My carries its couple about the axis from the\n"
-        "# mass's own waterline.\n"),
+        "# mass's own waterline.\n"
+        + _comment_block(BODY_FREE_BODY)),
     "htail": (
         "# The applied horizontal tail load set: the strip loads and any\n"
         "# discrete control-surface node, at the grids they are delivered at.\n"
@@ -942,7 +992,8 @@ def fuselage_applied_load_rows(arg, project: Optional[Project] = None
                 continue
             out.append(AppliedLoad(
                 case=result.case, case_id=case_id, loading=loading,
-                label=str(gid), gid=gid,
+                label=(WING_REACTION_LABEL if s.source == "reaction"
+                       else str(gid)), gid=gid,
                 x=s.x, y=0.0, z=(lra.z_at(s.x) if lra is not None else 0.0),
                 fx=s.fx, fy=_NO_BODY_LATERAL_LOAD, fz=s.fz,
                 mxx_free=_NO_FREE_BENDING, myy_free=s.couple,
@@ -1219,7 +1270,7 @@ def aggregate_to_lra(rows: Sequence["AppliedLoad"], model,
     # carrying an arbitrary case's label and factor. The dict is
     # insertion-ordered, so rows come out in first-touch order, which for a
     # chain walked root to tip is the chain's own order, case by case.
-    acc: "Dict[Tuple[str, int], AppliedLoad]" = {}
+    acc: "Dict[Tuple[str, int, bool], AppliedLoad]" = {}
     for row in rows:
         key = _lra_member_for(component, row)
         member = members.get(key) or members["all"]
@@ -1227,12 +1278,15 @@ def aggregate_to_lra(rows: Sequence["AppliedLoad"], model,
         mx, my, mz = applied_body_moments(row)
         cx, cy, cz = transfer_couple((row.x, row.y, row.z), node.pos,
                                      (row.fx, row.fy, row.fz))
-        key_cg = (row.case_id or row.case, node.gid)
+        # The wing reaction stays a row of its own at its grid, named: summed
+        # into the masses there it reads as an ordinary load (#525).
+        reaction = row.label == WING_REACTION_LABEL
+        key_cg = (row.case_id or row.case, node.gid, reaction)
         got = acc.get(key_cg)
         if got is None:
             acc[key_cg] = AppliedLoad(
                 case=row.case, case_id=row.case_id, loading=row.loading,
-                label=str(node.gid),
+                label=WING_REACTION_LABEL if reaction else str(node.gid),
                 gid=node.gid, x=node.pos[0], y=node.pos[1], z=node.pos[2],
                 fx=row.fx, fy=row.fy, fz=row.fz,
                 mxx_free=mx + cx, myy_free=my + cy, mzz_free=mz + cz,
@@ -1483,7 +1537,10 @@ def applied_load_csv(arg: ResultsArg, header_comment: str = "", *,
     if component == "landing_gear" and zeros:
         zeros += _GEAR_COUPLE_NOTE
     grids = _APPLIED_CSV_GRIDS if rows and rows[0].at_grid else ""
-    return (header_comment + _APPLIED_CSV_WHAT[component] + _withheld_block(component, project)
+    versus = (_comment_block(APPLIED_VERSUS_DECK)
+              if component in _VERSUS_DECK_COMPONENTS else "")
+    return (header_comment + _APPLIED_CSV_WHAT[component] + versus
+            + _withheld_block(component, project)
             + zeros + grids + _APPLIED_CSV_IDENTITY + buf.getvalue())
 
 

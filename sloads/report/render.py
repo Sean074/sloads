@@ -143,7 +143,8 @@ def _basis_header() -> str:
     It states who applies the 23.303 factor, which ``CONVENTIONS.md`` §3
     requires of every load surface now that none of them applies it.
     """
-    return ("Loads are LIMIT: the safety factor of 14 CFR 23.303 is stated "
+    return ("Loads are LIMIT: the safety factor of 14 CFR 23.303 (25.303 on "
+            "the Part 25 basis) is stated "
             "per case and applied nowhere in sloads, including the exported "
             "deck. Apply it in the sizing analysis. Load factors are limit. "
             "A load marked -ULT is already ultimate; apply nothing further.")
@@ -443,7 +444,7 @@ def weight_station_rows(results: List[ConditionResult]) -> List[Dict[str, object
             row = by_stem.get(stem)
             if row is None:
                 row = by_stem[stem] = {
-                    "Condition": r.title, "FAR": r.far_reference,
+                    "Condition": r.title, "FAR": stated_paragraph(r),
                     "Point": _pair_label(v.label),
                     weight_col: "—", station_col: "—",
                 }
@@ -789,7 +790,7 @@ def point_load_records(results: Sequence[ConditionResult],
                     axis, thrust=thrust, vertical_down=_f(fz),
                     myy=_gyro_lb_in(r, num, "myy"), mzz=_gyro_lb_in(r, num, "mzz"))
                 out.append(PointLoadRecord(
-                    case_id=gyro_id, far_reference=r.far_reference,
+                    case_id=gyro_id, far_reference=stated_paragraph(r),
                     description=r.title, label=desc, x=x, y=y, z=z,
                     fx=_plain(force[0]), fy=_plain(force[1]), fz=_plain(force[2]),
                     mx=_plain(moment[0]), my=_plain(moment[1]), mz=_plain(moment[2]),
@@ -802,7 +803,7 @@ def point_load_records(results: Sequence[ConditionResult],
             side=_f(_val(_find(r.values, FY_SIDE))))
         out.append(PointLoadRecord(
             case_id=r.case_ref.case_id if r.case_ref else "",
-            far_reference=r.far_reference, description=r.title, label=r.title,
+            far_reference=stated_paragraph(r), description=r.title, label=r.title,
             x=x, y=y, z=z,
             fx=_plain(force[0]), fy=_plain(force[1]), fz=_plain(force[2]),
             mx=_plain(moment[0]), my=_plain(moment[1]), mz=_plain(moment[2]),
@@ -877,7 +878,7 @@ def load_cases_to_rows(results: List[ConditionResult]) -> List[Dict[str, object]
         if _has_gyro_subcases(r):
             for desc, my, mz, fx, fz, gyro_id in _gyro_subcases(r):
                 idx += 1
-                rows.append(row(idx, r.far_reference, desc, loc, sf, fz=fz, fx=fx, my=my, mz=mz,
+                rows.append(row(idx, stated_paragraph(r), desc, loc, sf, fz=fz, fx=fx, my=my, mz=mz,
                                 case_id=gyro_id, case_ref=r.case_ref))
         else:
             idx += 1
@@ -885,7 +886,7 @@ def load_cases_to_rows(results: List[ConditionResult]) -> List[Dict[str, object]
             rows.append(
                 row(
                     idx,
-                    r.far_reference,
+                    stated_paragraph(r),
                     r.title,
                     loc,
                     sf,
@@ -918,7 +919,7 @@ def module_text_report(title: str, results: List[ConditionResult]) -> str:
     lines.append("")
     for r in results:
         lines.append(f"{r.title}")
-        lines.append(f"  FAR {r.far_reference}   "
+        lines.append(f"  FAR {stated_paragraph(r)}   "
                      f"{_basis_banner(r.safety_factor)}")
         for v in r.values:
             unit_str = _basis_units(v.units, v.quantity, r.safety_factor)
@@ -954,7 +955,7 @@ def text_report(
 
     for r in results:
         lines.append(f"{r.title}")
-        lines.append(f"  FAR {r.far_reference}   "
+        lines.append(f"  FAR {stated_paragraph(r)}   "
                      f"{_basis_banner(r.safety_factor)}")
         for v in r.values:
             unit_str = _basis_units(v.units, v.quantity, r.safety_factor)
