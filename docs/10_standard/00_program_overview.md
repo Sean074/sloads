@@ -431,7 +431,9 @@ the owner** instead of copying the value. Provenance is not volatile:
 `schema vN`, never `SCHEMA_VERSION` beside a number. Anything that *describes*
 code (the package tree, the module list, the spec sections, the nav, the data
 dictionary) is generated or drift-guarded; `docs/00_INDEX.md` is generated from
-each file's own title (`scripts/build_index.py --write`). Scope: `README.md`,
+each file's own title (`scripts/build_index.py --write`), the method map from
+the code and the tests (`scripts/methods.py --write`) and the limitations page
+from its register (`scripts/limitations.py --write`). Scope: `README.md`,
 `CLAUDE.md`, `docs/00_INDEX.md`, `docs/10_standard/`, `docs/20_theory/`; plan
 notes, history and reviews are dated statements and are exempt. Guard:
 `tests/test_doc_currency.py` (both halves: literal patterns, and the index

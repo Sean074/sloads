@@ -219,9 +219,26 @@ What sloads adds:
   (`scripts/build_index.py`, guarded by `tests/test_doc_currency.py`).
 - Every note carries `**Owner:** @handle` and `**Reviewers:** …` under its title,
   and its tables use the IDs `D-NN.k` (decisions) and `G-NN.k` (gates).
-- `30_future/` holds only `00_backlog.md`, `02_parked.md` and the
-  plan-of-record documents (`01_concept_loads_plan.md`,
-  `03_gui_rework_plan.md`, `04_far25_gap_analysis.md`) — nothing else.
+- `30_future/` holds only `00_backlog.md`, `02_parked.md`, the limitations
+  register `limitations.yaml` and the plan-of-record documents
+  (`01_concept_loads_plan.md`, `03_gui_rework_plan.md`,
+  `04_far25_gap_analysis.md`) — nothing else.
+- **The limitations register (design note 91).** `limitations.yaml` holds each
+  case, effect or check sloads does not deliver that a user of the loads must
+  know, as an open issue or a named item of `02_parked.md`; a method's
+  assumption stays in its chapter. `scripts/limitations.py --write` writes
+  `60_guide/LIMITATIONS.md` from it. `backlog_issues.py render` drops the entry
+  of a closed issue and rewrites the page, so it leaves in the closing commit;
+  `backlog_issues.py check` fails on an entry whose issue is not open and on an
+  open `band:B15` or `band:B16` issue with no entry
+  (`limitations.NOT_LIMITATIONS` names the exceptions). A new issue for a
+  missing case gets its entry in the session that files it.
+- **The method map (design note 91).** `scripts/methods.py --write` writes
+  `20_theory/METHODS.md` from each method's own description, the tests that name
+  it and the manual's `Code:` lines. A method is a registered module's `run` or
+  a function `sloads/methods.py` names. Run it after changing a method's
+  description, a test that names one, or a `Code:` line; the guard in
+  `tests/test_doc_currency.py` fails while either generated page is stale.
 
 ## 6. The three shared counters — rebase before you regenerate (MD-7)
 

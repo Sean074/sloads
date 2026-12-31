@@ -98,6 +98,11 @@ The load chapters (3–11) follow one template:
   the step/decision identifiers demoted to citations.
 - **Sources** — the pages, regulations and design notes of record.
 
+The [method map](METHODS.md) is the table to start from: one row for each
+method, with the function that computes it, the sources its description cites,
+the section here that explains it and the tests that check it. It is written
+from the code, so it cannot fall behind it.
+
 Chapters not yet written in full carry the template with their assumptions,
 limitations and validation pointers populated first — those are the sections
 an engineer needs before trusting a number.

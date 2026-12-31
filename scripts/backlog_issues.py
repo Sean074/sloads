@@ -9,8 +9,11 @@ what ships | tag | tier / effort | depends |``, and the body lives in the issue.
     check    every priority-table row names an open issue, every open issue
              labelled ``band:*`` appears in the table, and every row's issue sits
              on the milestone its **band header** names — never on one already
-             cut in CHANGELOG.md (needs gh; exit 1 on drift)
-    render   drop every row whose issue is CLOSED; nothing else moves. Run by
+             cut in CHANGELOG.md (needs gh; exit 1 on drift). Also holds the
+             limitations register to the issues (design note 91, G-91.1, G-91.2)
+    render   drop every row whose issue is CLOSED, and every entry of the
+             limitations register whose issue is, then rewrite its page;
+             nothing else moves. Run by
              ``scripts/close.sh`` in preflight with ``--closing N`` (the
              issue it is about to close counts as closed), so the row leaves in
              the closing commit and nobody hand-edits the table. ``--dry-run``
@@ -34,6 +37,10 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import limitations  # noqa: E402  (the register of docs/30_future/limitations.yaml)
+
 BACKLOG = os.path.join(ROOT, "docs", "30_future", "00_backlog.md")
 
 # Band identifiers are not all a single letter (B2, B10, B12): matching `[A-Z]`
@@ -235,6 +242,43 @@ def check(text: str) -> Tuple[List[int], List[Tuple[int, str]], List[str]]:
     return sorted(refs - open_nums), [(n, t) for n, t in banded if n not in refs], faults
 
 
+def limitation_faults(entries: List[dict], open_issues: List[dict]) -> List[str]:
+    """Where the limitations register and the open issues disagree (design note 91):
+    an entry resting on an issue that is not open, and an open issue of a feature
+    band that is neither an entry nor named in ``limitations.NOT_LIMITATIONS``."""
+    open_nums = {it["number"] for it in open_issues}
+    faults = [f"limitations entry '{e['key']}' rests on #{n}, which is not open"
+              for e in entries for n in limitations.issues_of(e) if n not in open_nums]
+    covered = limitations.register_issues(entries) | set(limitations.NOT_LIMITATIONS)
+    for it in open_issues:
+        labels = {lb["name"] for lb in it["labels"]}
+        if labels & set(limitations.FEATURE_BANDS) and it["number"] not in covered:
+            faults.append(f"open issue #{it['number']} is a missing case with no entry in the "
+                          f"limitations register: {it['title'][:60]}")
+    return faults
+
+
+def render_limitations(states: Dict[int, str], dry_run: bool) -> int:
+    """Drop the register entries whose issue is CLOSED and rewrite the page."""
+    with open(limitations.REGISTER, encoding="utf-8") as fh:
+        text = fh.read()
+    closed = {n for n, state in states.items() if state.upper() == "CLOSED"}
+    kept = limitations.drop(text, closed)
+    if kept == text:
+        return 0
+    gone = [e["key"] for e in limitations.parse(text)
+            if e["key"] not in {k["key"] for k in limitations.parse(kept)}]
+    for key in gone:
+        print(f"drop: limitations entry '{key}'")
+    if dry_run:
+        return len(gone)
+    with open(limitations.REGISTER, "w", encoding="utf-8") as fh:
+        fh.write(kept)
+    with open(limitations.PAGE, "w", encoding="utf-8") as fh:
+        fh.write(limitations.render(limitations.parse(kept)))
+    return len(gone)
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["check", "render"])
@@ -251,8 +295,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         if args.closing is not None:
             states[args.closing] = "CLOSED"
         rendered = render_backlog(text, states)
+        left = render_limitations(states, args.dry_run)
         if rendered == text:
-            print("priority table already matches the issues")
+            print("priority table already matches the issues"
+                  + (f"; {left} limitations entr{'y' if left == 1 else 'ies'} "
+                     + ("would leave" if args.dry_run else "left") if left else ""))
             return 0
         dropped = [ln for ln in text.splitlines() if ln not in rendered.splitlines()]
         for ln in dropped:
@@ -274,7 +321,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"open band:* issue #{n} is not in the priority table: {t}")
     for f in faults:
         print(f"band/milestone: {f}")
-    return 1 if (dangling or missing or faults) else 0
+    open_issues = json.loads(_gh("issue", "list", "--state", "open", "--limit", "1000",
+                                 "--json", "number,title,labels"))
+    limits = limitation_faults(limitations.load(), open_issues)
+    for f in limits:
+        print(f)
+    return 1 if (dangling or missing or faults or limits) else 0
 
 
 if __name__ == "__main__":

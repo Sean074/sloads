@@ -82,7 +82,9 @@ def _guide_chapters() -> List[Page]:
 
 def _theory_chapters() -> List[Page]:
     paths = sorted(glob.glob(os.path.join(DOCS, "20_theory", "ch[0-9][0-9]_*.md")))
-    return [(os.path.relpath(p, ROOT).replace(os.sep, "/"), None) for p in paths]
+    pages: List[Page] = [(os.path.relpath(p, ROOT).replace(os.sep, "/"), None) for p in paths]
+    # The method map is the page after the introduction (design note 91, Q2).
+    return [*pages[:1], ("docs/20_theory/METHODS.md", None), *pages[1:]]
 
 
 def book() -> List[Tuple[str, List[Page]]]:
@@ -97,6 +99,7 @@ def book() -> List[Tuple[str, List[Page]]]:
             ("docs/60_guide/00_index.md", "About the guide"),
             ("docs/60_guide/01_getting_started.md", None),
             ("docs/60_guide/02_before_you_start.md", None),
+            ("docs/60_guide/LIMITATIONS.md", None),
             ("docs/60_guide/03_conventions.md", None),
         ]),
         ("Oracle GUI guide", _guide_chapters()),

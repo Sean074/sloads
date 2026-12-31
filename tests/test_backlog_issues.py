@@ -149,5 +149,90 @@ def test_no_open_row_sits_in_a_band_whose_release_is_already_cut(bi, backlog_tex
     )
 
 
+# --- the limitations register (design note 91, D-91.1 to D-91.4) ------------
+
+_REGISTER = """# head
+- key: one
+  issue: 7
+  kind: Method
+  title: One
+  effect: e
+  closes: c
+  where: []
+
+- key: two
+  issue: 8
+  also: [9]
+  kind: Method
+  title: Two
+  effect: e
+  closes: c
+  where: []
+
+- key: three
+  parked: L-2
+  kind: Validation
+  title: Three
+  effect: e
+  closes: c
+  where: []
+"""
+
+
+def _issue(n, *labels):
+    return {"number": n, "title": f"issue {n}", "labels": [{"name": lb} for lb in labels]}
+
+
+def test_the_register_is_held_to_the_open_issues(bi):
+    """G-91.1, G-91.2: an entry on a closed issue is a fault, and so is an open issue of
+    a feature band with no entry, unless the register names it as not a limitation."""
+    entries = bi.limitations.parse(_REGISTER)
+    band = bi.limitations.FEATURE_BANDS[0]
+    named = next(iter(bi.limitations.NOT_LIMITATIONS))
+    whole = [_issue(7), _issue(8, band), _issue(9, band), _issue(named, band)]
+    assert bi.limitation_faults(entries, whole) == []
+    assert "rests on #9" in bi.limitation_faults(entries, whole[:2])[0]
+    extra = bi.limitation_faults(entries, [*whole, _issue(99, band), _issue(98, "band:C")])
+    assert len(extra) == 1 and "#99" in extra[0]
+
+
+def test_a_closed_issue_s_entry_leaves_the_register(bi):
+    """The close script's render step: the entry whose own issue closed goes, and the
+    file's head and the other entries are untouched. One listed under ``also`` stays."""
+    lim = bi.limitations
+    assert [e["key"] for e in lim.parse(lim.drop(_REGISTER, {7}))] == ["two", "three"]
+    assert lim.drop(_REGISTER, {7}).startswith("# head\n- key: two")
+    assert lim.drop(_REGISTER, {9, 100}) == _REGISTER
+
+
+@pytest.mark.parametrize("change, said", [
+    (("  kind: Method\n  title: One", "  kind: Other\n  title: One"), "kind 'Other'"),
+    (("  issue: 7\n", ""), "an issue or a parked item"),
+    (("  closes: c\n  where: []\n\n- key: two", "  where: []\n\n- key: two"), "missing \\['closes'\\]"),
+    (("- key: two", "- key: one"), "appears twice"),
+])
+def test_a_malformed_entry_is_refused_by_name(bi, change, said):
+    with pytest.raises(ValueError, match=said):
+        bi.limitations.parse(_REGISTER.replace(*change))
+
+
+def test_every_page_an_entry_names_carries_its_issue(bi, tmp_path):
+    lim = bi.limitations
+    docs = tmp_path / "docs"
+    (docs / "30_future").mkdir(parents=True)
+    (docs / "30_future" / "02_parked.md").write_text("### L-2 an item\n", encoding="utf-8")
+    (docs / "page.md").write_text("see #8 and #70\n", encoding="utf-8")
+    entries = lim.parse(_REGISTER.replace("issue: 8\n  also: [9]\n  kind: Method\n  title: Two\n"
+                                          "  effect: e\n  closes: c\n  where: []",
+                                          "issue: 8\n  also: [9]\n  kind: Method\n  title: Two\n"
+                                          "  effect: e\n  closes: c\n  where: [page.md]"))
+    assert lim.problems(entries, str(docs)) == []
+    entries[0]["where"] = ["page.md", "gone.md"]          # #7 is not on the page; #70 is not #7
+    entries[2]["parked"] = "L-3"
+    assert lim.problems(entries, str(docs)) == [
+        "'one': page.md does not carry #7", "'one': the page gone.md does not exist",
+        "'three': 02_parked.md has no item 'L-3'"]
+
+
 if __name__ == "__main__":  # zero-dependency self-runner
     sys.exit(pytest.main([__file__, "-n", "0", "-q"]))
