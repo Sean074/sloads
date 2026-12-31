@@ -561,8 +561,8 @@ its conditions 5 and 6 follow SELECT's own printout (p. 196), which that page do
   chordwise or spanwise file now carries one ultimate row among limit ones. Per
   note 49 OR-118a such a file keeps **plain** load columns and states the basis
   per row in its `SF` cell; only an all-ultimate file carries `-ULT`. The owner
-  of that rule is `safety_factors.shared_basis_factor`, read by both the document
-  and the export.
+  of that rule is `safety_factors.shared_ultimate`, read by both the document
+  and the export; it asks each case's load class, never its factor (#516).
 - **Notes:** First module to exercise the first-class multi-engine `Project`. The large-deflection chart EF (subr 10000, a fit of Dommasch fig 12:3) is owned by `_vtail.large_deflection_factor`, whose caller names the surface: the march uses ONENGOUT.BAS's own rudder curves, SELECT's elevator uses SELECT.BAS's (the two listings differ; register entry in `02_approved_corrections.md`). SELECT's static v-tail loads do not read the chart: their `rudder_large_deflection_factor` is entered.
 
 ### LGFACTOR — Landing load factor ✅ (Step C10)

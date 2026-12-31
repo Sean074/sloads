@@ -93,8 +93,8 @@ def test_the_deck_s_factor_sentence_cites_the_basis_s_paragraph(name, paragraph,
 
 
 def test_the_sentence_itself_follows_the_basis():
-    assert "14 CFR 25.303" in basis_sentence(1.5, part25=True)
-    assert "14 CFR 23.303" in basis_sentence(1.5, part25=False)
+    assert "14 CFR 25.303" in basis_sentence(1.5, part25=True, ultimate=False)
+    assert "14 CFR 23.303" in basis_sentence(1.5, part25=False, ultimate=False)
 
 
 def test_the_methods_statement_cites_the_basis_s_paragraphs():

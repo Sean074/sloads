@@ -108,10 +108,12 @@ def test_a_combination_without_its_couple_is_refused_by_name():
               LoadValue("Case 3 (-Myy, +Mzz): Myy", -10.0, "ft-lb", key="gyro_case3_myy")]
     with pytest.raises(ValueError, match="gyro_case3_mzz"):
         point_load_records([ConditionResult(title="Gyroscopic", far_reference="23.371(b)",
-                                            values=values)], [_FORWARD])
+                                            values=values, load_type="GYROSCOPIC")],
+                           [_FORWARD])
     values.append(LoadValue("Case 3 (-Myy, +Mzz): Mzz", 4.0, "ft-lb", key="gyro_case3_mzz"))
     record, = point_load_records([ConditionResult(title="Gyroscopic", far_reference="23.371(b)",
-                                                  values=values)], [_FORWARD])
+                                                  values=values, load_type="GYROSCOPIC")],
+                                 [_FORWARD])
     assert (record.my, record.mz) == (-120.0, 48.0)
     with pytest.raises(ValueError, match="thrust axes"):
         point_load_records([ConditionResult(title="x", far_reference="y", values=[])], [])

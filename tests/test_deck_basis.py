@@ -467,14 +467,20 @@ def test_the_already_ultimate_sentence_is_read_as_a_stated_factor():
     already-ultimate branch of ``basis_sentence`` would otherwise be asserted by
     nothing -- and the parser above would be free to stop recognising it.
     """
-    assert _stated_factor(f"$ Case ID: X\n$ {basis_sentence(1.0, part25=False)}") == 1.0
-    assert _stated_factor(f"$ Case ID: X\n$ {basis_sentence(1.5, part25=False)}") == 1.5
-    assert "apply no further factor" in basis_sentence(1.0, part25=False)
+    ultimate = basis_sentence(1.0, part25=False, ultimate=True)
+    limit = basis_sentence(1.5, part25=False, ultimate=False)
+    assert _stated_factor(f"$ Case ID: X\n$ {ultimate}") == 1.0
+    assert _stated_factor(f"$ Case ID: X\n$ {limit}") == 1.5
+    assert "apply no further factor" in ultimate
+    # The sentence follows the class it is given, never the factor's value (#516).
+    assert "Loads are LIMIT" in basis_sentence(1.0, part25=False, ultimate=False)
+    assert "ALREADY ULTIMATE" in basis_sentence(1.5, part25=False, ultimate=True)
 
 
 def test_the_gate_would_catch_an_unstated_or_wrong_block():
     """The gate's teeth: a parser that matched nothing would pass every test above."""
-    good = "$ Case ID: W-01\n$ " + basis_sentence(1.5, part25=False) + "\nFORCE, 1, 2\n"
+    good = ("$ Case ID: W-01\n$ " + basis_sentence(1.5, part25=False, ultimate=False)
+            + "\nFORCE, 1, 2\n")
     stated, missing = deck_statements(good)
     assert stated == {"W-01": 1.5} and not missing
     # the sentence the five stale blocks carried -- read as no statement at all

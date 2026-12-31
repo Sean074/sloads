@@ -93,6 +93,7 @@ from ..modules.balance import (
 )
 from ..resolution import scoped
 from ..rigid_body import radians_per_s2
+from ..safety_factors import is_ultimate
 from ..units import DeliverableUnits, UnitSystem
 from .bands import band
 from .coordinates import SBEAM_CID, to_force, to_grid, to_moment
@@ -326,7 +327,7 @@ def _header(case: BalancedCaseResult, u: DeliverableUnits, *,
         f"Balanced case {case.label}{hand} -- {case_source_name(case)}, "
         f"loading {case.cg}, Nz = {case.nz:g}",  # note 65 exempt: solver channel
         f"Case ID: {case.case_ref.case_id if case.case_ref else '(none)'}",
-        basis_sentence(case.safety_factor, part25=part25),
+        basis_sentence(case.safety_factor, part25=part25, ultimate=is_ultimate(case)),
         "FULL SPAN, free-free: aero and inertia together, both wings.",
         f"Residual BEFORE closure: Fz {res_fz:.2f} {u.force.label} "
         f"({case.force_residual_fraction * 100:.3f} % of n*W); "

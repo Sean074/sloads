@@ -166,7 +166,7 @@ from ..models import (
 # Single-sourced from the calc that owns the limitation (public symbol, no cycle:
 # nothing under sloads/modules imports sloads/report).
 from ..modules.net_loads import loads_ref_axis_results
-from ..safety_factors import shared_basis_factor
+from ..safety_factors import load_type_of, shared_ultimate
 from ..units import DeliverableUnits, UnitSystem
 from .tables import CASE_INDEX_FILENAME
 
@@ -882,6 +882,11 @@ class AppliedLoad:
     #: whole of what separates LANDLOAD's cases 1, 2 and 3 from each other: one
     #: description, three loadings, three sets of wheel reactions (#241).
     loading: str = ""
+    #: The case's load type (``safety_factors.load_type_of``), carried beside the
+    #: factor because it owns the LIMIT or ULTIMATE class the file's header
+    #: states (#516). Every builder sets it; a row without one is refused by
+    #: ``safety_factors.is_ultimate``.
+    load_type: str = ""
     #: Which component's set this row belongs to. Defaulted to ``"wing"`` so the
     #: field is additive to every existing construction site, and read by
     #: :func:`applied_body_moments` -- the whole reason it is on the row.
@@ -927,7 +932,7 @@ def applied_load_rows(arg: ResultsArg) -> List[AppliedLoad]:
     """
     out: List[AppliedLoad] = []
     for result in _as_results(arg):
-        sf = case_sf(result)
+        sf, load_type = case_sf(result), load_type_of(result)
         # The field is typed on the result (M4-16: no getattr default here).
         case_id, loading = case_identity(result.case_ref)
         for i, s in enumerate(result.stations):
@@ -938,15 +943,15 @@ def applied_load_rows(arg: ResultsArg) -> List[AppliedLoad]:
                 fx=s.fx, fy=_NO_SPANWISE_STRIP_LOAD, fz=s.fz,
                 mxx_free=_NO_FREE_BENDING, myy_free=s.myy_free,
                 mzz_free=_NO_FREE_BENDING,
-                safety_factor=sf, torsion_axis=result.torsion_axis))
+                safety_factor=sf, load_type=load_type, torsion_axis=result.torsion_axis))
         for mass in result.point_loads:
-            out.append(_applied_point_load(result, mass, sf, case_id, loading))
+            out.append(_applied_point_load(result, mass, sf, case_id, loading, load_type))
     return out
 
 
 def _applied_point_load(result: WingLoadResult, mass: ConcentratedLoad,
                         sf: float, case_id: str,
-                        loading: str) -> AppliedLoad:
+                        loading: str, load_type: str) -> AppliedLoad:
     """One concentrated wing mass as its applied point load (zero free moment)."""
     return AppliedLoad(
         case=result.case, case_id=case_id, loading=loading,
@@ -955,7 +960,7 @@ def _applied_point_load(result: WingLoadResult, mass: ConcentratedLoad,
         fx=mass.fx, fy=_NO_SPANWISE_STRIP_LOAD, fz=mass.fz,
         mxx_free=_NO_FREE_BENDING, myy_free=0.0,
         mzz_free=_NO_FREE_BENDING,
-        safety_factor=sf, torsion_axis=result.torsion_axis)
+        safety_factor=sf, load_type=load_type, torsion_axis=result.torsion_axis)
 
 
 def fuselage_applied_load_rows(arg, project: Optional[Project] = None
@@ -985,7 +990,7 @@ def fuselage_applied_load_rows(arg, project: Optional[Project] = None
     lra = fuselage_lra(project) if project is not None else None
     out: List[AppliedLoad] = []
     for result in _body_results(arg):
-        sf = case_sf(result)
+        sf, load_type = case_sf(result), load_type_of(result)
         case_id, loading = case_identity(result.case_ref)
         for gid, s in zip(body_station_gids(result), result.stations):
             if s.source == "root":
@@ -998,7 +1003,7 @@ def fuselage_applied_load_rows(arg, project: Optional[Project] = None
                 fx=s.fx, fy=_NO_BODY_LATERAL_LOAD, fz=s.fz,
                 mxx_free=_NO_FREE_BENDING, myy_free=s.couple,
                 mzz_free=_NO_FREE_BENDING,
-                safety_factor=sf, torsion_axis=_BODY_TORSION_AXIS,
+                safety_factor=sf, load_type=load_type, torsion_axis=_BODY_TORSION_AXIS,
                 component="fuselage", body_moments=True))
     return out
 
@@ -1026,7 +1031,7 @@ def tail_applied_load_rows(arg, component: str) -> List[AppliedLoad]:
             "'htail' or 'vtail'")
     out: List[AppliedLoad] = []
     for r in _tail_span_results(arg, component):
-        sf = case_sf(r)
+        sf, load_type = case_sf(r), load_type_of(r)
         case_id, loading = case_identity(r.case_ref)
         stations = list(r.stations)
         for i, st in enumerate(stations):
@@ -1042,7 +1047,7 @@ def tail_applied_load_rows(arg, component: str) -> List[AppliedLoad]:
                 fx=nx + ax, fy=ny + ay, fz=nz + az,
                 mxx_free=_NO_FREE_BENDING, myy_free=st.myy_free,
                 mzz_free=_NO_FREE_BENDING,
-                safety_factor=sf, torsion_axis=r.torsion_axis,
+                safety_factor=sf, load_type=load_type, torsion_axis=r.torsion_axis,
                 component=component))
         for i, cp in enumerate(r.control_loads):
             x, y, z = tail_station_to_airplane(cp.x, cp.y, component, cp.z)
@@ -1053,7 +1058,7 @@ def tail_applied_load_rows(arg, component: str) -> List[AppliedLoad]:
                 x=x, y=y, z=z, fx=fx, fy=fy, fz=fz,
                 mxx_free=_NO_FREE_BENDING, myy_free=cp.m_torsion,
                 mzz_free=_NO_FREE_BENDING,
-                safety_factor=sf, torsion_axis=r.torsion_axis,
+                safety_factor=sf, load_type=load_type, torsion_axis=r.torsion_axis,
                 component=component))
         transfer = r.tip_transfer
         if transfer is not None and stations:
@@ -1067,7 +1072,7 @@ def tail_applied_load_rows(arg, component: str) -> List[AppliedLoad]:
                 gid=tail_span_gid(component, len(stations) - 1),
                 x=x, y=y, z=z, fx=fvec[0], fy=fvec[1], fz=fvec[2],
                 mxx_free=mvec[0], myy_free=mvec[1], mzz_free=mvec[2],
-                safety_factor=sf, torsion_axis=r.torsion_axis,
+                safety_factor=sf, load_type=load_type, torsion_axis=r.torsion_axis,
                 component=component, body_moments=True))
     return out
 
@@ -1110,7 +1115,7 @@ def gear_applied_load_rows(project: Project) -> List[AppliedLoad]:
     cases = gear_case_loads(project)
     legs_by_case = delivered_gear_legs(cases)
     for case in cases:
-        sf = table.required_factor_for(case)
+        sf, load_type = table.required_factor_for(case), load_type_of(case)
         case_id, loading = case_identity(case.case_ref)
         for leg in legs_by_case.get(case.case, ()):
             if not leg.carries_load:
@@ -1127,7 +1132,7 @@ def gear_applied_load_rows(project: Project) -> List[AppliedLoad]:
                 gid=None,
                 x=x, y=y, z=z, fx=fx, fy=fy, fz=fz,
                 mxx_free=0.0, myy_free=0.0, mzz_free=0.0,
-                safety_factor=sf, torsion_axis=_NO_TORSION_AXIS,
+                safety_factor=sf, load_type=load_type, torsion_axis=_NO_TORSION_AXIS,
                 component="landing_gear", body_moments=True))
     return out
 
@@ -1201,7 +1206,7 @@ def engine_applied_load_rows(project: Project) -> List[AppliedLoad]:
             case=rec.description, case_id=rec.case_id, label=rec.label, gid=None,
             x=rec.x, y=rec.y, z=rec.z, fx=rec.fx, fy=rec.fy, fz=rec.fz,
             mxx_free=rec.mx, myy_free=rec.my, mzz_free=rec.mz,
-            safety_factor=_stated_factor(rec),
+            safety_factor=_stated_factor(rec), load_type=rec.load_type,
             torsion_axis=_NO_TORSION_AXIS,
             component="engine", body_moments=True))
     return out
@@ -1290,7 +1295,7 @@ def aggregate_to_lra(rows: Sequence["AppliedLoad"], model,
                 gid=node.gid, x=node.pos[0], y=node.pos[1], z=node.pos[2],
                 fx=row.fx, fy=row.fy, fz=row.fz,
                 mxx_free=mx + cx, myy_free=my + cy, mzz_free=mz + cz,
-                safety_factor=row.safety_factor,
+                safety_factor=row.safety_factor, load_type=row.load_type,
                 torsion_axis=row.torsion_axis, component=row.component,
                 body_moments=True, at_grid=True)
             continue
@@ -1428,12 +1433,11 @@ def applied_body_moments(load: AppliedLoad) -> Vec3:
     return (mx, load.myy_free, mz)
 
 
-def _applied_csv_fields(u: DeliverableUnits,
-                        table_sf: Optional[float] = None) -> List[str]:
+def _applied_csv_fields(u: DeliverableUnits, ultimate: bool = False) -> List[str]:
     """Applied-load CSV header row for unit set ``u`` (D-21: units in-band)."""
     ln = u.length.label
-    fo, mo = (load_label(u.force.label, table_sf),
-              load_label(u.moment.label, table_sf))
+    fo, mo = (load_label(u.force.label, ultimate),
+              load_label(u.moment.label, ultimate))
     return [
         # The identity first, and all of it (#241). ``Case`` alone is a
         # description, and a description is not a case: LANDLOAD's 33 conditions
@@ -1501,7 +1505,7 @@ def applied_load_csv(arg: ResultsArg, header_comment: str = "", *,
     """
     u = solver_units(system)
     rows = list(applied_loads(component, arg, project))
-    fields = _applied_csv_fields(u, shared_basis_factor(rows))
+    fields = _applied_csv_fields(u, shared_ultimate(rows))
     x_h, y_h, z_h, fx_h, fy_h, fz_h, mx_h, my_h, mz_h = fields[5:14]
     buf = _io.StringIO()
     writer = csv_text.dict_writer(buf, fields)

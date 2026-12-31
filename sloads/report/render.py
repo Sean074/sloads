@@ -32,6 +32,7 @@ from ..load_keys import (
     parse_gyro_key,
 )
 from ..models import ConditionResult, CriticalCondition, EngineInput, LoadValue
+from ..safety_factors import is_ultimate, load_type_of, shared_ultimate
 from ..units import (  # noqa: F401 -- format_value/NonFiniteValue re-exported (#338)
     NonFiniteValue,
     UnitSystem,
@@ -91,7 +92,7 @@ def ultimate_units(units: str, quantity: str = "") -> str:
 # --------------------------------------------------------------------------- #
 # The basis statements (note 49 OR-116; the two-channel switch is gone, #29)
 # --------------------------------------------------------------------------- #
-def _basis_units(units: str, quantity: str, sf: Optional[float] = None) -> str:
+def _basis_units(units: str, quantity: str, ultimate: bool = False) -> str:
     """The units string a load is stated in.
 
     A load is plain and its factor is stated in the ``SF`` column. The one
@@ -101,26 +102,26 @@ def _basis_units(units: str, quantity: str, sf: Optional[float] = None) -> str:
     and nowhere else (OR-118). The marker is now rare, which is what makes it
     worth having.
 
-    ``sf`` is the factor of the case this units string belongs to. For a
-    **shared column header** spanning many cases, pass :func:`_table_sf`, which
-    yields 1.0 only when every case in the table is already ultimate -- a header
-    must never state a basis true of only some of its rows (OR-118a).
+    ``ultimate`` is the load class of the case this units string belongs to
+    (``safety_factors.is_ultimate``: the load type's class, never the factor's
+    value, #516). For a **shared column header** spanning many cases, pass
+    :func:`_table_ultimate`, true only when every case in the table is of an
+    ULTIMATE load type -- a header must never state a basis true of only some
+    of its rows (OR-118a).
     """
-    return _ult_units(units, quantity) if sf == 1.0 else units
+    return _ult_units(units, quantity) if ultimate else units
 
 
-def _table_sf(results) -> Optional[float]:
-    """``1.0`` when every result in a table is already ultimate, else ``None``.
+def _table_ultimate(results) -> bool:
+    """Whether every result in a table is of an ULTIMATE load type.
 
-    The basis a *shared* column header may state (OR-118a), read from its single
-    owner: ``safety_factors.shared_basis_factor``. The rule used to be written
-    here and *assumed* in ``report.applied``, which is how a mixed table
-    became possible in one deliverable and unthinkable in the other (note 44
-    OR-172 made it actual). One owner, both readers.
+    The class a *shared* column header may state (OR-118a), read from its single
+    owner: ``safety_factors.shared_ultimate``. The rule used to be written here
+    and *assumed* in ``report.applied``, which is how a mixed table became
+    possible in one deliverable and unthinkable in the other (note 44 OR-172
+    made it actual). One owner, both readers.
     """
-    from ..safety_factors import shared_basis_factor
-
-    return shared_basis_factor(results)
+    return shared_ultimate(results)
 
 
 def sf_cell(sf: Optional[float]) -> str:
@@ -150,12 +151,14 @@ def _basis_header() -> str:
             "A load marked -ULT is already ultimate; apply nothing further.")
 
 
-def _basis_banner(sf: Optional[float]) -> str:
-    """The per-case basis marker in the text report."""
+def _basis_banner(result) -> str:
+    """The per-case basis marker in the text report: the case's load class and
+    the factor stated against it (the class is the load type's, #516)."""
+    sf = result.safety_factor
     if sf is None:
         return "[LIMIT, no safety factor applies]"
-    if sf == 1.0:
-        return "[already ultimate, SF=1.0 — apply nothing further]"
+    if is_ultimate(result):
+        return f"[already ultimate, SF={format_value(sf)} — apply nothing further]"
     return f"[LIMIT, SF={format_value(sf)} — apply in the sizing analysis]"
 
 
@@ -212,7 +215,7 @@ def results_to_rows(results: List[ConditionResult]) -> List[Dict[str, str]]:
                     "Altitude (ft)": format_value(ref.altitude_ft, "ft") if ref and ref.altitude_ft is not None else "",
                     "Quantity": v.label,
                     "Value": format_value(v.value, v.units),
-                    "Units": _basis_units(v.units, v.quantity, r.safety_factor),
+                    "Units": _basis_units(v.units, v.quantity, is_ultimate(r)),
                     "SF": sf_cell(r.safety_factor) if is_load else "",
                     "Frame": v.frame,
                     "Applied at": v.point,
@@ -271,7 +274,7 @@ def governing_loads_table(
     load_cols: List[str] = []  # ordered union of the per-load column headers
     seen = set()
     partial: List[Dict[str, object]] = []
-    table_sf = _table_sf(conditions)
+    table_ultimate = _table_ultimate(conditions)
     for c in conditions:
         sf = c.safety_factor
         ref = getattr(c, "case_ref", None)
@@ -296,7 +299,7 @@ def governing_loads_table(
             # OR-116). The header takes the table-wide basis (OR-118a), so a set
             # mixing an already-ultimate case with limit ones stays plain and
             # the distinction is read per row.
-            u = _basis_units(lv.units, lv.quantity, table_sf)
+            u = _basis_units(lv.units, lv.quantity, table_ultimate)
             header = f"{lv.label} ({u})" if u else lv.label
             if header not in seen:
                 seen.add(header)
@@ -364,7 +367,7 @@ def critical_rows(results: List[ConditionResult]) -> List[Dict[str, object]]:
             "SF": sf_cell(r.safety_factor),
         }
         for lv in r.values:
-            u = _basis_units(lv.units, lv.quantity, r.safety_factor)
+            u = _basis_units(lv.units, lv.quantity, is_ultimate(r))
             header = f"{lv.label} ({u})" if u else lv.label
             if header not in seen:
                 seen.add(header)
@@ -690,6 +693,16 @@ class PointLoadRecord(NamedTuple):
     my: float
     mz: float
     safety_factor: Optional[float]
+    #: The condition's load type (``safety_factors.load_type_of``), which owns
+    #: its LIMIT or ULTIMATE class (#516); empty where it states no factor.
+    load_type: str = ""
+
+
+def _load_type(result) -> str:
+    """A condition's load type for a record built from it: empty where it states
+    no factor (a non-load condition), else the owner's answer, which refuses a
+    load that names none."""
+    return "" if result.safety_factor is None else load_type_of(result)
 
 
 def _f(value) -> float:
@@ -794,7 +807,7 @@ def point_load_records(results: Sequence[ConditionResult],
                     description=r.title, label=desc, x=x, y=y, z=z,
                     fx=_plain(force[0]), fy=_plain(force[1]), fz=_plain(force[2]),
                     mx=_plain(moment[0]), my=_plain(moment[1]), mz=_plain(moment[2]),
-                    safety_factor=r.safety_factor))
+                    safety_factor=r.safety_factor, load_type=_load_type(r)))
             continue
         force, moment = engine_applied_load(
             axis, thrust=thrust,
@@ -807,7 +820,7 @@ def point_load_records(results: Sequence[ConditionResult],
             x=x, y=y, z=z,
             fx=_plain(force[0]), fy=_plain(force[1]), fz=_plain(force[2]),
             mx=_plain(moment[0]), my=_plain(moment[1]), mz=_plain(moment[2]),
-            safety_factor=r.safety_factor))
+            safety_factor=r.safety_factor, load_type=_load_type(r)))
     return out
 
 
@@ -831,9 +844,9 @@ def load_cases_to_rows(results: List[ConditionResult]) -> List[Dict[str, object]
              or ("mm" if _is_si(force_u) else "in"))
     mom_u = (_detect_unit(results, {MX_MOUNT_TORQUE})
              or _detect_moment_unit(results, force_u))
-    table_sf = _table_sf(results)
-    force_ult = _basis_units(force_u, "", table_sf)
-    mom_ult = _basis_units(mom_u, "", table_sf)
+    table_ultimate = _table_ultimate(results)
+    force_ult = _basis_units(force_u, "", table_ultimate)
+    mom_ult = _basis_units(mom_u, "", table_ultimate)
     locations = _running_locations(results)
 
     c_id = f"Loc X ({len_u})", f"Loc Y ({len_u})", f"Loc Z ({len_u})"
@@ -920,9 +933,9 @@ def module_text_report(title: str, results: List[ConditionResult]) -> str:
     for r in results:
         lines.append(f"{r.title}")
         lines.append(f"  FAR {stated_paragraph(r)}   "
-                     f"{_basis_banner(r.safety_factor)}")
+                     f"{_basis_banner(r)}")
         for v in r.values:
-            unit_str = _basis_units(v.units, v.quantity, r.safety_factor)
+            unit_str = _basis_units(v.units, v.quantity, is_ultimate(r))
             unit = f" {unit_str}" if unit_str else ""
             lines.append(f"    {v.label:<38}{format_value(v.value, v.units)}{unit}")
         if r.note:
@@ -956,9 +969,9 @@ def text_report(
     for r in results:
         lines.append(f"{r.title}")
         lines.append(f"  FAR {stated_paragraph(r)}   "
-                     f"{_basis_banner(r.safety_factor)}")
+                     f"{_basis_banner(r)}")
         for v in r.values:
-            unit_str = _basis_units(v.units, v.quantity, r.safety_factor)
+            unit_str = _basis_units(v.units, v.quantity, is_ultimate(r))
             unit = f" {unit_str}" if unit_str else ""
             lines.append(f"    {v.label:<38}{format_value(v.value, v.units)}{unit}")
         if r.note:

@@ -382,16 +382,17 @@ class Units:
             return imperial if self.system == UnitSystem.IMPERIAL else si
         return getattr(self.d, dim).label
 
-    def ult_label(self, dim: str, sf: float = 0.0) -> str:
+    def ult_label(self, dim: str, ultimate: bool = False) -> str:
         """The unit label for a load dimension.
 
         LIMIT is the project's only basis (note 49 OR-116), so a load's label is
         plain and its factor is stated in the row's ``SF`` cell. A load computed
-        **already ultimate** (``sf == 1.0``) keeps the ``-ULT`` marker, which is
-        now rare enough to be conspicuous (OR-118).
+        **already ultimate** keeps the ``-ULT`` marker, which is now rare enough
+        to be conspicuous (OR-118). ``ultimate`` is the load type's class
+        (``safety_factors.is_ultimate``), never a test of the factor (#516).
         """
         label = getattr(self.d, dim).label
-        return ultimate_units(label) if sf == 1.0 else label
+        return ultimate_units(label) if ultimate else label
 
     def load(self, value: Any, dim: str, sf: Optional[float]) -> str:
         """A LIMIT load, converted only -- ``sf`` is stated, not applied (OR-116).
