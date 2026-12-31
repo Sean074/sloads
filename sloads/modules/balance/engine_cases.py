@@ -98,7 +98,7 @@ from .applied import (
 )
 from .closure import _closure, resultant6
 from .queries import point_mass_self_inertia
-from .skipped import SkippedCondition, _skip, family_refused
+from .skipped import SkippedCondition, _skip, family_input_missing, family_refused
 
 #: How each ENGLOADS condition is assembled, by FAR reference (note 66 Q1):
 #: ``(parent V-n condition or None for condition A itself, the kind)``.
@@ -309,11 +309,14 @@ def build_engine_cases(project: Project, critical: Sequence[CriticalCondition],
 
     record: List[SkippedCondition] = skipped if skipped is not None else []
     if not project.engines:
+        record.append(family_input_missing("engine", "ENGINE MOUNT cases", MissingInputError(
+            "no engine is entered (engines)")))
         return []
     try:
         engines = resolved_engines(project)
         delivered = engine_run(project).conditions
-    except MissingInputError:   # refusal: the chain does not exist -- no family to state
+    except MissingInputError as exc:   # refusal: recorded, the family is absent (#523)
+        record.append(family_input_missing("engine", "ENGINE MOUNT cases", exc))
         return []
     except ValueError as exc:   # refusal: recorded, not swallowed into an empty family (#344)
         record.append(family_refused("engine", "ENGINE MOUNT cases", exc))

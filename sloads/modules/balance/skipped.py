@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import List, Optional, Sequence, Tuple
 
 from ...gear_loads import GearCaseLoads
-from ...models import BalancedCaseResult
+from ...models import BalancedCaseResult, MissingInputError
 from ...units import UnitSystem, UnitText
 from .queries import source_case_name
 
@@ -142,6 +142,11 @@ SKIP_REASONS = {
         # own name, beside it in the record, says which table it numbers into.
         "its source case names a loading this project does not define, so the "
         "case has no weight or CG"),
+    "family-input-missing": (
+        # #523: an absent input emptied a whole family and the deck said nothing.
+        "an input this whole family needs is absent, so NO case of this deck "
+        "covers it; the missing input is named after the family. Enter it and "
+        "the family returns"),
     "family-refused": (
         # #344: the producing module's refusal was swallowed into an empty
         # family, and the deck shipped without it and said nothing.
@@ -210,10 +215,30 @@ def _skip(cond, code: str, detail: str = "",
 def family_refused(component: str, family: str, exc: ValueError) -> SkippedCondition:
     """A whole family the producing module refused, as one record entry (#344):
     a present-but-invalid input stated where the family is missing, not
-    swallowed into an empty family. A ``MissingInputError`` -- the chain does
-    not exist -- stays silent, the "whole chain must exist" rule."""
+    swallowed into an empty family. An absent input is
+    :func:`family_input_missing`'s."""
     return SkippedCondition(component=component, label=family, case=None,
                             code="family-refused", reason=SKIP_REASONS["family-refused"],
+                            detail=f" -- {exc}")
+
+
+#: The code of a family an absent input emptied (#523); the command line reads it.
+FAMILY_INPUT_MISSING = "family-input-missing"
+
+
+def family_input_missing(component: str, family: str,
+                         exc: MissingInputError) -> SkippedCondition:
+    """A whole family an **absent** input emptied, as one record entry (#523).
+
+    The landing gear, the landing slice or the one-engine-out slice taken out of
+    a project dropped every ground case, or every engine-out case, from the deck
+    with no line in its record. The producing module's own message names the
+    field, and is quoted. A family that does not apply to the airplane (23.367 on
+    one engine) is no entry: there is nothing to enter.
+    """
+    return SkippedCondition(component=component, label=family, case=None,
+                            code=FAMILY_INPUT_MISSING,
+                            reason=SKIP_REASONS[FAMILY_INPUT_MISSING],
                             detail=f" -- {exc}")
 
 

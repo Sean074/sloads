@@ -761,6 +761,16 @@ def test_which_ground_cases_assemble_is_pinned(example):
 # --------------------------------------------------------------------------- #
 # The skipped-conditions record (review F-C7)
 # --------------------------------------------------------------------------- #
+#: The case families each shipped airplane lacks an input for (#523): the heavy
+#: concept enters no landing gear and no engine, and neither concept enters the
+#: one-engine-out slice. The deck states each; nothing else may appear here.
+_FAMILIES_WITHOUT_INPUT = {
+    "concept_heavy.project.json": {"GROUND cases", "ENGINE MOUNT cases",
+                                   "ONE ENGINE OUT cases"},
+    "concept_regional_jet.project.json": {"ONE ENGINE OUT cases"},
+}
+
+
 @pytest.mark.parametrize("example", EXAMPLES)
 def test_every_condition_is_either_assembled_or_recorded(example):
     """**The F-C7 gate.** No condition SELECT named may leave the assembly
@@ -773,6 +783,8 @@ def test_every_condition_is_either_assembled_or_recorded(example):
     asserts the property instead of the fixture: assembled ∪ recorded is exactly
     SELECT's set, and the two are disjoint.
     """
+    from sloads.modules.balance.skipped import FAMILY_INPUT_MISSING
+
     project = _project(example)
     skipped = []
     cases = build_balanced_cases(project, skipped)
@@ -802,7 +814,12 @@ def test_every_condition_is_either_assembled_or_recorded(example):
     assembled = {(c.case_ref.component, c.label,
                   None if (is_engine_mount(c) or is_engine_out(c)) else c.vn_case)
                  for c in cases}
-    recorded = {(s.component, s.label, s.case) for s in skipped}
+    # A family an absent input emptied is one entry that names no condition (#523):
+    # it is held to the airplanes that lack the input, and kept out of the set
+    # comparison, which is over conditions.
+    families = [s for s in skipped if s.code == FAMILY_INPUT_MISSING]
+    assert {s.label for s in families} == _FAMILIES_WITHOUT_INPUT.get(example, set())
+    recorded = {(s.component, s.label, s.case) for s in skipped if s not in families}
     assert assembled | recorded == named, sorted(named ^ (assembled | recorded))
     assert not (assembled & recorded), sorted(assembled & recorded)
     # Every recorded reason is one of the declared ones -- a hand-written

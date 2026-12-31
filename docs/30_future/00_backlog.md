@@ -116,7 +116,6 @@ tier-S commit and states its reasoning in the milestone description.
 | 10 | **A blank physical input is read as zero or replaced, and a load is delivered from it with no message** (#515) | The issue's failing test passes; a `[MAJOR]` of review #501, blocks the cut | E | M / M | review #501 |
 | 10 | **LIMIT or ULTIMATE is decided from the factor's value 1.0, not from the load type's class** (#516) | The issue's failing test passes; a `[MAJOR]` of review #501, blocks the cut | E | M / M | review #501 |
 | 10 | **Horizontal tail root table prints the port side only and does not name it; handed cases read 19 to 71 % low** (#518) | The issue's failing test passes; a `[MAJOR]` of review #501, blocks the cut | E | M / M | review #501 |
-| 10 | **Whole case families vanish from the LRA deck with no statement when an input is missing** (#523) | The issue's failing test passes; a `[MAJOR]` of review #501, blocks the cut | V | M / M | review #501 |
 | 10 | **An entered wing case speed or CL moves the wing files and not the deck, under one case id** (#527) | The issue's failing test passes; a `[MAJOR]` of review #501, blocks the cut | E | M / M | review #501 |
 | 10 | **An edited safety factor does not reach the report's engine-out tables or its fixed prose** (#528) | The issue's failing test passes; a `[MAJOR]` of review #501, blocks the cut | E | M / M | review #501 |
 | 10 | **Collector: the minor findings and nits of the whole-program review #501** (#529) | Each item fixed, or parked with its number | E | M / M | review #501 |

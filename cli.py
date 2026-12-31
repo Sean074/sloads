@@ -236,6 +236,9 @@ def _export_sbeam(project, prefix: str, target: str,
         bdf_path, = deliverables.write_set(deliverables.render_set(
             project, prefix, ("lra",), system=system, header_comment=bdf_stamp))
         print(f"Wrote the LRA beam model to: {bdf_path}")
+        # A family an absent input emptied is said here as well as in the deck (#523).
+        for sentence in deliverables.families_without_input(project):
+            print(f"warning: {sentence}", file=sys.stderr)
         return 0
 
     raise MissingInputError(
