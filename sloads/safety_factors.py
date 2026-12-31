@@ -63,6 +63,7 @@ __all__ = [
     "UnknownLoadType",
     "clear_override",
     "family",
+    "is_edited",
     "is_ultimate",
     "load_type_of",
     "prescribes_factor",
@@ -273,6 +274,16 @@ def is_ultimate(item: Any) -> bool:
     if item.safety_factor is None or not prescribes_factor(item):
         return False
     return load_types.get(load_type_of(item)).load_class == LoadClass.ULTIMATE
+
+
+def is_edited(project: Any, item: Any) -> bool:
+    """Whether ``item``'s load type holds an entered factor in ``project``'s
+    governing table (#528): a sentence about the case then says "entered" and
+    does not attribute the number to the regulation. A condition that states no
+    load has no factor to edit."""
+    if item.safety_factor is None or not prescribes_factor(item):
+        return False
+    return table_for(project).row(load_type_of(item)).is_override
 
 
 def shared_ultimate(results: Sequence[Any]) -> bool:

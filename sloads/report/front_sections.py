@@ -132,7 +132,8 @@ _FACTORS_TABLE_NOTE = (
     "methods & limitations statement so it reaches a reader who sees only one "
     "file. A case that names no row of this table is refused, never "
     "defaulted. 'Not computed' marks a row no module produces a case for. A "
-    "factor of 1.0 marks a load the regulation prescribes as ultimate. The "
+    "load the regulation prescribes as ultimate has the class ULTIMATE, and "
+    "the regulation prescribes no further factor for it. The "
     "load class, the basis and the source of each row are columns of "
     "safety_factors.csv in the report package."
 )

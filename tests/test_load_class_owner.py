@@ -51,8 +51,10 @@ def _header(deck: str, case_id: str) -> str:
 def test_a_limit_type_edited_to_one_is_still_limit_in_the_deck():
     assert load_types.get("PHAA").load_class == load_types.LIMIT
     header = _header(lra_model_bdf(_project("ga6_normal", PHAA=1.0)), "W-01")
-    assert "Loads are LIMIT." in header and "SF=1.0 is NOT applied here" in header
-    assert "ALREADY ULTIMATE" not in header
+    # An entered factor is stated as entered, and the class is the load type's.
+    assert "Loads are LIMIT. The entered safety factor SF=1.0 (an edit of the" in header
+    assert "is NOT applied here" in header
+    assert "ULTIMATE" not in header
 
 
 def test_a_limit_type_edited_to_one_carries_no_ult_marker_in_the_package():
@@ -75,7 +77,8 @@ def test_an_ultimate_type_edited_away_from_one_is_still_ultimate_in_the_deck():
     assert load_types.get(key).load_class == load_types.ULTIMATE
     deck = lra_model_bdf(_project("atr42_300", **{key.replace(" ", "_"): 1.5}))
     header = _header(deck, "VT-30")
-    assert "Loads are ALREADY ULTIMATE (SF=1.5)" in header
+    assert ("Loads are ULTIMATE as the regulation prescribes them. The entered "
+            "safety factor SF=1.5 is NOT applied here.") in header
     assert "Loads are LIMIT" not in header
 
 
