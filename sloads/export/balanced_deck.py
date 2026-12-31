@@ -93,7 +93,7 @@ from ..modules.balance import (
 )
 from ..resolution import scoped
 from ..rigid_body import radians_per_s2
-from ..safety_factors import is_ultimate
+from ..safety_factors import is_edited, is_ultimate
 from ..units import DeliverableUnits, UnitSystem
 from .bands import band
 from .coordinates import SBEAM_CID, to_force, to_grid, to_moment
@@ -296,7 +296,7 @@ def _closure_n(case: BalancedCaseResult) -> Tuple[float, float, float]:
 
 
 def _header(case: BalancedCaseResult, u: DeliverableUnits, *,
-            part25: bool) -> List[str]:
+            part25: bool, edited: bool = False) -> List[str]:
     _, _, res_fz = to_force(0.0, 0.0, case.residual_fz, u)
     _, res_my, _ = to_moment(0.0, case.residual_my, 0.0, u)
     _, cm_my, _ = to_moment(0.0, case.fuselage_cm, 0.0, u)
@@ -327,7 +327,8 @@ def _header(case: BalancedCaseResult, u: DeliverableUnits, *,
         f"Balanced case {case.label}{hand} -- {case_source_name(case)}, "
         f"loading {case.cg}, Nz = {case.nz:g}",  # note 65 exempt: solver channel
         f"Case ID: {case.case_ref.case_id if case.case_ref else '(none)'}",
-        basis_sentence(case.safety_factor, part25=part25, ultimate=is_ultimate(case)),
+        basis_sentence(case.safety_factor, part25=part25, ultimate=is_ultimate(case),
+                       edited=edited),
         "FULL SPAN, free-free: aero and inertia together, both wings.",
         f"Residual BEFORE closure: Fz {res_fz:.2f} {u.force.label} "
         f"({case.force_residual_fraction * 100:.3f} % of n*W); "
@@ -562,7 +563,8 @@ def balanced_deck(project: Project, *,
         "$ ------------------------------------------------------------ LOADS",
     ]
     for sid, case in zip(sids, cases):
-        bulk += ["$", *_header(case, u, part25=project.is_part25),
+        bulk += ["$", *_header(case, u, part25=project.is_part25,
+                               edited=is_edited(project, case)),
                  *_load_lines(case, sid, nodes, u)]
 
     return stamped(header_comment, "\n".join(head + bulk + ["ENDDATA"]) + "\n")

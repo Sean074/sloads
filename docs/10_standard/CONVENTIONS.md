@@ -585,6 +585,15 @@ conventions"** section (`SUMMARY_REPORT.md` §4.2.1), single-sourced in
   (`safety_factors.overrides[]`: `load_type`, `factor`, `basis`). Any positive factor
   is accepted; the basis is required; one below the regulation's value warns and one
   below 1.0 warns again; a project file with a malformed override is refused on load.
+  **An edit reaches every statement of the case (#528).** A case type that mints
+  its own factor away from a stamped carrier takes it from the table where it is
+  minted (ONENGOUT's `_load_cases`); no sentence in `sloads/report/`,
+  `sloads/export/` or `sloads/modules/` states a factor as a number of its own; a
+  note under a table with no `SF` column reads its rows' factors
+  (`_stated_factor_phrase`); and the deck's basis sentence says *entered* for an
+  edited load type and does not attribute the number to the regulation
+  (`safety_factors.is_edited`). Guard `tests/test_edited_factor_everywhere.py`
+  edits every load type at once.
   The regulation groups (14 CFR Subpart C's section groupings) are a column of the
   table and the source of a row's basis text, and decide nothing. **A case has one
   factor**: the case index refuses to be built when two deliverables name one case id

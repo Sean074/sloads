@@ -2722,8 +2722,13 @@ def test_every_load_table_states_the_factor_it_does_not_apply():
     Every table delivering loads -- marked ``(LIMIT)`` in its title, which
     G-OR-74's rendered-band gate makes the reliable marker -- states the 14 CFR
     23.303 factor: an ``SF`` column when it varies by case, or a note stating
-    the one value and that it is applied to nothing. The sweep found B.2 and
+    the value and that it is applied to nothing. The sweep found B.2 and
     the ground moment table claiming statement without stating anything.
+
+    The note's value is read from the table's own rows (#528,
+    ``_stated_factor_phrase``): "the safety factor 1.500 of its load type", or
+    the range where the rows differ. It is never a number written in the
+    sentence.
     """
     import re
 
@@ -2735,7 +2740,8 @@ def test_every_load_table_states_the_factor_it_does_not_apply():
         for table in limit_tables:
             note = table.note or ""
             in_column = "SF" in table.columns
-            in_note = bool(re.search(r"factor of [0-9.]+", note)
+            in_note = bool(re.search(r"the safety factor (of its load type, from )?"
+                                     r"[0-9]\.[0-9]{3}", note)
                            and ("applied to none" in note
                                 or "applied to nothing" in note))
             assert in_column or in_note, (path, table.title)

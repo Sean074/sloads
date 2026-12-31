@@ -126,7 +126,7 @@ from ..modules.wing_variants import flaps_down_statement
 from ..picks import extreme
 from ..power import is_substitute, substituted_label
 from ..resolution import scoped
-from ..safety_factors import is_ultimate
+from ..safety_factors import is_edited, is_ultimate
 from ..tail_geometry import HTAIL, VTAIL, h_tail_waterline, resolve_tail_planform
 from ..units import DeliverableUnits, Quantity, UnitSystem, UnitText, unit_text
 from .balanced_deck import in_subcase_order
@@ -1341,13 +1341,13 @@ def _applied_tail_sentence(case: BalancedCaseResult, u: DeliverableUnits,
 
 def _case_header(case: BalancedCaseResult, sid: int, u: DeliverableUnits,
                  trim: Optional[float] = None, *,
-                 part25: bool) -> List[str]:
+                 part25: bool, edited: bool = False) -> List[str]:
     label = case.case_ref.case_id if case.case_ref else case.label
     return comment(
         f"LRA model case {label} -- {case.label}"
         f"{('-' + case.hand) if case.hand else ''}, SID {sid}: the balanced "
         f"case's load set transferred onto the beam nodes. "
-        f"{basis_sentence(case.safety_factor, part25=part25, ultimate=is_ultimate(case))} "
+        f"{basis_sentence(case.safety_factor, part25=part25, ultimate=is_ultimate(case), edited=edited)} "
         "Identical resultant to the "
         "assembled set by the transfer rule (note 25 LM-1). "
         + _closure_sentence(case) + _applied_tail_sentence(case, u, trim)
@@ -1507,7 +1507,8 @@ def lra_model_bdf(project: Project, *,
              if any(is_symmetric_htail(c) for c in cases) else {})
     for sid, case in zip(sids, cases):
         bulk += ["$", *_case_header(case, sid, u, trims.get(case.vn_case),
-                                    part25=project.is_part25)]
+                                    part25=project.is_part25,
+                                    edited=is_edited(project, case))]
         loads = transferred_case_loads(case, model)
         for gid in sorted(loads):
             force, moment = loads[gid]

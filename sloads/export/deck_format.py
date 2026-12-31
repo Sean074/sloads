@@ -333,7 +333,8 @@ def case_sf(result: Union[WingLoadResult, BodyLoadResult, TailChordResult,
     return result.safety_factor
 
 
-def basis_sentence(sf: float, *, part25: bool, ultimate: bool) -> str:
+def basis_sentence(sf: float, *, part25: bool, ultimate: bool,
+                   edited: bool = False) -> str:
     """The per-subcase basis line every deck carries (note 49 OR-117).
 
     The deck is read by a program, so the factor it does not apply is stated
@@ -342,10 +343,23 @@ def basis_sentence(sf: float, *, part25: bool, ultimate: bool) -> str:
     ``sf`` (#516): a case the regulation prescribes as ultimate says so
     (OR-118), whatever factor is stated against it. The paragraph cited is the
     one of the project's certification basis (#511).
+
+    ``edited`` is whether the case's load type holds an entered factor
+    (:func:`sloads.safety_factors.is_edited`, #528). An entered factor is
+    stated as entered and is never attributed to the regulation; on an
+    ultimate load nothing is said about applying it, because the regulation
+    prescribes none and what the entered one means is the project's.
     """
+    if ultimate and edited:
+        return ("Loads are ULTIMATE as the regulation prescribes them. The "
+                f"entered safety factor SF={sf_str(sf)} is NOT applied here.")
     if ultimate:
         return (f"Loads are ALREADY ULTIMATE (SF={sf_str(sf)}) -- apply no further "
                 "factor.")
+    if edited:
+        return (f"Loads are LIMIT. The entered safety factor SF={sf_str(sf)} (an "
+                f"edit of the {factor_paragraph(part25)} factor) is NOT applied "
+                "here -- apply it in the sizing analysis.")
     return (f"Loads are LIMIT. The {factor_paragraph(part25)} safety factor "
             f"SF={sf_str(sf)} is NOT applied here -- apply it in the sizing "
             f"analysis.")

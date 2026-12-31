@@ -529,29 +529,45 @@ class _LoadCase(NamedTuple):
 # and it is flown at the take-off altitude.
 _BASIS_VC = ("Case: disconnection of the engine compressor from the turbine or loss of "
              "the turbine blades (23.367(a)(2)). The case definition classifies these "
-             "loads as ULTIMATE, so SF=1.0 (limit treated as ultimate -- the factor is "
-             "set by the case, not the speed; applying 1.5 would double-factor it). "
+             "loads as ULTIMATE: limit treated as ultimate, with no further factor "
+             "prescribed (the class is set by the case, not the speed). "
              "The thrust is lost abruptly, over the mechanical failure's own decay time "
              "(Lomax p151: 0.02-0.10 s), and the propeller drag holds at the windmill "
              "peak with no feather. Considered from VMC (minimum control speed) up to VC.")
 _BASIS_VD = ("Case: power failure from fuel-flow interruption (23.367(a)(1)). The case "
-             "definition classifies these loads as LIMIT, so SF=1.5 (14 CFR 23.303) -- a "
-             "failure case that keeps the full factor. Considered from VMC up to VD.")
+             "definition classifies these loads as LIMIT -- a failure case that keeps "
+             "the full safety factor. Considered from VMC up to VD.")
 _BASIS_VS = ("VMC floor of the engine-failure cases: VS (clean 1-g stall, from CLmax per "
              "M1-1b) substituted for VMC (minimum control speed) per Ref 1 Ch 11 Method, "
              "because no minimum control speed is entered for this airplane. The "
              "substitution holds only where VS is at or above VMC. Flown at the "
              "take-off altitude, since VMC is a take-off condition; reported as a "
-             "LIMIT design point, SF=1.5.")
+             "LIMIT design point.")
 _BASIS_VMC = ("VMC floor of the engine-failure cases: the entered minimum control speed "
               "(cited to the flight manual or type certificate), the low end of both "
               "23.367(a) speed ranges. Flown at the take-off altitude, since VMC is a "
-              "take-off condition; reported as a LIMIT design point, SF=1.5.")
-_BASIS_OVERRIDE = ("Explicit user-supplied speed; the case is taken as LIMIT (SF=1.5) "
+              "take-off condition; reported as a LIMIT design point.")
+_BASIS_OVERRIDE = ("Explicit user-supplied speed; the case is taken as LIMIT "
                    "absent a failure-condition classification.")
 
 
 def _load_cases(project: Project, oeo: OneEngineOutInput) -> List[_LoadCase]:
+    """:func:`_defined_cases`, each stating the factor of its load type's row in
+    the governing table (#528).
+
+    The definitions below write the regulation's factor; an edited load type
+    must reach every reader of ``VtailCase.load_case`` -- the report's two
+    engine-out tables read it directly -- so the factor is taken from the one
+    owner here, where the cases are minted, and the definition's is replaced.
+    """
+    from ..safety_factors import table_for
+
+    table = table_for(project)
+    return [case._replace(safety_factor=table.row(case.load_type).factor)
+            for case in _defined_cases(project, oeo)]
+
+
+def _defined_cases(project: Project, oeo: OneEngineOutInput) -> List[_LoadCase]:
     """The 23.367 engine-failure design cases, as a case-definition table.
 
     Each :class:`_LoadCase` declares its own ``load_class``/``safety_factor`` (from the

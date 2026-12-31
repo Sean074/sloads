@@ -42,7 +42,20 @@ import io as _io
 import math
 import re
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, NamedTuple, Optional, Sequence, Tuple, Type
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    Dict,
+    Iterable,
+    List,
+    Mapping,
+    NamedTuple,
+    Optional,
+    Sequence,
+    Tuple,
+    Type,
+)
 
 from .. import csv_text, load_types
 from ..aero_curves import inertia_drag_factor
@@ -199,6 +212,20 @@ def _feasibility_note(conditions: Sequence[Any]) -> str:
             "as computed. "
             + " ".join(f"{case_id} {label}: {flag.rstrip('.')}."
                        for case_id, label, flag in flagged))
+
+
+def _stated_factor_phrase(factors: Iterable[Optional[float]]) -> str:
+    """How a note under a table with no ``SF`` column states its rows' factor
+    (#528): read from the rows, which hold the governing table's value, so an
+    edited load type is stated as edited and no sentence carries a number of
+    its own."""
+    values = sorted({f for f in factors if f is not None})
+    if not values:
+        return "no safety factor"
+    if len(values) == 1:
+        return f"the safety factor {format_value(values[0])} of its load type"
+    return ("the safety factor of its load type, from "
+            f"{format_value(values[0])} to {format_value(values[-1])} here")
 
 
 def _far_note(condition: Optional[ConditionResult]) -> str:
@@ -8547,11 +8574,11 @@ def _oei_case_list_table(cases: Sequence["VtailCase"]) -> Optional[Table]:
               "end -- the minimum control speed, or the stall speed standing in "
               "for it where none is entered -- at the take-off altitude, because "
               "minimum control is a take-off condition. "
-              "The factor is the one the regulation prescribes for the "
-              "case, not for the speed: 23.367(a)(2) classifies its loads as "
-              "ULTIMATE, so it carries SF 1.0 while every case beside it carries "
-              "1.5 (design note 44 OR-176). Every load in this section is LIMIT "
-              "and has been multiplied by nothing. A case marked NOT recovered "
+              "The factor is the one stated for the case's load type, not for "
+              "the speed: 23.367(a)(2) classifies its loads as ULTIMATE, with no "
+              "further factor prescribed, while every case beside it is LIMIT "
+              "(design note 44 OR-176). The SF column states each. No load in "
+              "this section has been multiplied by a factor. A case marked NOT recovered "
               "is reported in full and is excluded from the design envelope -- "
               "see the note below the load table."))
 
@@ -8716,13 +8743,14 @@ def _oei_figures(cases: Sequence["VtailCase"], system: UnitSystem
                 vlines=marks),
             caption=(f"The peak total load falls at "
                      f"t = {format_value(fc.peak.time, 's')} s. "
-                     f"This case is LIMIT at SF "
-                     f"{format_value(fc.load_case.safety_factor)}"
-                     + (" — 23.367(a)(2) classifies its loads as ULTIMATE, so the "
-                        "prescribed factor is 1.0 and nothing further is applied."
+                     + (f"{stated_paragraph(fc.load_case)} classifies this case's "
+                        "loads as ULTIMATE; it states SF "
+                        f"{format_value(fc.load_case.safety_factor)}, applied nowhere."
                         if load_types.get(fc.load_case.load_type).load_class
                         == load_types.ULTIMATE else
-                        ", stated and applied nowhere."))))
+                        "This case is LIMIT at SF "
+                        f"{format_value(fc.load_case.safety_factor)}, stated and "
+                        "applied nowhere."))))
     return out, plotted
 
 
@@ -8865,6 +8893,9 @@ class _GroundCase(NamedTuple):
     attitude: str
     strut_state: str
     point_name: str
+    #: The factor of the case's load type, from the governing table (#528): the
+    #: reaction record carries none, and the notes below state this one.
+    sf: float
 
 
 def _ground_cases(project: Project) -> List[_GroundCase]:
@@ -8877,7 +8908,9 @@ def _ground_cases(project: Project) -> List[_GroundCase]:
     """
     from ..gear_loads import application_point_of
     from ..modules.landing import attitude_of, build_landing
+    from ..safety_factors import table_for
 
+    table = table_for(project)
     _lf, reactions = build_landing(project)
     # ``attitude_of`` returns the **ground-angle index** (0=level, 1=ground
     # roll, 2=tail down); ``_GROUND_ATTITUDES`` is deliberately not in that
@@ -8889,7 +8922,8 @@ def _ground_cases(project: Project) -> List[_GroundCase]:
         state, index = attitude_of(c.case)
         out.append(_GroundCase(reaction=c, attitude=title_of[index],
                                strut_state=state,
-                               point_name=application_point_of(c.case)))
+                               point_name=application_point_of(c.case),
+                               sf=table.required_factor_for(c)))
     return out
 
 
@@ -9025,7 +9059,7 @@ def _landing_reaction_table(cases: Sequence[_GroundCase],
     for g in cases:
         c = g.reaction
         rows.append([str(c.case)]
-                    + [u.load(v, "force", 1.5) for v in
+                    + [u.load(v, "force", g.sf) for v in
                        (c.vmp, c.dmp, c.smp, c.vnp, c.dnp, c.snp)])
     return Table(
         title="Gear reactions per wheel (ground line, LIMIT)", small=True,
@@ -9037,7 +9071,7 @@ def _landing_reaction_table(cases: Sequence[_GroundCase],
               "original analysis prints and a gear engineer reads; the airplane "
               "datum set a structures model applies is in the appendix. A zero "
               "is a wheel this case lifts clear, not a missing value. Every "
-              "reaction is LIMIT and states the 14 CFR 23.303 factor of 1.5, "
+              f"reaction is LIMIT and carries {_stated_factor_phrase(g.sf for g in cases)}, "
               "which is applied to none of them."
               + (_SIDE_PAIR_NOTE if any(g.reaction.case in GROUND_SIDE_CASES
                                         for g in cases) else "")))
@@ -9065,9 +9099,9 @@ def _landing_moment_table(cases: Sequence[_GroundCase],
         if c.case > 24:
             continue
         rows.append([str(c.case),
-                     u.load(c.pitch, "moment", 1.5),
-                     u.load(c.roll, "moment", 1.5),
-                     u.load(c.yaw, "moment", 1.5),
+                     u.load(c.pitch, "moment", g.sf),
+                     u.load(c.roll, "moment", g.sf),
+                     u.load(c.yaw, "moment", g.sf),
                      format_value(c.nr, "g"), format_value(c.nv, "g"), format_value(c.nd, "g")])
     if not rows:
         return None
@@ -9083,9 +9117,9 @@ def _landing_moment_table(cases: Sequence[_GroundCase],
               "omitted from it: the supplementary nose-wheel family has no "
               "airplane in equilibrium, so it has no unbalanced moment and no "
               "airplane load factor to state. The moments are loads: every one "
-              "is LIMIT and states the 14 CFR 23.303 factor of 1.5, which is "
-              "applied to none of them. The load factors are dimensionless and "
-              "carry none."))
+              f"is LIMIT and carries {_stated_factor_phrase(g.sf for g in cases)}, "
+              "which is applied to none of them. The load factors are "
+              "dimensionless and carry none."))
 
 
 def _landing_summary_table(project: Project,
@@ -9099,6 +9133,9 @@ def _landing_summary_table(project: Project,
     )
 
     _lf, reactions = build_landing(project)
+    # The factor of each case, from the owner the two tables above read (#528).
+    factor = {g.reaction.case: g.sf for g in _ground_cases(project)}
+    stated = []
     u = Units(system)
     force = u.ult_label("force")
     rows = []
@@ -9111,8 +9148,10 @@ def _landing_summary_table(project: Project,
             c = critical_reaction(reactions, far, gear)
             if c is None:
                 continue
+            stated.append(factor[c.case])
             rows.append([title, far, gear_label, str(c.case), c.cg_name,
-                         u.load(gear_reaction_magnitude(c, gear), "force", 1.5)])
+                         u.load(gear_reaction_magnitude(c, gear), "force",
+                                factor[c.case])])
     if not rows:
         return None
     return Table(
@@ -9131,8 +9170,8 @@ def _landing_summary_table(project: Project,
               "case and the largest nose-wheel case are two different "
               "questions -- on this airplane the 23.479(a) nose row is a "
               "three-wheel level landing and its main row is a two-wheel one. "
-              "Every resultant is LIMIT and states the 14 CFR 23.303 factor "
-              "of 1.5, which is applied to none of them."))
+              "Every resultant is LIMIT and carries "
+              f"{_stated_factor_phrase(stated)}, which is applied to none of them."))
 
 
 def _landing_free_body_table(project: Project,
@@ -9880,8 +9919,19 @@ def _vn_powered(env: "EnvelopeResult") -> bool:
     return any(p.power_state == "on" for p in env.vn)
 
 
+def _vn_factors(project: Project, env: "EnvelopeResult") -> List[float]:
+    """The governing table's factor for every case a V-n point is selected as
+    (#528): what the load table's note states, since it has no ``SF`` column."""
+    from ..safety_factors import table_for
+
+    table = table_for(project)
+    return [table.row(ref.load_type).factor
+            for point in env.vn for ref in point.case_refs]
+
+
 def _vn_load_table(rows: Sequence[Tuple[List[str], List[str]]],
-                   u: Units, powered: bool = False) -> Optional[Table]:
+                   u: Units, powered: bool = False,
+                   factors: Sequence[float] = ()) -> Optional[Table]:
     """What balanced each point, and what it was selected as (OR-196/OR-197).
 
     With power on, a ``T`` column follows ``NX``: the rated thrust a ``-P``
@@ -9904,8 +9954,9 @@ def _vn_load_table(rows: Sequence[Tuple[List[str], List[str]]],
         note=("M(W+F) is the pitching moment of the airplane less its "
               "horizontal tail about the centre of gravity, LZW the lift less "
               "tail normal to the reference, LT the balancing tail load and DX "
-              "the drag. All four are LIMIT and the 14 CFR 23.303 factor of 1.5 "
-              "is applied to none of them. NX is the inertia drag factor "
+              "the drag. All four are LIMIT. A point selected as a case carries "
+              f"{_stated_factor_phrase(factors)}, which is applied to none of "
+              "them. NX is the inertia drag factor "
               "-DX/W the drag leaves the balance as, which is what carries it "
               "into the mass distribution. The last four columns name the case "
               "ids this point was selected as: blank is the common case, and a "
@@ -9975,7 +10026,7 @@ def vn_conditions_csv(project: Project, header_comment: str = "", *,
         return ""
     u = Units(system)
     rows = _vn_rows(project, env, u)
-    state, loads = _vn_state_table(project, rows), _vn_load_table(rows, u, _vn_powered(env))
+    state, loads = _vn_state_table(project, rows), _vn_load_table(rows, u, _vn_powered(env), _vn_factors(project, env))
     if state is None or loads is None:
         return ""
     # The loads half repeats CG, Case and Condition so that each printed table
@@ -10009,7 +10060,7 @@ def _vn_appendix(project: Project, *, system: UnitSystem,
     rows = _vn_rows(project, env, u)
     tables = [t for t in (_vn_mass_case_table(project, u),
                           _vn_state_table(project, rows),
-                          _vn_load_table(rows, u, _vn_powered(env))) if t is not None]
+                          _vn_load_table(rows, u, _vn_powered(env), _vn_factors(project, env))) if t is not None]
     if not tables:
         return Section("", absent_reason=(
             "the flight envelope produced no balanced conditions for this "
