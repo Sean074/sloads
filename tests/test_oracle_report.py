@@ -504,12 +504,23 @@ def test_concept_fields_cannot_reach_the_document():
     oracle GUI can set: identical documents. This rides on the *same* owner the
     fingerprint uses, so G-OR-6 and G-OR-13 cannot drift into two different
     definitions of "oracle scope".
+
+    One paragraph is the stated exception (#520): the fuel basis is a statement
+    about the project as entered, as the case index of the same package makes
+    it, so it reads the usable-fuel tags the reduction drops. It is cut from
+    both sides here and held to the entered project in
+    ``tests/test_report_fuel_basis.py``.
     """
+    def less_fuel_basis(text: str) -> str:
+        start = text.index("FUEL BASIS:")
+        return text[:start] + text[text.index("INERTIA BASIS:", start):]
+
     project = io.load_project(_CONCEPT)
     full = ol.render_oracle_document(oc.build_oracle_document(project, _spec()))
     reduced = ol.render_oracle_document(
         oc.build_oracle_document(reduce_to_oracle_inputs(project), _spec()))
-    assert full == reduced
+    assert full != reduced, "the concept project enters usable fuel the reduction drops"
+    assert less_fuel_basis(full) == less_fuel_basis(reduced)
 
 
 # --------------------------------------------------------------------------- #
