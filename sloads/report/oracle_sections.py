@@ -182,6 +182,24 @@ def _by_key(condition: Optional[ConditionResult]) -> Dict[str, LoadValue]:
     return {value.key: value for value in condition.values}
 
 
+def _feasibility_note(conditions: Sequence[Any]) -> str:
+    """The balance-feasibility flags of SELECT's critical ``conditions``, for the
+    note of the table that lists them (design note 73 D-73.9, #521).
+
+    Empty when none is flagged. The flag text is the condition's own, from
+    ``select.stamp_feasibility``: the report states it and judges nothing.
+    """
+    flagged = [(c.case_ref.case_id if c.case_ref else "", c.label, flag)
+               for c in conditions for flag in c.feasibility]
+    if not flagged:
+        return ""
+    return (" Balance feasibility (design note 73): the trimmed state of each "
+            "condition named here cannot be reached, and its load is delivered "
+            "as computed. "
+            + " ".join(f"{case_id} {label}: {flag.rstrip('.')}."
+                       for case_id, label, flag in flagged))
+
+
 def _far_note(condition: Optional[ConditionResult]) -> str:
     """The condition's own FAR reference and note, as a sentence for the prose.
 
@@ -2201,7 +2219,8 @@ def _selection_table(conditions: Sequence[object],
               "critical-load selection found it in the V-n matrix. A condition "
               "marked 'no' is named by the selection and is not carried into "
               "the wing analysis of this project, because the project enters "
-              "its own wing case list and an entered list is used as entered."))
+              "its own wing case list and an entered list is used as entered."
+              + _feasibility_note(conditions)))
 
 
 def _substitute_table(project: Project, component: str,
@@ -3966,7 +3985,8 @@ def _critical_summary_table(project: Project,
               "factor, everything the wing carries in that case's loading: its "
               "structure, the fuel in it, and the engines and landing gear "
               "mounted on it. It is the reaction the body beam delivers at the "
-              "wing. The manual takes off the wing's own weight only."))
+              "wing. The manual takes off the wing's own weight only."
+              + _feasibility_note(_tail_critical(project, "fuselage"))))
 
 
 def _pull_up_table(project: Project,
@@ -5012,7 +5032,8 @@ def _tail_state_table(project: Project, component: str,
               "manoeuvre increment is a pitching-acceleration inertia term with "
               "no deflection of its own, and the lateral gust requirement is "
               "linear in airspeed and so has no dynamic-pressure term. None of "
-              "these is a load: none is scaled and none carries a factor."))
+              "these is a load: none is scaled and none carries a factor."
+              + _feasibility_note(conditions)))
 
 
 def _inertia_basis(project: Project, component: str) -> str:

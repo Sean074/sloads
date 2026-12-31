@@ -1274,7 +1274,11 @@ anywhere in the package (CH-2; guard in `tests/test_applied.py`), so a
 result that lacks what a deck needs is a stated error, never an empty column.
 - **Feasibility flags (design note 73 D-73.9/D-73.10).** A case assembled from
   a SELECT or ONENGOUT condition appends that condition's `feasibility` flags
-  to its `notes`, so the deck writes them as `$ NOTE:` lines, twins included.
+  to its `notes`. `deck_format.feasibility_notes` writes them under the case's
+  header as `$ NOTE:` lines in the LRA deck and the import deck, twins included,
+  and the report states them in the note of the wing selection table, each tail's
+  state table and the critical fuselage table (`_feasibility_note`, #521; guard
+  `tests/test_feasibility_delivered.py`, which reads the delivered files).
   `queries.FEASIBILITY_FAMILIES` classifies every family as checked (wing,
   lateral fin, unsymmetrical h-tail, engine out) or exempt with its reason:
   ground has no aero; an engine-mount case is a scaled V-n point, not a

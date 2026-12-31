@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import math
 import textwrap
-from typing import List, Optional, Tuple, Union
+from typing import List, Optional, Sequence, Tuple, Union
 
 from ..constants import ULTIMATE_FACTOR
 from ..models import (
@@ -167,6 +167,24 @@ def comment(text: str) -> List[str]:
     ``test_deck_comments_fit_the_free_field_card_width``.
     """
     return [f"$ {ln}" for ln in textwrap.wrap(text, width=70)]
+
+
+def feasibility_notes(notes: Sequence[str]) -> List[str]:
+    """A case's balance-feasibility flags as ``$ NOTE:`` lines (design note 73
+    D-73.9, #521): each flag starts a line of its own, so a reader of the deck
+    finds a state that cannot be reached beside the case that carries it.
+
+    The one writer for every deck with a case header. The flags were calculated
+    and reached no delivered deck: the header copied two named notes and no other.
+    """
+    from ..feasibility import FLAG_PREFIX
+
+    lines: List[str] = []
+    for note in notes:
+        if note.startswith(FLAG_PREFIX):
+            lines += [f"$ {ln}" for ln in textwrap.wrap(
+                f"NOTE: {note}", width=70, subsequent_indent="    ")]
+    return lines
 
 
 def stamped(header_comment: str, deck: str) -> str:
