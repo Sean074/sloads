@@ -174,6 +174,7 @@ PAGE_FLIGHT = "flight_envelope"
 PAGE_ENGINE = "engine_mount"
 PAGE_TAIL = "tail_loads"
 PAGE_ONE_ENGINE_OUT = "one_engine_out"
+PAGE_WING = "wing_loads"
 
 # The three canonical LANDLOAD loadings, in the order LANDLOAD consumes them (UG
 # fig 18.2). Since decision G-3a the *contract* is ``CgCase.role``, not the name --
@@ -2283,6 +2284,35 @@ def _check_flap_ng_fallback(project: Project) -> List[ConsistencyWarning]:
     return [ConsistencyWarning("flap_ng_fallback", unit_text(f"Flap loads: {reason}."), PAGE_FLAP)]
 
 
+def _check_entered_wing_case_values(project: Project) -> List[ConsistencyWarning]:
+    """``wing_case_entry_not_in_deck`` -- an entered wing case value the deck
+    does not fly (#527).
+
+    The wing load files are computed at a wing case's entered speed, CL and
+    inertia factors; the balanced deck and SELECT compute the same case id at
+    its V-n point. An entry within the oracle tolerance of the point's value
+    (``wing_inertia.ENTERED_WARNING_REL_TOL``) is stated in the case index and
+    the deck and raises nothing here.
+    """
+    from .modules.wing_inertia import entered_departures
+
+    try:
+        departures = [d for d in entered_departures(project) if d.warns]
+    # refusal: a project whose cases cannot be built has that finding of its own
+    except (MissingInputError, ValueError):
+        return []
+    by_case: Dict[str, List[str]] = {}
+    for d in departures:
+        by_case.setdefault(f"{d.case_id} {d.case}", []).append(d.text)
+    return [ConsistencyWarning(
+        "wing_case_entry_not_in_deck",
+        unit_text(f"Wing case {name}: {'; '.join(texts)}. The wing load files are "
+                  "computed at the entered values; the deck and SELECT compute this "
+                  "case at its V-n point, so the two differ under one case id. Clear "
+                  "the entry to run the wing files at the V-n point."),
+        PAGE_WING) for name, texts in by_case.items()]
+
+
 def _check_windmill_drag_cd(project: Project) -> List[ConsistencyWarning]:
     """``windmill_drag_cd_range`` -- an entered windmilling disc drag
     coefficient out of its range (#343).
@@ -2598,4 +2628,5 @@ def _consistency_warnings(project: Project) -> List[ConsistencyWarning]:
     out += _check_windmill_drag_cd(project)
     out += _check_windmill_drag_bound(project)
     out += _check_flap_ng_fallback(project)
+    out += _check_entered_wing_case_values(project)
     return out

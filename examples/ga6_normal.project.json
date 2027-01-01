@@ -1360,21 +1360,21 @@
       {
         "name": "PHAA",
         "case": null,
-        "nz": -3.8,
-        "nx": 0.6065,
+        "nz": null,
+        "nx": null,
         "unbal_moment": null,
-        "cl": 1.52,
-        "v_eas_kt": 117.4,
+        "cl": null,
+        "v_eas_kt": null,
         "cg": null
       },
       {
         "name": "TORS",
         "case": null,
-        "nz": -2.54,
-        "nx": -0.1318,
+        "nz": null,
+        "nx": null,
         "unbal_moment": null,
-        "cl": 0.47,
-        "v_eas_kt": 170.0,
+        "cl": null,
+        "v_eas_kt": null,
         "cg": null
       },
       {

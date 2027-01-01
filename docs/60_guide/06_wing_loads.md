@@ -70,7 +70,11 @@ change the loading, or the item's carriage, on the page that owns it.
 normal and chordwise load factors, the CL, the speed and any unbalanced
 rolling moment, either copied from a SELECT condition by name or entered
 directly — the sign conventions are the original program's, exactly as
-Appendix A prints them.
+Appendix A prints them. A row that gives only its name is computed at the
+V-n point SELECT picked, and every shipped example is entered that way. A
+value you type moves the wing load files only: the deck and the critical
+loads table keep the V-n point, and the page, the case index and the
+deck's case header state each entry and its difference.
 
 ## Screenshots
 
