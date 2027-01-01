@@ -2396,7 +2396,17 @@ shipped); summary for anyone adding a new module:
   reference stay SELECT's, since the case states none of them and they are
   properties of the physical condition the shared id names. Guarded by
   `tests/test_wing_case_derivation.py::
-  test_every_wing_case_row_names_the_speed_its_loads_were_computed_at`. The wing `seq`
+  test_every_wing_case_row_names_the_speed_its_loads_were_computed_at`.
+  **The balanced deck and SELECT do not follow the entry** (#527): they compute
+  the same `case_id` at its V-n point (`modules/balance/__init__.py`, point 2),
+  so one id names two computations until a release id names exactly one run
+  (#531). Every entered speed, CL, `nz` and `nx` that is not its V-n point's is
+  stated with its size by one owner, `wing_inertia.entered_departures`: a note
+  under the deck's case header, a line in the case index header, and a
+  consistency warning when it is beyond the oracle tolerance of SL-3. The
+  accelerated roll is not compared: both paths read it through
+  `rolling.complete_rolling_case`. Guard:
+  `tests/test_entered_wing_case_stated.py`. The wing `seq`
   is a property of the **condition**, from `case_ids.WING_SLOTS`
   (PHAA 1, PLAA 2, PMAA 3, NMAA 4, ACRL 5, TORS 6; NHAA 7, NLAA 8, PNZ 9,
   NNZ 10 since design note 62 D-62.3), not of its position in any

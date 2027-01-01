@@ -51,10 +51,11 @@ def test_air_load_distribution_matches_appendix_a():
 
 def test_net_loads_case22_matches_appendix_a():
     # Net Loads, Case 22 PHAA (p222) = air + inertia. Scored on the oracle's input:
-    # the wing panel on the 50 % chord line, where WINGINER has it (#508).
-    from fixtures import on_half_chord
+    # the wing panel on the 50 % chord line, where WINGINER has it (#508), and the
+    # speed, CL and inertia factors the manual's user typed (#527).
+    from fixtures import on_half_chord, with_manual_wing_cases
 
-    loads = build_net_loads(on_half_chord(io.load_project(_GA)))
+    loads = build_net_loads(on_half_chord(with_manual_wing_cases(io.load_project(_GA))))
     net = next(r for r in loads.wing_net if r.case == "PHAA")
     root, tip = net.stations[0], net.stations[-1]
     assert _close(root.fx, -68) and _close(root.fz, 466)
@@ -96,7 +97,9 @@ def test_the_delivered_case22_torsion_departs_by_the_panel_weight_times_its_shif
                  + inertia.nx * panel * (row.z - z_c))   # fore-and-aft inertia, height
     got = [next(r for r in loads.wing_net if r.case == "PHAA").stations[0]
            for loads in (delivered, oracle)]
-    assert predicted == pytest.approx(-568.5, abs=0.5)
+    # On the V-n point's factors (nz -3.8016, nx +0.6097) since #527; the manual's
+    # typed -3.8 and +0.6065 gave -568.5.
+    assert predicted == pytest.approx(-569.6, abs=0.5)
     assert got[0].myy - got[1].myy == pytest.approx(predicted, rel=1e-6)
     assert (got[0].sz, got[0].mxx, got[0].mzz) == (got[1].sz, got[1].mxx, got[1].mzz)
 

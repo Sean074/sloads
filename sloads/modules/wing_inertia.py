@@ -80,7 +80,7 @@ from ..registry import register
 from ..safety_factors import stamps_factors
 from ..units import format_value
 from ..wing_panel import PanelShape, panel_shape
-from .rolling import complete_rolling_case
+from .rolling import ACCEL_ROLL_SLOTS, complete_rolling_case
 from .select import default_critical, default_envelope
 
 
@@ -436,6 +436,108 @@ def resolve_wing_cases(project: Project, wm: WingMassInput,
     else:
         cases = [WingLoadCase(name=c.label, case=c.case) for c in conditions]
     return [complete_rolling_case(project, c, src.vn) for c in cases]
+
+
+#: Opens the note a balanced case carries for each entered wing case value its
+#: deck cards were not computed at (#527). ``deck_format.feasibility_notes``
+#: prints a note that starts with it under the case's header.
+ENTERED_PREFIX = "ENTERED:"
+
+#: An entered value this close to its V-n point's is the same value to the
+#: tolerance the program holds its own oracle to (CLAUDE.md SL-3): it is stated
+#: in the delivered files and raises no warning.
+ENTERED_WARNING_REL_TOL = 1e-3
+
+
+class EnteredDeparture(NamedTuple):
+    """One entered wing case value that differs from its V-n point's (#527).
+
+    The wing chain computes the case at the entry (user decision 2026-08-13,
+    :func:`wing_case_ref`); the balanced deck and SELECT compute the same case
+    id at the V-n point (``balance/__init__`` point 2). Until a release id
+    names exactly one run (#531), the difference is stated wherever the case is.
+    """
+
+    #: The wing case's name and release id (``PHAA``, ``W-01``).
+    case: str
+    case_id: str
+    #: The V-n point the deck flies for this case.
+    point: int
+    #: What the value is, in words, and its unit key for ``format_value``.
+    quantity: str
+    unit: str
+    entered: float
+    flown: float
+
+    @property
+    def relative(self) -> float:
+        """``entered / flown - 1``; infinite when the V-n point's value is zero."""
+        return self.entered / self.flown - 1.0 if self.flown else math.inf
+
+    @property
+    def warns(self) -> bool:
+        return abs(self.relative) > ENTERED_WARNING_REL_TOL
+
+    @property
+    def text(self) -> str:
+        pct = (f"{format_value(100.0 * self.relative, '%', signed=True)} %"
+               if math.isfinite(self.relative)
+               else "the V-n point's is zero")
+        return (f"{self.quantity} {format_value(self.entered, self.unit)} entered, "
+                f"{format_value(self.flown, self.unit)} at the V-n point ({pct})")
+
+
+def entered_departures(project: Project,
+                       sources: Optional[WingCaseSources] = None) -> List[EnteredDeparture]:
+    """Every entered wing case value that is not its V-n point's, in case order.
+
+    The one owner of the comparison (#527): the consistency warning, the case
+    index header and the deck's case header all read it. ``nz`` and ``nx`` are
+    compared in the entry's own sense, the inertia factors :func:`_resolve_case`
+    derives. An accelerated-roll case is left out: its ``cl`` and speed are
+    condition A's, not the V-n point's, and both paths read them through
+    :func:`~sloads.modules.rolling.complete_rolling_case`. A case with no V-n
+    point has nothing to differ from.
+    """
+    wm = project.wing_mass
+    if wm is None or not wm.cases:
+        return []
+    src = _sources(project, sources)
+    entered = {c.name: c for c in wm.cases}
+    # The deck flies SELECT's point for a condition SELECT names, whatever
+    # ``case`` the entry states; any other case is compared with its own point.
+    selected = {c.label: c.case for c in src.wing_conditions if c.case is not None}
+    out: List[EnteredDeparture] = []
+    for i, case in enumerate(resolve_wing_cases(project, wm, src)):
+        raw = entered.get(case.name)
+        number = selected.get(case.name, case.case)
+        vp = src.vn.get(number) if number is not None else None
+        if raw is None or vp is None or family_label(case.name) in ACCEL_ROLL_SLOTS:
+            continue
+        pairs = [("speed, kt EAS,", "kt(EAS)", raw.v_eas_kt, vp.v_eas_kt),
+                 ("CL", "", raw.cl, vp.cl),
+                 ("inertia factor nz", "", raw.nz, -vp.nz)]
+        if raw.nx is not None:
+            pairs.append(("inertia factor nx", "", raw.nx, inertia_drag_factor(
+                vp.dx, _case_weight(project, vp.cg), vp.thrust_fx)))
+        case_id = wing_case_ref(project, i, case, src).case_id
+        out += [EnteredDeparture(case.name, case_id, vp.case, quantity, unit, value, flown)
+                for quantity, unit, value, flown in pairs
+                if value is not None and not math.isclose(value, flown, rel_tol=1e-12,
+                                                          abs_tol=1e-12)]
+    return out
+
+
+def entered_statements(departures: Sequence[EnteredDeparture]) -> Dict[str, str]:
+    """One sentence per wing case, keyed by case name, for a delivered file."""
+    by_case: Dict[str, List[EnteredDeparture]] = {}
+    for d in departures:
+        by_case.setdefault(d.case, []).append(d)
+    return {
+        name: (f"{ds[0].case_id} {name}: the wing load files are computed at the "
+               f"entered values and the deck case at V-n point {ds[0].point}: "
+               + "; ".join(d.text for d in ds) + ".")
+        for name, ds in by_case.items()}
 
 
 def _stated_speed(case: WingLoadCase, vp: Optional[VnPoint],

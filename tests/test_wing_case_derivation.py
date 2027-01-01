@@ -61,8 +61,12 @@ _AIR_LOAD_AGREES = ("PHAA", "TORS")
 
 
 def _selected_project():
-    """ga6 with its envelope and SELECT critical-load set computed and persisted."""
-    project = io.load_project(_GA)
+    """ga6 with its envelope and SELECT critical-load set computed and persisted,
+    and the manual's typed wing case values entered (the example enters names only
+    since #527): the hand-typed figures these gates hold the derived ones to."""
+    from fixtures import with_manual_wing_cases
+
+    project = with_manual_wing_cases(io.load_project(_GA))
     project.envelope = build_envelope(project)
     project.envelope.critical = build_critical(project)
     return project

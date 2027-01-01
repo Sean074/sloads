@@ -388,7 +388,7 @@ at the default 20 is that floor net of the quadrature transient). The lumped
 | DOF | residual | fraction | closed by |
 |---|---|---|---|
 | `Fz` | −34.6 lb | 0.268 % of n·W | `Δn_z` = −0.0102 g |
-| `Fx` | −2,248.8 lb | (drag — nothing reacts it) | `n_x` = 0.661 g (fixture entered 0.6065) |
+| `Fx` | −2,248.8 lb | (drag — nothing reacts it) | `n_x` = 0.661 g (the manual's user typed 0.6065, Appendix A p. 222) |
 | `My` | +1,043 lb-in | 0.117 % of n·W·MAC | `q̈` = +2.52 deg/s² |
 | `Fy`, `Mx`, `Mz` | 0 exactly | — | lateral DOF solve to 0 (mirror symmetry) |
 

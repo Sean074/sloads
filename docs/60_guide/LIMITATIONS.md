@@ -225,3 +225,9 @@ Parked, with no issue: *P-5* in the parked list of the repository. The 1976 stan
 [#279](https://github.com/Sean074/sloads/issues/279). sloads writes its distributions and cannot read one back, so a distribution from another model cannot be checked against this analysis inside the tool.
 
 *Closed when:* An import is built from its design note.
+
+### An entered wing case value moves the wing load files and not the deck
+
+[#531](https://github.com/Sean074/sloads/issues/531). A speed, CL or inertia factor entered on a wing case is what the wing load files are computed at. The deck and the critical-loads table compute the same case id at its V-n point. The deck's case header, the case index and a consistency warning state each entry and the difference. The cases that were run and not released are not listed.
+
+*Closed when:* Every run case has its own id, and a release id names exactly one of them.
