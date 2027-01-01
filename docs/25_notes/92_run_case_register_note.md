@@ -5,7 +5,14 @@
 **Status: AGREED 2026-12-31** by the owner, in chat: the requirements, the rulings on Q1 to Q10
 (§7), the removal of the typed V-n position with the four entered values (D-92.7), an older file
 updated on opening with each dropped value named (D-92.7), the four steps (§5), and the field
-lists of the families other than flight verified at step (b) (§4).
+lists of the families other than flight verified at step (b) (§4). **Ruled at build, 2026-12-31,
+by the owner: no new run id.** `data/vn_conditions.csv` already lists every balanced flight
+condition with the release ids that picked it, which this note had missed. The id is a key in a
+data base: it must be unique, and a delivered CSV must answer it with what defines the case. So
+the existing V-n case number is the run id, the case index states it for each case taken from a
+flight condition, and the V-n file names the mass case. D-92.1 to D-92.6, §4, step (b) and gates
+G-92.1, G-92.2 and G-92.4 are superseded by `CONVENTIONS.md` §4; D-92.7 to D-92.12, steps (c) and
+(d) and the other gates stand, with assessment ids in the `ASM` band.
 
 **Scope.** Every case sloads runs has a unique, readable run id, and every run case is listed in a
 delivered file. A case SELECT picks also carries its release id, which names exactly one run. The

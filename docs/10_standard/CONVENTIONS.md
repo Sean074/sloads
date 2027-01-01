@@ -706,6 +706,17 @@ conventions"** section (`SUMMARY_REPORT.md` §4.2.1), single-sourced in
   ids do not float when the envelope or the case list changes. Modules that mint their
   own sequence into a shared prefix are **banded** (`case_ids.py`; ONENGOUT at
   `VT-30..`), and `tests/test_case_ids.py` fails on any collision.
+- **Every id is a key that a delivered table answers (design note 92, ruled at build).**
+  A balanced flight condition is known by its V-n case number, a delivered case by its
+  release id. Each is unique in its table: `data/vn_conditions.csv` by `Case`,
+  `data/case_index.csv` by `ID`. The case index states the `V-n case` of every case
+  taken from a flight condition, so a release id is looked up to its run in one step,
+  and the V-n file lists the release ids that picked each row. The V-n case number is a
+  position: it holds within one package, and across revisions of a project a run is
+  matched on condition, configuration, mass case and altitude (D-63.11). Every ground
+  and engine case that is computed is delivered, so its release id is its only id. No
+  second id series exists. Owner: `report/tables.py` (`VN_CASE_COLUMN`,
+  `vn_case_numbers`); guard: `tests/test_case_lookup.py`.
 - **An id does not depend on the certification basis (design note 87).** ENGLOADS'
   Part 23 conditions mint from `EM-01` and its Part 25 conditions from `EM-50`, each
   engine by engine, so selecting Part 25 adds ids and moves none.

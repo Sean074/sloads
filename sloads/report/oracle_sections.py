@@ -10025,6 +10025,9 @@ def applied_set_source(project: Project, component: str):
 #: written in two modules is a name that can come to mean two files.
 VN_CONDITIONS_CSV = "vn_conditions.csv"
 
+#: The file's column that names the weight and CG case a row was balanced at.
+VN_MASS_CASE_COLUMN = "Mass case"
+
 
 def vn_conditions_csv(project: Project, header_comment: str = "", *,
                       system: UnitSystem = UnitSystem.IMPERIAL) -> str:
@@ -10062,19 +10065,33 @@ def vn_conditions_csv(project: Project, header_comment: str = "", *,
     # The loads half repeats CG, Case and Condition so that each printed table
     # reads alone; joined back into one row here, they would be three duplicate
     # columns, so the first three are dropped rather than renamed.
+    # The page reads the CG id against the mass-case table printed above it; a
+    # file has no such table, so it states the mass case's name beside the id
+    # (design note 92: a row is looked up by its Case number and must then say
+    # what defines the run).
+    names = {cg_id: name for name, cg_id in flight_case_ids(project).items()}
     buf = _io.StringIO()
     writer = csv_text.writer(buf)
-    writer.writerow(list(state.columns) + list(loads.columns[3:]))
+    writer.writerow([state.columns[0], VN_MASS_CASE_COLUMN, *state.columns[1:],
+                     *loads.columns[3:]])
     for s_row, l_row in zip(state.rows, loads.rows):
-        writer.writerow(s_row + l_row[3:])
+        writer.writerow([s_row[0], names.get(s_row[0], s_row[0]), *s_row[1:], *l_row[3:]])
     # The two tables' own notes, in band (#242, 2026-09-08 review C4). They are
     # what define M(W+F), LZW, LT, DX and NX and state that all five are LIMIT;
     # on the page they sit under the tables, and a file forwarded on its own had
     # nineteen columns and no definition of five of them. Read off the Table
     # objects this function already built rather than restated here, so the file
     # and the page cannot come to say different things about one column.
+    from .tables import VN_CASE_COLUMN
+
+    key = (f"Case is the key of a row: unique in this file, and the number the "
+           f"case index states under '{VN_CASE_COLUMN}' for every case taken "
+           f"from a balanced condition. It holds within this package; across "
+           f"revisions of a project a run is matched on Condition, Config, "
+           f"{VN_MASS_CASE_COLUMN} and Altitude. {VN_MASS_CASE_COLUMN} is the name "
+           "of the weight and CG case the CG id stands for.")
     return (header_comment + csv_text.note_block(state.note) + csv_text.note_block(loads.note)
-            + buf.getvalue())
+            + csv_text.note_block(key) + buf.getvalue())
 
 
 def _vn_appendix(project: Project, *, system: UnitSystem,
