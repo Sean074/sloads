@@ -185,6 +185,7 @@ def htail_state(lt25: float, lt: float, delta_deg: Optional[float], v_eas_kt: fl
                         f"tail angle of attack {_deg(alpha)} past the ±{format_value(a_lim, 'deg')} deg "
                         f"stall ({basis})"))
 
+    # default: no dynamic pressure, no coefficient: the point is not flying
     cl = lt / q_s if q_s else 0.0
     c_lim, source = clh_limit(ti)
     checks.append(Check("tail_cl", cl, c_lim, abs(cl) <= c_lim + _ON_LIMIT,

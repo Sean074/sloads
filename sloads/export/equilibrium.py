@@ -310,6 +310,7 @@ def resultant(forces, moments, grids, sid: int, ref: Vec3) -> Resultant:
 def ref_first_loaded(sid, grids, cards) -> Vec3:  # noqa: ARG001  -- reference-point callback protocol
     """The first loaded node of the set -- the wing root station, the tail's
     leading-edge chord station."""
+    # default: a load set with no card has no first node: the origin is the reference
     if not cards:
         return (0.0, 0.0, 0.0)
     return grids[cards[0][0]]
@@ -318,6 +319,7 @@ def ref_first_loaded(sid, grids, cards) -> Vec3:  # noqa: ARG001  -- reference-p
 def ref_aftmost_loaded(sid, grids, cards) -> Vec3:  # noqa: ARG001  -- reference-point callback protocol
     """The aft-most (largest ``x``) loaded node -- the fuselage beam's tail end,
     the point its terminal cumulative ``Myy`` is stated about."""
+    # default: a load set with no card has no first node: the origin is the reference
     if not cards:
         return (0.0, 0.0, 0.0)
     # Several nodes commonly share the aft-most station; the tie rule keeps the

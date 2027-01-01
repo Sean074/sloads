@@ -10,7 +10,7 @@ Each analysis module's entry, with the name it is registered and run under. Its 
 
 | Method | What it is | Cites | Explained in | Tests |
 |---|---|---|---|---|
-| `modules.structural_speeds.run` (structural_speeds) | Structural design speeds & limit maneuver load factors, from STRSPEED.BAS | STRSPEED.BAS; 23.335; 23.337; Ch 6; 23.335(b); Appendix A p158; and 5 more | — | 4 |
+| `modules.structural_speeds.run` (structural_speeds) | Structural design speeds & limit maneuver load factors, from STRSPEED.BAS | STRSPEED.BAS; 23.335; 23.337; Ch 6; 23.335(b); Appendix A p158; and 5 more | — | 5 |
 | `modules.aileron.run` (aileron) | Aileron loads, from AILERON.BAS (Reference 1 Ch 16) | AILERON.BAS; Ch 16; 23.455(a)(2); Ch 16 p105; 23.455(a)(2)(ii); 23.455(a)(iii); and 3 more | — | 3 |
 | `modules.wing_geometry.run` (wing_geometry) | Aerodynamic surface geometry, ported from WINGGEOM.BAS (Hal C. McMaster) | WINGGEOM.BAS; Ch 5; WINGGEOM.BAS lines 510-940; Appendix A p141 | — | 2 |
 | `modules.airloads.run` (airloads) | Spanwise wing airloads by Schrenk's method, from AIRLOADS.BAS + TAU.BAS | AIRLOADS.BAS; TAU.BAS; Ch 7, p46-47; Ch 7 p46-47; Appendix A p161-163 | — | 3 |
@@ -45,7 +45,7 @@ The functions `sloads/methods.py` names, in the order of the analysis.
 | `constants.gust_alleviation_factor` | `Kg = 0.88*mu / (5.3 + mu)` of the airplane (or tail) mass ratio, 23.341(c) | 23.341(c) | — | 1 |
 | `constants.gust_ude_fps` | Derived gust velocity Ude (fps): 50 at VC, 25 at VD and VF, tapering linearly above 20,000 ft to half at 50,000 ft (14 CFR 23.333(c); FLTLOADS subroutine 4864) | 23.333(c); 23.443(c) | — | 0 |
 | `modules.structural_speeds.maneuver_load_factors` | Limit positive and negative maneuver load factors (FAR 23.337) | 23.337 | — | 1 |
-| `modules.structural_speeds.design_speed_values` | Compute the scalar STRSPEED design speeds + maneuver load factors | — | — | 32 |
+| `modules.structural_speeds.design_speed_values` | Compute the scalar STRSPEED design speeds + maneuver load factors | — | — | 33 |
 | `modules.mach_limit.mach_limit_lines` | The MNE Mach number and the per-altitude Mach-limited EAS table | — | — | 7 |
 | `aero_curves.lift_cl` | Airplane-less-tail `CL` at `alpha_deg` (deg), Glauert-scaled by `g/gmn` | FLTLOADS.BAS subroutine 3900 | — | 3 |
 | `aero_curves.drag_cd` | Airplane-less-tail `CD` at lift coefficient `cl` (the drag polar) | — | — | 1 |
@@ -98,7 +98,7 @@ The functions `sloads/methods.py` names, in the order of the analysis.
 | `modules.one_engine_out.vtail_cases` | Every engine's failure at every speed, recovered or not -- the public face of `_vtail_cases` the balanced one-engine-out family reads (design note 66): the same enumeration `run` and `vtail_conditions` walk, so the deck cannot see a different set | — | — | 33 |
 | `modules.landing.drop_energy_ratio` | LGFACTOR's work-energy balance (LGFACTOR.BAS line 120, Ref 1 p483): the peak gear force over the weight | LGFACTOR.BAS line 120; 23.473(e); 23.473(f) | — | 1 |
 | `modules.landing.governing_load_factors` | The governing `(N, NLG)` the reaction solve runs at (note 37, LF-1/LF-3) | — | — | 4 |
-| `modules.landing.landing_reactions` | The 24 main-wheel + 33 nose-wheel ground-condition reactions (LANDLOAD.BAS) | LANDLOAD.BAS; 23.473(b) | — | 10 |
+| `modules.landing.landing_reactions` | The 24 main-wheel + 33 nose-wheel ground-condition reactions (LANDLOAD.BAS) | LANDLOAD.BAS; 23.473(b) | — | 11 |
 | `gear_loads.gear_case_loads` | Every LANDLOAD case as a gear free body -- **all 33** (G-6's amendment) | 23.499 | — | 24 |
 | `modules.balance.air.assemble` | Assemble one balanced case and close its residual | 23.349; 23.441; 23.443; 23.427(a) | — | 4 |
 | `modules.balance.air.build_balanced_cases` | One `BalancedCaseResult` per condition SELECT picked -- **two** for a condition that has a hand | — | — | 214 |

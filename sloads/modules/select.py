@@ -593,6 +593,7 @@ def wing_slot_picks(project: Project, vn: List[VnPoint], rank: Optional[Assessor
     """
     si = project.select_input
     aileron_deg = resolved_full_down_aileron_deg(project)   # OV-2: blank derives
+    # default: no SELECT input: no airfoil moment is entered
     cm = si.basic_airfoil_cm if si else 0.0
 
     picks: List[Tuple[str, str, Optional[VnPoint]]] = [
@@ -789,6 +790,7 @@ def _rolling_loads(project: Project, table, label: str, p: VnPoint,
     if label in STEADY_ROLL_SLOTS:
         schedule = steady_roll_schedule(vn, resolved_full_down_aileron_deg(project))
         at_alt = schedule.get(p.altitude_ft, {})
+        # default: a display row: a speed with no steady-roll point shows zero
         return [
             LoadValue("Aileron down deflection", steady_roll_deflection(schedule, p), "deg",
                       key="aileron_down_deflection"),
@@ -884,6 +886,7 @@ def htail_balance(p: VnPoint, cg: CgCase, xw: float, zw: float,
     delta = moment / (lt50_per_delta * (ti.xt50 - cg.xcg))
     lt50 = lt50_per_delta * delta
     lt = lt25 + lt50
+    # default: a zero tail load has no centre of pressure
     cp = (25.0 * lt25 + 50.0 * lt50) / lt if lt else 0.0
     return HtailBalance(lt25=lt25, lt50=lt50, at=at, delta=delta, lt=lt, cp=cp)
 
@@ -973,9 +976,11 @@ def effective_tail_inputs(project: Project) -> Optional[TailLoadsInput]:
         for name, surface in HTAIL_BOUNDARY_DERIVED.items()
         if surface != "wing" and not getattr(ti, name) and boundary.get(name)
     }
+    # default: blank derives from the wing; a wing that cannot answer is refused below
     arw = ti.aspect_ratio_wing or (wing_aspect_ratio(project) or 0.0)
     aw = ti.wing_lift_slope_per_rad or (wing_lift_slope_per_rad(project) or 0.0)
     boundary_se = updates.pop("elevator_area_sqft", 0.0)
+    # default: blank derives from the planform or the hinge split; zero is then the entered area
     se = (derived_elevator_area(ti) or boundary_se
           or updates.get("elevator_fwd_hinge_sqft", 0.0)
           + updates.get("elevator_aft_hinge_sqft", 0.0))
@@ -1025,6 +1030,7 @@ def effective_vtail_inputs(project: Project) -> Optional[VTailLoadsInput]:
         if surface != "wing" and not getattr(vt, name) and boundary.get(name)
     }
     boundary_sr = updates.pop("rudder_area_sqft", 0.0)
+    # default: blank derives from the planform or the hinge split; zero is then the entered area
     sr = (derived_rudder_area(vt) or boundary_sr
           or updates.get("rudder_fwd_hinge_sqft", 0.0)
           + updates.get("rudder_aft_hinge_sqft", 0.0))
@@ -1044,10 +1050,12 @@ def resolved_full_down_aileron_deg(project: Project) -> float:
     the surface's travel is entered.
     """
     si = project.select_input
+    # default: blank derives from the aileron page (note 36, OV-2)
     typed = si.full_down_aileron_deg if si is not None else 0.0
     if typed:
         return typed
     ail = project.aileron_loads
+    # default: no aileron input either: no deflection, so no steady-roll increment
     return ail.down_deflection_deg if ail is not None else 0.0
 
 
@@ -1190,6 +1198,7 @@ def select_htail_maneuver(project: Project,
     np_ = design_inputs(project).n_pos
     lf_in = airplane_length_in(project)
     aht = lift_curve_slope(ti.aspect_ratio_htail)
+    # default: guards the division: a tail with no area has no area ratio
     se2st = ti.elevator_area_sqft / ti.htail_area_sqft if ti.htail_area_sqft else 0.0
     vn = _resolve_envelope(project, envelope).vn
 
@@ -2108,6 +2117,7 @@ def _numbered(candidates: _Candidates) -> Tuple[_Candidates, _Candidates]:
     for c, alt in candidates:
         band, place = substitute_band(c.component, family_label(c.label), is_power_on(c.label))
         if place is None:   # handed out in order, so the band can run out
+            # default: a count not yet started
             used[band] = used.get(band, 0) + 1
             place = used[band] - 1
         (kept if place <= band_last(c.component, band) - band else cut).append((c, alt))

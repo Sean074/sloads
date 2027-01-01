@@ -526,12 +526,16 @@ def landing_reactions(inp: LandingInput, gear: LandingGearGeometry,
     ``WR = mtow/mlw`` scales cases 13-22 to the take-off weight."""
     if len(cgs) != 3:
         raise ValueError("LANDLOAD needs exactly 3 CG cases (aft/fwd max landing, fwd light)")
+    if mlw <= 0.0:
+        # Rule 9 (#477): the ratio read 1.0, the take-off cases at landing weight.
+        raise ValueError("weight.max_landing_weight_lb: the take-off weight cases "
+                         "scale by MTOW/MLW and need a positive max landing weight")
     _, nlg = governing_load_factors(inp, lf_result)
     lf = inp.lift_factor
     geo = landing_geometry(inp, gear, nlg, cgs, mlw)
     k = geo.k
     ap, bp, dp, cp = geo.ap, geo.bp, geo.dp, geo.cp
-    wr = mtow / mlw if mlw else 1.0
+    wr = mtow / mlw
     wcg = [cg.weight_lb for cg in cgs]
 
     # Per-case weight WL (1-based index 1..24), LANDLOAD.BAS lines 820-900.

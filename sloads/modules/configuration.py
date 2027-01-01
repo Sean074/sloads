@@ -134,6 +134,7 @@ def tail_planform(layout: LayoutInput,
         with contextlib.suppress(ValueError):    # the ARW refusal is SELECT's to make
             ht = effective_tail_inputs(project) or ht
         vt = effective_vtail_inputs(project) or vt
+    # default: a tail the project lacks has no area, span or height in the layout sketch
     h_area = ht.htail_area_sqft if ht is not None else 0.0
     h_span_in = 2.0 * ht.htail_semispan_in if ht is not None else 0.0
     v_area = vt.vtail_area_sqft if vt is not None else 0.0
@@ -149,6 +150,7 @@ def tail_planform(layout: LayoutInput,
     if project is not None:
         vtail_root_z = vtail_root(project).z
     else:
+        # default: a fin the project lacks has no root height in the layout sketch
         vtail_root_z = vtail_root_waterline(
             layout, v_span_in, vt.vtail_root_waterline_z if vt is not None else 0.0).z
     panels: Dict[str, Dict[str, List[Tuple[float, float]]]] = {}
@@ -416,11 +418,14 @@ def component_stations(project: Project) -> Dict[str, Vec3]:
         stations["v_tail"] = (vt.xv25, 0.0, layout.root_waterline_z)
     tail_pts: List[Tuple[float, Tuple[float, float, float]]] = []
     if "h_tail" in stations:
+        # default: a tail the project lacks weighs nothing in the tail station average
         tail_pts.append((ht.htail_area_sqft if ht is not None else 0.0, stations["h_tail"]))
     if "v_tail" in stations:
+        # default: a fin the project lacks weighs nothing in the tail station average
         tail_pts.append((vt.vtail_area_sqft if vt is not None else 0.0, stations["v_tail"]))
     if tail_pts:
         total_area = math.fsum(a for a, _ in tail_pts) or float(len(tail_pts))
+        # default: tails with no area average equally (the total above is their count)
         tail_x = math.fsum((a or 1.0) * pt[0] for a, pt in tail_pts) / total_area
         stations["tail"] = (tail_x, 0.0, layout.root_waterline_z)
     gc = gear_stations(layout, landing_gear)

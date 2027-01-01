@@ -372,6 +372,7 @@ class EstimateVsItemized(NamedTuple):
     @property
     def delta_pct(self) -> float:
         """:attr:`delta_lb` as a percentage of the entered weight."""
+        # default: no entered weight: no percentage to show
         return 100.0 * self.delta_lb / self.entered_lb if self.entered_lb else 0.0
 
 
@@ -438,6 +439,7 @@ def engine_list_max_continuous_hp(engines: Sequence[EngineInput]) -> float:
     total" next to the override switch, and the first term of
     :func:`resolve_max_continuous_hp_for`. Both spellings of the sum used to live in
     the GUI and here, and they were not even the same function (#124)."""
+    # default: an engine with blank power adds none to the total shown
     return math.fsum((e.max_cont_hp or 0.0) for e in engines)
 
 

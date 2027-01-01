@@ -112,6 +112,7 @@ def ignored_entries(project: Project) -> List[Tuple[str, float]]:
     if not is_distributed(project):
         return []
     vt, oeo = project.vtail_loads, project.one_engine_out
+    # default: a slice the project lacks enters no yaw inertia to report
     values = (vt.izz_slugft2 if vt is not None else 0.0,
               oeo.izz_slugft2 if oeo is not None else 0.0)
     return [(path, v) for path, v in zip(ENTERED_IZZ_PATHS, values) if v]

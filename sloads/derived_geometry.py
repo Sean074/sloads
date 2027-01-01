@@ -190,6 +190,7 @@ def _wing_reference(project: Project, surface_name: str) -> Optional[WingReferen
     y_mac = vals["YLE(MAC) butt line of MAC"]
     s_sqft = vals["Total area"] / IN2_PER_FT2
     par = geom.parametric
+    # default: a wing with no parametric record enters no dihedral and no root height
     dihedral_deg = par.dihedral_deg if par is not None else 0.0
     wrp_waterline = par.root_waterline_z if par is not None else 0.0
     xw = xlemac + 0.25 * mac
@@ -552,6 +553,7 @@ def station_to_pct_mac(station_in: float, ref: MacReference) -> float:
     :func:`pct_mac_to_station`. Undefined on a degenerate (zero) MAC, which
     :func:`mac_reference` cannot return from a planform but a typed override can,
     so a zero MAC yields 0.0 rather than dividing by it."""
+    # default: a zero MAC (a typed override) has no percentage: the docstring's stated reading
     if not ref.mac:
         return 0.0
     return (station_in - ref.xlemac) / ref.mac * 100.0
@@ -570,11 +572,13 @@ def airplane_length_in(project: Project) -> float:
     """
     geom = project.geometry
     outline = geom.fuselage if geom is not None else None
+    # default: no fuselage outline: no length is known, and the callers treat 0 as unset
     if outline is None:
         return 0.0
     if outline.airplane_length_in:
         return float(outline.airplane_length_in)
     summary = fuselage_summary(outline)
+    # default: no outline summary: no length is known, and the callers treat 0 as unset
     return float(summary[0]) if summary is not None else 0.0
 
 
@@ -721,6 +725,7 @@ def fuselage_outline(project: Project, frame: str,
     def centre_z(section) -> float:
         if section.x in centres:
             return float(centres[section.x])
+        # default: a section with no entered centre sits on the datum waterline
         return 0.0 if section.z_centre is None else float(section.z_centre)
 
     if frame == "water":
@@ -838,6 +843,7 @@ def sob_station(project: Project, surface_name: str = "wing") -> Optional[SobSta
             unit_text("side of body at BL ", Quantity(float(surf.sob_y_in), "in"),
                       " (entered sob_y_in)"))
     summary = fuselage_summary(geom.fuselage)
+    # default: no outline summary: no width is known, and the callers treat 0 as unset
     width = summary[1] if summary is not None else 0.0
     if width:
         return SobStation(
@@ -1022,6 +1028,7 @@ class FuselageLra(NamedTuple):
         """The LRA waterline at station ``x``."""
         if not self.assumed:
             return self.entered_z
+        # default: a body with no centreline sits on the datum waterline
         return self.centreline.z_at(x) if self.centreline is not None else 0.0
 
 
@@ -1040,11 +1047,13 @@ def fuselage_lra(project: Project) -> FuselageLra:
     """The body beam's LRA waterline, from the single owner above."""
     outline = project.geometry.fuselage if project.geometry is not None else None
     centreline = fuselage_centreline(project)
+    # default: 0 is 'not entered': the derived waterline is used below
     entered = outline.beam_waterline_z if outline is not None else 0.0
     if entered:
         note = UnitText()
         if centreline is not None:
             xs = [x for x, _ in centreline.points]
+            # default: a centreline with no point sits on the datum waterline
             mid = centreline.z_at((min(xs) + max(xs)) / 2.0) if xs else 0.0
             height = fuselage_height_at(
                 project.geometry.fuselage if project.geometry is not None else None,

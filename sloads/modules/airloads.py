@@ -200,6 +200,7 @@ def resolved_tau(geom: SurfaceInput, aero: AeroSurfaceInput) -> float:
     """
     if aero.tau is not None:
         return aero.tau
+    # default: blank derives from the planform; a planform that cannot answer leaves 0 (docstring)
     taper = aero.taper_ratio or (taper_ratio_from_planform(geom) or 0.0)
     tip = aero.tip_ratio or (tip_ratio_from_planform(geom) or 0.0)
     return _tau(taper, tip)
@@ -242,6 +243,18 @@ class SpanwiseTable:
     airload4: bool = False     # True when the swept/high-Mach branch was used
 
 
+def _section_slope(geom: SurfaceInput, aero: AeroSurfaceInput) -> float:
+    """The section lift-curve slope (per deg), refused by field when it is not
+    positive (#477): the span load divides by it, and a zero was a bare
+    ``ZeroDivisionError`` from the Schrenk sweep."""
+    if aero.section_slope <= 0.0:
+        raise ValueError(
+            f"aero.surfaces[{geom.name!r}].section_slope: the section lift-curve "
+            f"slope is {format_value(aero.section_slope)} per deg; the span "
+            "load needs a positive one")
+    return aero.section_slope
+
+
 def _twist_angle(twist, ye: float) -> float:
     """Section zero-lift angle (deg) at butt line ``ye`` from the twist table.
 
@@ -249,6 +262,7 @@ def _twist_angle(twist, ye: float) -> float:
     edge interpolator by passing ``(angle, Y)`` pairs so it returns the angle at
     ``ye``. An empty table means an untwisted wing (angle 0 -> zero basic lift).
     """
+    # default: an empty table is an untwisted wing (AeroSurfaceInput's stated meaning)
     if not twist:
         return 0.0
     return interp_x([(ang, yb) for (yb, ang) in twist], ye)
@@ -262,7 +276,7 @@ def schrenk_distribution(geom: SurfaceInput, aero: AeroSurfaceInput) -> Spanwise
     ytip = geom.leading_edge[-1][1]
     h = geom.elements
     dy = (ytip - yroot) / h
-    mo = aero.section_slope
+    mo = _section_slope(geom, aero)
 
     # First strip pass: geometry, the slope sums Mo and Awo's denominator.
     ye_list: List[float] = []
@@ -288,14 +302,17 @@ def schrenk_distribution(geom: SurfaceInput, aero: AeroSurfaceInput) -> Spanwise
     area_total = 2 * area_side                       # S, both sides (symmetric wing)
     span = 2 * ytip if geom.symmetric else (ytip - yroot)
     mo_wing = sum_mocdy / area_side                  # Mo = SUM(mo*c*dy)/(S/2)
+    # default: guards the division: a positive slope and area are refused above
     awo = sum_mocac / sum_mocdy if sum_mocdy else 0.0
     aspect_ratio = planform_aspect_ratio(yroot, ytip, area_side, geom.symmetric)  # OV-5, the one spelling
     mo_rad = mo * DEG_PER_RAD                          # section slope per radian
     tau = resolved_tau(geom, aero)                     # OV-1: blank ratios derive
     m_wing = mo / (1 + mo_rad / (math.pi * aspect_ratio) * (1 + tau))
 
+    # default: guards the division: a non-positive area is refused above
     mac = sum_c2dy / area_side if area_side else 0.0   # MAC = SUM(c^2*dy)/SUM(c*dy)
     airload4 = use_airload4(aero)
+    # default: sweep is read by the AIRLOAD4 method alone
     table = SpanwiseTable(
         mo_wing=mo_wing, awo=awo, area_total=area_total, span=span, mac=mac,
         aspect_ratio=aspect_ratio, m_wing=m_wing, target_cl=aero.target_cl,
@@ -387,8 +404,10 @@ def _sweep_operating(ccl_op: List[float], ye: List[float], span: float, mac: flo
     pope = [(1.0 - 2.0 * y / span) * 2.0 * (1.0 - cos_lam) * mac for y in ye]
     col19 = [cc - term * cl_op for cc, term in zip(ccl_op, pope)]
     if cl_op:
+        # default: guards the division: the distribution above refuses a non-positive area
         recovered = math.fsum(c19 * dy for c19 in col19) / area_side if area_side else 0.0
     else:
+        # default: guards the division: the distribution above refuses a non-positive area
         recovered = (math.fsum((ca - term) * dy for ca, term in zip(ccl_additive, pope))
                      / area_side if area_side else 0.0)
     factor = (cl_op or 1.0) / recovered if recovered else 1.0
@@ -424,7 +443,7 @@ def air_load_distribution(geom: SurfaceInput, aero: AeroSurfaceInput, cl: float,
     t = schrenk_distribution(geom, aero)
     h = len(t.ye)
     dy = (t.ye[-1] - t.ye[0]) / (h - 1) if h > 1 else 0.0  # uniform strip width
-    mo = aero.section_slope
+    mo = _section_slope(geom, aero)
     alpha = cl / t.m_wing                       # ALPHA = CL/(MM/57.3), deg
     an = alpha - t.awo                           # ANRW2WL, deg
     q = dynamic_pressure_psf(v_eas_kt)

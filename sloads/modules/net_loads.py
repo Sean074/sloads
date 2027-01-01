@@ -159,6 +159,7 @@ def wing_lra(project: Project) -> float:
     wm = project.wing_mass
     geom = (project.geometry.by_name(wm.surface)
             if wm is not None and project.geometry is not None else None)
+    # default: no wing surface: the quarter chord, the model's own default for ref_axis
     return geom.ref_axis if geom is not None else 0.25
 
 

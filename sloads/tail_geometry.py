@@ -891,6 +891,7 @@ def vtail_root(project: Project) -> VtailRoot:
     """
     geometry = project.geometry
     vt = project.vtail_loads
+    # default: a fin the project lacks has no span, height or station in the layout
     return vtail_root_waterline(
         geometry.parametric if geometry is not None else None,
         vt.vtail_span_in if vt is not None else 0.0,
@@ -1014,6 +1015,7 @@ def h_tail_waterline(project: Project,
             f"items' weight-weighted z ({names}) -- h_tail_z is not entered, and a "
             "mass station is not a surface definition. Enter h_tail_z to "
             "state it."))
+    # default: no layout record: the tail root sits on the datum waterline
     z = layout.root_waterline_z if layout is not None else 0.0
     return HTailWaterline(z, True, "wing-root", unit_text(
         "h-tail waterline ", Quantity(z, "in"), " ASSUMED as the wing-root reference plane "
@@ -1051,6 +1053,7 @@ def resolve_tail_planform(project: Project,
         keys = (("htail_area_sqft", "htail_semispan_in", "xt25")
                 if component == HTAIL else
                 ("vtail_area_sqft", "vtail_span_in", "xv25"))
+        # default: blank derives from the planform; still zero is refused on the next line
         area_sqft = area_sqft or derived.get(keys[0], 0.0)
         span_in = span_in or derived.get(keys[1], 0.0)
         x25 = x25 or derived.get(keys[2], 0.0)
@@ -1126,6 +1129,7 @@ def _derived_elements(project: Project) -> int:
     every surface at a comparable resolution, floored at the T-6 minimum of 2."""
     geometry = project.geometry
     wing = geometry.by_name("wing") if geometry is not None else None
+    # default: no wing surface to match: ten strips, a resolution and not a load
     return max(2, wing.elements // 2 if wing is not None else 10)
 
 
@@ -1134,6 +1138,7 @@ def _derived_ref_axis(project: Project) -> float:
     stated its beam axis once does not have to state it again per surface."""
     geometry = project.geometry
     wing = geometry.by_name("wing") if geometry is not None else None
+    # default: no wing surface: the quarter chord, the model's own default for ref_axis
     return wing.ref_axis if wing is not None else 0.25
 
 
@@ -1166,6 +1171,7 @@ def half_area_centroid(planform: TailPlanform) -> float:
         da = planform.chord(s) * ds
         area += da
         moment += da * s
+    # default: a surface with no area has no centroid
     return moment / area if area else 0.0
 
 
@@ -1183,6 +1189,7 @@ def htail_dihedral_deg(project: Project) -> float:
     warned whether or not any fin condition resolves."""
     geometry = project.geometry
     layout = geometry.parametric if geometry is not None else None
+    # default: no layout record enters no tail dihedral
     return float(layout.htail_dihedral_deg) if layout is not None else 0.0
 
 

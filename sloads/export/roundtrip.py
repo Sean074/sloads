@@ -146,6 +146,7 @@ def total_reaction(reactions: Dict[int, Sequence[float]], grids: Dict[int, Vec3]
             m[axis] += mv
             f_abs[axis] += abs(fv)
             m_abs[axis] += abs(mv)
+    # default: a deck with no load has no scale
     return Reaction(force=(f[0], f[1], f[2]), moment=(m[0], m[1], m[2]), ref=ref,
                     force_scale=max(f_abs) if f_abs else 0.0,
                     moment_scale=max(m_abs) if m_abs else 0.0)

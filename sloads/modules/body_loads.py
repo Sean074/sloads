@@ -266,6 +266,7 @@ def closure_residuals(result: BodyLoadResult) -> Tuple[float, float]:
     about +y: the forward moment is already that sense, the aft one is
     published positive-for-up and is negated back (:func:`cantilever_sign`).
     """
+    # default: a result with no wing station has no wing reaction to place
     x_w = result.x_wing if result.x_wing is not None else 0.0
     force = 0.0
     moment = 0.0
@@ -323,6 +324,7 @@ def body_distribution(stations, nz: float, tail_load: float, tail_x: float,
     m_ub = math.fsum(fz * (x_ref - x) for x, fz, _, _, _ in on_line)
     x_in = tail_x if tail_entry_x is None else tail_entry_x
     offset = tail_x - x_in
+    # default: a tail load entered at its own station has no transfer moment
     applied.append((x_in, tail_load, "tail", 0.0,
                     -offset * tail_load if offset else 0.0))
 
@@ -511,6 +513,7 @@ def build_body_loads(project: Project) -> List[BodyLoadResult]:
         case_beam = fuselage_beam_stations(project, state.loading) or beam
         # Each mass's height above the beam line (an unentered waterline sits
         # on it), and the condition's longitudinal inertia (P-16).
+        # default: an unentered waterline sits on the beam line (the comment above)
         stations = [(s.x, s.weight_lb, (s.z - lra.z_at(s.x)) if s.z else 0.0)
                     for s in case_beam]
         if p.cg not in weights:
@@ -578,6 +581,7 @@ def fitting_load_rows(results: List[BodyLoadResult]) -> List[Dict[str, object]]:
     for r in results:
         if r.r_front is None or r.r_rear is None:
             continue
+        # default: a display row: a result with no wing reaction prints zeros
         rows.append({
             "Case": r.case,
             "X front": r.x_front, "R front": r.r_front,

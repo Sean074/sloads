@@ -551,6 +551,7 @@ def control_attachment(project: Project, component: str,
     """
     entry = control_surface_row(project, component)
     hinges = sorted(entry.hinges_span_in) if entry is not None else []
+    # default: 0 is 'not entered': refused on the next line
     actuator = entry.actuator_span_in if entry is not None else 0.0
     if len(hinges) < 2 or not actuator:
         control = TAIL_CONTROL.get(component, "control surface")
@@ -589,9 +590,11 @@ def hinge_chord_fraction(project: Project, cond: CriticalCondition) -> float:
     from .taildist import surface_geom
 
     geom = surface_geom(project, cond)
+    # default: no surface geometry: no area aft of the hinge to state
     if geom is None:
         return 0.0
     area_sqin, aft_sqin, _span = geom
+    # default: a surface with no area has no area ratio
     return aft_sqin / area_sqin if area_sqin else 0.0
 
 
@@ -649,10 +652,12 @@ def control_load_parts(project: Project, cond: CriticalCondition,
         if component == HTAIL and project.tail_loads is not None:
             ti = effective_tail_inputs(project)
             assert ti is not None  # guarded by the if above
+            # default: a condition states its load on one chord point; the other is none
             cam, att = elevator_load_parts(cond.lt50 or 0.0, cond.lt25 or 0.0, ti)
         elif component == VTAIL and project.vtail_loads is not None:
             vt = effective_vtail_inputs(project)
             assert vt is not None  # guarded by the elif above
+            # default: a condition states its load on one chord point; the other is none
             cam, att = rudder_load_parts(cond.lt50 or 0.0, cond.lt25 or 0.0, vt)
         else:                                     # pragma: no cover - guarded above
             cam, att = published, 0.0
@@ -822,6 +827,7 @@ def side_scales(cond: CriticalCondition) -> Tuple[float, float]:
     rh, lh = _value(cond, "rh_side_load"), _value(cond, "lh_side_load")
     if rh is None or lh is None:
         return 1.0, 1.0
+    # default: a condition states its load on one chord point; the other is none
     half = 0.5 * ((cond.lt25 or 0.0) + (cond.lt50 or 0.0))
     if not half:
         return 1.0, 1.0
@@ -863,9 +869,11 @@ def _case_weight(project: Project, cond: CriticalCondition,
     if fl is None or cond.case is None:
         return 0.0
     point = next((p for p in vn_points if p.case == cond.case), None)
+    # default: a condition with no V-n point has no case weight; callers treat 0 as none
     if point is None:
         return 0.0
     case = next((c for c in flight_cases(project) if c.name == point.cg), None)
+    # default: a V-n point with no weight case has no case weight; callers treat 0 as none
     return case.weight_lb if case is not None else 0.0
 
 
@@ -902,6 +910,7 @@ def lateral_load_factor(project: Project, cond: CriticalCondition,
     """
     points = _vn_points(project) if vn_points is None else vn_points
     weight = _case_weight(project, cond, points)
+    # default: no case weight: no load factor can be formed, and the inertia is left out
     if not weight:
         return 0.0, 0.0
     return ((cond.lt25 or 0.0) + (cond.lt50 or 0.0)) / weight, weight
@@ -970,6 +979,7 @@ def chord_centroid(planform: TailPlanform, pct: float) -> float:
         da = planform.chord(s) * ds
         area += da
         moment += da * planform.x_at(s, pct)
+    # default: a surface with no area has no centroid
     return moment / area if area else 0.0
 
 
@@ -1009,6 +1019,7 @@ def _tail_cp_station(project: Project, case: Optional[int],
             if tb.case == case:
                 return tb.tail_cp_station, False
     ti = project.tail_loads
+    # default: no tail input: no station, flagged by the True beside it
     return (ti.xt25 if ti is not None else 0.0), True
 
 
@@ -1044,6 +1055,7 @@ def ttail_transfer(project: Project, cond: CriticalCondition,
     case = cond.case if cond.case is not None else (
         parent.case if parent is not None else None)
     point = next((p for p in points if p.case == case), None) if case is not None else None
+    # default: a fin with no induced rolling moment (no T-tail) carries none
     m_r = induced.m_r if induced is not None else 0.0
     if point is None:
         if induced is None:
@@ -1125,6 +1137,7 @@ def vtail_root_roll_with_tip(result: TailSpanResult) -> float:
     ``myy`` act on the fin's own axis and add no roll about its root.
     """
     t = result.tip_transfer
+    # default: a fin with no tip transfer (no T-tail) adds none
     return vtail_root_roll(result.stations) + (t.mxx if t is not None else 0.0)
 
 
@@ -1191,6 +1204,7 @@ def induced_roll_moment(project: Project, cond: CriticalCondition,
                  f"(U {format_value(gust_ude_fps('C', alt), 'ft/s')} ft/s at {format_value(alt, 'ft')} ft)")
     else:
         slope = _avt(vt) / DEG_PER_RAD
+        # default: a condition states its load on one chord point; the other is none
         load = (cond.lt25 or 0.0) + (cond.lt50 or 0.0)
         beta = abs(load) / (slope * q * vt.vtail_area_sqft) / DEG_PER_RAD if q else 0.0
         basis = ("the fin's own side load as an angle on SELECT's slope, "
@@ -1287,6 +1301,7 @@ def _induced_roll_htail(project: Project, vtail: TailSpanResult,
         x25, x50 = chord_centroid(htail, X25_PCT), chord_centroid(htail, X50_PCT)
         lt50 = t.air_lb * (t.x_air - x25) / (x50 - x25)
         lt25 = t.air_lb - lt50
+    # default: an unpaired case carries no surface inertia of its own
     trim = distribute(htail, lt25, lt50, n_case=t.n_case,
                       surface_weight_lb=weight if t.paired_case is not None else 0.0,
                       z_offset=z_offset)
@@ -1340,6 +1355,7 @@ def _htail_unsym_vtail(unsym: TailSpanResult,
     stations = distribute(vtail, 0.0, 0.0, n_case=unsym.n_case,
                           surface_weight_lb=weight, z_offset=vtail.root_z,
                           n_normal=0.0, n_axial=unsym.n_case)
+    # default: a result with no station has no tip
     x_tip = stations[-1].x if stations else 0.0
     h = unsym.stations
     air = math.fsum(st.fz - st.f_inertia for st in h)
@@ -1491,6 +1507,7 @@ def build_tail_span(project: Project) -> Dict[str, List[TailSpanResult]]:
             # ``air_total`` gives the surface load, so the two are comparable on
             # the one condition (23.427(a)) whose sides differ.
             control_load = math.fsum(p.f_normal for p in control_loads)
+            # default: a zero control load has no arm
             hinge_arm = hinge_moment / control_load if control_load else 0.0
             notes.append(
                 f"control load DISCRETE: {format_value(control_load, 'lb', signed=True)} lb "
@@ -1651,6 +1668,7 @@ def inertia_total(result: TailSpanResult) -> float:
     and the lateral ``n_y`` for the fin -- the one distinction this whole step
     turns on. Zero when the surface carries no modelled inertia.
     """
+    # default: a surface with no modelled inertia has no factor (docstring)
     if not result.inertia_modelled:
         return 0.0
     n = result.n_y if result.component == VTAIL else result.n_case
@@ -1775,6 +1793,7 @@ def run(project: Project) -> ModuleResult:
                     LoadValue("Mach (AC 23-9 limit)", i.mach, "",
                               key="induced_roll_mach"),
                 ]
+        # default: a display row: a result with no station prints zeros
         conditions.append(ConditionResult(
             title=f"{r.component} spanwise load -- {r.case}",
             # The case's own reference, not a label for the component (#177).

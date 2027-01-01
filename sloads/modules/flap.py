@@ -209,6 +209,7 @@ def _engine_power(project: Project):
     prompt is the sole ambiguity; both PDFs' text quotes takeoff power.
     """
     eng = project.engine
+    # default: no engine: no slipstream, which slipstream_is_available states
     if eng is None:
         return 0.0, 0.0
     hp = eng.takeoff_hp or eng.max_cont_hp or 0.0
@@ -244,6 +245,7 @@ def resolved_ng(project: Project) -> "tuple[float, bool]":
     the value, so the result can state which it used.
     """
     inp = project.flap_loads
+    # default: blank derives from the envelope; a missing answer is the flap_ng_fallback warning
     typed = inp.gust_load_factor if inp is not None else 0.0
     if typed:
         return typed, False
@@ -280,10 +282,12 @@ def flap_area_one_side_sqft(project: Project) -> float:
     from ..tail_geometry import control_surface_areas
 
     inp = project.flap_loads
+    # default: blank derives from the planform below
     typed = inp.flap_area_one_side_sqft if inp is not None else 0.0
     if typed:
         return float(typed)
     areas = control_surface_areas(project, "flap")
+    # default: no flap planform either: 0 is 'no flap area', which flap_loads refuses
     return float(areas.one_side_sqft) if areas is not None else 0.0
 
 

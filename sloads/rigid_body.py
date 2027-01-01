@@ -163,6 +163,7 @@ class InertiaTensor:
         so a symmetric case's lateral accelerations are ``0.0`` on the nose
         instead of the 1e-18 a floating-point solve leaves behind.
         """
+        # default: a zero-moment case is exactly zero, never a solve (docstring)
         if not any(moment):
             return (0.0, 0.0, 0.0)
         return _solve3(self.matrix(), moment)
@@ -209,6 +210,7 @@ def _solve3(a: Sequence[Sequence[float]], b: Vec3) -> Vec3:
     1e-16 of ``n*W``.
     """
     m = [[*list(row), rhs] for row, rhs in zip(a, b)]
+    # default: a zero matrix scales by one; the pivot test below refuses it
     scale = max(abs(v) for row in a for v in row) or 1.0
     for col in range(3):
         piv = _pivot_row(m, col)

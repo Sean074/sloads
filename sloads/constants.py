@@ -571,6 +571,7 @@ def dive_ratio_coefficient(category: str, wing_loading: float) -> float:
     and, for the worked example, governs.) Above W/S = 100 the schedule is outside
     23.335's tabulated range -- structural_speeds flags the minimum as out-of-band.
     """
+    # default: 23.335(b): 1.40 is the factor of every category but utility and acrobatic
     k0 = {"U": 1.50, "A": 1.55}.get(category, 1.40)
     ws = min(wing_loading, 100.0)
     if ws <= 20.0:

@@ -170,6 +170,7 @@ def fold_units(shape: PanelShape, panel_weight_lb: float,
     u = _InertiaUnits(ye=list(ye), c25x=list(c25x), c50x=list(c50x), z=list(z), w=w,
                       mass_dz=dz_mass, density_root=shape.density_root, density_tip=shape.density_tip)
 
+    # default: no lumped own inertia entered adds none
     iwxx = 2.0 * (math.fsum(w[i] * ye[i] ** 2 for i in range(h))
                   + math.fsum(cw.weight_lb * cw.y ** 2 for cw in point_masses)) or 1.0
     fz_r = [w[i] * ye[i] * 100000.0 / iwxx for i in range(h)]
@@ -269,8 +270,11 @@ def wing_inertia_distribution(case: WingLoadCase, units: _InertiaUnits
     resolution this note exists to remove.
     """
     u = units
+    # A resolved case holds both factors, read off its V-n point.
+    # default: a unit case (the Appendix A unit distributions) states one factor and no other
     nz = case.nz if case.nz is not None else 0.0
     nx = case.nx if case.nx is not None else 0.0
+    # default: a case that is no rolling case carries no unbalanced moment
     ur = (case.unbal_moment or 0.0) / 100000.0
     stations: List[WingStationLoad] = []
     for i in range(len(u.ye)):

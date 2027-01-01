@@ -559,6 +559,42 @@ def test_the_design_mach_numbers_close_on_the_1976_standard_atmosphere():
     assert checked >= 2
 
 
+def test_an_entered_design_value_that_is_replaced_is_stated():
+    """#477 (P1 rule 9): a chosen speed below its minimum is raised to it, and
+    nothing said so. ``concept_regional_jet`` enters VF 160 kt where
+    max(1.4 VS, 1.8 VSF) is 169.6 kt, so 169.6 kt is delivered: named in the
+    result's note and in a consistency warning, with both numbers. Its VA of
+    187 kt is the 187.07 kt minimum typed rounded (inside ``ROUNDING``) and is
+    not a replacement. ``ga6_normal`` enters nothing its minimums replace."""
+    from dataclasses import replace
+
+    from sloads.validation import consistency_warnings
+
+    root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "examples")
+    jet = io.load_project(os.path.join(root, "concept_regional_jet.project.json"))
+    sv = calc.design_speed_values(jet, jet.speeds)
+    assert jet.speeds.chosen_vf == 160 and math.isclose(sv.vf, 169.65, abs_tol=0.01)
+    assert math.isclose(sv.vf, max(1.4 * sv.vs, 1.8 * sv.vsf), rel_tol=1e-12)
+    said = calc.replaced_entries(jet.speeds, sv)
+    assert len(said) == 1 and said[0].startswith("speeds.chosen_vf: the entered 160 kt")
+    assert "169.6 kt" in said[0]
+    warned = [c.message.render(UnitSystem.IMPERIAL) for c in consistency_warnings(jet)
+              if c.code == "chosen_value_replaced"]
+    assert warned == [f"Design speeds: {said[0]}."]
+    speeds = next(c for c in calc.run(jet).conditions if c.title == "Structural design speeds")
+    assert said[0] in speeds.note
+
+    ga6 = io.load_project(os.path.join(root, "ga6_normal.project.json"))
+    assert calc.replaced_entries(ga6.speeds, calc.design_speed_values(ga6, ga6.speeds)) == []
+    # A chosen VC below its minimum, and a blank or zero entry (which is no entry).
+    low = replace(ga6, speeds=replace(ga6.speeds, chosen_vc=100.0))
+    named = calc.replaced_entries(low.speeds, calc.design_speed_values(low, low.speeds))
+    assert [s.split(":")[0] for s in named] == ["speeds.chosen_vc"]
+    for blank in (None, 0.0):
+        none = replace(ga6, speeds=replace(ga6.speeds, chosen_vc=blank))
+        assert calc.replaced_entries(none.speeds, calc.design_speed_values(none, none.speeds)) == []
+
+
 if __name__ == "__main__":
     import traceback
 

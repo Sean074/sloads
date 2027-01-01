@@ -514,6 +514,7 @@ def _prop_inertia(inp: EngineInput) -> float:
     if inp.prop_inertia is not None:
         return _positive(inp.prop_inertia, "prop_inertia", zero_ok=True)
     prop_weight = _positive(inp.prop_weight_lb, "prop_weight_lb", zero_ok=True)
+    # default: a blank hub weight is no hub: zero is legal here (zero_ok)
     hub_weight = _positive(inp.hub_weight_lb or 0.0, "hub_weight_lb", zero_ok=True)
     if hub_weight > prop_weight:
         raise ValueError(

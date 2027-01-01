@@ -7,7 +7,10 @@ exactly the same engine results as the in-code example.
 """
 
 import os
+import re
 import sys
+
+import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -919,7 +922,12 @@ def test_the_coerced_field_set_is_read_off_the_model_not_a_hand_list():
         for field, shape in io._numeric_containers(cls).items():
             with warnings.catch_warnings():  # every sample is a repair, by design
                 warnings.simplefilter("ignore")
-                loaded = io._filtered(cls, {field: sample[shape]}, given=required)[field]
+                # A coordinate is the numbers its field holds (#477): the
+                # sample is as long as the field, and a point as its points.
+                n = io._fixed_lengths(cls).get(field, io._fixed_lengths(cls).get(f"{field}[]", 2))
+                value = [["5"] * n] if shape == "points" else (
+                    ["1"] * n if shape == "tuple" else sample[shape])
+                loaded = io._filtered(cls, {field: value}, given=required)[field]
             flat = [v for m in loaded for v in (m if isinstance(m, tuple) else [m])] \
                 if shape == "points" else list(loaded)
             assert all(isinstance(v, float) for v in flat), f"{cls.__name__}.{field}"
@@ -927,6 +935,31 @@ def test_the_coerced_field_set_is_read_off_the_model_not_a_hand_list():
     # The resolver finding nothing would make every assertion above vacuous.
     assert seen >= 13, seen
     assert io._numeric_containers(model_inputs.SurfaceInput)["leading_edge"] == "points"
+
+
+def test_a_coordinate_of_the_wrong_length_is_refused_by_field():
+    """#477: an empty ``attach`` was an ``IndexError`` in the gear loads and an
+    empty ``axle_static`` a bare unpacking error in LANDLOAD; a wing edge point
+    of one number was the same class. Each is refused where it is read."""
+    import json
+
+    with open(GA6, encoding="utf-8") as fh:
+        raw = json.load(fh)
+    for field, value, said in (("attach", [], "LandingGearInput.attach holds 0 value(s); it is 3"),
+                               ("axle_static", [], "LandingGearInput.axle_static holds 0 value(s); it is 2"),
+                               ("axle_static", [1.0, 2.0, 3.0], "holds 3 value(s); it is 2")):
+        damaged = json.loads(json.dumps(raw))
+        damaged["geometry"]["landing_gear"]["main_gear"][field] = value
+        with pytest.raises(ValueError, match=re.escape(said)):
+            io.project_from_dict(damaged)
+    damaged = json.loads(json.dumps(raw))
+    damaged["engines"][0]["prop_cg"] = []
+    with pytest.raises(ValueError, match=re.escape("EngineInput.prop_cg holds 0 value(s); it is 3")):
+        io.project_from_dict(damaged)
+    damaged = json.loads(json.dumps(raw))
+    damaged["geometry"]["surfaces"][0]["leading_edge"][1] = [12.0]
+    with pytest.raises(ValueError, match=r"SurfaceInput\.leading_edge\[1\] holds 1 value"):
+        io.project_from_dict(damaged)
 
 
 def test_an_unparseable_value_is_refused_by_name():
