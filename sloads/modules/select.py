@@ -780,11 +780,6 @@ def _rolling_loads(project: Project, table, label: str, p: VnPoint,
             LoadValue("Condition A root bending", row.cond_a_root_mxx, "lb-in",
                       key="condition_a_root_mxx"),
         ]
-        if "cl" in row.entered:
-            out.append(LoadValue("Wing CL (entered)", row.cl, key="entered_cl"))
-        if "v_eas_kt" in row.entered:
-            out.append(LoadValue("V (EAS) (entered)", row.v_eas_kt, "kt(EAS)",
-                                 key="entered_v_eas"))
         entered_unb = "unbal_moment" in row.entered
         return out + [
             LoadValue("Unbalanced rolling moment" + (" (entered)" if entered_unb else ""),

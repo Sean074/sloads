@@ -1328,8 +1328,32 @@ class FlightLoadsInput:
 # Wing inertia loads (WINGINER) -- the Project.wing_mass slice
 # --------------------------------------------------------------------------- #
 @dataclass
+class WingCaseEntry:
+    """One wing condition a project asks WINGINER/NETLOADS to run: a name
+    (design note 92 D-92.7, v91).
+
+    ``name`` is the label of a SELECT wing condition (``PHAA``, ``TORS``,
+    ``ACRL``); the entered list is a filter on SELECT's slots (design note 63
+    D-63.7). The load factors, CL, speed and V-n point of the case are the
+    point's own and are not inputs: until v91 they could be typed here, and the
+    wing files then ran at the typed values while the deck ran at the V-n point
+    under one case id (#527). ``unbal_moment`` is an entered unbalanced rolling
+    moment (lb-in) for an accelerated-roll case, blank to derive it (design note
+    52 D-52.2). ``cg`` names the mass state, a FLIGHT weight/CG case (D-63.6).
+    """
+    name: str                              # a SELECT wing condition: "PHAA" / "ACRL" / "TORS" / ...
+    unbal_moment: Optional[float] = None   # blank = derived on ACRL (D-52.2, v69)
+    cg: Optional[str] = None               # mass state: a FLIGHT CG case name (D-63.6)
+
+
+@dataclass
 class WingLoadCase:
-    """One critical wing condition WINGINER/NETLOADS evaluate (WINGINER.BAS 1660-1710).
+    """One wing condition as the program resolves it (WINGINER.BAS 1660-1710).
+
+    **Not an input since v91** (design note 92 D-92.7): a project enters a
+    :class:`WingCaseEntry`, and ``wing_inertia.resolve_wing_cases`` builds this
+    from the entry and SELECT's V-n point. The wing functions take it directly,
+    which is how the Appendix A gates feed the manual's typed factors.
 
     ``case`` references a :class:`VnPoint` in ``Project.envelope.vn``; ``nz``/``nx``
     (= ``-DX/W`` inertia drag factor) and the air-load ``cl``/``v_eas_kt`` default
@@ -1338,10 +1362,8 @@ class WingLoadCase:
     (``None``, v69) is derived** on an ``ACRL`` case -- ``-(1 - p/100)`` of
     condition A's root air bending (design note 52, D-52.2,
     :func:`sloads.modules.rolling.complete_rolling_case`) -- and zero on every
-    other; an entered value always wins. On ``ACRL`` a blank ``cl``/``v_eas_kt``
-    is condition A's, not the AC ROLL point's averaged lift (D-52.10). This is
-    the C3-before-SELECT bridge: the critical conditions come
-    straight from the FLTLOADS V-n matrix (C2) since SELECT (C6) is not built yet.
+    other; a stated couple always wins. On ``ACRL`` a blank ``cl``/``v_eas_kt``
+    is condition A's, not the AC ROLL point's averaged lift (D-52.10).
 
     ``cg`` (design note 63, D-63.6, v67) names the **mass state** the case's
     inertia is built from: a FLIGHT weight/CG case whose loading (entered, D-25,
@@ -1352,14 +1374,14 @@ class WingLoadCase:
     row aboard, stated in-band. Before v67 the case weight reached the label and
     nothing else -- the same project-wide list was distributed at every case.
     """
-    name: str                              # "PHAA" / "ACRL" / "TORS" / ...
+    name: str
     case: Optional[int] = None
     nz: Optional[float] = None
     nx: Optional[float] = None
-    unbal_moment: Optional[float] = None   # blank = derived on ACRL (D-52.2, v69)
+    unbal_moment: Optional[float] = None
     cl: Optional[float] = None
     v_eas_kt: Optional[float] = None
-    cg: Optional[str] = None               # mass state: a FLIGHT CG case name (D-63.6)
+    cg: Optional[str] = None
 
 
 @dataclass
@@ -1405,7 +1427,7 @@ class WingMassInput:
     #: from the item database. Written by the v67 hop only where the entered
     #: ``panel_weight_lb`` differed from the derived value.
     panel_weight_override_lb: Optional[float] = None
-    cases: List[WingLoadCase] = field(default_factory=list)
+    cases: List[WingCaseEntry] = field(default_factory=list)
 
 
 # --------------------------------------------------------------------------- #
@@ -2341,6 +2363,7 @@ __all__ = [
     "WeightEnvelopeInput",
     "WeightEstimationInput",
     "WeightInput",
+    "WingCaseEntry",
     "WingLoadCase",
     "WingMassInput",
     "XYPoint",

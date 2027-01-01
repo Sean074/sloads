@@ -454,6 +454,40 @@ def _hop_89(d: Dict[str, Any]) -> Dict[str, Any]:
     return d
 
 
+#: What a wing case could state until v91, and what each was (design note 92 D-92.7).
+_TYPED_WING_CASE_FIELDS = {
+    "nz": "inertia load factor nz", "nx": "inertia load factor nx", "cl": "CL",
+    "v_eas_kt": "speed", "case": "V-n case number",
+}
+
+
+def _hop_90(d: Dict[str, Any]) -> Dict[str, Any]:
+    """v90 -> v91 (design note 92 D-92.7, #534): a wing case a project enters is a
+    name. Its typed load factors, CL, speed and V-n case number are dropped: the
+    case is computed at the V-n point SELECT picked, as the deck always was (#527).
+    Each typed value is named in a note, so the file says what it lost. A case
+    that named no SELECT condition and ran on its typed factors no longer runs,
+    and the wing module names it.
+    """
+    wing_mass = d.get("wing_mass")
+    if not isinstance(wing_mass, dict):
+        return d
+    for case in wing_mass.get("cases", []) or []:
+        if not isinstance(case, dict):
+            continue
+        typed = [f"{what} {case[key]!r}" for key, what in _TYPED_WING_CASE_FIELDS.items()
+                 if case.get(key) is not None]
+        for key in _TYPED_WING_CASE_FIELDS:
+            case.pop(key, None)
+        if typed:
+            d.setdefault("migration_notes", []).append(
+                f"Schema 91: wing case {case.get('name')!r} stated {', '.join(typed)}; "
+                "these are no longer inputs and were dropped. The case is computed "
+                "at the V-n point SELECT picks for its name, and a name SELECT does "
+                "not pick is refused (design note 92 D-92.7).")
+    return d
+
+
 #: ``{from_version: hop}`` -- applied in ascending order, each turning a file of
 #: version *n* into version *n+1* shape.
 MIGRATIONS: Dict[int, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
@@ -477,6 +511,7 @@ MIGRATIONS: Dict[int, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
     87: _hop_87,
     88: _hop_88,
     89: _hop_89,
+    90: _hop_90,
 }
 
 #: The oldest project version this build reads: the oldest released schema, or

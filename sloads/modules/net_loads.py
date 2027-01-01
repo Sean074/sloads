@@ -9,8 +9,8 @@ air load, so the net is a direct sum (NETLOADS.BAS lines 1560 ``A(I,J) =
 A(I-14,J) + A(I-7,J)``).
 
 For each critical condition the air-load distribution is evaluated at that
-condition's wing ``CL`` and speed (read from the FLTLOADS ``envelope.vn`` point,
-the C3-before-SELECT bridge) and the inertia distribution at its ``Nz``/``Nx``/
+condition's wing ``CL`` and speed (read from the FLTLOADS ``envelope.vn`` point
+SELECT picked) and the inertia distribution at its ``Nz``/``Nx``/
 unbalanced-rolling-moment; the two are summed station-by-station.
 
 Reference: NETLOADS.BAS (Appendix C p461-463), Ref 1 Ch 14; worked example
@@ -20,7 +20,7 @@ Myy -60940, Mzz -81483) and "Case 160 ACCEL ROLL" / "Case 138 TORS".
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence
 
 from ..constants import ULTIMATE_FACTOR
 from ..derived_geometry import require_integrable_planform, wing_plane
@@ -87,8 +87,8 @@ def _air_cl_v(project: Project, case: WingLoadCase,
             v = v if v is not None else vp.v_eas_kt
     if cl is None or v is None:
         raise MissingInputError(
-            f"net wing case '{case.name}' needs cl/v_eas_kt (explicit or via a "
-            "'case' reference into the V-n matrix)"
+            f"net wing case '{case.name}' has no V-n point to take its CL and speed "
+            "from (Project.envelope or 'flight_loads')"
         )
     return cl, v
 
@@ -180,8 +180,13 @@ def loads_ref_axis_results(project: Project,
 
 
 @stamps_factors
-def build_net_loads(project: Project) -> LoadsResult:
-    """Compute the air, inertia and net wing-load distributions for every case."""
+def build_net_loads(project: Project,
+                    cases: Optional[Sequence[WingLoadCase]] = None) -> LoadsResult:
+    """Compute the air, inertia and net wing-load distributions for every case.
+
+    ``cases`` states the resolved cases in place of
+    :func:`~sloads.modules.wing_inertia.resolve_wing_cases`, as
+    :func:`~sloads.modules.wing_inertia.build_wing_inertia` takes them."""
     wm = project.wing_mass
     if wm is None:
         raise MissingInputError("Project has no 'wing_mass' inputs for the net_loads module")
@@ -193,12 +198,12 @@ def build_net_loads(project: Project) -> LoadsResult:
     # net_loads and wing_inertia read the same V-n points and the same SELECT
     # conditions for the same case list.
     src = wing_case_sources(project)
-    cases = resolve_wing_cases(project, wm, src)
+    cases = list(cases) if cases is not None else resolve_wing_cases(project, wm, src)
     if not cases:
         raise MissingInputError(
-            "net_loads needs at least one load case -- enter them in "
-            "'wing_mass.cases' or give the flight-loads inputs SELECT needs so "
-            "they can be derived from the critical set")
+            "net_loads needs at least one load case -- give the flight-loads "
+            "inputs SELECT needs, so the wing conditions can be taken from the "
+            "critical set")
 
     geom = project.geometry.by_name(wm.surface)
     aero = project.aero.by_name(wm.surface)
@@ -216,7 +221,7 @@ def build_net_loads(project: Project) -> LoadsResult:
     for i, case in enumerate(cases):
         state = case_mass_state(project, case, src)
         units = state_units(project, shape, state)
-        ref = _with_mass_state(wing_case_ref(project, i, case, src), state)
+        ref = _with_mass_state(wing_case_ref(project, i, case, src, cases), state)
         # The wing case's limit->ultimate factor, minted once here (net_loads owns
         # the wing conditions -- no upstream CriticalCondition exists for them) and
         # copied onto all three families and the rendered ConditionResult so report

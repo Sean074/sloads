@@ -24,15 +24,13 @@ residual at **20.5 %** of ``n*W*MAC`` instead of 0.15 %. Only the section
 pitching moment ``ml`` is a free moment, and :func:`_free_moments` recovers it by
 subtracting the two transfer accumulations back out.
 
-**2. The wing load must be at the balanced case's own flight condition.** The
-entered ``wing_mass.cases`` carry a hand-written ``cl``/``v_eas_kt`` that is a
-*different condition* from the V-n point SELECT pairs them with -- the ATR fixture
-entered CL 1.55 at 170 kt against its V-n point's 1.7283 at 185.85 kt. Assembling
-the two halves then compares different flight conditions, and the force residual
-runs 10-37 % of ``n*W``. So the wing distribution is **recomputed at the V-n
-point's own** ``cl``/``v``/``nz`` (:func:`wing_air_set`). The entered distributions
-are untouched and remain the FAR 23 deliverables -- this adds a case, it does not
-change one, and no Appendix A oracle moves.
+**2. The wing load must be at the balanced case's own flight condition.** A
+wing half at another condition than the V-n point SELECT pairs it with -- CL
+1.55 at 170 kt against a point's 1.7283 at 185.85 kt, as a project could type
+until v91 -- puts the force residual at 10-37 % of ``n*W``. So the wing
+distribution is computed at the V-n point's own ``cl``/``v``/``nz``
+(:func:`wing_air_set`), the point the wing load files are computed at too: a
+project names its wing cases and states no condition (design note 92 D-92.7).
 
 **3. The mass model is the items, not WINGINER's own.** Wing inertia comes from
 the ``WING``-tagged items of the case's derived loading (step B1/C1) -- read as

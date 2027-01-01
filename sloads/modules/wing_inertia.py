@@ -80,7 +80,7 @@ from ..registry import register
 from ..safety_factors import stamps_factors
 from ..units import format_value
 from ..wing_panel import PanelShape, panel_shape
-from .rolling import ACCEL_ROLL_SLOTS, complete_rolling_case
+from .rolling import complete_rolling_case
 from .select import default_critical, default_envelope
 
 
@@ -333,8 +333,8 @@ def wing_case_sources(project: Project) -> WingCaseSources:
     """Resolve :class:`WingCaseSources` for ``project`` through the owners.
 
     Tolerant by construction: a project with no flight-loads inputs cannot have a
-    V-n matrix or a critical set, and that is not an error *here* -- a case with
-    explicit ``nz``/``nx`` needs neither. The loud failure belongs to the consumer
+    V-n matrix or a critical set, and that is not an error *here* -- a case a
+    caller states with its own ``nz``/``nx`` needs neither. The loud failure belongs to the consumer
     that actually needs the missing value (``_resolve_case``,
     ``net_loads._air_cl_v``), which names the case it could not resolve.
 
@@ -359,9 +359,10 @@ def _sources(project: Project,
 
 def _resolve_case(project: Project, case: WingLoadCase,
                   sources: Optional[WingCaseSources] = None) -> WingLoadCase:
-    """Fill Nz/Nx from the referenced V-n point when not given explicitly.
+    """Fill Nz/Nx from the referenced V-n point where the case states none (a
+    project's case never does; a caller's own may, design note 92 D-92.7).
 
-    The C3-before-SELECT bridge: ``Nz = −NZ`` and ``Nx = −DX/W`` come straight from
+    ``Nz = −NZ`` and ``Nx = −DX/W`` come straight from
     the FLTLOADS V-n point (inertia opposes the air load), reached through
     :class:`WingCaseSources`."""
     if case.nz is not None and case.nx is not None:
@@ -369,8 +370,8 @@ def _resolve_case(project: Project, case: WingLoadCase,
     vn = _sources(project, sources).vn
     if case.case is None or not vn:
         raise MissingInputError(
-            f"wing load case '{case.name}' needs explicit nz/nx or a 'case' "
-            "reference into the V-n matrix (Project.envelope or 'flight_loads')"
+            f"wing load case '{case.name}' has no V-n point to take its load "
+            "factors from (Project.envelope or 'flight_loads')"
         )
     vp = vn.get(case.case)
     if vp is None:
@@ -386,158 +387,59 @@ def _resolve_case(project: Project, case: WingLoadCase,
 
 def resolve_wing_cases(project: Project, wm: WingMassInput,
                        sources: Optional[WingCaseSources] = None) -> List[WingLoadCase]:
-    """``wm.cases``, or -- when it is empty -- the cases derived from SELECT's
-    wing ``CriticalCondition`` list (M4-2 decision 2).
+    """The wing cases the program runs: SELECT's wing conditions, filtered by
+    the names ``wm.cases`` enters when it enters any (M4-2 decision 2; design
+    note 63 D-63.7; design note 92 D-92.7).
 
-    SELECT is the case authority: it already searched the V-n matrix for the
-    governing wing points, so re-typing them into ``WingMassInput.cases`` is a
-    second, silently-divergent entry of the same conditions. A derived case
-    carries only its name and its V-n case number; ``_resolve_case`` and
-    ``net_loads._air_cl_v`` fill Nz/Nx/CL/V from that point exactly as they do
-    for a hand-authored case that gives only a ``case`` reference.
+    SELECT is the case authority: it searched the V-n matrix for the governing
+    wing points. Each case carries its name and its V-n case number, and
+    ``_resolve_case`` and ``net_loads._air_cl_v`` fill Nz/Nx/CL/V from that
+    point. **A project states none of them**: an entry
+    (:class:`~sloads.models.WingCaseEntry`) is a name, which decides *which*
+    slots run, with what the selection cannot name -- an ACRL case's
+    ``unbal_moment`` and an explicit ``cg`` mass state (D-63.6). Until v91 an
+    entry could type the load factors, CL and speed, and the wing files then ran
+    at the typed values while the deck ran at the V-n point (#527).
 
-    **An entered list is a filter on the slot list, never a second source of
-    points** (design note 63, D-63.7, narrowing M4-2 decision 2's "explicit
-    entries always win"): an entered case that names a SELECT wing slot and
-    gives no ``case`` of its own takes the slot's delivered V-n point -- the
-    net-governing run since #292 -- so its mass state, run key and CG follow
-    the selection while the entry decides *which* slots run and carries what
-    the selection cannot name (an ACRL case's ``unbal_moment``, an explicit
-    ``cg`` mass state per D-63.6, an explicit speed per the 2026-08-13 ruling
-    in :func:`wing_case_ref`). An entry with explicit ``nz``/``nx`` and no
-    matching slot -- a project with no flight-loads inputs, the
-    C3-before-SELECT bridge -- runs as entered. Derivation is the fallback for
-    a project that never filled the table, and the *Wing Loads* page's "pull
-    from SELECT" button materialises the same list into the editable table.
+    An entered name that no SELECT wing condition carries is refused by name:
+    there is no point to compute it at. A project with no flight-loads inputs
+    therefore runs no wing case (ruling Q9, option A).
 
     **The accelerated roll arrives complete** (design note 52, D-52.2/D-52.10):
-    an ``ACRL`` case -- derived, or entered with blanks -- takes its unbalanced
-    rolling moment and its condition A air point from
-    :func:`sloads.modules.rolling.complete_rolling_case`, the owners every reader
-    of the case shares. UNB is ``-(1 - p/100)`` of condition A's root air
-    bending (Ref 1 Ch 12 p. 92, Ch 13 pp. 95-96); an entered value still wins.
+    an ``ACRL`` case takes its unbalanced rolling moment and its condition A air
+    point from :func:`sloads.modules.rolling.complete_rolling_case`. UNB is
+    ``-(1 - p/100)`` of condition A's root air bending (Ref 1 Ch 12 p. 92, Ch 13
+    pp. 95-96); an entered value still wins.
     """
     src = _sources(project, sources)
-    conditions = src.wing_conditions
+    conditions = [c for c in src.wing_conditions if c.case is not None]
     if wm.cases:
-        by_label = {c.label: c for c in conditions if c.case is not None}
-        cases = [replace(c, case=by_label[c.name].case)
-                 if c.case is None and c.name in by_label else c
-                 for c in wm.cases]
+        by_label = {c.label: c for c in conditions}
+        unknown = [e.name for e in wm.cases if e.name not in by_label]
+        if unknown:
+            raise MissingInputError(
+                "wing_mass.cases[].name: " + ", ".join(repr(n) for n in unknown)
+                + (" names" if len(unknown) == 1 else " name")
+                + " no wing condition SELECT picked a V-n point for"
+                + (" (it picked: " + ", ".join(by_label) + ")" if by_label
+                   else " (it picked none: the flight-loads inputs are missing)")
+                + ". A wing case is computed at its V-n point; its load factors, "
+                "CL and speed are not inputs (design note 92 D-92.7).")
+        cases = [WingLoadCase(name=e.name, case=by_label[e.name].case,
+                              unbal_moment=e.unbal_moment, cg=e.cg)
+                 for e in wm.cases]
         # Each entered slot's power-on twin follows it (design note 21 §10,
         # #226): the entry filters which slots run, and a slot with power on
-        # runs in both states. The twin takes its own V-n point -- nothing the
-        # entry states (a speed, a couple) belongs to the power-on case. A slot's
+        # runs in both states. The twin takes its own V-n point -- the couple
+        # the entry states does not belong to the power-on case. A slot's
         # substitute (design note 88 D-88.5) follows it the same way.
         entered = {c.name for c in cases}
         cases += [WingLoadCase(name=c.label, case=c.case) for c in conditions
-                  if (is_power_on(c.label) or is_substitute(c.label)) and c.case is not None
+                  if (is_power_on(c.label) or is_substitute(c.label))
                   and family_label(c.label) in entered and c.label not in entered]
     else:
         cases = [WingLoadCase(name=c.label, case=c.case) for c in conditions]
     return [complete_rolling_case(project, c, src.vn) for c in cases]
-
-
-#: Opens the note a balanced case carries for each entered wing case value its
-#: deck cards were not computed at (#527). ``deck_format.feasibility_notes``
-#: prints a note that starts with it under the case's header.
-ENTERED_PREFIX = "ENTERED:"
-
-#: An entered value this close to its V-n point's is the same value to the
-#: tolerance the program holds its own oracle to (CLAUDE.md SL-3): it is stated
-#: in the delivered files and raises no warning.
-ENTERED_WARNING_REL_TOL = 1e-3
-
-
-class EnteredDeparture(NamedTuple):
-    """One entered wing case value that differs from its V-n point's (#527).
-
-    The wing chain computes the case at the entry (user decision 2026-08-13,
-    :func:`wing_case_ref`); the balanced deck and SELECT compute the same case
-    id at the V-n point (``balance/__init__`` point 2). Until a release id
-    names exactly one run (#531), the difference is stated wherever the case is.
-    """
-
-    #: The wing case's name and release id (``PHAA``, ``W-01``).
-    case: str
-    case_id: str
-    #: The V-n point the deck flies for this case.
-    point: int
-    #: What the value is, in words, and its unit key for ``format_value``.
-    quantity: str
-    unit: str
-    entered: float
-    flown: float
-
-    @property
-    def relative(self) -> float:
-        """``entered / flown - 1``; infinite when the V-n point's value is zero."""
-        return self.entered / self.flown - 1.0 if self.flown else math.inf
-
-    @property
-    def warns(self) -> bool:
-        return abs(self.relative) > ENTERED_WARNING_REL_TOL
-
-    @property
-    def text(self) -> str:
-        pct = (f"{format_value(100.0 * self.relative, '%', signed=True)} %"
-               if math.isfinite(self.relative)
-               else "the V-n point's is zero")
-        return (f"{self.quantity} {format_value(self.entered, self.unit)} entered, "
-                f"{format_value(self.flown, self.unit)} at the V-n point ({pct})")
-
-
-def entered_departures(project: Project,
-                       sources: Optional[WingCaseSources] = None) -> List[EnteredDeparture]:
-    """Every entered wing case value that is not its V-n point's, in case order.
-
-    The one owner of the comparison (#527): the consistency warning, the case
-    index header and the deck's case header all read it. ``nz`` and ``nx`` are
-    compared in the entry's own sense, the inertia factors :func:`_resolve_case`
-    derives. An accelerated-roll case is left out: its ``cl`` and speed are
-    condition A's, not the V-n point's, and both paths read them through
-    :func:`~sloads.modules.rolling.complete_rolling_case`. A case with no V-n
-    point has nothing to differ from.
-    """
-    wm = project.wing_mass
-    if wm is None or not wm.cases:
-        return []
-    src = _sources(project, sources)
-    entered = {c.name: c for c in wm.cases}
-    # The deck flies SELECT's point for a condition SELECT names, whatever
-    # ``case`` the entry states; any other case is compared with its own point.
-    selected = {c.label: c.case for c in src.wing_conditions if c.case is not None}
-    out: List[EnteredDeparture] = []
-    for i, case in enumerate(resolve_wing_cases(project, wm, src)):
-        raw = entered.get(case.name)
-        number = selected.get(case.name, case.case)
-        vp = src.vn.get(number) if number is not None else None
-        if raw is None or vp is None or family_label(case.name) in ACCEL_ROLL_SLOTS:
-            continue
-        pairs = [("speed, kt EAS,", "kt(EAS)", raw.v_eas_kt, vp.v_eas_kt),
-                 ("CL", "", raw.cl, vp.cl),
-                 ("inertia factor nz", "", raw.nz, -vp.nz)]
-        if raw.nx is not None:
-            pairs.append(("inertia factor nx", "", raw.nx, inertia_drag_factor(
-                vp.dx, _case_weight(project, vp.cg), vp.thrust_fx)))
-        case_id = wing_case_ref(project, i, case, src).case_id
-        out += [EnteredDeparture(case.name, case_id, vp.case, quantity, unit, value, flown)
-                for quantity, unit, value, flown in pairs
-                if value is not None and not math.isclose(value, flown, rel_tol=1e-12,
-                                                          abs_tol=1e-12)]
-    return out
-
-
-def entered_statements(departures: Sequence[EnteredDeparture]) -> Dict[str, str]:
-    """One sentence per wing case, keyed by case name, for a delivered file."""
-    by_case: Dict[str, List[EnteredDeparture]] = {}
-    for d in departures:
-        by_case.setdefault(d.case, []).append(d)
-    return {
-        name: (f"{ds[0].case_id} {name}: the wing load files are computed at the "
-               f"entered values and the deck case at V-n point {ds[0].point}: "
-               + "; ".join(d.text for d in ds) + ".")
-        for name, ds in by_case.items()}
 
 
 def _stated_speed(case: WingLoadCase, vp: Optional[VnPoint],
@@ -557,7 +459,8 @@ def _stated_speed(case: WingLoadCase, vp: Optional[VnPoint],
 
 
 def wing_case_ref(project: Project, index: int, case: WingLoadCase,
-                  sources: Optional[WingCaseSources] = None) -> CaseRef:
+                  sources: Optional[WingCaseSources] = None,
+                  cases: Optional[Sequence[WingLoadCase]] = None) -> CaseRef:
     """The :class:`CaseRef` for wing structural case ``index`` (0-based) in the
     resolved case list (:func:`resolve_wing_cases`).
 
@@ -566,7 +469,7 @@ def wing_case_ref(project: Project, index: int, case: WingLoadCase,
     spanwise distribution WINGINER/NETLOADS produce is another deliverable of the
     same case, not a second case, which is exactly what
     ``report.tables.case_index_rows_from``'s dedupe-by-``case_id`` assumes. Failing
-    that (SELECT not run, or a case the engineer added by hand), the ID comes from
+    that (SELECT not run, or a case a caller stated under another name), the ID comes from
     the fixed ``case_ids.WING_SLOTS`` table by **name** -- so ``PHAA`` is ``W-01``
     either way -- and a name outside the table takes the next
     ``case_ids.WING_BAND_EXTRA`` slot.
@@ -574,10 +477,9 @@ def wing_case_ref(project: Project, index: int, case: WingLoadCase,
     **The flight condition is the case's own** (user decision 2026-08-13): where
     ``WingLoadCase`` states a ``v_eas_kt``, that speed is what the loads were
     computed at (``net_loads._air_cl_v``), so it is the speed the row states --
-    even when SELECT named the same condition at a different V-n point. On
-    the ATR fixture the wing case entered ``PHAA`` at 170 kt while SELECT's ``PHAA``
-    point was 185.85 kt (``balance/applied.py`` records the same divergence), and before
-    this the case-index row read 185.9 kt beside loads built at 170. CG, altitude
+    even when SELECT named the same condition at a different V-n point. A
+    project's case states none since v91 (design note 92 D-92.7), so the rule
+    reaches a case a caller hands to the builds: the Appendix A gates. CG, altitude
     and the FAR reference stay SELECT's: the case states none of them, and they
     are properties of the physical condition the shared ``case_id`` names.
 
@@ -599,8 +501,11 @@ def wing_case_ref(project: Project, index: int, case: WingLoadCase,
     else:
         # Extra-band cases number by their order among the *other* extras, so
         # adding a slot case in front of one does not renumber it.
-        cases = resolve_wing_cases(project, project.wing_mass or WingMassInput(), src)
-        extras = [i for i, c in enumerate(cases) if not is_wing_slot(c.name)]
+        # ``cases`` is the list ``index`` counts in: the build's own when a
+        # caller stated its cases, else the project's resolved list.
+        listed = (cases if cases is not None else
+                  resolve_wing_cases(project, project.wing_mass or WingMassInput(), src))
+        extras = [i for i, c in enumerate(listed) if not is_wing_slot(c.name)]
         k = extras.index(index) if index in extras else index
         case_id = band_case_id("wing", WING_BAND_EXTRA, k)
     return CaseRef(
@@ -630,7 +535,8 @@ def resolve_mass_case(project: Project, case: WingLoadCase,
     case that restates a selected condition, as the ATR fixture's ``PHAA`` once did); else
     ``None`` -- the item database with every row aboard, which
     :func:`sloads.mass_distribution.wing_mass_state` labels as such and
-    ``validation`` names (``wing_case_mass_state_unnamed``).
+    a caller stating a case of its own reaches (a project's entry always names a
+    selected condition, design note 92 D-92.7).
     """
     if case.cg:
         return case.cg
@@ -678,8 +584,14 @@ MODULE_NAME = "wing_inertia"
 
 
 @stamps_factors
-def build_wing_inertia(project: Project) -> List[WingLoadResult]:
-    """Compute the wing inertia distribution for every configured load case."""
+def build_wing_inertia(project: Project,
+                       cases: Optional[Sequence[WingLoadCase]] = None) -> List[WingLoadResult]:
+    """Compute the wing inertia distribution for every wing case.
+
+    ``cases`` states the resolved cases in place of :func:`resolve_wing_cases`:
+    the door for a caller that names a condition itself -- the Appendix A gates,
+    which give the factors the manual's user typed (design note 92 D-92.7). A
+    project file has no such door."""
     wm = project.wing_mass
     if wm is None:
         raise MissingInputError("Project has no 'wing_mass' inputs for the wing_inertia module")
@@ -687,12 +599,12 @@ def build_wing_inertia(project: Project) -> List[WingLoadResult]:
         raise MissingInputError(f"wing_inertia needs a '{wm.surface}' geometry surface")
     # Resolved once for the whole build and threaded into every helper (M2R-8).
     src = wing_case_sources(project)
-    cases = resolve_wing_cases(project, wm, src)
+    cases = list(cases) if cases is not None else resolve_wing_cases(project, wm, src)
     if not cases:
         raise MissingInputError(
-            "wing_inertia needs at least one load case -- enter them in "
-            "'wing_mass.cases' or give the flight-loads inputs SELECT needs so "
-            "they can be derived from the critical set")
+            "wing_inertia needs at least one load case -- give the flight-loads "
+            "inputs SELECT needs, so the wing conditions can be taken from the "
+            "critical set")
     geom = project.geometry.by_name(wm.surface)
     if geom is None:  # already refused above; narrows for the calls below
         raise MissingInputError(f"wing_inertia needs a '{wm.surface}' geometry surface")
@@ -704,7 +616,7 @@ def build_wing_inertia(project: Project) -> List[WingLoadResult]:
         state = case_mass_state(project, c, src)
         units = state_units(project, shape, state)
         r = wing_inertia_distribution(_resolve_case(project, c, src), units)
-        r.case_ref = _with_mass_state(wing_case_ref(project, i, c, src), state)
+        r.case_ref = _with_mass_state(wing_case_ref(project, i, c, src, cases), state)
         r.mass_state = state.label
         results.append(r)
     return results

@@ -450,10 +450,9 @@ def test_the_gear_carrier_mass_guard_still_fires_on_a_mistagged_leg():
 def test_no_one_model_warning_fires_on_a_shipped_fixture_but_the_barons_one():
     """Design note 63: the wing has one mass model on every shipped fixture.
 
-    ``wing_panel_override_open`` (no fixture overrides the derived panel),
-    ``wing_mass_asymmetric`` (every fixture's item database is mirrored) and
-    ``wing_case_mass_state_unnamed`` (every hand-entered wing case resolves a
-    state) fire nowhere. ``wing_case_loading_not_derivable`` fires on exactly
+    ``wing_panel_override_open`` (no fixture overrides the derived panel) and
+    ``wing_mass_asymmetric`` (every fixture's item database is mirrored) fire
+    nowhere. ``wing_case_loading_not_derivable`` fires on exactly
     the Baron's ``fwd regardless`` -- the one FLIGHT case no loading of the
     airplane reaches (#309; its ``fwd gross`` is entered since) -- and on no
     other fixture.
@@ -463,7 +462,7 @@ def test_no_one_model_warning_fires_on_a_shipped_fixture_but_the_barons_one():
     import glob
 
     quiet = {"wing_panel_override_open", "wing_mass_asymmetric",
-             "wing_case_mass_state_unnamed", "wing_panel_empty", "migration_note",
+             "wing_panel_empty", "migration_note",
              "fuselage_override_varies_by_case", "case_loading_missing"}
     fired = {}
     for path in sorted(glob.glob(os.path.join(_EXAMPLES, "*.project.json"))):
@@ -538,16 +537,17 @@ def test_a_searched_loading_never_takes_one_tank_of_a_pair():
     assert fuelled == 2
 
 
-def test_a_hand_entered_wing_case_with_no_mass_state_is_named():
-    """D-63.6: a ``wing_mass.cases[]`` row with no ``cg``, no V-n reference and
-    no selected condition of its label runs on the whole database and says so."""
-    from sloads.models import WingLoadCase
+def test_an_entered_wing_case_that_names_no_selected_condition_is_refused():
+    """Design note 92 D-92.7 (#534): a ``wing_mass.cases[]`` row is the name of a
+    wing condition SELECT picked. A name it did not pick has no V-n point to be
+    computed at, and the wing module refuses it by field and by name."""
+    from sloads.models import MissingInputError, WingCaseEntry
+    from sloads.modules.wing_inertia import build_wing_inertia
+
     project = sloads_io.load_project(_GA)
-    project.wing_mass.cases.append(WingLoadCase("STORE DROP", nz=-2.0, nx=0.1, cl=1.0, v_eas_kt=120.0))
-    (w,) = [w for w in consistency_warnings(project) if w.code == "wing_case_mass_state_unnamed"]
-    assert "'STORE DROP'" in w.message.render(UnitSystem.IMPERIAL) and "cg" in w.message.render(UnitSystem.IMPERIAL)
-    project.wing_mass.cases[-1].cg = "CG2"
-    assert "wing_case_mass_state_unnamed" not in _codes(project)
+    project.wing_mass.cases.append(WingCaseEntry("STORE DROP"))
+    with pytest.raises(MissingInputError, match=r"wing_mass\.cases\[\]\.name: 'STORE DROP'"):
+        build_wing_inertia(project)
 
 
 def test_an_empty_panel_is_named():

@@ -1870,13 +1870,11 @@ REGISTRY: Tuple[FieldEntry, ...] = (
     _E("wing_mass.inboard_rib_y", _WT, _ORIG, "WINGINER inboard rib station"),
     _E("wing_mass.tip_root_density_ratio", _WT, _ORIG, "WINGINER tip/root density ratio"),
     _E("wing_mass.cases[].name", _WING, _ORIG,
-       "WINGINER.BAS 1660-1710 case name. 0 rows = the SELECT governing set; "
-       "typed rows REPLACE that set entirely (#94, C210-30)"),
-    _E("wing_mass.cases[].case", _WING, _ORIG, "WINGINER.BAS 1660-1710 case id"),
-    _E("wing_mass.cases[].nz", _WING, _ORIG, "WINGINER.BAS 1660-1710 nz"),
-    _E("wing_mass.cases[].nx", _WING, _ORIG, "WINGINER.BAS 1660-1710 nx"),
-    _E("wing_mass.cases[].cl", _WING, _ORIG, "WINGINER.BAS 1660-1710 CL"),
-    _E("wing_mass.cases[].v_eas_kt", _WING, _ORIG, "WINGINER.BAS 1660-1710 speed"),
+       "WINGINER.BAS 1660-1710 case name: the label of a wing condition SELECT "
+       "picked (PHAA, TORS, ACRL). 0 rows = every SELECT wing condition; entered "
+       "rows keep only the conditions they name (design note 63 D-63.7). The load "
+       "factors, CL and speed are the V-n point's and are not entered (design "
+       "note 92 D-92.7)"),
     _E("wing_mass.cases[].unbal_moment", _WING, _ORIG, "WINGINER.BAS 1660-1710 unbalanced moment"),
     _E("wing_mass.cases[].cg", _WING, _SLDS,
        "the mass state the case's inertia is built from -- a FLIGHT weight/CG case whose "

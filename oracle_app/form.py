@@ -352,10 +352,10 @@ GROUP_NOTES: Dict[str, Callable[[Any], str]] = {
     "landing": _landing_group_note,
     "tail_mass[]": _tail_mass_group_note,
     "wing_mass.cases[]": lambda _project: (
-        "0 rows = WINGINER runs the SELECT governing set (the derived critical "
-        "wing conditions). Typed rows REPLACE that set entirely — adding one "
-        "case drops every derived condition from WINGINER/NETLOADS and the "
-        "export (C210-30)."),
+        "0 rows = WINGINER runs every wing condition SELECT picked. Entered "
+        "rows keep only the conditions they name: a row is a SELECT condition's "
+        "label, and the case is computed at that condition's V-n point. A name "
+        "SELECT did not pick is refused."),
 }
 
 

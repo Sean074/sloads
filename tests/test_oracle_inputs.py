@@ -464,8 +464,13 @@ def test_the_supplied_set_stays_small_against_the_asked_set():
     ``prop_mass_item``), through which every fixture's engine and propeller
     weight derives since the typed copies were blanked (D-71.3, the owner's
     ruling Q2) -- a reduction that dropped the link would hand ENGLOADS an
-    engine of no mass, and the Appendix A mount loads would not reproduce."""
-    assert len(supplied_paths()) < 0.19 * len(original_paths())
+    engine of no mass, and the Appendix A mount loads would not reproduce.
+
+    **20 % since design note 92** (2026-12-31, #534), for a smaller denominator
+    alone: five ORIGINAL rows left the registry (a wing case's typed ``nz``,
+    ``nx``, ``cl``, ``v_eas_kt`` and ``case``, D-92.7), which the original asked
+    for and SELECT's V-n point now answers. No field became supplied."""
+    assert len(supplied_paths()) < 0.20 * len(original_paths())
 
 
 def test_every_shipped_example_is_classified():

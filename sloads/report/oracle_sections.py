@@ -2705,8 +2705,6 @@ _ROLL_ROWS: Tuple[Tuple[str, Optional[str], str], ...] = (
     ("condition_a_cl", None, "Condition A wing CL"),
     ("condition_a_v_eas", None, "Condition A speed"),
     ("condition_a_root_mxx", "moment", "Condition A root bending (governing side)"),
-    ("entered_cl", None, "Wing CL, as entered"),
-    ("entered_v_eas", None, "Speed, as entered"),
     ("unbalanced_rolling_moment", "moment", "Unbalanced rolling moment -(1 - p/100) x root"),
     ("roll_acceleration", None, "Roll acceleration UNB g / Iwxx"),
 )

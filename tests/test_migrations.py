@@ -214,6 +214,48 @@ def test_a_hops_note_reaches_the_project_and_is_stated_once():
     assert said == ["test hop: nothing lost"]
 
 
+def test_the_v91_hop_drops_the_typed_wing_case_values_and_names_each():
+    """G-92.5 (design note 92 D-92.7, #534): a wing case a project enters is a
+    name. A file written at schema 90 that typed a load factor, a CL, a speed or
+    a V-n case number on a wing case opens, the value is gone, and a note names
+    the case and every value dropped -- which ``validation`` states. A case that
+    typed none raises no note, and the five shipped examples raise none."""
+    from sloads import validation
+
+    d = _load()
+    d["schema_version"] = 90
+    # Each row as a schema 90 build wrote it: every field present, blank as null.
+    blank = {"case": None, "nz": None, "nx": None, "unbal_moment": None,
+             "cl": None, "v_eas_kt": None, "cg": None}
+    d["wing_mass"]["cases"] = [
+        dict(blank, name="PHAA", nz=-3.8, nx=0.6065, cl=1.52, v_eas_kt=117.4),
+        dict(blank, name="TORS", case=138, cg="CG2"),
+        dict(blank, name="ACRL", unbal_moment=-149043.0),
+    ]
+    migrated = migrate(d)
+    assert migrated["wing_mass"]["cases"] == [
+        {"name": "PHAA", "unbal_moment": None, "cg": None},
+        {"name": "TORS", "unbal_moment": None, "cg": "CG2"},
+        {"name": "ACRL", "unbal_moment": -149043.0, "cg": None}]
+    phaa, tors = migrated["migration_notes"]
+    assert "'PHAA'" in phaa and "D-92.7" in phaa
+    for said in ("nz -3.8", "nx 0.6065", "CL 1.52", "speed 117.4"):
+        assert said in phaa, said
+    assert "'TORS'" in tors and "V-n case number 138" in tors
+
+    project = io.project_from_dict(d)
+    assert [(c.name, c.unbal_moment, c.cg) for c in project.wing_mass.cases] == [
+        ("PHAA", None, None), ("TORS", None, "CG2"), ("ACRL", -149043.0, None)]
+    stated = [w.message.render(UnitSystem.IMPERIAL)
+              for w in validation.consistency_warnings(project) if w.code == "migration_note"]
+    assert stated == [phaa, tors]
+
+    examples = os.path.join(os.path.dirname(_FIXTURES), os.pardir, "examples")
+    for name in sorted(os.listdir(examples)):
+        if name.endswith(".project.json"):
+            assert io.load_project(os.path.join(examples, name)).migration_notes == [], name
+
+
 def test_migrate_does_not_mutate_the_callers_dict():
     """The GUI hands the same dict to the JSON editor after loading it."""
     original = _load()

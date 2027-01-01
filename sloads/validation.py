@@ -174,7 +174,6 @@ PAGE_FLIGHT = "flight_envelope"
 PAGE_ENGINE = "engine_mount"
 PAGE_TAIL = "tail_loads"
 PAGE_ONE_ENGINE_OUT = "one_engine_out"
-PAGE_WING = "wing_loads"
 
 # The three canonical LANDLOAD loadings, in the order LANDLOAD consumes them (UG
 # fig 18.2). Since decision G-3a the *contract* is ``CgCase.role``, not the name --
@@ -1388,20 +1387,15 @@ def _check_wing_mass_states(project: Project) -> List[ConsistencyWarning]:
       one, so WINGINER and the body beam fell back to the item database with
       every row aboard, stated in the result's ``mass_state``. Enter the
       loading (#290's editor; the JSON until then) or correct the case.
-    * ``wing_case_mass_state_unnamed`` -- a hand-entered ``wing_mass.cases[]``
-      row names no ``cg`` and references no V-n point, and no selected
-      condition shares its label, so its inertia is built from the whole
-      database. Name the mass state.
 
-    Only the second fires on a shipped fixture: ``baron_58``'s ``fwd
-    regardless``, which no loading of the airplane reaches (#309) and whose
+    Only ``wing_case_loading_not_derivable`` fires on a shipped fixture:
+    ``baron_58``'s ``fwd regardless``, which no loading of the airplane reaches (#309) and whose
     fuselage conditions it names.
     """
     out: List[ConsistencyWarning] = []
     weight = project.weight
     if weight is None or not weight.items:
         return out
-    from .modules.wing_inertia import resolve_mass_case
 
     wm = project.wing_mass
     if wm is not None and mass_distribution.panel_weight(project) <= 0.0:
@@ -1463,22 +1457,6 @@ def _check_wing_mass_states(project: Project) -> List[ConsistencyWarning]:
                 "loading, or correct its weight and CG (design note 63 D-63.1)."),
                 PAGE_WEIGHT_CG))
             continue
-    if wm is not None and wm.cases:
-        try:
-            unnamed = [c.name for c in wm.cases
-                       if resolve_mass_case(project, c) is None]
-        except REFUSALS:       # a half-entered project: the module's own
-            unnamed = []       # refusal, stated on its page (#330)
-        if unnamed:
-            out.append(ConsistencyWarning(
-                "wing_case_mass_state_unnamed",
-                unit_text("These entered wing load cases name no mass state -- no `cg`, "
-                "no V-n case reference and no selected condition of the same "
-                "label -- so their inertia is built from the whole item database: "
-                + ", ".join(f"'{n}'" for n in unnamed)
-                + ". Set `cg` to the weight/CG case the condition is flown at "
-                "(design note 63 D-63.6)."),
-                PAGE_WEIGHT_CG))
     return out
 
 
@@ -2284,35 +2262,6 @@ def _check_flap_ng_fallback(project: Project) -> List[ConsistencyWarning]:
     return [ConsistencyWarning("flap_ng_fallback", unit_text(f"Flap loads: {reason}."), PAGE_FLAP)]
 
 
-def _check_entered_wing_case_values(project: Project) -> List[ConsistencyWarning]:
-    """``wing_case_entry_not_in_deck`` -- an entered wing case value the deck
-    does not fly (#527).
-
-    The wing load files are computed at a wing case's entered speed, CL and
-    inertia factors; the balanced deck and SELECT compute the same case id at
-    its V-n point. An entry within the oracle tolerance of the point's value
-    (``wing_inertia.ENTERED_WARNING_REL_TOL``) is stated in the case index and
-    the deck and raises nothing here.
-    """
-    from .modules.wing_inertia import entered_departures
-
-    try:
-        departures = [d for d in entered_departures(project) if d.warns]
-    # refusal: a project whose cases cannot be built has that finding of its own
-    except (MissingInputError, ValueError):
-        return []
-    by_case: Dict[str, List[str]] = {}
-    for d in departures:
-        by_case.setdefault(f"{d.case_id} {d.case}", []).append(d.text)
-    return [ConsistencyWarning(
-        "wing_case_entry_not_in_deck",
-        unit_text(f"Wing case {name}: {'; '.join(texts)}. The wing load files are "
-                  "computed at the entered values; the deck and SELECT compute this "
-                  "case at its V-n point, so the two differ under one case id. Clear "
-                  "the entry to run the wing files at the V-n point."),
-        PAGE_WING) for name, texts in by_case.items()]
-
-
 def _check_windmill_drag_cd(project: Project) -> List[ConsistencyWarning]:
     """``windmill_drag_cd_range`` -- an entered windmilling disc drag
     coefficient out of its range (#343).
@@ -2628,5 +2577,4 @@ def _consistency_warnings(project: Project) -> List[ConsistencyWarning]:
     out += _check_windmill_drag_cd(project)
     out += _check_windmill_drag_bound(project)
     out += _check_flap_ng_fallback(project)
-    out += _check_entered_wing_case_values(project)
     return out

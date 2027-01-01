@@ -463,7 +463,10 @@ def fields_hash() -> str:
 #: v90 (design note 90 D-90.3, D-90.4, #497): ``CaseRef`` and ``ConditionResult``
 #: gain ``load_type`` and ``SafetyFactorOverride.family`` becomes ``load_type``.
 #: ``_hop_89`` turns a family override into one per load type; no factor moves.
-EXPECTED_FIELDS_HASH = "13c31276d13c16be"
+#: v91 (design note 92 D-92.7, #534): ``WingMassInput.cases`` holds
+#: ``WingCaseEntry`` (name, couple, mass state). ``_hop_90`` drops the typed load
+#: factors, CL, speed and V-n case number and names each; no delivered load moves.
+EXPECTED_FIELDS_HASH = "17de544a33f7cfa4"
 
 
 def test_persisted_dataclass_shapes_are_unchanged():

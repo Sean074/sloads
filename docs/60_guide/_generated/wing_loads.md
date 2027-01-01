@@ -22,12 +22,7 @@ Generated from `sloads/field_registry.py` — the registry of record for where e
 | `aero.surfaces[].flaps_down.section_cm` | `List[Tuple[float, float]]` | (Y, CM about 25 % chord), flaps down | `[] (factory)` | original | AIRLOADS CM(Y), landing configuration (Ref 1 p. 49; Appendix A p. 175) |
 | `aero.surfaces[].flaps_down.twist` | `List[Tuple[float, float]]` | (Y, zero-lift angle deg), flaps down | `[] (factory)` | original | AIRLOADS zero-lift angle(Y), landing configuration (Ref 1 p. 51; Appendix A p. 173) |
 | `wing_mass.surface` | `str` |  | `'wing'` | sloads | names which surface of sloads' multi-surface planform this step reads; the original suite had one wing and needed no selector (standing ruling) |
-| `wing_mass.cases[].name` | `str` | "PHAA" / "ACRL" / "TORS" / ... | `**required**` | original | WINGINER.BAS 1660-1710 case name. 0 rows = the SELECT governing set; typed rows REPLACE that set entirely (#94, C210-30) |
-| `wing_mass.cases[].case` | `Optional[int]` | a case index | `None` | original | WINGINER.BAS 1660-1710 case id |
-| `wing_mass.cases[].nz` | `Optional[float]` | a load factor, in g | `None` | original | WINGINER.BAS 1660-1710 nz |
-| `wing_mass.cases[].nx` | `Optional[float]` | a load factor, in g | `None` | original | WINGINER.BAS 1660-1710 nx |
-| `wing_mass.cases[].cl` | `Optional[float]` | a lift coefficient | `None` | original | WINGINER.BAS 1660-1710 CL |
-| `wing_mass.cases[].v_eas_kt` | `Optional[float]` | KEAS | `None` | original | WINGINER.BAS 1660-1710 speed |
+| `wing_mass.cases[].name` | `str` | a SELECT wing condition: "PHAA" / "ACRL" / "TORS" / ... | `**required**` | original | WINGINER.BAS 1660-1710 case name: the label of a wing condition SELECT picked (PHAA, TORS, ACRL). 0 rows = every SELECT wing condition; entered rows keep only the conditions they name (design note 63 D-63.7). The load factors, CL and speed are the V-n point's and are not entered (design note 92 D-92.7) |
 | `wing_mass.cases[].unbal_moment` | `Optional[float]` | blank = derived on ACRL (D-52.2, v69) | `None` | original | WINGINER.BAS 1660-1710 unbalanced moment |
 | `wing_mass.cases[].cg` | `Optional[str]` | mass state: a FLIGHT CG case name (D-63.6) | `None` | sloads | the mass state the case's inertia is built from -- a FLIGHT weight/CG case whose loading supplies WINGINER's panel and point masses (design note 63 D-63.6); blank resolves to the referenced V-n point's CG case, then to the selected condition of the same label. The original distributed one project-wide mass list at every case |
 

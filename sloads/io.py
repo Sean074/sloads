@@ -117,7 +117,7 @@ from .models import (
     WeightEstimationInput,
     WeightInput,
     WingCarriage,
-    WingLoadCase,
+    WingCaseEntry,
     WingLoadResult,
     WingMassInput,
     WingStationLoad,
@@ -1312,7 +1312,7 @@ def wing_mass_from_dict(d: Dict[str, Any]) -> WingMassInput:
         inboard_rib_y=d.get("inboard_rib_y", 0.0),
         surface=d.get("surface", "wing"),
         panel_weight_override_lb=_opt_float(raw),
-        cases=[WingLoadCase(**_filtered(WingLoadCase, c)) for c in d.get("cases", []) or []],
+        cases=[WingCaseEntry(**_filtered(WingCaseEntry, c)) for c in d.get("cases", []) or []],
     )
 
 

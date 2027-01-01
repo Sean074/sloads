@@ -367,15 +367,3 @@
     cannot be checked against this analysis inside the tool.
   closes: An import is built from its design note.
   where: []
-
-- key: entered-wing-case-not-in-deck
-  issue: 531
-  kind: Tool and documentation
-  title: An entered wing case value moves the wing load files and not the deck
-  effect: >-
-    A speed, CL or inertia factor entered on a wing case is what the wing load files are computed at.
-    The deck and the critical-loads table compute the same case id at its V-n point. The deck's case
-    header, the case index and a consistency warning state each entry and the difference. The cases
-    that were run and not released are not listed.
-  closes: Every run case has its own id, and a release id names exactly one of them.
-  where: []

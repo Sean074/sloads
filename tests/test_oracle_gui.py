@@ -1055,15 +1055,15 @@ def test_an_emptied_optional_grid_cell_unfills_the_field():
     ``None`` for an Optional column -- and it is pinned here so the scalar fix
     cannot drift away from it: ``aero.surfaces[].tau``, one of the four fields
     the finding names, is a grid cell and not a widget."""
-    from sloads.models import WingLoadCase
+    from sloads.models import WingCaseEntry
 
-    rows = [WingLoadCase(name="C1", case=1, nz=3.8)]
-    paths = ["wing_mass.cases[].case", "wing_mass.cases[].nz"]
+    rows = [WingCaseEntry(name="ACRL", unbal_moment=-149043.0, cg="CG2")]
+    paths = ["wing_mass.cases[].unbal_moment", "wing_mass.cases[].cg"]
     _replayed_grid(rows, paths, "wing_mass.cases[]",
-                   [{"wing_mass.cases[].case": float("nan"),
-                     "wing_mass.cases[].nz": 3.8}])
-    assert rows[0].case is None, "an emptied Optional cell must unfill the field"
-    assert rows[0].nz == 3.8, "the untouched cell moved"
+                   [{"wing_mass.cases[].unbal_moment": float("nan"),
+                     "wing_mass.cases[].cg": "CG2"}])
+    assert rows[0].unbal_moment is None, "an emptied Optional cell must unfill the field"
+    assert rows[0].cg == "CG2", "the untouched cell moved"
 
 
 def test_an_emptied_required_grid_cell_says_the_old_value_was_kept():
@@ -2518,7 +2518,7 @@ def test_the_flight_loads_group_note_quotes_the_suggestion():
     assert "5 %" in without and "From your tail geometry" not in without
 
     cases_note = GROUP_NOTES["wing_mass.cases[]"](project)
-    assert "REPLACE" in cases_note and "0 rows" in cases_note
+    assert "keep only" in cases_note and "0 rows" in cases_note
 
 
 def test_an_empty_number_widget_says_it_awaits_a_value():

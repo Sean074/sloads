@@ -42,7 +42,14 @@ from typing import Dict, Iterable, List, NamedTuple, Optional, Sequence, Tuple
 from ..cg_cases import max_takeoff_weight
 from ..constants import AILERON_DCM_PER_DEG, IN_PER_FT, G, other_side_percent
 from ..derived_geometry import wing_plane
-from ..models import AeroSurfaceInput, MissingInputError, Project, VnPoint, WingLoadCase
+from ..models import (
+    AeroSurfaceInput,
+    MissingInputError,
+    Project,
+    VnPoint,
+    WingCaseEntry,
+    WingLoadCase,
+)
 from ..power import base_label, family_label
 from .aileron import cam_3222_deflection
 from .airloads import _interp_yv, aero_at_point, air_load_distribution
@@ -182,7 +189,7 @@ def derive_accel_roll(project: Project, vn: Iterable[VnPoint], pick: VnPoint,
     return RollDerivation(p, cond_a, root, accel_roll_unbalanced_moment(root, p))
 
 
-def entered_rolling_case(project: Project, label: str) -> Optional[WingLoadCase]:
+def entered_rolling_case(project: Project, label: str) -> Optional[WingCaseEntry]:
     """The wing case the project **entered** for accelerated-roll slot
     ``label``, or ``None`` -- what :func:`complete_rolling_case` lets win over
     the derivation. ``None`` for any other slot, and where no list is entered.
@@ -199,11 +206,11 @@ def complete_rolling_case(project: Project, case: WingLoadCase,
     """``case`` with its accelerated-roll quantities filled from the owners.
 
     Applies to the :data:`ACCEL_ROLL_SLOTS` alone; every other case is
-    returned unchanged. An **entered** ``cl``/``v_eas_kt``/``unbal_moment``
-    wins (existing projects keep what they typed); a blank one is derived from
-    condition A at the case's V-n point (D-52.2, D-52.10). A case with no V-n
-    point to derive from (the C3-before-SELECT bridge) keeps what it has --
-    its blank couple is zero, and the report says so in band.
+    returned unchanged. A ``cl``/``v_eas_kt``/``unbal_moment`` the case already
+    states wins -- from a project that is the couple alone (design note 92
+    D-92.7) -- and a blank one is derived from condition A at the case's V-n
+    point (D-52.2, D-52.10). A case with no V-n point to derive from keeps what
+    it has: its blank couple is zero, and the report says so in band.
 
     ``derivation`` is the caller's own :func:`derive_accel_roll` at the case's
     point, reused rather than run twice (the variant table has it already).
