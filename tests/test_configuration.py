@@ -506,6 +506,54 @@ def test_lra_overlay_puts_a_waterline_span_surface_in_the_side_view():
         assert min(by_name[name]["y"]) >= 111.5, f"{name} must never mirror about y=0"
 
 
+# ---- #539: a blank tail field the drawn tail supplies -----------------------
+
+def test_a_blank_tail_field_the_drawn_tail_supplies_keeps_the_stability_estimate():
+    """The stability estimate and the mass-station seed read the typed h-tail
+    area and 25 %-MAC station raw, while the loads took a blank one from the
+    drawn tail (design note 54 D-54.1): with the field blank the five stability
+    rows vanished from the configuration file with no message (review of #537).
+    Blank, the rows are the drawn tail's, within the oracle band of 0.1 % (the drawn
+    tail against the typed number: 0.007 % at most on these two examples)."""
+    import copy
+    import json
+    import warnings
+
+    import sloads.modules  # noqa: F401
+    from sloads import io, registry
+    from sloads.modules.configuration import component_stations
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+    def run(raw):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            project = io.project_from_dict(copy.deepcopy(raw))
+        result = registry.get("configuration")(project)
+        rows = {(c.title, v.key or v.label): v.value
+                for c in result.conditions for v in c.values}
+        return project, rows
+
+    for name in ("ga6_normal", "atr42_300"):
+        with open(os.path.join(root, "examples", f"{name}.project.json"), encoding="utf-8") as fh:
+            raw = json.load(fh)
+        project, typed = run(raw)
+        stability = [key for key in typed if "stability" in key[0].lower()]
+        assert len(stability) == 5, name
+        for field in ("htail_area_sqft", "xt25"):
+            edited = copy.deepcopy(raw)
+            edited["geometry"]["empennage"]["htail"][field] = 0.0
+            blank_project, blank = run(edited)
+            assert set(blank) == set(typed), (name, field)
+            for key in stability:
+                if isinstance(typed[key], float):
+                    assert math.isclose(blank[key], typed[key], rel_tol=1e-3), (name, field, key)
+            seeded = component_stations(blank_project)
+            assert "h_tail" in seeded, (name, field)
+            assert math.isclose(seeded["h_tail"][0], component_stations(project)["h_tail"][0],
+                                rel_tol=1e-3), (name, field)
+
+
 if __name__ == "__main__":
     import traceback
 
