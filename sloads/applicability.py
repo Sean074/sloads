@@ -135,6 +135,7 @@ def engine_failure_not_applicable(project: Project) -> Optional[str]:
                 "Losing the only engine leaves no asymmetric thrust and no yaw "
                 "moment to react.")
     oeo = project.one_engine_out
+    # default: with no one-engine-out input the first engine is the one examined
     index = oeo.failed_engine_index if oeo is not None else 0
     from .modules.engine import effective_engine
     try:

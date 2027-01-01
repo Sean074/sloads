@@ -157,6 +157,16 @@ introspection, where no calc runs — and `NonFiniteValue` is named only to
 re-raise it (guard `tests/test_report_absence.py`, which also builds the report
 over every Optional record the GUI can add, at its blank defaults).
 
+**A number in place of a missing value says why (#477, P1 rule 9).** In the
+calculation path a number may stand where a value is missing (`x or 0.0`,
+`x if x is not None else 0.0`, `d.get(key, 0.0)`, `getattr(x, name, 0.0)`, an
+early `return 0.0` under `if x is None`) only with its reason on that statement
+or the line above: `# default: <why>`. One reason above a run of adjacent such
+statements states each. Where no reason holds, the site raises and names the
+field. The reader, the report, the validation sentences, the migrations and the
+registries are outside the scan: the reader's defaults are owned by
+`io.absent_inputs` (guard `tests/test_numeric_fallbacks.py`, AST over `sloads/`).
+
 **A refusal turned into silence says why (#344).** Where a caller turns a
 `ValueError` into nothing — an empty list, `None`, `""`, a `continue` — its
 `except` line, or the line above it, says why silence is right there:

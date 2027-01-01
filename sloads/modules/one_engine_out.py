@@ -267,6 +267,7 @@ def simulate(c: CaseInputs) -> Tuple[List[HistoryRow], CaseSummary]:
             recovered = True
             break
 
+    # default: a march with no row took no time
     summary = CaseSummary(
         thrust_lb=thrust, windmill_drag_lb=drag,
         max_yaw_rate_deg_s=theta_dot_max, max_tail_load_lb=lt_max,
@@ -431,6 +432,7 @@ def engine_forces_at(time: float, c: CaseInputs) -> Tuple[float, float, float]:
 def feathered_drag(c: CaseInputs) -> float:
     """The feathered propeller's drag, lb, at the case's speed (Torenbeek
     G-83, design note 74 D-74.1); zero for a case with no feather entered."""
+    # default: no feather entered: no feathered drag (docstring)
     return windmill_drag_from_cd(c, c.feathered_cd) if c.feathered_cd is not None else 0.0
 
 
@@ -602,6 +604,7 @@ def _defined_cases(project: Project, oeo: OneEngineOutInput) -> List[_LoadCase]:
     from .structural_speeds import cruise_dive_stall
     vc, vd, vs = cruise_dive_stall(project, sp)
     if oeo.vmc_kt is None:
+        # default: no aero coefficients, no VS: the documented low-end gap (comment above)
         floor, floor_label, floor_basis = float(vs or 0.0), "VS", _BASIS_VS
     cases: List[_LoadCase] = []
     if vc:
@@ -631,6 +634,7 @@ def case_altitude_ft(project: Project) -> float:
     oeo = project.one_engine_out
     if oeo is not None and oeo.altitude_ft is not None:
         return float(oeo.altitude_ft)
+    # default: no structural speeds: sea level, the model's own default altitude
     return float(project.speeds.shoulder_altitude_ft) if project.speeds else 0.0
 
 
@@ -803,6 +807,11 @@ def _case_inputs(project: Project, v_kt: float,
             "one_engine_out needs a non-zero IZZ (a FLIGHT loading's, or izz_slugft2 on the rod basis)")
 
     decay, dt = oeo.thrust_decay_time_s, oeo.time_step_s
+    if not dt > 0.0:
+        # Rule 9 (#477): a zero step was a bare ZeroDivisionError from the march.
+        raise ValueError(
+            f"one_engine_out.time_step_s: the march needs a positive time step, got "
+            f"{format_value(dt)} s")
     if mech_failure:
         decay = oeo.mech_failure_decay_time_s
         if not decay > 0.0:
@@ -958,6 +967,7 @@ class VtailCase(NamedTuple):
         c = self.inputs
         denom = (lift_curve_slope(c.arvt) / DEG_PER_RAD * dynamic_pressure_psf(c.v_kt)
                  * c.svt_in2 / IN2_PER_FT2)
+        # default: no denominator: no ratio to show
         return self.summary.lt25_at_peak_lb / denom if denom else 0.0
 
     @property
@@ -1064,6 +1074,7 @@ def _march_all(project: Project) -> List[VtailCase]:
         entered = project.engines[index] if 0 <= index < len(project.engines or []) else None
         # A refused engine refuses the march by name (#344): it flew with the
         # right-hand fin sense before, masked only by ``_case_inputs`` refusing next.
+        # default: an index with no engine row is refused by _case_inputs on the next lines
         sense = _vtail_sense(effective_engine(project, entered).engine_cg[1]) if entered else 1.0
         for lc in _load_cases(project, oeo):
             top = _case_inputs(project, lc.v_hi_kt, index,

@@ -186,6 +186,7 @@ def max_landing_weight(project: Project, *, required: bool = True) -> float:
     is never written silently.
     """
     w = _weight_slice(project)
+    # default: 0 is 'not entered': refused below when the caller requires it
     mlw = w.max_landing_weight_lb if w is not None else 0.0
     if mlw <= 0.0 and required:
         raise MissingInputError(
@@ -207,6 +208,7 @@ def max_zero_fuel_weight(project: Project, *, required: bool = True) -> float:
     raises instead of returning ``0.0``.
     """
     w = _weight_slice(project)
+    # default: 0 is 'not entered': refused below when the caller requires it
     mzfw = w.max_zero_fuel_weight_lb if w is not None else 0.0
     if mzfw <= 0.0 and required:
         raise MissingInputError(
@@ -281,6 +283,7 @@ def database_total(project: Project) -> float:
     top of the ordering chain ``OEW <= MLW <= MTOW <= sum(items)``.
     """
     w = _weight_slice(project)
+    # default: a project with no weight slice holds no item
     return math.fsum(it.weight_lb for it in w.items) if w is not None else 0.0
 
 
@@ -340,10 +343,12 @@ def seed_landing_cases(project: Project) -> Tuple[List[CgCase], List[str]]:
     from .validation import wtenv_cg_limits, wtenv_fwd_cg_limit_at_weight
 
     missing = []
+    # default: 0 is 'not entered': listed as missing on the next line
     w_land = project.weight.max_landing_weight_lb if project.weight else 0.0
     if not w_land:
         missing.append("the max landing weight (the Weight group of the Weight & Mass Properties page)")
     env = project.weight.envelope if project.weight is not None else None
+    # default: 0 is 'not entered': listed as missing on the next line
     w_light = (env.fwd_regardless_weight or 0.0) if env is not None else 0.0
     if not w_light:
         missing.append("the WTENV forward-regardless weight (the Envelope group)")
@@ -354,6 +359,7 @@ def seed_landing_cases(project: Project) -> Tuple[List[CgCase], List[str]]:
     from .modules.weight_onecg import basis_row
 
     row = basis_row(project.mass, project)
+    # default: 0 is 'no mass properties yet': the next line handles it
     zbar = row.cg_z if row is not None else 0.0
     if not zbar:
         missing.append("the WTONECG waterline (Weight & Mass Properties -- a weight item data base)")
@@ -560,6 +566,7 @@ def seed_flight_cases(project: Project) -> Tuple[List[CgCase], List[str]]:
     w_min = stations["Minimum flight weight"]
     x_min = stations["Minimum flight weight station"]
     total = math.fsum(it.weight_lb for it in items)
+    # default: an empty item set has no centroid
     z_all = math.fsum(it.weight_lb * it.z for it in items) / total if total else 0.0
 
     seeds = (

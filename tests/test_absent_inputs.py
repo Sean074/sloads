@@ -177,6 +177,91 @@ def test_a_list_member_and_a_short_list_and_a_section_are_named():
     assert "aero_coeffs.cruise.lift (3 of 5 values)" in text
 
 
+def _lists(node, path=()):
+    """Every dict key of the file whose value is a list, as a path; the first
+    member of a list stands for the rest."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if not path and key in _NOT_INPUT:
+                continue
+            if isinstance(value, list):
+                yield (*path, key)
+            yield from _lists(value, (*path, key))
+    elif isinstance(node, list):
+        for i, value in enumerate(node[:1]):
+            yield from _lists(value, (*path, i))
+
+
+#: A list whose absence is a statement about the airplane, with the reason.
+_NO_SUCH_THING = {
+    "tab_loads.tabs": "a tab section with no tab is an airplane with no tab: no tab file is written",
+}
+
+
+@pytest.mark.parametrize("name", ["ga6_normal", "atr42_300"])
+def test_no_table_or_coordinate_can_be_deleted_in_silence(name):
+    """#477, the gate of #515 carried to every list: a table, a coordinate, a
+    list of records. Deleted, it is named on load, or the delivery is unchanged,
+    or what is delivered says something it did not say before (a refusal, a
+    consistency warning). ``ga6_normal`` had 12 silent ones, ``atr42_300`` 13."""
+    raw = _raw(name)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        first = io.project_from_dict(copy.deepcopy(raw))
+    baseline = _delivered(first)
+    before = {c.message.render(UnitSystem.IMPERIAL) for c in consistency_warnings(first)}
+    paths = {_dotted(path): path for path in _lists(raw)}
+    assert len(paths) > 30
+    silent = []
+    for full, path in paths.items():
+        if _verdict(raw, path, baseline) or full in _NO_SUCH_THING:
+            continue
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            project = io.project_from_dict(_without(raw, path))
+            delivered = _delivered(project)
+        refused = any("refused:" in text and text not in baseline for text in delivered)
+        warned = {c.message.render(UnitSystem.IMPERIAL)
+                  for c in consistency_warnings(project)} - before
+        if not refused and not warned:
+            silent.append(full)
+    assert not silent, f"{name}: deleted with a changed delivery and no message: {silent}"
+
+
+@pytest.mark.parametrize("path", [
+    ("geometry", "landing_gear", "main_gear", "axle_static"),   # read as the datum: LG-19 moved
+    ("geometry", "landing_gear", "nose_gear", "axle_compressed"),
+    ("aero", "surfaces", 0, "twist"),                           # read as none: every wing case moved
+    ("aero", "surfaces", 0, "profile_drag"),
+    ("aero", "surfaces", 0, "section_cm"),
+])
+def test_a_deleted_table_or_coordinate_is_named(path):
+    """#477: a list is an input as a number is. A coordinate the model starts at
+    the datum and a table it starts empty were read in silence, since the first
+    is written back as a tuple and the second as ``[]``."""
+    with pytest.warns(UserWarning, match="lacks 1 input field") as caught:
+        project = io.project_from_dict(_without(_raw("ga6_normal"), path))
+    assert any(_dotted(path) in str(w.message) for w in caught)
+    assert _said(project, _dotted(path))
+
+
+@pytest.mark.parametrize("name, path, said", [
+    ("ga6_normal", ("aero", "surfaces", 0, "section_slope"), "aero.surfaces['wing'].section_slope"),
+    ("atr42_300", ("one_engine_out", "time_step_s"), "one_engine_out.time_step_s"),
+    ("concept_regional_jet", ("speeds", "chosen_n"), "speeds.chosen_n"),
+    ("concept_regional_jet", ("speeds", "chosen_nneg"), "speeds.chosen_nneg"),
+])
+def test_a_zero_that_was_a_division_by_zero_is_refused_by_field(name, path, said):
+    """#477: each was a bare ``ZeroDivisionError`` from the middle of a module."""
+    raw = _raw(name)
+    node = raw
+    for key in path[:-1]:
+        node = node[key]
+    node[path[-1]] = 0.0
+    delivered = _delivered(io.project_from_dict(raw))
+    assert any("refused" in text and said in text for text in delivered), said
+
+
 @pytest.mark.parametrize("name", sorted(
     f[:-len(".project.json")] for f in os.listdir(_EXAMPLES) if f.endswith(".project.json")))
 def test_a_file_sloads_wrote_lacks_nothing(name):

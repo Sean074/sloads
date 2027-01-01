@@ -106,6 +106,7 @@ def roll_other_side_percent(project: Project) -> float:
             "the 23.349(a) other-side percentage needs the certification category "
             "(the structural speeds, STRSPEED) -- design note 52 D-52.7")
     category = project.speeds.category
+    # default: the amended rule does not read the weight (D-52.11)
     return other_side_percent(max_takeoff_weight(project, required=False) or 0.0, category)
 
 
@@ -250,6 +251,7 @@ def steady_roll_schedule(vn: Iterable[VnPoint], aileron_deg: float
             speeds.setdefault(p.altitude_ft, {})[tag] = p.v_eas_kt
     out: Dict[float, Dict[str, float]] = {}
     for alt, sp in speeds.items():
+        # default: a speed the V-n table has no steady-roll point for is never asked for
         va, vc, vd = sp.get("A", 0.0), sp.get("C", 0.0), sp.get("D", 0.0)
         out[alt] = {
             "A": cam_3222_deflection("A", va, va, aileron_deg),
@@ -264,6 +266,7 @@ def steady_roll_deflection(schedule: Dict[float, Dict[str, float]],
     """The down-aileron deflection (deg) at steady-roll point ``point`` --
     SELECT's own schedule value, which the applied increment also uses."""
     tag = _STEADY_ROLL.get(base_label(point.condition))
+    # default: a point that is no steady-roll condition has no aileron deflection
     if tag is None:
         return 0.0
     return schedule.get(point.altitude_ft, {}).get(tag, 0.0)

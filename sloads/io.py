@@ -318,6 +318,56 @@ def _need(d: Dict[str, Any], key: str, where: str) -> Any:
     return d[key]
 
 
+def _fixed_length(hint: Any) -> Optional[int]:
+    """How many numbers a fixed numeric tuple holds (``Vec3`` 3, ``XYPoint`` 2),
+    or ``None`` for anything else, a ``Tuple[float, ...]`` included."""
+    origin, args = get_origin(hint), get_args(hint)
+    if origin is Union:
+        inner = [a for a in args if a is not type(None)]
+        return _fixed_length(inner[0]) if len(inner) == 1 else None
+    if origin is tuple and args and Ellipsis not in args and all(a in _NUMBER_TYPES for a in args):
+        return len(args)
+    return None
+
+
+@lru_cache(maxsize=None)
+def _fixed_lengths(cls: Any) -> Dict[str, int]:
+    """``{field name: length}`` for the fixed numeric tuples ``cls`` declares,
+    and for the points of a list of them (keyed ``name[]``)."""
+    try:
+        hints = get_type_hints(cls)
+    except Exception:  # pragma: no cover  # broad-except: unresolvable forward ref, no calc runs
+        return {}
+    out: Dict[str, int] = {}
+    for name, hint in hints.items():
+        n = _fixed_length(hint)
+        if n is not None:
+            out[name] = n
+        elif get_origin(hint) is list and get_args(hint):
+            n = _fixed_length(get_args(hint)[0])
+            if n is not None:
+                out[f"{name}[]"] = n
+    return out
+
+
+def _check_lengths(cls: Any, key: str, value: Any) -> None:
+    """Refuse, by field, a coordinate that is not the numbers its field holds
+    (#477): an empty ``attach`` was an ``IndexError`` in the gear loads and an
+    empty ``axle_static`` a bare unpacking error, three modules from the file."""
+    lengths = _fixed_lengths(cls)
+    n = lengths.get(key)
+    if n is not None and value is not None and len(value) != n:
+        raise ValueError(f"{cls.__name__}.{key} holds {len(value)} value(s); it is "
+                         f"{n} numbers. Fix the value in the project file.")
+    n = lengths.get(f"{key}[]")
+    if n is not None and value is not None:
+        for i, point in enumerate(value):
+            if len(point) != n:
+                raise ValueError(f"{cls.__name__}.{key}[{i}] holds {len(point)} "
+                                 f"value(s); each point is {n} numbers. Fix the "
+                                 "value in the project file.")
+
+
 def _filtered(cls: Any, d: Dict[str, Any], given: Sequence[str] = ()) -> Dict[str, Any]:
     """Keep only the keys of ``d`` that are fields of dataclass ``cls``, with
     every numeric container coerced to numbers and every non-``Optional``
@@ -338,6 +388,8 @@ def _filtered(cls: Any, d: Dict[str, Any], given: Sequence[str] = ()) -> Dict[st
             continue
         shape = shapes.get(k)
         out[k] = _coerced(v, shape, f"{cls.__name__}.{k}") if shape else v
+        if shape:
+            _check_lengths(cls, k, out[k])
     return out
 
 
@@ -373,7 +425,11 @@ def engine_from_dict(d: Dict[str, Any]) -> EngineInput:
         v = d.pop(key, (0.0, 0.0, 0.0))
         # Popped before ``_filtered`` sees them, so they take the same coercion
         # by hand (#76): an engine CG is as numeric as a wing corner.
-        return _coerced(v, "tuple", f"EngineInput.{key}") if v is not None else (0.0, 0.0, 0.0)
+        if v is None:
+            return (0.0, 0.0, 0.0)
+        out = _coerced(v, "tuple", f"EngineInput.{key}")
+        _check_lengths(EngineInput, key, out)   # #477: an empty one was an IndexError
+        return out
 
     engine_cg = vec("engine_cg")
     prop_cg = vec("prop_cg")
@@ -566,7 +622,12 @@ def _points(raw, where: str = "points") -> List:
     their fields explicitly), so it calls the same coercer directly rather than
     growing a second, driftable copy of the rule (#76).
     """
-    return _coerced(list(raw or []), "points", where)
+    out = _coerced(list(raw or []), "points", where)
+    for i, point in enumerate(out):
+        if len(point) != 2:   # the same refusal ``_check_lengths`` makes (#477)
+            raise ValueError(f"{where}[{i}] holds {len(point)} value(s); each point "
+                             "is 2 numbers. Fix the value in the project file.")
+    return out
 
 
 def _opt_float(raw) -> Optional[float]:
@@ -1660,8 +1721,10 @@ def absent_inputs(project: Project, given: Dict[str, Any]) -> List[str]:
     coefficient set padded with zeros, an empty altitude list read as sea
     level) is named with both lengths. A field written as ``null`` (blank:
     derived) is named when the file lacks the key, since a file sloads wrote
-    holds the ``null``. Text and flags are not compared: only a number is a
-    load's input here.
+    holds the ``null``. A table the file lacks is named too, a coordinate pair
+    as its section and a table the model starts empty as the table (#477): a
+    deleted axle position was read as the datum and a deleted wing twist as
+    none. Text and flags are not compared: only a number is a load's input here.
     """
     found: Dict[str, None] = {}
 
@@ -1678,9 +1741,13 @@ def absent_inputs(project: Project, given: Dict[str, Any]) -> List[str]:
                     walk(value, got[key], here)
                 elif number(value) or (value is None and key not in got):
                     found[here] = None
-                elif isinstance(value, (dict, list)) and value:
+                elif isinstance(value, (dict, list, tuple)) and value:
                     found[f"{here} (the whole section)"] = None
-        elif isinstance(written, list) and isinstance(got, list):
+                elif isinstance(value, (list, tuple)) and key not in got:
+                    # A table the file lacks and the model starts empty (a wing
+                    # twist, a section moment): read as no twist, no moment (#477).
+                    found[f"{here} (the whole table)"] = None
+        elif isinstance(written, (list, tuple)) and isinstance(got, list):
             if len(got) < len(written) and all(number(v) for v in written):
                 found[f"{path} ({len(got)} of {len(written)} values)"] = None
             for a, b in zip(written, got):

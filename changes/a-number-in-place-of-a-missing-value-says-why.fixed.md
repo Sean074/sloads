@@ -1,0 +1,1 @@
+- **A number standing in for a missing value states why, or refuses (#477, tier M, 2027-01-01).** A deleted table or coordinate is named on load; a wrong-length coordinate and a zero slope, time step or landing weight are refused by field; a chosen design speed replaced by its minimum is stated. Each numeric fall-back carries `# default: <why>`, guarded.

@@ -175,6 +175,7 @@ def _glook(xa: float, xg: Sequence[float]) -> Tuple[bool, int, float]:
         noin = True
     if ii == 0:
         noin = True
+    # default: the .BAS branch for a station with no interpolation interval
     tg = 0.0 if noin else tempg / (tempg - (xa - xg[ii]))
     return noin, ii, tg
 

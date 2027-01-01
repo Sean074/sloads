@@ -265,6 +265,7 @@ def _why_a_point(it: MassItem, component: MassComponent, shape: Optional[TailStr
     if carriage_of(it, component) is WingCarriage.POINT:
         return "on the tail: its carriage is POINT"
     if component is MassComponent.VTAIL:
+        # default: a fin with no entered root height has no offset to state
         off = 0.0 if shape.root_z is None else it.z - shape.root_z - shape.s_bar
     else:
         off = abs(it.y) - shape.s_bar if _one_sided(it) else 0.0

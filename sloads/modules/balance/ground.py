@@ -212,6 +212,7 @@ def assemble_ground(project: Project, gear: "GearCaseLoads", wheels: Sequence,
     # and is stated rather than dropped in silence: rating thrust per case family
     # -- take-off on a ground roll, max-continuous elsewhere -- is design note
     # 21's parked power_policy table, and this carve-out has no rating to give.
+    # default: blank thrust is none entered; the sum is only stated, never applied
     entered = math.fsum(e.thrust_lb or 0.0 for e in (project.engines or []))
     if entered:
         notes.append(
@@ -223,6 +224,7 @@ def assemble_ground(project: Project, gear: "GearCaseLoads", wheels: Sequence,
 
     wm, geometry, _ = _wing_slices(project)
     geom = geometry.by_name(wm.surface)
+    # default: no wing surface: the span only scales the handedness test below
     semi_span = geom.leading_edge[-1][1] if geom else 0.0
     ref = (cg.xcg, 0.0, cg.zcg)
     # The 23.485 family's hand is the manual's (both ids exist, so it is passed
@@ -253,6 +255,7 @@ def assemble_ground(project: Project, gear: "GearCaseLoads", wheels: Sequence,
             "lever-arm couple, so the load at the node has the identical "
             "resultant it had at the patch")
 
+    # default: no wing reference: the MAC is a label of the case, not a load
     return BalancedCaseResult(
         label=gear.description, vn_case=gear.case, cg=cg.name,
         # A ground case's ``nz`` is an OUTPUT, not an input: it is solved, and

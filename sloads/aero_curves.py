@@ -190,6 +190,7 @@ def inertia_drag_factor(dx: float, weight_lb: float, thrust_fx: float = 0.0) -> 
     ``NX = -(DX - T)/W`` -- thrust equal to the drag gives ``NX = 0``. A
     power-off point carries ``0.0`` and the factor is FLTLOADS' own.
     """
+    # default: the factor is a force over the weight: no weight, no factor
     if not weight_lb:
         return 0.0
     return -dx / weight_lb if not thrust_fx else -(dx + thrust_fx) / weight_lb
@@ -320,6 +321,7 @@ def build_aero_curves(config: AeroCoeffSet, *,
                 alpha_stall = a
                 break
 
+    # default: a curve with no point has no peak
     return AeroCurves(
         config_name=config.name,
         lift=CurveTrace("CL vs alpha", list(alphas), cls),

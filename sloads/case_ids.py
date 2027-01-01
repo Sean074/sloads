@@ -243,6 +243,7 @@ BAND_LAST: Dict[str, Dict[int, int]] = {
 
 def band_last(component: str, band_start: int) -> int:
     """The last sequence number the band starting at ``band_start`` may mint."""
+    # default: a band with no stated end runs to the end of its block of 99
     return BAND_LAST.get(component, {}).get(band_start, 99)
 
 
@@ -296,6 +297,7 @@ class CaseIdAllocator:
     def next_id(self, component: str) -> str:
         """The component's next id, refused by name once its band is full
         (:data:`BAND_LAST`, #366)."""
+        # default: a component not yet minted numbers from 1, and its counter from 0
         start = self._starts.get(component, 1)
         n = self._counters.get(component, 0) + 1
         self._counters[component] = n

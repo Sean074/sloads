@@ -262,6 +262,7 @@ def _assess(project: Project, model: _WingModel, vn: Sequence[VnPoint],
         # ``p`` is in ``by_case``, so the resolver always fills the air point.
         if flown.cl is None or flown.v_eas_kt is None:
             raise LookupError(f"ACRL at V-n case {p.case} was not completed")
+        # default: a case that is no rolling case carries no unbalanced moment
         cl, v_eas, unb = flown.cl, flown.v_eas_kt, flown.unbal_moment or 0.0
     else:
         cl, v_eas, unb = p.cl, p.v_eas_kt, 0.0
@@ -276,6 +277,7 @@ def _assess(project: Project, model: _WingModel, vn: Sequence[VnPoint],
     # ``net_loads.to_loads_ref_axis``'s transfer at the root station alone.
     x_lra = chord_fraction_x(model.geom.leading_edge, model.geom.trailing_edge, a.y,
                              model.geom.ref_axis)
+    # default: a variant that is no rolling case has no roll acceleration
     return WingVariant(
         slot=label, far_reference=far, cg=k.name, case=p.case,
         run=p.condition, config=p.config, altitude_ft=p.altitude_ft,
@@ -457,6 +459,7 @@ def _mark_governing(variants: List[WingVariant]) -> List[WingVariant]:
     winners: Dict[str, WingVariant] = {}
     for slot in slots:
         rows = [v for v in variants if v.slot == slot]
+        # default: a slot with no stated sense is a positive-lift slot
         sign = SLOT_LIFT_SIGN.get(slot, 1.0)
         def signed(v: WingVariant, s: float = sign) -> float:
             return s * v.root_mxx

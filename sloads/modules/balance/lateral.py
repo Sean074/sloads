@@ -82,6 +82,7 @@ def _wing_height_inputs(project: Project) -> Tuple[float, float, float]:
     else:
         if x_c4 > pts[-1][0]:
             z_body = pts[-1][1]
+    # default: a body with no width at the wing adds no body term
     width = fuselage_width_at(geom.fuselage, x_c4) or 0.0
     return z_body - par.root_waterline_z, width, dihedral
 
@@ -104,6 +105,7 @@ def lateral_aero_terms(project: Project, cond: CriticalCondition,
     aero = project.aero_coeffs
     inp = aero.lateral_body_aero if aero is not None else None
     enabled = bool(inp is not None and inp.enabled)
+    # default: a condition that states no sideslip has none
     beta = float(cond.beta_deg) if cond.beta_deg is not None else 0.0
     x_ref = wr.xw
     span = _wing_span_in(project)

@@ -187,6 +187,14 @@ def maneuver_load_factors(category: str, weight: float, chosen_n: Optional[float
                 "concept category 'C' requires explicit chosen_n and chosen_nneg "
                 "(no FAR 23.337 cap is applied)"
             )
+        # Rule 9 (#477): used verbatim, so a zero was a bare ZeroDivisionError
+        # from the envelope, and a sign the wrong way an inverted one.
+        if not chosen_n > 0.0:
+            raise ValueError(f"speeds.chosen_n: the positive limit load factor is "
+                             f"{format_value(chosen_n, 'g')} g; it must be above zero")
+        if not chosen_nneg < 0.0:
+            raise ValueError(f"speeds.chosen_nneg: the negative limit load factor is "
+                             f"{format_value(chosen_nneg, 'g')} g; it must be below zero")
         return chosen_n, chosen_n, chosen_nneg, chosen_nneg
 
     n_min = 2.1 + 24000.0 / (weight + 10000.0)
@@ -452,6 +460,36 @@ def design_speed_values(project: Project, inp: StructuralSpeedsInput) -> DesignS
     )
 
 
+#: An entry within this of the value used was typed rounded, and is not a
+#: replacement to state: the suite's own tolerance on a printed figure (SL-3).
+ROUNDING = 1e-3
+
+#: Each chosen value the regulatory minimums may replace: the input field, the
+#: design value it becomes, its units.
+_CHOSEN = (("chosen_vc", "vc", "kt"), ("chosen_vd", "vd", "kt"), ("chosen_va", "va", "kt"),
+           ("chosen_vf", "vf", "kt"), ("chosen_n", "n", "g"), ("chosen_nneg", "nneg", "g"))
+
+
+def replaced_entries(inp: StructuralSpeedsInput, sv: DesignSpeeds) -> List[str]:
+    """One sentence per entered design value that is not the one used (#477).
+
+    A chosen speed or load factor below its regulatory minimum is raised to it,
+    and a chosen VA above VC is held at VC: the field contract, and until now a
+    replacement nothing stated (P1 rule 9). The result's note and the
+    ``chosen_value_replaced`` consistency warning print these. A blank or a
+    zero entry is not an entry and is not named.
+    """
+    out: List[str] = []
+    for name, attr, unit in _CHOSEN:
+        entered, used = getattr(inp, name), getattr(sv, attr)
+        if entered and not math.isclose(entered, used, rel_tol=ROUNDING):
+            out.append(
+                f"speeds.{name}: the entered {format_value(entered, unit)} {unit} is "
+                f"replaced by {format_value(used, unit)} {unit}, the design value its "
+                "regulatory limit allows")
+    return out
+
+
 def _margin_route_note(inp: StructuralSpeedsInput, sv: DesignSpeeds) -> str:
     """The mandatory annotation on a Mach-margin-route design-speed result.
 
@@ -547,6 +585,7 @@ def design_speeds(project: Project, inp: StructuralSpeedsInput) -> List[Conditio
                       key="required_mach_margin"),
         ]
         notes.append(_margin_route_note(inp, sv))
+    notes += [f"{sentence}." for sentence in replaced_entries(inp, sv)]
     speeds = ConditionResult(
         title="Structural design speeds",
         far_reference="25.335(b)" if sv.vd_basis is VdBasis.MACH_MARGIN else "23.335",

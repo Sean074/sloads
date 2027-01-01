@@ -270,6 +270,7 @@ def strut_stroke(leg: LandingGearInput, state: str,
     xe, ze = _axle(leg, "extended")
     x, z = _axle(leg, state)
     travel = math.hypot(x - xe, z - ze)
+    # default: an unentered stroke is a missing input the report states, never an infinity
     return travel, (travel / stroke_in if stroke_in else 0.0)
 
 

@@ -104,12 +104,14 @@ def unbalanced_rolling_moment(project: Project, condition: str,
     the *entered* table alone, and a derived ``ACRL`` assembled symmetric.
     """
     wm = project.wing_mass
+    # default: no wing mass input: no rolling case, no unbalanced moment
     if wm is None:
         return 0.0
     case = next((c for c in resolve_wing_cases(project, wm, sources)
                  if c.name == condition), None)
     if case is None and point is not None and vn is not None:
         case = complete_rolling_case(project, WingLoadCase(name=condition, case=point.case), vn)
+    # default: a condition that is no rolling case carries no unbalanced moment
     return (case.unbal_moment or 0.0) if case is not None else 0.0
 
 
@@ -260,6 +262,7 @@ def assemble(project: Project, condition: str, vn: VnPoint,
 
     wm, geometry, _ = _wing_slices(project)
     geom = geometry.by_name(wm.surface)
+    # default: no wing surface: the span only scales the handedness test below
     semi_span = geom.leading_edge[-1][1] if geom else 0.0
     ref = (cg.xcg, 0.0, cg.zcg)
     handed = is_handed(loads, abs(vn.nz * cg.weight_lb), semi_span)

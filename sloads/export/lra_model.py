@@ -589,6 +589,7 @@ def _refuse_unsolvable_skeleton(model: LraModel, mesh: LraMeshInput) -> None:
     for gn, _cm, gms, _lbl in model.rbe2s:
         independents.add(gn)
         for g in gms:
+            # default: a count not yet started
             dependents[g] = dependents.get(g, 0) + 1
     for gid, count in sorted(dependents.items()):
         if count > 1 or gid in independents:

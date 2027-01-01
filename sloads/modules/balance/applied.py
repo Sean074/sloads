@@ -347,6 +347,7 @@ def body_axial_set(loads: Sequence[BalancedLoad], project: Project,
     a = radians(vn.alpha_deg)
     q_psf = dynamic_pressure_psf(vn.v_eas_kt)
     qs = q_psf * wr.s_sqft
+    # default: no dynamic pressure or area: no drag coefficient to add
     delta_cd = ((-total) * cos(a)
                 + (wing_fz - vn.lzw) * sin(a)) / qs if qs else 0.0
 
@@ -638,6 +639,7 @@ def trim_tail_set(project: Project, lt: float, xt: float, z_lumped: float) -> Li
     force on the centreline at ``xt``, at ``z_lumped`` (it has no arm in ``z``).
     """
     planform = resolve_tail_planform(project, HTAIL)
+    # default: no tail planform: the load is lumped on the centreline below
     area = planform.strip_area() if planform is not None else 0.0
     if planform is None or area <= 0.0:
         return [BalancedLoad(x=xt, y=0.0, z=z_lumped, fz=lt, source=TRIM_TAIL_SOURCE, side="C")]

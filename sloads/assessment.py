@@ -184,11 +184,10 @@ def cases_from_data(data: Any) -> List[AssessmentCase]:
         if len(raw["name"].strip()) > NAME_LENGTH:
             raise ValueError(f"{where}.name: longer than {NAME_LENGTH} characters, "
                              "the room the deck's title line gives it")
-        numbers: Dict[str, Optional[float]] = {}
+        numbers: Dict[str, float] = {}
         for key in _NUMBERS:
             value = raw[key]
             if key == "nz" and value is None:
-                numbers[key] = None
                 continue
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise ValueError(f"{where}.{key}: {value!r} is not a number")
@@ -199,7 +198,7 @@ def cases_from_data(data: Any) -> List[AssessmentCase]:
             if not math.isfinite(number):
                 raise ValueError(f"{where}.{key}: {value!r} is not a finite number")
             numbers[key] = number
-        if numbers["altitude_ft"] < 0.0:  # type: ignore[operator]
+        if numbers["altitude_ft"] < 0.0:
             raise ValueError(f"{where}.altitude_ft: {raw['altitude_ft']!r} is below sea "
                              "level, where the standard atmosphere is not stated")
         if raw["power"] not in _POWER:
@@ -216,8 +215,8 @@ def cases_from_data(data: Any) -> List[AssessmentCase]:
         seen[name] = i
         out.append(AssessmentCase(
             name=name, manoeuvre=raw["manoeuvre"].strip(),
-            v_eas_kt=float(numbers["v_eas_kt"] or 0.0),
-            altitude_ft=float(numbers["altitude_ft"] or 0.0), nz=numbers["nz"],
+            v_eas_kt=numbers["v_eas_kt"], altitude_ft=numbers["altitude_ft"],
+            nz=numbers.get("nz"),
             config=raw["config"].strip(), power=raw["power"],
             mass_state=raw["mass_state"].strip()))
     return out

@@ -103,6 +103,10 @@ Checks (14 CFR / Reference-1 context in each predicate):
                              the reason named, the same sentence the flap result
                              states (``flap.ng_fallback_reason``). See
                              ``_check_flap_ng_fallback`` (#361).
+- ``chosen_value_replaced`` -- an entered design speed or load factor that is not
+                             the one used: below its regulatory minimum and raised
+                             to it, or a VA above VC. The field and both numbers
+                             named (``structural_speeds.replaced_entries``, #477).
 - ``gross_ge_max_landing`` / ``landing_light_le_max`` / ``landing_cg_ordering`` /
   ``landing_cg_below_axle`` / ``landing_cg_names`` -- the LANDLOAD weight/CG
                              hierarchy (M4-17d; 14 CFR 23.473-23.499). See
@@ -2262,6 +2266,25 @@ def _check_flap_ng_fallback(project: Project) -> List[ConsistencyWarning]:
     return [ConsistencyWarning("flap_ng_fallback", unit_text(f"Flap loads: {reason}."), PAGE_FLAP)]
 
 
+def _check_chosen_values_replaced(project: Project) -> List[ConsistencyWarning]:
+    """``chosen_value_replaced`` -- an entered design value the minimums replaced
+    (#477). The delivery is at the design value; the entry is what the user
+    believes it is at."""
+    speeds = project.speeds
+    if speeds is None:
+        return []
+    from .modules.structural_speeds import design_speed_values, replaced_entries
+
+    try:
+        ds = design_speed_values(project, speeds)
+    # refusal: STRSPEED refuses; the Design Speeds page names why
+    except (ValueError, KeyError):
+        return []
+    return [ConsistencyWarning("chosen_value_replaced", unit_text(f"Design speeds: {sentence}."),
+                               PAGE_STRUCTURAL_SPEEDS)
+            for sentence in replaced_entries(speeds, ds)]
+
+
 def _check_windmill_drag_cd(project: Project) -> List[ConsistencyWarning]:
     """``windmill_drag_cd_range`` -- an entered windmilling disc drag
     coefficient out of its range (#343).
@@ -2577,4 +2600,5 @@ def _consistency_warnings(project: Project) -> List[ConsistencyWarning]:
     out += _check_windmill_drag_cd(project)
     out += _check_windmill_drag_bound(project)
     out += _check_flap_ng_fallback(project)
+    out += _check_chosen_values_replaced(project)
     return out

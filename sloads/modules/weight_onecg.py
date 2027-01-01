@@ -140,6 +140,7 @@ def weights_and_inertia(items: List[MassItem],
     pyi = iyy_s
     pzi = ixx_s * sin_t ** 2 + izz_s * cos_t ** 2 + ixz_s * sin_2t
 
+    # default: a display row: a zero inertia has no share
     return ConditionResult(
         title="Weight, centre of gravity and inertia for one loading",
         far_reference=_FAR,

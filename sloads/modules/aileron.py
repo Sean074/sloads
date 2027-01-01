@@ -143,6 +143,7 @@ def aileron_hinge_areas(project: Project) -> Tuple[float, float]:
     from ..tail_geometry import control_surface_areas
 
     inp = project.aileron_loads
+    # default: 0 is 'not entered': the areas derive from the planform below
     fwd = float(inp.area_fwd_hinge_sqft) if inp is not None else 0.0
     aft = float(inp.area_aft_hinge_sqft) if inp is not None else 0.0
     if fwd and aft:

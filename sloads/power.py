@@ -190,6 +190,7 @@ def rated_thrusts(project: "Project", v_eas_kt: float, altitude_ft: float) -> Li
     v_tas = v_eas_kt / math.sqrt(sigma) * KT_TO_FPS
     out: List[EngineThrust] = []
     for i, eng in enumerate(resolved_engines(project), start=1):
+        # default: blank power or propeller rates no thrust; power_on refuses a set it cannot rate
         p = PROP_EFFICIENCY * float(eng.max_cont_hp or 0.0) * FT_LB_S_PER_HP
         area = math.pi * (float(eng.prop_diameter_in or 0.0) / IN_PER_FT / 2.0) ** 2
         static = (2.0 * rho * area * p * p) ** (1.0 / 3.0)

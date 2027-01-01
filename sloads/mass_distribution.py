@@ -259,6 +259,7 @@ class MassDistribution:
     def cg(self, axis: str, *components: MassComponent) -> float:
         """CG of ``components`` along ``axis``; 0.0 for a zero-weight set."""
         w = self.weight(*components)
+        # default: a component set with no weight has no centroid
         return self.moment(axis, *components) / w if w else 0.0
 
 
@@ -399,6 +400,7 @@ def derived_fuselage_stations(project: Project,
             merged[-1][3] += w * z
         else:
             merged.append([x, w, w * y, w * z])
+    # default: a set with no weight has no centroid
     return [FuselageStation(x=x, weight_lb=w,
                             y=(my / w if w else 0.0), z=(mz / w if w else 0.0))
             for x, w, my, mz in merged]
@@ -556,6 +558,7 @@ def panel_weight(project: Project) -> float:
     when there is no wing mass input at all.
     """
     wm = project.wing_mass
+    # default: no wing mass input at all: the docstring's stated reading
     if wm is None:
         return 0.0
     if wm.panel_weight_override_lb is not None:
@@ -960,6 +963,7 @@ def derived_tail_surface_weight(project: Project, component: str) -> float:
     beam, which does lump each item at its own station.
     """
     tag = TAIL_COMPONENTS.get(component)
+    # default: a component that is no tail surface has no tail weight
     if tag is None:
         return 0.0
     return distribution(project).weight(tag)
@@ -1129,6 +1133,7 @@ class CaseLoading:
 def _wx(items: Sequence[MassItem]) -> Tuple[float, float, float]:
     """``(Σw, Σw·x/Σw, Σw·z/Σw)`` over ``items``."""
     w = math.fsum(it.weight_lb for it in items)
+    # default: an empty item set has no weight and no centroid
     if not w:
         return 0.0, 0.0, 0.0
     return (w,
@@ -1391,6 +1396,7 @@ def derive_case_loadings(project: Project,
             continue
 
         wb, _, loading, best_ballast = best
+        # default: a case with no weight carries no share
         fraction = wb / case.weight_lb if case.weight_lb else 0.0
         credible = fraction <= BALLAST_CREDIBLE_FRACTION
         note = "" if credible else (
@@ -1830,6 +1836,7 @@ class PointReach:
     def ballast_fraction(self) -> Optional[float]:
         if self.ballast_lb is None:
             return None
+        # default: a loading with no weight carries no ballast share
         return self.ballast_lb / self.weight_lb if self.weight_lb else 0.0
 
     @property
@@ -1852,6 +1859,7 @@ def _edge_fill(order: Sequence[MassItem], w_base: float,
     out: List[float] = []
     for it in order:
         take = min(max(need, 0.0), it.weight_lb)
+        # default: an item with no weight has no fraction aboard
         out.append(take / it.weight_lb if it.weight_lb else 0.0)
         need -= take
     return out
@@ -1966,6 +1974,7 @@ def envelope_point_reach(project: Project) -> List[PointReach]:
         out = dict(fracs)
         for rows in groups.values():
             if len(rows) > 1:
+                # default: a row with no stated fraction is not aboard in this blend
                 mean = math.fsum(out.get(r.name, 0.0) for r in rows) / len(rows)
                 for r in rows:
                     out[r.name] = mean
@@ -1986,6 +1995,7 @@ def envelope_point_reach(project: Project) -> List[PointReach]:
                 blend: Dict[str, float] = {}
                 for order, fr, wt in ((fwd_order, ff, 1.0 - lam), (aft_order, fa, lam)):
                     for it, f in zip(order, fr):
+                        # default: a sum not yet started
                         blend[it.name] = blend.get(it.name, 0.0) + wt * f
                 fractions = pairs_equal(blend)
                 ballast = 0.0
@@ -2162,6 +2172,7 @@ def mass_case_summary(project: Project) -> List[MassCaseSummary]:
             count = len(state.point_rows)
             source = state.source
             reason = state.reason or ld.note
+        # default: a loading with no ballast row carries none
         out.append(MassCaseSummary(
             case=case.name, cg_id=ids.get(case.name, ""), role=role,
             analyses=analyses, weight_lb=case.weight_lb, xcg=case.xcg,

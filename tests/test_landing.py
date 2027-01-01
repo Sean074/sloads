@@ -635,6 +635,18 @@ def _expected(page, case, col, printed):
     return (printed, False) if v is None else (v, True)
 
 
+def test_a_zero_max_landing_weight_is_refused_by_field():
+    """#477: ``WR = MTOW/MLW`` read 1.0 for a zero landing weight, which put
+    the take-off weight cases 13 to 22 at the landing weight in silence."""
+    lf = landing_load_factor(184.125, 3230, 7, 19, 7, 0.667, True)
+    try:
+        landing_reactions(_ga_landing(), _ga_gear(), lf, _GA_CGS, mlw=0.0, mtow=_MTOW)
+    except ValueError as exc:
+        assert "weight.max_landing_weight_lb" in str(exc)
+    else:
+        raise AssertionError("a zero max landing weight was not refused")
+
+
 def _ga_reactions():
     """The Appendix A GA-6 gear reactions, keyed by the manual's case number."""
     lf = landing_load_factor(184.125, 3230, 7, 19, 7, 0.667, True)

@@ -184,6 +184,7 @@ def _target_n(cond: ConditionResult, weight_lb: float) -> float:
     values = {v.key: v.value for v in cond.values}
     for key in VERTICAL_KEYS:
         if key in values:
+            # default: a case with no weight has no load factor
             return values[key] / weight_lb if weight_lb else 0.0
     raise ValueError(f"engine condition {cond.far_reference} states no vertical load")
 
