@@ -706,6 +706,11 @@ conventions"** section (`SUMMARY_REPORT.md` §4.2.1), single-sourced in
   ids do not float when the envelope or the case list changes. Modules that mint their
   own sequence into a shared prefix are **banded** (`case_ids.py`; ONENGOUT at
   `VT-30..`), and `tests/test_case_ids.py` fails on any collision.
+- **An assessment id is `ASM-nn`, and is no release id (design note 92 D-92.10, #535).**
+  A case of an assessment set (`sloads assess`) takes `ASM-01` on by its position in the set
+  (`case_ids.assessment_case_id`), deck subcase 5900 + nn. No component mints into the prefix,
+  so no SELECT search and no case index reaches it; `assessment_cases.csv` is the table that
+  answers the id. Guard: `tests/test_assessment.py`.
 - **Every id is a key that a delivered table answers (design note 92, ruled at build).**
   A balanced flight condition is known by its V-n case number, a delivered case by its
   release id. Each is unique in its table: `data/vn_conditions.csv` by `Case`,

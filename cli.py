@@ -85,6 +85,8 @@ surface is absent fails too.
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import sys
 
 from sloads import MissingInputError, io, registry
@@ -326,8 +328,62 @@ def main(argv=None) -> int:
         return 1
 
 
+#: The files ``sloads assess`` writes into its folder (design note 92 D-92.8).
+ASSESSMENT_FILES = ("assessment_cases.csv", "assessment_wing_loads.csv", "assessment_lra.bdf")
+
+
+def _assess(argv) -> int:
+    """``sloads assess <project> <case-set> -o <folder>`` (design note 92 D-92.8):
+    run a set of stated flight cases through the released chain and write the
+    case table, the wing loads and the LRA deck, each headed not released."""
+    from sloads import assessment
+
+    parser = argparse.ArgumentParser(
+        prog="sloads assess",
+        description="Run a case set of stated flight cases: the case table, the wing "
+                    "loads and an LRA deck, headed assessment, not released.")
+    parser.add_argument("project", help="path to project.json")
+    parser.add_argument("case_set", help="path to the case set: a JSON list of cases, each "
+                        "stating " + ", ".join(assessment.FIELDS))
+    parser.add_argument("-o", "--output", required=True, metavar="FOLDER",
+                        help="the folder the three files are written into (created)")
+    parser.add_argument("--generated", metavar="STAMP", default="",
+                        help="the generation timestamp stated in each file")
+    args = parser.parse_args(argv)
+    project = _load(args.project)
+    try:
+        with open(args.case_set, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError) as exc:
+        raise _InputError(f"{args.case_set}: {exc}") from exc
+    try:
+        csv_stamp, bdf_stamp = bundle_stamps(project, UnitSystem.IMPERIAL, args.generated)
+        result = assessment.run_assessment(project, assessment.cases_from_data(data))
+        texts = (assessment.cases_csv(result, csv_stamp),
+                 assessment.wing_loads_csv(result, csv_stamp),
+                 assessment.deck_text(result, bdf_stamp))
+    except (MissingInputError, ValueError) as exc:
+        raise _InputError(str(exc)) from exc
+    try:
+        os.makedirs(args.output, exist_ok=True)
+        for name, text in zip(ASSESSMENT_FILES, texts):
+            path = os.path.join(args.output, name)
+            with open(path, "w", encoding="utf-8", newline="") as fh:
+                fh.write(text)
+            print(f"wrote {path}")
+    except OSError as exc:
+        raise _InputError(f"{args.output}: {exc}") from exc
+    return 0
+
+
 def _run(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="Run a sloads module on a project.")
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["assess"]:
+        return _assess(argv[1:])
+    parser = argparse.ArgumentParser(
+        description="Run a sloads module on a project.",
+        epilog="A case of your own: 'sloads assess <project.json> <case-set.json> "
+               "-o <folder>' runs stated flight cases (see 'sloads assess --help').")
     parser.add_argument("module", nargs="?", help="module name, e.g. 'engine'")
     parser.add_argument("project", nargs="?", help="path to project.json")
     parser.add_argument("-o", "--output", help="write load-case CSV to this path")

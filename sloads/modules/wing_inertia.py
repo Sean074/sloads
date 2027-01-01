@@ -585,21 +585,27 @@ MODULE_NAME = "wing_inertia"
 
 @stamps_factors
 def build_wing_inertia(project: Project,
-                       cases: Optional[Sequence[WingLoadCase]] = None) -> List[WingLoadResult]:
+                       cases: Optional[Sequence[WingLoadCase]] = None, *,
+                       sources: Optional[WingCaseSources] = None,
+                       refs: Optional[Sequence[CaseRef]] = None) -> List[WingLoadResult]:
     """Compute the wing inertia distribution for every wing case.
 
     ``cases`` states the resolved cases in place of :func:`resolve_wing_cases`:
     the door for a caller that names a condition itself -- the Appendix A gates,
-    which give the factors the manual's user typed (design note 92 D-92.7). A
-    project file has no such door."""
+    which give the factors the manual's user typed (design note 92 D-92.7), and
+    the assessment tool (D-92.8), which also gives ``sources`` (the V-n points
+    its cases name, some outside the matrix) and ``refs`` (each case's own
+    reference, in an id band of its own). A project file has no such door."""
     wm = project.wing_mass
     if wm is None:
         raise MissingInputError("Project has no 'wing_mass' inputs for the wing_inertia module")
     if project.geometry is None or project.geometry.by_name(wm.surface) is None:
         raise MissingInputError(f"wing_inertia needs a '{wm.surface}' geometry surface")
     # Resolved once for the whole build and threaded into every helper (M2R-8).
-    src = wing_case_sources(project)
+    src = sources if sources is not None else wing_case_sources(project)
     cases = list(cases) if cases is not None else resolve_wing_cases(project, wm, src)
+    if refs is not None and len(refs) != len(cases):
+        raise ValueError(f"refs: {len(refs)} case references for {len(cases)} wing cases")
     if not cases:
         raise MissingInputError(
             "wing_inertia needs at least one load case -- give the flight-loads "
@@ -616,7 +622,8 @@ def build_wing_inertia(project: Project,
         state = case_mass_state(project, c, src)
         units = state_units(project, shape, state)
         r = wing_inertia_distribution(_resolve_case(project, c, src), units)
-        r.case_ref = _with_mass_state(wing_case_ref(project, i, c, src, cases), state)
+        r.case_ref = _with_mass_state(
+            refs[i] if refs is not None else wing_case_ref(project, i, c, src, cases), state)
         r.mass_state = state.label
         results.append(r)
     return results

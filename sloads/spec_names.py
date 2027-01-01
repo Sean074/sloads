@@ -81,6 +81,7 @@ NON_MODULE_SECTIONS: FrozenSet[str] = frozenset({
     "Workbook export bridge",
     "Summary report",
     "Export-scope filter",
+    "Assessment cases",
 })
 
 

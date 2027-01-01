@@ -1,0 +1,1 @@
+- **`sloads assess` runs a stated flight case (#535, tier L, 2026-12-31).** A case set, a JSON list, states each case's manoeuvre, speed, altitude, load factor, configuration, power and weight case. The command writes a case table, the wing loads and an LRA deck, ids `ASM-nn`, headed not released. Flight, symmetric cases only.

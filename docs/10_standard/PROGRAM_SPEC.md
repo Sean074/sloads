@@ -2228,6 +2228,40 @@ the applied load set (`applied_loads("htail"|"vtail", ...)`), GID bands `4001+`
   row for a file the zip does not contain is the same conformance defect
   pointing outward (`SUMMARY_REPORT.md` §4.7).
 
+### Assessment cases — `sloads assess` (design note 92 D-92.8 to D-92.11, #535)
+- **Source:** `sloads/assessment.py` (pure calculation); the command line route is `cli.py::_assess`.
+- **What it is:** a flight condition a user states, run through the released chain. A project
+  names its wing cases and SELECT picks their points (D-92.7); a condition of the user's own is
+  stated in a **case set**, a JSON list in a file of its own, never a slice of the project.
+- **A case states** `name`, `manoeuvre`, `v_eas_kt`, `altitude_ft`, `nz`, `config`, `power`
+  (`off`/`on`) and `mass_state` (a flight weight/CG case of the project). All eight are required
+  and a field the case does not have is refused. A **matrix manoeuvre** (`STALL +N`, `MAN C`) is
+  the V-n matrix's own point for that condition, configuration, mass state, altitude and power
+  state; the stated speed, and the load factor when it is not `null`, must be that point's to the
+  oracle tolerance, or the case is refused. **`STEADY`** is balanced at the stated load factor and
+  speed by `flight_envelope.balance_point`, the balance every matrix point is built by.
+- **Computes nothing of its own:** the wing loads are `build_net_loads` and the balanced case is
+  `balance.air.assemble`, each handed the case's point and reference; the deck is
+  `lra_model_bdf`.
+- **Writes** `assessment_cases.csv` (the table an id is looked up in: the case as stated and as
+  balanced), `assessment_wing_loads.csv` (air, inertia and net stations) and `assessment_lra.bdf`,
+  each headed *assessment, not released*, LIMIT, with the factor stated per case.
+- **Ids** are `ASM-01` on (`case_ids.assessment_case_id`), deck subcases 5901 on. No component
+  mints into the prefix and no case index lists it.
+- **Scope:** flight cases, symmetric. A rolling condition is refused by name; ground cases are
+  not built (#536).
+- **Refused, by `cases[i].field`, with nothing written:** a field that is missing, unknown,
+  not finite, or a name with a line break or over `assessment.NAME_LENGTH`; an altitude below
+  sea level; `power` `on` where the project analyses no power-on case; a `STEADY` point the
+  balance would move (up the stall line, or down to the dive Mach cap); a mass state whose
+  loading the weight items cannot produce, which the released deck does not assemble either;
+  and any case whose free-free airplane is out of balance by more than
+  `assessment.RESIDUAL_CEILING`.
+- **Validation:** `tests/test_assessment.py`: a case restating the released PHAA gives its wing
+  loads to 1e-9 and its deck cards (G-92.6); 1 g at the cruise speed closes, from the written
+  files, inside 2.5 % of n·W on `ga6_normal` and `atr42_300` (G-92.7); refusals by field (G-92.8),
+  the Baron's underivable `fwd regardless` among them.
+
 ### Export-scope filter (Step D8.3)
 - **Source:** `sloads/report/tables.py::filter_by_selected_case_ids`.
 - Filters any case-carrying result list to `envelope.critical.selected_case_ids`
