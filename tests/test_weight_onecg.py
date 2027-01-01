@@ -170,7 +170,9 @@ def test_every_case_row_is_wtonecg_over_that_cases_loading_of_record(path):
         ld = loadings[row.name]
         v = {x.key: x.value for x in calc.weights_and_inertia(list(ld.items)).values}
         assert cond.title == f"Mass properties -- {row.name}"
-        assert row.weight_lb == v["weight"] and row.cg_x == v["xbar_fus_station"]
+        # The stored row is the calculation at twelve significant figures (#532).
+        assert row.weight_lb == calc.stored_figure(v["weight"])
+        assert row.cg_x == calc.stored_figure(v["xbar_fus_station"])
         assert math.isclose(row.weight_lb, ld.weight_lb, rel_tol=1e-9)
         assert math.isclose(row.cg_x, ld.cg_x, rel_tol=1e-9)
         assert math.isclose(row.cg_z, ld.cg_z, rel_tol=1e-9)
@@ -179,10 +181,10 @@ def test_every_case_row_is_wtonecg_over_that_cases_loading_of_record(path):
             from sloads.mass_points import mass_properties, place_rows
 
             t = mass_properties(place_rows(list(ld.items), project)).tensor
-            assert (row.ixx, row.iyy, row.izz, row.ixz) == (t.ixx, t.iyy, t.izz, t.ixz)
+            want = (t.ixx, t.iyy, t.izz, t.ixz)
         else:
-            assert (row.ixx, row.iyy, row.izz, row.ixz) == (
-                v["ixx_lb_in_2"], v["iyy_lb_in_2"], v["izz_lb_in_2"], v["ixz_lb_in_2"])
+            want = (v["ixx_lb_in_2"], v["iyy_lb_in_2"], v["izz_lb_in_2"], v["ixz_lb_in_2"])
+        assert (row.ixx, row.iyy, row.izz, row.ixz) == tuple(calc.stored_figure(x) for x in want)
         assert row.gear_down is True
     if skipped:
         note = calc.run(project).conditions[-1].note

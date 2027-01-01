@@ -578,8 +578,9 @@ def test_the_mass_basis_is_the_heaviest_flight_loading_aft_most_among_ties():
     v = {lv.key: lv.value for lv in weights_and_inertia(list(loading.items)).values}
     for fc in oeo.vtail_cases(p):
         assert fc.mass_case == "aft gross"
-        assert math.isclose(fc.inputs.izz, v["izz"], rel_tol=1e-12)
-        assert math.isclose(fc.inputs.xcg, v["xbar_fus_station"], rel_tol=1e-12)
+        # The stored slice ONENGOUT reads is at twelve significant figures (#532).
+        assert math.isclose(fc.inputs.izz, v["izz"], rel_tol=1e-11)
+        assert math.isclose(fc.inputs.xcg, v["xbar_fus_station"], rel_tol=1e-11)
     ceiling = [c for c in p.mass.cases if c.ceiling]
     assert len(ceiling) == 1 and loading.weight_lb < ceiling[0].weight_lb  # the all-items state it replaced
 

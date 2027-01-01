@@ -25,6 +25,8 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from sloads.derived import DERIVED_SLICES
+from sloads.modules.weight_onecg import stored_figure
 from sloads import io
 from sloads.migrations import (
     MIGRATIONS,
@@ -323,6 +325,10 @@ def test_every_value_a_released_file_carries_survives_the_read(release):
         except (KeyError, IndexError, TypeError):
             lost.append(path)
             continue
+        # A derived slice is rebuilt on the read (``sloads.derived``) and stored at
+        # twelve significant figures (#532); a file written before that carries more.
+        if path[0] in DERIVED_SLICES and isinstance(value, float):
+            value = stored_figure(value)
         if got != value:
             changed.append((path, value, got))
     assert not lost, f"release {release}: the read dropped {lost[:10]}"
