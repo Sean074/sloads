@@ -44,7 +44,7 @@ def _cylinder_outline(length=200.0, diameter=20.0, n=21):
     ])
 
 
-# NACA TR-184 Table I, p. 20 (printed page; PDF p. 21): "Length (diameters)",
+# NACA TR-184 Table I, p. 20: "Length (diameters)",
 # K1 (longitudinal), K2 (transverse), K2 - K1 -- Lamb's exact ellipsoid values
 # (TR-184 p. 12), printed to three decimals. Read from the page 2026-10-19.
 _TR184_TABLE_I = (

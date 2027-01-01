@@ -138,11 +138,11 @@ def sf_str(sf: float) -> str:
 
 
 #: The executive control of every deck the suite writes. MSC inserts a missing
-#: ``CEND`` itself (QRG 2024.1 PDF p.150); pyNastran does not, and without one it
+#: ``CEND`` itself (QRG 2024.1 p. 116); pyNastran does not, and without one it
 #: finds no subcases (note 81 D-81.6).
 EXECUTIVE_CONTROL = ("SOL 101", "CEND")
 
-#: The width of a case-control line (QRG 2024.1 PDF p.209).
+#: The width of a case-control line (QRG 2024.1 p. 177).
 CASE_CONTROL_WIDTH = 72
 
 

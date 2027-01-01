@@ -6,7 +6,7 @@ hold what pyNastran is too lenient to refuse (a ``SUBCASE`` out of order). The
 model sloads wrote from -- not with the deck text, which would let one
 misunderstanding of a card agree with itself.
 
-Rules are cited to the MSC Nastran 2024.1 Quick Reference Guide ("QRG", PDF
+Rules are cited to the MSC Nastran 2024.1 Quick Reference Guide ("QRG", printed
 pages). pyNastran stores the bulk ``MASSSET`` unread, so those fields are gated
 by sbeam's mass recovery instead (``test_sbeam_roundtrip.py``, G-81.4).
 """
@@ -89,7 +89,7 @@ def _descents(text):
 # --------------------------------------------------------------------------- #
 @pytest.mark.parametrize("example", EXAMPLES)
 def test_subcase_ids_strictly_ascend(example):
-    """G-81.3: each id is greater than all before it (QRG p.651), and none moved."""
+    """G-81.3: each id is greater than all before it (QRG p. 619), and none moved."""
     decks = _decks(example, UnitSystem.IMPERIAL)
     for name in ("lra", "mass_check"):
         if name in decks:
@@ -115,7 +115,7 @@ def test_swapping_two_subcases_is_seen():
 @pytest.mark.parametrize("system", SYSTEMS)
 @pytest.mark.parametrize("example", EXAMPLES)
 def test_every_line_fits_the_format(example, system):
-    """Case control in 72 columns (QRG p.209); bulk cards in 80, and at most
+    """Case control in 72 columns (QRG p. 177); bulk cards in 80, and at most
     nine fields to a free-field line, so no card runs over into a field its
     entry leaves blank -- the ``CONM2`` defect, as a class."""
     for name, text in _decks(example, system).items():
