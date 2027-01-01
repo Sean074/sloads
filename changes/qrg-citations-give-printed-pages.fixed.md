@@ -1,0 +1,1 @@
+- **Quick Reference Guide citations give the printed page (#479, tier S, 2027-01-01).** Every MSC Nastran 2024.1 QRG citation in the export code, its tests and the theory sources table now gives the printed page, each read from the copy (the offset is 32 to 34, not a constant 33). Deviation P-SL4 is withdrawn.

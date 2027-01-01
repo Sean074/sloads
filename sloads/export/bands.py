@@ -369,7 +369,7 @@ BANDS: Tuple[Band, ...] = (
           "case_ids.balanced_subcase_id", "Minted, port twin."),
     _band("massset", IdKind.SID, 9301, 100, "mass_cards.massset_lines",
           "MSC mass combinations. Their ids must differ from the MASSID section "
-          "ids (QRG 2024.1 PDF p.2018), which are the overlay CONM2 EIDs."),
+          "ids (QRG 2024.1 p. 1985), which are the overlay CONM2 EIDs."),
     _band("grav", IdKind.SID, 9401, 100, "mass_cards.mass_check_deck",
           "One GRAV per payload case. Owned by inertia_only_cards until note 56 "
           "D-56.7 retired that function; the deck that writes GRAV is the owner."),

@@ -256,8 +256,8 @@ def in_subcase_order(cases: Sequence[BalancedCaseResult],
                      ) -> Tuple[List[int], List[BalancedCaseResult]]:
     """``(sids, cases)`` with the ``SUBCASE`` ids ascending.
 
-    Each id must be greater than every one before it (MSC Nastran QRG 2024.1 PDF
-    p.651), and the assembly order is by family, not by id. The ids themselves do
+    Each id must be greater than every one before it (MSC Nastran QRG 2024.1
+    p. 619), and the assembly order is by family, not by id. The ids themselves do
     not move: they are minted from the case (note 81 D-81.5).
     """
     pairs = sorted(zip(case_sids(cases), cases), key=lambda pair: pair[0])

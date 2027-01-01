@@ -350,7 +350,7 @@ def conm2_lines(eid: int, gid: int, weight_lb: float, inertia: SelfInertia,
     """One ``CONM2``: the mass on the first line, the inertias on the second.
 
     Field 9 of the first line is blank and ``I11`` starts the continuation (QRG
-    2024.1 PDF p.1449). One free-field line would put ``I11`` in field 9 and read
+    2024.1 p. 1416). One free-field line would put ``I11`` in field 9 and read
     every inertia one place off (note 81 M-2).
     """
     k = u.mass_inertia.factor
@@ -376,7 +376,7 @@ def massset_lines(index: int, sections: Sequence[int]) -> List[str]:
     """The ``index``-th case's ``MASSSET``: the base plus ``sections``, all at 1.0.
 
     MASSSET, ID, S0, S1, ID1, S2, ID2 ...: S0 * sum(Si * M_IDi), ID 0 the base
-    (QRG 2024.1 PDF p.2018). S0 and Si default to 0.0, so every one is written.
+    (QRG 2024.1 p. 1985). S0 and Si default to 0.0, so every one is written.
     """
     data = [str(_MASSSET_BAND.allocate(index)), "1.0", "1.0", "0"]
     for sid in sections:
