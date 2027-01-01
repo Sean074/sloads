@@ -258,18 +258,18 @@ def test_a_flaps_up_point_keeps_the_clean_row():
     assert aero_at_point(p, aero, None) is aero
 
 
-def test_an_entered_wing_case_at_a_flaps_down_point_flies_the_landing_wing():
+def test_a_wing_case_at_a_flaps_down_point_flies_the_landing_wing():
     p = landing_project()
     vn = next(v for v in build_envelope(p).vn if v.condition == "GUST -VF")
-    p.wing_mass.cases = [WingLoadCase(name="FLAP CHECK", case=vn.case)]
+    stated = [WingLoadCase(name="FLAP CHECK", case=vn.case)]
     geom, aero = _wing(p)
     expected = air_load_distribution(geom, flaps_down_aero(aero), vn.cl, vn.v_eas_kt,
                                      *wing_plane(p, "wing"))
-    air = build_net_loads(p).wing_air[0]
+    air = build_net_loads(p, cases=stated).wing_air[0]
     assert air.stations == expected.stations
     p.aero.by_name("wing").flaps_down = None
     with pytest.raises(MissingInputError, match="landing section data"):
-        build_net_loads(p)
+        build_net_loads(p, cases=stated)
 
 
 #: Calls that are at no V-n point: the shape of a ground case's lift, the

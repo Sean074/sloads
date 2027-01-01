@@ -110,9 +110,8 @@ def _net_roots(p, points):
     root = {}
     # The hand-authored band holds six: the points go through in its batches.
     for k in range(0, len(points), 6):
-        q = replace(p, wing_mass=replace(p.wing_mass, cases=[
-            WingLoadCase(name=f"POINT {v.case}", case=v.case) for v in points[k:k + 6]]))
-        for r in loads_ref_axis_results(q, build_net_loads(q).wing_net):
+        stated = [WingLoadCase(name=f"POINT {v.case}", case=v.case) for v in points[k:k + 6]]
+        for r in loads_ref_axis_results(p, build_net_loads(p, cases=stated).wing_net):
             root[int(r.case.split()[1])] = r.stations[0]
     assert len(root) == len(points)
     return root

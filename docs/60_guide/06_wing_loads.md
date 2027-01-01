@@ -38,8 +38,8 @@ directly, so source it as carefully as the lift.
 polylines with the flaps in the landing position. Enter the deflected
 section's values over the flap and the clean section's outside it, and enter
 a flap end as a step: the same butt line twice, inboard value first. Fill in
-all three or leave the group out. A wing case you enter at a flaps-down V-n
-point needs them, and is refused by name without them. With them, the program
+all three or leave the group out. A flaps-down wing case needs
+them, and is refused by name without them. With them, the program
 also picks the critical flaps-down wing conditions itself and balances each one,
 and each flaps-extended tail condition, as an airplane case. The entry needs a
 flaps-down coefficient set on the [Aerodynamic Data](03_aero_coefficients.md)
@@ -66,15 +66,13 @@ each point is a step in the spanwise inertia diagram, and on a twin the
 engine is the largest single relief on the wing. Nothing here is typed:
 change the loading, or the item's carriage, on the page that owns it.
 
-**Load cases.** The conditions to distribute: each row carries the
-normal and chordwise load factors, the CL, the speed and any unbalanced
-rolling moment, either copied from a SELECT condition by name or entered
-directly — the sign conventions are the original program's, exactly as
-Appendix A prints them. A row that gives only its name is computed at the
-V-n point SELECT picked, and every shipped example is entered that way. A
-value you type moves the wing load files only: the deck and the critical
-loads table keep the V-n point, and the page, the case index and the
-deck's case header state each entry and its difference.
+**Load cases.** The conditions to distribute, by name: each row is the
+label of a wing condition SELECT picked (PHAA, TORS, ACRL), and the case is
+computed at that condition's V-n point. Its load factors, CL and speed are
+the point's and are not entered. Leave the table empty to run every
+condition SELECT picked; enter names to keep only those. A row may also
+carry an unbalanced rolling moment for the accelerated roll, and the mass
+state to build the inertia from. A name SELECT did not pick is refused.
 
 ## Screenshots
 
@@ -140,6 +138,6 @@ tolerance.
   both are limit, and the per-case root values are the station table's own
   root strip. The `SF` column states the factor neither block applied — that
   is the sizing step's ([Conventions](03_conventions.md)).
-- **Case signs.** The case table keeps the original program's sign
-  convention — enter cases the way Appendix A prints them, or copy them
-  from SELECT by name and do not retype.
+- **A case name SELECT did not pick.** The wing results are refused with a
+  message that names it and lists the conditions SELECT did pick; the table
+  takes those labels only.

@@ -94,11 +94,11 @@ condition, so they carry no `wing-air` and no `tail-air`, and their only aero is
 Five rules govern the set. Each was measured, not assumed — the cost of breaking
 it is part of the record:
 
-1. **The wing load is recomputed at the balanced case's own flight condition**
-   (the V-n point's `cl`/`V`/`n_z`), never taken from the hand-entered
-   `wing_mass.cases`, which may describe a *different* condition. Assembling two
-   halves at different conditions put the force residual at 10–37 % of `n·W`.
-   The entered distributions are untouched and remain the FAR 23 deliverables.
+1. **The wing load is computed at the balanced case's own flight condition**
+   (the V-n point's `cl`/`V`/`n_z`), the same point the wing load files are
+   computed at: a project names its wing cases and states no condition for them.
+   Assembling two halves at different conditions put the force residual at
+   10–37 % of `n·W`.
 2. **A cumulative torsion is not a free moment.** `WingStationLoad.myy` is the
    torsion about the root reference and already contains the sweep/dihedral
    transfer of outboard shear. An assembly applies position offsets itself, so

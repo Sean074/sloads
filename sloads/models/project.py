@@ -411,7 +411,10 @@ from .results import EnvelopeResult, LoadsResult, MassResult
 # Appendix A airplane on ``rod_estimate``; every other file takes ``distributed`` and is told.
 # v89 (design note 89 D-89.1, #491): ``AeroSurfaceInput.flaps_down``, the wing's section
 # data in the landing position. An identity hop: no file has it, and blank changes nothing.
-SCHEMA_VERSION = 90
+# v91 (design note 92 D-92.7, #534): a wing case a project enters is a name.
+# ``wing_mass.cases[]`` loses ``nz``, ``nx``, ``cl``, ``v_eas_kt`` and ``case``;
+# ``_hop_90`` drops them and names each typed value it drops.
+SCHEMA_VERSION = 91
 
 
 @dataclass

@@ -2,7 +2,7 @@
 
 > **Generated file — do not edit by hand.** Produced by [`scripts/generate_data_dict.py`](../../scripts/generate_data_dict.py) from the `sloads/models/` dataclasses. Regenerate after any schema change: `.venv/bin/python scripts/generate_data_dict.py`.
 
-Schema version: **90**.
+Schema version: **91**.
 
 This dictionary covers the **input** slices of `Project` (`sloads/models/project.py`) — the fields that make up a `project.json`. The result slices (`envelope`, `mass`, `loads`) are computed outputs and are out of scope.
 
@@ -513,21 +513,16 @@ Inputs for WINGINER (the spanwise wing-mass *shape* + load cases).
 | `inboard_rib_y` | `float` | in | input | `0.0` |  |
 | `surface` | `str` |  | input | `'wing'` |  |
 | `panel_weight_override_lb` | `Optional[float]` | lb | override | `None` |  |
-| `cases` | `List[WingLoadCase]` |  |  | `[] (factory)` |  |
+| `cases` | `List[WingCaseEntry]` |  |  | `[] (factory)` |  |
 
-### `WingLoadCase`
+### `WingCaseEntry`
 
-One critical wing condition WINGINER/NETLOADS evaluate (WINGINER.BAS 1660-1710).
+One wing condition a project asks WINGINER/NETLOADS to run: a name (design note 92 D-92.7, v91).
 
 | Field | Type | Unit | Class | Default | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `name` | `str` |  | required | `**required**` | "PHAA" / "ACRL" / "TORS" / ... |
-| `case` | `Optional[int]` | a case index | input | `None` |  |
-| `nz` | `Optional[float]` | a load factor, in g | input | `None` |  |
-| `nx` | `Optional[float]` | a load factor, in g | input | `None` |  |
+| `name` | `str` |  | required | `**required**` | a SELECT wing condition: "PHAA" / "ACRL" / "TORS" / ... |
 | `unbal_moment` | `Optional[float]` | lb-in | input | `None` | blank = derived on ACRL (D-52.2, v69) |
-| `cl` | `Optional[float]` | a lift coefficient | input | `None` |  |
-| `v_eas_kt` | `Optional[float]` | KEAS | input | `None` |  |
 | `cg` | `Optional[str]` |  | input | `None` | mass state: a FLIGHT CG case name (D-63.6) |
 
 ### `FuselageMassInput`

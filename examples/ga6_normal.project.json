@@ -1,5 +1,5 @@
 {
-  "schema_version": 90,
+  "schema_version": 91,
   "name": "GA 6-place single (Appendix A) \u2014 Continental IO-520-BB",
   "engines": [
     {
@@ -1359,32 +1359,17 @@
     "cases": [
       {
         "name": "PHAA",
-        "case": null,
-        "nz": null,
-        "nx": null,
         "unbal_moment": null,
-        "cl": null,
-        "v_eas_kt": null,
         "cg": null
       },
       {
         "name": "TORS",
-        "case": null,
-        "nz": null,
-        "nx": null,
         "unbal_moment": null,
-        "cl": null,
-        "v_eas_kt": null,
         "cg": null
       },
       {
         "name": "ACRL",
-        "case": null,
-        "nz": null,
-        "nx": null,
         "unbal_moment": null,
-        "cl": null,
-        "v_eas_kt": null,
         "cg": null
       }
     ]

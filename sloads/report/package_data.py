@@ -426,13 +426,6 @@ def _named_files(doc: "OracleDocument",
         stated += [f"{c.case_id} {c.title}: substitute "
                    + oeo.substitute_statement(c, s).render(system)
                    for c, s in oeo.substitutes(marches)]
-        # An entered wing case value the deck does not fly (#527).
-        from ..modules.wing_inertia import entered_departures, entered_statements
-        try:
-            entered = list(entered_statements(entered_departures(project)).values())
-        except REFUSALS:
-            entered = []
-        stated += entered
         header += "".join(csv_text.note_block(s) for s in stated)
         # The run each case was taken from, by its number in the V-n file
         # (design note 92): the case id is the key here, the V-n case there.

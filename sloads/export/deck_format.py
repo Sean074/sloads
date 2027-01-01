@@ -176,15 +176,12 @@ def feasibility_notes(notes: Sequence[str]) -> List[str]:
 
     The one writer for every deck with a case header. The flags were calculated
     and reached no delivered deck: the header copied two named notes and no other.
-    An entered wing case value the case's cards were not computed at is stated
-    the same way (#527, ``wing_inertia.entered_departures``).
     """
     from ..feasibility import FLAG_PREFIX
-    from ..modules.wing_inertia import ENTERED_PREFIX
 
     lines: List[str] = []
     for note in notes:
-        if note.startswith((FLAG_PREFIX, ENTERED_PREFIX)):
+        if note.startswith(FLAG_PREFIX):
             lines += [f"$ {ln}" for ln in textwrap.wrap(
                 f"NOTE: {note}", width=70, subsequent_indent="    ")]
     return lines

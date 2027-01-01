@@ -137,8 +137,10 @@ _WING = _rows(
     ("FDTN", "23.345(a)"), ("FDAF", "23.345(a)"),
 )
 
-#: A wing case entered by hand under a name the selection does not use
-#: (``case_ids.WING_BAND_EXTRA``). Not in the note's §3 table: found at build.
+#: A wing case a caller states under a name the selection does not use
+#: (``case_ids.WING_BAND_EXTRA``), handed to the wing builds as ``cases``. A
+#: project cannot enter one since v91 (design note 92 D-92.7). Not in note 90's
+#: §3 table: found at build.
 ENTERED_WING_CASE = "ENTERED WING CASE"
 
 _WING_OTHER = _rows("wing", "general", "design note 90, ruled at build",

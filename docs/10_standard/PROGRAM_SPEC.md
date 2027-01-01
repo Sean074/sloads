@@ -390,7 +390,7 @@ its conditions 5 and 6 follow SELECT's own printout (p. 196), which that page do
 ### WINGINER — Wing inertia loads
 - **FAR §:** 23.301(b)/(d) inertia relief.
 - **Source:** Ch 13, `WINGINER.BAS`.
-- **Reads:** the **`Project.wing_mass`** input slice (`WingMassInput`, its scalars entered on the Weight & Mass Properties page's Wing mass group since design note 71 D-71.8, its case list on Wing Loads; the Wing Loads page draws what the shape spreads, `wing_mass_span`, D-71.10): the panel *shape* — tip/root area-density ratio, inboard rib butt line, wing-reference-plane waterline + dihedral (**`wrp_waterline`/`dihedral_deg` are derived from the parametric wing on `Project.geometry`, Step M2-6 — not stored, GUI read-only**) — and the critical `WingLoadCase` list. **The mass is the item database, read per case (design note 63, #289, v67):** the panel weight is half the `WING`-tagged `PANEL` items (`mass_distribution.panel_weight`; `panel_weight_override_lb` is the OV-1 override, blank derives) and the concentrated masses are the `POINT`-carriage `WING` rows of **the case's own mass state** — the D-25 loading of the FLIGHT case `WingLoadCase.cg` names, else the referenced V-n point's CG case, else SELECT's condition of the same label, else the whole database stated in-band (`wing_inertia.resolve_mass_case`, `mass_distribution.wing_mass_state`). The per-case `Nz`/`Nx` come straight from the FLTLOADS `envelope.vn` point (`Nz = −NZ`, `Nx = −DX/W`) when not given explicitly; plus `Project.geometry.<surface>`.
+- **Reads:** the **`Project.wing_mass`** input slice (`WingMassInput`, its scalars entered on the Weight & Mass Properties page's Wing mass group since design note 71 D-71.8, its case list on Wing Loads; the Wing Loads page draws what the shape spreads, `wing_mass_span`, D-71.10): the panel *shape* — tip/root area-density ratio, inboard rib butt line, wing-reference-plane waterline + dihedral (**`wrp_waterline`/`dihedral_deg` are derived from the parametric wing on `Project.geometry`, Step M2-6 — not stored, GUI read-only**) — and the wing case names (`WingCaseEntry`, design note 92 D-92.7). **The mass is the item database, read per case (design note 63, #289, v67):** the panel weight is half the `WING`-tagged `PANEL` items (`mass_distribution.panel_weight`; `panel_weight_override_lb` is the OV-1 override, blank derives) and the concentrated masses are the `POINT`-carriage `WING` rows of **the case's own mass state** — the D-25 loading of the FLIGHT case `WingLoadCase.cg` names, else the referenced V-n point's CG case, else SELECT's condition of the same label; a case a caller states with none of these takes the whole database, stated in-band (`wing_inertia.resolve_mass_case`, `mass_distribution.wing_mass_state`). The per-case `Nz`/`Nx` come straight from the FLTLOADS `envelope.vn` point (`Nz = −NZ`, `Nx = −DX/W`; a project states neither, design note 92 D-92.7); plus `Project.geometry.<surface>`.
 - **Writes:** the spanwise wing inertia distribution per case → **`Project.loads.wing_inertia`** (one `WingLoadResult` of `WingStationLoad` each, its `mass_state` naming the loading it was built from and its `case_ref.cg` that loading's case). Pure entry `wing_inertia.build_wing_inertia(project)`.
 - **Validation:** Appendix A "Wing Inertia Loads" p217-221 — root/tip density 2.213/2.102 lb/ft²; unit vertical/drag/roll and the combined case 138 (Nz −2.54 Nx −0.1318: root Mxx −41041, Myy +11161).
 - **Notes:** The panel mass is a linearly-tapered area density iterated to the entered panel weight (a density the ±1 % band is never reached with is a refusal, not a last step — #33, `sloads/convergence.py`); strips inboard of the rib carry no panel mass; concentrated weights add spanwise steps to the shears/moments. **The shape is built once per run at the project panel and each case folds its own state onto it** (`wing_inertia.panel_shape` / `fold_units`, D-63.6): the strips scale by the case's panel against the shape's target (exactly 1.0 when equal, which keeps Appendix A bit-for-bit) and the case's POINT rows fold in with their own unit-roll forces (fuel in a tank as one row per strip of the tank, `WingMassState.point_masses`, #111), so a zero-fuel case carries no wing-fuel relief and a full-fuel case all of it. Subtracted from the air load in NETLOADS. **A non-positive panel weight short-circuits to an empty panel** (review F-C5, 2026-08-10): the BASIC iteration's ±1% acceptance band is empty at zero, so it walked the density down *through* zero and returned negative strip masses — a sign-flipped wing, not a lighter one (−0.108 lb integrated on `ga6_normal` with the weight cleared).
@@ -1099,9 +1099,8 @@ regression oracle**; Appendix A/B geometry is used only as a *sanity* fixture.
   critical set and the V-n envelope through their owners
   (`select.default_critical` / `default_envelope`); the wing air distribution
   **recomputed at the V-n point's own** `cl`/`v`/`nz` through AIRLOADS'
-  `air_load_distribution` (the entered
-  `wing_mass.cases` distributions are untouched and remain the FAR 23
-  deliverables); WINGINER's spanwise shape for the wing inertia; the per-case
+  `air_load_distribution`, the same point the wing files are computed at
+  (design note 92 D-92.7); WINGINER's spanwise shape for the wing inertia; the per-case
   loadings from the mass SSOT (`mass_distribution.derive_case_loadings`, decision
   B-2) and their CG cases (`cg_cases.flight_cases` / `ground_cases`);
   `tail_span`'s fin and h-tail distributions; and, for the ground families,
@@ -2385,28 +2384,16 @@ shipped); summary for anyone adding a new module:
   case — SELECT names the governing wing point, WINGINER/NETLOADS distribute it
   spanwise — they carry the *same* `case_id`: `wing_inertia.wing_case_ref`
   returns SELECT's ref when the condition matches by name, and the case index's
-  dedupe-by-`case_id` collapses the two deliverables to one row. **The flight
-  condition stated is the case's own** (user decision 2026-08-13): where
-  `WingLoadCase` states a `v_eas_kt`, that is the speed the loads were computed
-  at (`net_loads._air_cl_v`), so it is the speed the `CaseRef` — and therefore
-  the case-index row — states, even where SELECT named the same condition at a
-  different V-n point (`tests/test_wing_case_derivation.py` enters a `PHAA`
-  at 170 kt on `atr42_300` against SELECT's 153.5 kt; the shipped table is
-  empty since #260). Only the speed moves: `case_id`, CG, altitude and the FAR
-  reference stay SELECT's, since the case states none of them and they are
-  properties of the physical condition the shared id names. Guarded by
-  `tests/test_wing_case_derivation.py::
-  test_every_wing_case_row_names_the_speed_its_loads_were_computed_at`.
-  **The balanced deck and SELECT do not follow the entry** (#527): they compute
-  the same `case_id` at its V-n point (`modules/balance/__init__.py`, point 2),
-  so one id names two computations until a release id names exactly one run
-  (#531). Every entered speed, CL, `nz` and `nx` that is not its V-n point's is
-  stated with its size by one owner, `wing_inertia.entered_departures`: a note
-  under the deck's case header, a line in the case index header, and a
-  consistency warning when it is beyond the oracle tolerance of SL-3. The
-  accelerated roll is not compared: both paths read it through
-  `rolling.complete_rolling_case`. Guard:
-  `tests/test_entered_wing_case_stated.py`. The wing `seq`
+  dedupe-by-`case_id` collapses the two deliverables to one row. **A project states no flight
+  condition for a wing case** (design note 92 D-92.7, #534): an entry in
+  `wing_mass.cases[]` is a name (`WingCaseEntry`), and
+  `wing_inertia.resolve_wing_cases` builds the case at SELECT's V-n point, so
+  the wing files, the balanced deck and SELECT compute one `case_id` at one
+  condition. A name SELECT did not pick is refused. A caller that hands the
+  wing builds a resolved case with a speed of its own (`cases=`; the Appendix A
+  gates) gets that speed on the `CaseRef`, since it is what the loads were
+  computed at (user decision 2026-08-13); `case_id`, CG, altitude and the FAR
+  reference stay SELECT's. Guards: `tests/test_wing_case_derivation.py`. The wing `seq`
   is a property of the **condition**, from `case_ids.WING_SLOTS`
   (PHAA 1, PLAA 2, PMAA 3, NMAA 4, ACRL 5, TORS 6; NHAA 7, NLAA 8, PNZ 9,
   NNZ 10 since design note 62 D-62.3), not of its position in any
@@ -2432,22 +2419,21 @@ shipped); summary for anyone adding a new module:
   than spilling into the next band's ids (#366). A new module minting
   into an existing prefix must claim its own band here, and
   `tests/test_case_ids.py` is the drift guard.
-- **`WingMassInput.cases` derives from SELECT when empty (M4-2).**
-  `wing_inertia.resolve_wing_cases` returns the hand-authored list untouched when
-  there is one (explicit always wins, so every shipped example and every
-  Appendix A oracle takes the path it always did) and otherwise builds one case
-  per `envelope.critical` wing condition. The Wing Loads page's **Pull cases from
-  SELECT** button materialises the same list into the editable table. A derived or
-  blank-field `ACRL` is completed by `rolling.complete_rolling_case` (design
+- **`WingMassInput.cases` filters SELECT's wing conditions (M4-2, note 63 D-63.7, note 92 D-92.7).**
+  `wing_inertia.resolve_wing_cases` builds one case per `envelope.critical`
+  wing condition when the list is empty, and one per entered name when it is
+  not, each at the condition's own V-n point; the power-on twin and the
+  substitute of an entered slot follow it. An `ACRL` case
+  is completed by `rolling.complete_rolling_case` (design
   note 52, #306): its air point is condition A at the pick's weight, altitude,
   CG and configuration (D-52.10) and its unbalanced rolling moment
-  `−(1 − p/100)` of condition A's root bending (D-52.2); entered values win.
+  `−(1 − p/100)` of condition A's root bending (D-52.2); an entered couple wins.
   It is the one resolver for every reader of the couple (**#315**): the wing
   chain, the balanced deck (`balance/air.unbalanced_rolling_moment`) and the
   `wing_variants` table, whose rows SELECT ranks and publishes from — so the
   couple and air point SELECT, report §3.3 and the Wing Loads caption state
   are the ones flown. `rolling.entered_rolling_case` names the entered case; an
-  entered value is published labelled *entered*, with condition A's
+  entered couple is published labelled *entered*, with condition A's
   derivation beside it for comparison.
   `TORS`'s air load carries `Δcm = −0.01·δ` over the aileron when
   `aileron_loads.inboard_y_in`/`outboard_y_in` are entered (D-52.5), and is the

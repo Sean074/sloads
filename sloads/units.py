@@ -606,7 +606,7 @@ AVIATION_STANDARD: Dict[str, str] = {
     "altitude_ft": "ft", "altitudes_ft": "ft", "increment_ft": "ft",
     "max_operating_altitude_ft": "ft", "shoulder_altitude_ft": "ft",
     "takeoff_altitude_ft": "ft",
-    "speeds_kt": KEAS, "vmc_kt": KEAS, "v_eas_kt": KEAS, "vb_kt": KEAS, "vh_kt": KEAS,
+    "speeds_kt": KEAS, "vmc_kt": KEAS, "vb_kt": KEAS, "vh_kt": KEAS,
     # The design speeds and the concept speed targets: KEAS, entered and
     # reported as such (CONVENTIONS.md, "airspeed is always KEAS").
     "chosen_va": KEAS, "chosen_vc": KEAS, "chosen_vd": KEAS, "chosen_vf": KEAS,
@@ -649,8 +649,6 @@ _NOT_DIMENSIONAL: Dict[str, str] = {
     # Load factors (g) and the flight condition they belong to.
     "chosen_n": "a load factor, in g",
     "chosen_nneg": "a load factor, in g",
-    "nx": "a load factor, in g",
-    "nz": "a load factor, in g",
     "airplane_load_factor": "a load factor, in g",
     "gust_load_factor": "a load factor, in g",
     "limit_load_factor": "a load factor, in g",
@@ -659,7 +657,6 @@ _NOT_DIMENSIONAL: Dict[str, str] = {
     "target_mmo": "a Mach number (the concept MMO target)",
     # Aerodynamic coefficients and slopes -- dimensionless by definition, or per
     # degree/radian, which is the same number in both systems.
-    "cl": "a lift coefficient",
     "clmax_clean": "a lift coefficient",
     "clmax_clean_neg": "a lift coefficient",
     "clmax_flap": "a lift coefficient",
@@ -686,7 +683,6 @@ _NOT_DIMENSIONAL: Dict[str, str] = {
     "wing_fraction": "a fraction of the ballast carried by the wing",
     "fractions": "the fraction of each named item aboard",
     # Counts, indices and one duration.
-    "case": "a case index",
     "crew": "a head count",
     "seats": "a seat count",
     "occupants": "a head count",

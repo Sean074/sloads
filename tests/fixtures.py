@@ -136,23 +136,26 @@ def landing_project():
     return p
 
 
-def with_manual_wing_cases(project):
-    """``ga6_normal`` with the wing case values the manual's user typed at
-    WINGINER's and NETLOADS' prompts (Reference 1 Appendix A): case 22 PHAA at CL
-    1.52 and 117.4 KEAS (p. 207) with Nz -3.8 and Nx +0.6065 (p. 222), case 138
-    TORS at CL 0.47 and 170 KEAS with Nz -2.54 and Nx -0.1318 (p. 221).
+def manual_wing_cases(project):
+    """The resolved wing cases of ``project`` with the values the manual's user
+    typed at WINGINER's and NETLOADS' prompts (Reference 1 Appendix A): case 22
+    PHAA at CL 1.52 and 117.4 KEAS (p. 207) with Nz -3.8 and Nx +0.6065 (p. 222),
+    case 138 TORS at CL 0.47 and 170 KEAS with Nz -2.54 and Nx -0.1318 (p. 221).
 
-    The oracle's input (#527): the shipped example enters names only, so its wing
-    cases are computed at the V-n point; a figure printed in Appendix A is scored
-    on this project, and ``test_wing_case_derivation.py`` bounds how far the
-    derived values sit from these. Returns the project, changed in place.
+    The oracle's input (#527, design note 92 D-92.7): a project enters a wing
+    case by name and the program computes it at the V-n point, so a figure
+    printed in Appendix A is scored on these cases, handed to ``build_net_loads``
+    and ``build_wing_inertia`` as ``cases``. ``test_wing_case_derivation.py``
+    bounds how far the derived values sit from these.
     """
+    from dataclasses import replace
+
+    from sloads.modules.wing_inertia import resolve_wing_cases
+
     typed = {"PHAA": dict(nz=-3.8, nx=0.6065, cl=1.52, v_eas_kt=117.4),
              "TORS": dict(nz=-2.54, nx=-0.1318, cl=0.47, v_eas_kt=170.0)}
-    for case in project.wing_mass.cases:
-        for name, value in typed.get(case.name, {}).items():
-            setattr(case, name, value)
-    return project
+    return [replace(c, **typed.get(c.name, {}))
+            for c in resolve_wing_cases(project, project.wing_mass)]
 
 
 def on_half_chord(project):

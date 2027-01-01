@@ -53,9 +53,10 @@ def test_net_loads_case22_matches_appendix_a():
     # Net Loads, Case 22 PHAA (p222) = air + inertia. Scored on the oracle's input:
     # the wing panel on the 50 % chord line, where WINGINER has it (#508), and the
     # speed, CL and inertia factors the manual's user typed (#527).
-    from fixtures import on_half_chord, with_manual_wing_cases
+    from fixtures import manual_wing_cases, on_half_chord
 
-    loads = build_net_loads(on_half_chord(with_manual_wing_cases(io.load_project(_GA))))
+    project = on_half_chord(io.load_project(_GA))
+    loads = build_net_loads(project, cases=manual_wing_cases(project))
     net = next(r for r in loads.wing_net if r.case == "PHAA")
     root, tip = net.stations[0], net.stations[-1]
     assert _close(root.fx, -68) and _close(root.fz, 466)

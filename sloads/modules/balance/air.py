@@ -46,10 +46,7 @@ from ..select import (
 )
 from ..tail_span import build_tail_span
 from ..wing_inertia import (
-    ENTERED_PREFIX,
     WingCaseSources,
-    entered_departures,
-    entered_statements,
     resolve_wing_cases,
 )
 from ..wing_variants import also_slots, carries_landing_wing
@@ -479,8 +476,6 @@ def build_balanced_cases(
     sources = WingCaseSources(
         vn=vn, wing_conditions=[c for c in critical.conditions if c.component == "wing"])
 
-    entered = entered_statements(entered_departures(project, sources))
-
     record: List[SkippedCondition] = skipped if skipped is not None else []
 
     from .engine_out_cases import build_engine_out_cases, is_engine_out_condition
@@ -592,10 +587,6 @@ def build_balanced_cases(
         if cond.feasibility:
             # SELECT's flags, stamped once (design note 73 D-73.9); the twin copies them.
             case = replace(case, notes=[*case.notes, *cond.feasibility])
-        if cond.component == "wing" and cond.label in entered:
-            # The wing files run this case at the entered values, the deck here
-            # at the V-n point, and the case says so (#527).
-            case = replace(case, notes=[*case.notes, f"{ENTERED_PREFIX} {entered[cond.label]}"])
         out.append(case)
         if case.hand:
             out.append(handed_twin(case))

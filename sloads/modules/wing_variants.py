@@ -80,7 +80,7 @@ GOVERNING_TIE_REL = 5e-3
 
 #: The accelerated-roll fields an entered case may state in place of the
 #: derivation (``rolling.complete_rolling_case``).
-_ROLL_FIELDS: Tuple[str, ...] = ("cl", "v_eas_kt", "unbal_moment")
+_ROLL_FIELDS: Tuple[str, ...] = ("unbal_moment",)
 
 __all__ = ["GOVERNING_TIE_REL", "Assessor", "FlapsDownPick", "WingVariant", "WingVariantTable", "assessor",
            "flaps_down_picks", "governing_points", "wing_variant_table"]
@@ -245,7 +245,7 @@ def _assess(project: Project, model: _WingModel, vn: Sequence[VnPoint],
     # The accelerated roll's 100 % side carries condition A's air and
     # the couple derived from it (note 52, D-52.10/D-52.2) -- ranked on
     # the load it delivers, couple included (#295).
-    # An entered value wins here as it does in the wing chain and the
+    # An entered couple wins here as it does in the wing chain and the
     # balanced deck: the one resolver, so the row SELECT ranks and
     # publishes is the case that is flown (#315).
     roll = (derive_accel_roll(project, vn, p, percent)

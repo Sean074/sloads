@@ -242,8 +242,7 @@ def test_a_zeroed_divisor_is_refused_by_name(blank, build, names):
 def test_the_weight_warnings_withhold_only_on_a_refusal(monkeypatch):
     """``validation``'s mass-state check reads a refusal as "nothing to name"
     (the module states it on its page); a defect raises (#330)."""
-    from sloads import validation
-    from sloads.modules import wing_inertia
+    from sloads import mass_distribution, validation
 
     project = _ga6()
     _blank_htail(project)
@@ -252,9 +251,9 @@ def test_the_weight_warnings_withhold_only_on_a_refusal(monkeypatch):
     def broken(*_a, **_kw):
         raise ZeroDivisionError("a calc defect")
 
-    monkeypatch.setattr(wing_inertia, "resolve_mass_case", broken)
+    monkeypatch.setattr(mass_distribution, "wing_mass_state", broken)
     project = _ga6()
-    assert project.wing_mass and project.wing_mass.cases, "nothing to resolve: the test proves nothing"
+    assert project.weight and project.weight.cg_cases, "nothing to resolve: the test proves nothing"
     with pytest.raises(ZeroDivisionError, match="a calc defect"):
         validation.consistency_warnings(project)
 

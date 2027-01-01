@@ -347,8 +347,6 @@ def test_an_unresolvable_wing_case_still_names_itself():
     """The loud failure stays loud (and stays specific) when there is genuinely no
     V-n matrix to resolve a case against."""
     project = io.load_project(_GA)
-    project.wing_mass.cases[0].nz = None
-    project.wing_mass.cases[0].nx = None
     project.flight_loads = None
     with pytest.raises(MissingInputError) as err:
         build_wing_inertia(project)
