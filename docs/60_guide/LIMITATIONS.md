@@ -225,3 +225,9 @@ Parked, with no issue: *P-5* in the parked list of the repository. The 1976 stan
 [#279](https://github.com/Sean074/sloads/issues/279). sloads writes its distributions and cannot read one back, so a distribution from another model cannot be checked against this analysis inside the tool.
 
 *Closed when:* An import is built from its design note.
+
+### An assessment case is a symmetric flight case
+
+[#536](https://github.com/Sean074/sloads/issues/536). sloads assess runs a stated flight condition: a condition of the V-n table, or a steady load factor at a stated speed. A rolling condition is refused, and no ground case is built. The mass state is one of the project's weight and CG cases; a fuel state or payload of its own is not stated.
+
+*Closed when:* The tool takes ground cases, rolling conditions and a stated loading.

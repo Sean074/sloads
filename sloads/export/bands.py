@@ -61,8 +61,10 @@ The map
            401-499  fuselage subcases
            501-599  empennage subcases
            601-699  landing-gear subcases
+           901-999  assessment subcases
           5001-5100  balanced-deck subcases, positional fallback (no CaseRef)
           5101-5699  balanced-deck subcases, symmetric  (case_ids.
+          5901-5999  assessment-deck subcases (ASM-nn, design note 92)
           7101-7699  balanced-deck subcases, starboard   balanced_subcase_id:
           8101-8699  balanced-deck subcases, port        block + subcase_id)
           9301-9400  MASSSET sets, one per payload case
@@ -344,6 +346,9 @@ BANDS: Tuple[Band, ...] = (
     _band("subcase-F", IdKind.SID, 401, 99, "case_ids.subcase_id"),
     _band("subcase-EM", IdKind.SID, 501, 99, "case_ids.subcase_id"),
     _band("subcase-LG", IdKind.SID, 601, 99, "case_ids.subcase_id"),
+    _band("subcase-ASM", IdKind.SID, 901, 99, "case_ids.subcase_id",
+          "An assessment set's cases (design note 92 D-92.10): stated by a user "
+          "and run by `sloads assess`, never a released case."),
     _band("balanced-subcase-unmapped", IdKind.SID, 5001, 100,
           "balanced_deck.case_sids",
           "The positional fallback, for an assembled case carrying no CaseRef "
@@ -352,6 +357,9 @@ BANDS: Tuple[Band, ...] = (
           "instead of colliding with a minted id."),
     _band("balanced-subcase", IdKind.SID, 5101, 599, "case_ids.balanced_subcase_id",
           "Minted, symmetric hand (D-R7): 5000 + the case's own subcase_id."),
+    _band("assessment-subcase", IdKind.SID, 5901, 99, "case_ids.balanced_subcase_id",
+          "An assessment deck's cases: 5000 + the ASM block. Symmetric only, so "
+          "there is no starboard or port twin of this band."),
     _band("balanced-subcase-stbd", IdKind.SID, 7101, 599,
           "case_ids.balanced_subcase_id",
           "Minted, starboard twin. 6000 is skipped: it is this same deck's "

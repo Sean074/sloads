@@ -12,7 +12,7 @@ data base: it must be unique, and a delivered CSV must answer it with what defin
 the existing V-n case number is the run id, the case index states it for each case taken from a
 flight condition, and the V-n file names the mass case. D-92.1 to D-92.6, §4, step (b) and gates
 G-92.1, G-92.2 and G-92.4 are superseded by `CONVENTIONS.md` §4; D-92.7 to D-92.12, steps (c) and
-(d) and the other gates stand, with assessment ids in the `ASM` band.
+(d) and the other gates stand, with assessment ids in the `ASM` band: `ASM-01` on by position in the set, the form every case id has, with the user's name as the case's label (D-92.10's `ASM_<name>` form, settled at build). **SHIPPED 2026-12-31:** step (a) #533, step (c) #534, step (d) #535.
 
 **Scope.** Every case sloads runs has a unique, readable run id, and every run case is listed in a
 delivered file. A case SELECT picks also carries its release id, which names exactly one run. The

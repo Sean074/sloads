@@ -26,6 +26,7 @@ from ..constants import ULTIMATE_FACTOR
 from ..derived_geometry import require_integrable_planform, wing_plane
 from ..mass_distribution import panel_weight
 from ..models import (
+    CaseRef,
     ConditionResult,
     LoadsResult,
     LoadValue,
@@ -181,12 +182,15 @@ def loads_ref_axis_results(project: Project,
 
 @stamps_factors
 def build_net_loads(project: Project,
-                    cases: Optional[Sequence[WingLoadCase]] = None) -> LoadsResult:
+                    cases: Optional[Sequence[WingLoadCase]] = None, *,
+                    sources: Optional[WingCaseSources] = None,
+                    refs: Optional[Sequence[CaseRef]] = None) -> LoadsResult:
     """Compute the air, inertia and net wing-load distributions for every case.
 
     ``cases`` states the resolved cases in place of
     :func:`~sloads.modules.wing_inertia.resolve_wing_cases`, as
-    :func:`~sloads.modules.wing_inertia.build_wing_inertia` takes them."""
+    :func:`~sloads.modules.wing_inertia.build_wing_inertia` takes them, with
+    its ``sources`` and ``refs``."""
     wm = project.wing_mass
     if wm is None:
         raise MissingInputError("Project has no 'wing_mass' inputs for the net_loads module")
@@ -197,8 +201,10 @@ def build_net_loads(project: Project,
     # Resolved once for the whole build and threaded into every helper (M2R-8), so
     # net_loads and wing_inertia read the same V-n points and the same SELECT
     # conditions for the same case list.
-    src = wing_case_sources(project)
+    src = sources if sources is not None else wing_case_sources(project)
     cases = list(cases) if cases is not None else resolve_wing_cases(project, wm, src)
+    if refs is not None and len(refs) != len(cases):
+        raise ValueError(f"refs: {len(refs)} case references for {len(cases)} wing cases")
     if not cases:
         raise MissingInputError(
             "net_loads needs at least one load case -- give the flight-loads "
@@ -221,7 +227,8 @@ def build_net_loads(project: Project,
     for i, case in enumerate(cases):
         state = case_mass_state(project, case, src)
         units = state_units(project, shape, state)
-        ref = _with_mass_state(wing_case_ref(project, i, case, src, cases), state)
+        ref = _with_mass_state(
+            refs[i] if refs is not None else wing_case_ref(project, i, case, src, cases), state)
         # The wing case's limit->ultimate factor, minted once here (net_loads owns
         # the wing conditions -- no upstream CriticalCondition exists for them) and
         # copied onto all three families and the rendered ConditionResult so report

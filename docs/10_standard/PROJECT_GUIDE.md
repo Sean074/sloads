@@ -205,6 +205,7 @@ FAR23LOADS/
 │   ├── workflow.py               # THE nav SSOT: ordered Start→Develop V-n→Flight loads→Other loads→Landing→Load-case plotting→Export step graph (GUI nav + dashboard; Step G2)
 │   ├── load_keys.py              # canonical LoadValue.key constants for the load-case schema (M4-9)
 │   ├── case_ids.py               # structured load-case / subcase / deck LOAD id allocation (D1, M4-2)
+│   ├── assessment.py             # a stated flight case through the released chain: `sloads assess` (design note 92 D-92.8)
 │   ├── csv_text.py               # THE delivered CSV's line terminator and its two writer constructions (#242)
 │   ├── load_types.py             # THE load type register: every analysis case type sloads calculates, its regulation and its factor (note 90, #497)
 │   ├── safety_factors.py         # THE governing safety-factor table: a view of the load type register, plus the project's overrides (note 90)
@@ -328,7 +329,7 @@ FAR23LOADS/
 │   ├── figures.py                # ONE generic figure block: sloads.report.figures → app_shell.plots, pre-run under the form, post-run under the results (#267)
 │   ├── fleet.py                  # ✦ Aircraft Comparison — a marked extension page, on the navigation only, never an oracle step (#268)
 │   └── labels.py                 # the spelling table both renderers head their blocks with
-├── cli.py                        # `python cli.py engine project.json -o out.csv`; `--export-sbeam --export-target <t>` (every deliverable, incl. `balanced`/`mass`); `--report out.tex|out.pdf`
+├── cli.py                        # `python cli.py engine project.json -o out.csv`; `--export-sbeam --export-target <t>` (every deliverable, incl. `balanced`/`mass`); `--report out.tex|out.pdf`; `assess project.json set.json -o folder` (note 92)
 ├── oracle.py                     # `sloads-oracle` — launches oracle_app/Oracle.py under Streamlit (OG-11)
 ├── tests/                        # pytest; each file also has a zero-dependency __main__ self-runner
 │   ├── test_<module>.py          # one per module — Appendix A/B oracles, else a stated closure gate

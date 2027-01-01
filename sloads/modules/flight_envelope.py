@@ -98,6 +98,7 @@ from ..models import (
 )
 from ..power import STATE_ON, PitchTerms, pitch_terms, power_label, power_on, rated_thrusts
 from ..registry import register
+from ..units import format_value
 from .structural_speeds import design_speeds, design_weight_lb, maneuver_load_factors
 
 # 23.345 = high-lift devices (the flaps-down envelope, n<=2 at sea level).
@@ -766,6 +767,65 @@ def _power_on_twins(project: Project, targets: List[_Target], vn: List[VnPoint],
         ))
 
 
+def balance_point(project: Project, *, case: int, condition: str, n: float,
+                  v_eas_kt: float, altitude_ft: float, config: str, cg: str,
+                  power_on: bool = False) -> VnPoint:
+    """One flight point balanced at a stated condition, outside the V-n matrix
+    (design note 92 D-92.8): the same balance every matrix point is built by
+    (:func:`_balance`, FLTLOADS subroutine 3900), at the load factor ``n``, the
+    equivalent airspeed, altitude, configuration and weight/CG case given.
+
+    Refused by name: a configuration or a weight/CG case the project does not
+    have. A point the balance would move is refused too -- up the stall line
+    where the wing cannot hold the load factor at the stated speed, or down to
+    the dive Mach cap where the speed is past it (a clamped solve) -- since a
+    stated condition is flown as stated or not at all. ``power_on`` balances with every
+    engine at its rated thrust, as a power-on matrix point is (design note 21
+    §10).
+    """
+    fl = project.flight_loads
+    if fl is None:
+        raise MissingInputError("a flight point needs 'flight_loads' (FLTLOADS inputs)")
+    wr = require_wing_reference(project)
+    configs = {c.name: c for c in balance_configs(project.aero_coeffs)}
+    if config not in configs:
+        raise ValueError(f"config: {config!r} is not a configuration of this project "
+                         f"(it has: {', '.join(configs) or 'none'})")
+    cases = {c.name: c for c in flight_cases(project)}
+    if cg not in cases:
+        raise ValueError(f"mass_state: {cg!r} is not a flight weight/CG case of this "
+                         f"project (it has: {', '.join(cases) or 'none'})")
+    cg_case = cases[cg]
+
+    def at(v_eas: float) -> PitchTerms:
+        return pitch_terms(rated_thrusts(project, v_eas, altitude_ft), cg_case)
+
+    b = _balance(n, v_eas_kt, design_inputs(project).md, configs[config], cg_case, fl, wr,
+                 altitude_ft, thrust=at if power_on else None)
+    held = f"{format_value(n, 'g')} g at {format_value(v_eas_kt, 'kt')} KEAS"
+    if b.state is SolveState.CLAMPED or b.v_eas < v_eas_kt * (1.0 - 1e-9):
+        # The dive Mach number caps the true airspeed: the balance pinned the
+        # point there (a matrix corner records it as clamped, decision D-30).
+        raise ValueError(
+            f"v_eas_kt: {held} is past the design dive Mach number at "
+            f"{format_value(altitude_ft, 'ft')} ft; the cap is "
+            f"{format_value(b.v_eas, 'kt')} KEAS there")
+    if not math.isclose(b.v_eas, v_eas_kt, rel_tol=1e-9):
+        raise ValueError(
+            f"v_eas_kt: the wing cannot hold {held} in configuration {config!r} at "
+            f"{cg!r}; the stall line puts that load factor at "
+            f"{format_value(b.v_eas, 'kt')} KEAS")
+    point = VnPoint(
+        case=case, condition=condition, config=config, cg=cg, altitude_ft=altitude_ft,
+        v_eas_kt=b.v_eas, nz=b.nz, alpha_deg=b.alpha, g_corr=b.g, cl=b.cl,
+        m_wf=b.mm, lzw=b.lz, lt=b.lt, dx=b.dx)
+    if power_on:
+        terms = b.terms if b.terms is not None else at(b.v_eas)
+        point = replace(point, power_state=STATE_ON, thrust_lb=terms.thrust_lb,
+                        thrust_fx=terms.fx, thrust_fz=terms.fz, thrust_m=terms.moment)
+    return point
+
+
 # --------------------------------------------------------------------------- #
 # Trim sweep -- balancing tail load vs CG station (Step G5, GUI plot support)
 # --------------------------------------------------------------------------- #
@@ -874,6 +934,7 @@ register(MODULE_NAME, run)
 __all__ = [
     "MODULE_NAME",
     "TrimCurve",
+    "balance_point",
     "build_envelope",
     "density_ratio",
     "design_inputs",

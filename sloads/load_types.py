@@ -138,7 +138,8 @@ _WING = _rows(
 )
 
 #: A wing case a caller states under a name the selection does not use
-#: (``case_ids.WING_BAND_EXTRA``), handed to the wing builds as ``cases``. A
+#: (``case_ids.WING_BAND_EXTRA``), handed to the wing builds as ``cases``: the Appendix A gates and every
+#: case of an assessment set (``sloads.assessment``). A
 #: project cannot enter one since v91 (design note 92 D-92.7). Not in note 90's
 #: §3 table: found at build.
 ENTERED_WING_CASE = "ENTERED WING CASE"

@@ -1359,7 +1359,8 @@ def lra_model_bdf(project: Project, *,
                   header_comment: str = "",
                   system: UnitSystem = UnitSystem.IMPERIAL,
                   cases: Sequence[BalancedCaseResult] = (),
-                  skipped: Optional[Sequence[SkippedCondition]] = None) -> str:
+                  skipped: Optional[Sequence[SkippedCondition]] = None,
+                  select_set: bool = True) -> str:
     """The LRA beam model as one solvable SOL 101 deck.
 
     ``cases`` defaults to :func:`~sloads.modules.balance.build_balanced_cases`
@@ -1374,6 +1375,10 @@ def lra_model_bdf(project: Project, *,
     is derived here when the caller does not supply it, so the block can
     never be silently absent, and a caller that already assembled passes its
     own and saves the second pass.
+
+    ``select_set=False`` is for a deck whose ``cases`` are not SELECT's (an
+    assessment set, design note 92 D-92.8): the record of what became of
+    SELECT's conditions is not this deck's to state, and a line says so.
     """
     model = build_lra_model(project)
     if cases:
@@ -1424,7 +1429,11 @@ def lra_model_bdf(project: Project, *,
                  f"{' -- run ' + run_key if run_key else ''}")
         head += [f"$ {ln}" for ln in textwrap.wrap(entry, width=70,
                                                    subsequent_indent="    ")]
-    head += skipped_block(skipped, system)
+    if select_set:
+        head += skipped_block(skipped, system)
+    else:
+        head += ["$", "$ The cases of this deck are stated by its caller and are not",
+                 "$ SELECT's critical conditions: it carries no record of those."]
     flaps_down = flaps_down_statement(project)
     if flaps_down:
         head += ["$", *comment(flaps_down)]

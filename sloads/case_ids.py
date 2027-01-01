@@ -323,9 +323,27 @@ def wing_case_id(label: str) -> str:
     return f"{COMPONENT_PREFIX['wing']}-{slot:02d}"
 
 
+#: The id prefix of an assessment case (design note 92 D-92.10): a case a user
+#: states and ``sloads assess`` runs. No component mints into it and no SELECT
+#: search reaches it, so an assessment id is never a release id.
+ASSESSMENT_PREFIX = "ASM"
+
+#: The most cases one assessment set holds: the two digits of an id.
+ASSESSMENT_LAST = 99
+
+
+def assessment_case_id(k: int) -> str:
+    """The id of the ``k``-th (0-based) case of an assessment set, ``ASM-01`` on,
+    refused past :data:`ASSESSMENT_LAST`."""
+    if not 0 <= k < ASSESSMENT_LAST:
+        raise ValueError(f"an assessment set holds at most {ASSESSMENT_LAST} cases; "
+                         f"case {k + 1} has no id")
+    return f"{ASSESSMENT_PREFIX}-{k + 1:02d}"
+
+
 #: Deck subcase/SID block per component prefix: ``W-03`` -> ``103``,
 #: ``HT-02`` -> ``202``, ... Blocks are 100 wide, which covers every band above
-#: (the widest, ``W``, tops out in the 70s).
+#: (the widest, ``W``, tops out in the 70s). ``ASM`` is the assessment set's.
 SUBCASE_BLOCK: Dict[str, int] = {
     "W": 100,
     "HT": 200,
@@ -333,6 +351,7 @@ SUBCASE_BLOCK: Dict[str, int] = {
     "F": 400,
     "EM": 500,
     "LG": 600,
+    ASSESSMENT_PREFIX: 900,
 }
 
 
