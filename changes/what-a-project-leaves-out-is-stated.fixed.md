@@ -1,0 +1,1 @@
+- **What a project leaves out is stated (#538, tier M, 2027-01-01).** A project with no tail section, weight envelope, aileron, flap or tab input, no `geometry.parametric`, or an empty wing twist, drag or moment table delivered a changed package in silence. Each is now one sentence in the page warnings, the deck header and the case index.

@@ -765,7 +765,8 @@ class AeroSurfaceInput:
     ``twist`` is a list of ``(butt line Y, zero-lift angle deg)`` points ordered
     inboard -> outboard (the "selected wing stations and their angles" of the
     original program); the section angle at each strip is linearly interpolated
-    from it. Leave ``twist`` empty for an untwisted wing (basic distribution 0).
+    from it. Leave ``twist`` empty for an untwisted wing (basic distribution 0);
+    the delivery then states it (``sloads.input_statements``, #538).
     ``tau`` overrides the computed value when given (else it is derived from
     ``taper_ratio``/``tip_ratio`` per TAU.BAS).
     """

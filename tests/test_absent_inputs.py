@@ -25,7 +25,7 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import sloads.modules  # noqa: F401
-from sloads import io, registry
+from sloads import input_statements, io, registry
 from sloads.export import deliverables
 from sloads.modules import engine
 from sloads.units import UnitSystem
@@ -298,6 +298,126 @@ def test_a_zero_rpm_stays_legal_without_a_propeller():
     eng = project.engines[0]
     assert eng.takeoff_rpm == 0.0 and eng.max_cont_rpm == 0.0 and eng.rotors
     assert engine.run(project).conditions
+
+
+# ---- #538: a section the project lacks, and a wing table with no point -------
+
+def _sections(node, path=()):
+    """Every dict key of the file whose value is a dict, as a path; the first
+    member of a list stands for the rest."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if not path and key in _NOT_INPUT:
+                continue
+            if isinstance(value, dict):
+                yield (*path, key)
+            yield from _sections(value, (*path, key))
+    elif isinstance(node, list):
+        for i, value in enumerate(node[:1]):
+            yield from _sections(value, (*path, i))
+
+
+def _new_messages(raw, edited):
+    """What ``edited`` says that ``raw`` does not: its new consistency warnings,
+    its new refusals, and the new comment lines of its deck (the record of
+    conditions not assembled, #523; the flaps-down statement, design note 89)."""
+    def said(data):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            project = io.project_from_dict(copy.deepcopy(data))
+            delivered = _delivered(project)
+        comments = {line for text in delivered if "BEGIN BULK" in text
+                    for line in text.split("\n") if line.startswith("$")}
+        return ({c.message.render(UnitSystem.IMPERIAL) for c in consistency_warnings(project)}
+                | {text for text in delivered if "refused:" in text} | comments), delivered
+
+    before, baseline = said(raw)
+    after, delivered = said(edited)
+    return after - before, delivered, baseline
+
+
+@pytest.mark.parametrize("name", ["ga6_normal", "atr42_300"])
+def test_no_section_can_be_deleted_in_silence(name):
+    """#538. Each section of the file (a key that holds a record) deleted in
+    turn: a new warning, a new refusal or a new line of the deck's header says
+    so, or the delivery is unchanged. Nine of ``ga6_normal``'s were silent, among them the
+    horizontal tail (no tail case in the deck, and no line saying why)."""
+    raw = _raw(name)
+    paths = {_dotted(path): path for path in _sections(raw)}
+    assert len(paths) > 15
+    silent = []
+    for full, path in paths.items():
+        new, delivered, baseline = _new_messages(raw, _without(raw, path))
+        if not new and delivered != baseline:
+            silent.append(full)
+    assert not silent, f"{name}: deleted with a changed delivery and no message: {silent}"
+
+
+@pytest.mark.parametrize("path", input_statements.STATED_SECTIONS)
+def test_a_section_the_project_lacks_is_stated_by_path(path):
+    """The statement names the section, on the warnings and (where a deck is
+    still written) in the deck header under INPUT NOT ENTERED."""
+    raw = _raw("ga6_normal")
+    node = raw
+    *head, last = path.split(".")
+    for key in head:
+        node = node[key]
+    del node[last]
+    new, delivered, _ = _new_messages(_raw("ga6_normal"), raw)
+    assert any(text.startswith(f"{path} is not entered: ") for text in new), new
+    decks = [text for text in delivered if "BEGIN BULK" in text]
+    for deck in decks:
+        assert "INPUT NOT ENTERED" in deck and path in deck
+
+
+@pytest.mark.parametrize("table", input_statements.STATED_WING_TABLES)
+def test_a_wing_table_with_no_point_is_stated(table):
+    """An empty twist table is the stated way to say an untwisted wing, and it
+    stays so (the owner's ruling): the delivery says the wing was analysed
+    that way. Emptied on ``ga6_normal`` every wing case changed in silence."""
+    raw = _raw("ga6_normal")
+    wing = next(s for s in raw["aero"]["surfaces"] if s.get("name", "wing") == "wing")
+    assert wing[table]
+    wing[table] = []
+    new, delivered, baseline = _new_messages(_raw("ga6_normal"), raw)
+    assert delivered != baseline
+    path = f"aero.surfaces['wing'].{table}"
+    assert any(text.startswith(f"{path} holds no point: ") for text in new), new
+    deck = next(text for text in delivered if "BEGIN BULK" in text)
+    assert "INPUT NOT ENTERED" in deck and f".{table}" in deck
+
+
+def test_a_project_that_enters_everything_states_nothing():
+    for name in ("ga6_normal", "atr42_300", "baron_58", "concept_regional_jet"):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            project = io.project_from_dict(_raw(name))
+        assert input_statements.input_statements(project) == [], name
+        deck = deliverables.render_set(project, "x", ("lra",))
+        assert "INPUT NOT ENTERED" not in next(iter(deck.values())), name
+
+
+def test_the_case_index_of_the_package_states_it_too():
+    """The third surface (#538): the case index's notes carry the sentence, so
+    a reader of the package who opens no deck still sees that no horizontal
+    tail case is delivered, and why."""
+    from sloads.models.report import default_spec
+    from sloads.report.oracle_content import build_oracle_document
+    from sloads.report.package_data import data_files
+
+    raw = _raw("ga6_normal")
+    del raw["geometry"]["empennage"]["htail"]
+    next(s for s in raw["aero"]["surfaces"] if s.get("name", "wing") == "wing")["twist"] = []
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        project = io.project_from_dict(raw)
+        files = data_files(build_oracle_document(project, default_spec()))
+    index = next(f.content for f in files if f.name.endswith("case_index.csv"))
+    flat = " ".join(index.replace("#", " ").split())
+    for sentence in input_statements.statement_lines(project):
+        assert " ".join(sentence.split()) in flat, sentence
+    assert "geometry.empennage.htail is not entered" in flat
+    assert "aero.surfaces['wing'].twist holds no point" in flat
 
 
 if __name__ == "__main__":
