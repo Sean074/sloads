@@ -92,6 +92,7 @@ import sys
 from sloads import MissingInputError, io, registry
 from sloads.export import deliverables
 from sloads.export.deliverables import deliverable_path
+from sloads.field_registry import refuse_never_zero
 from sloads.report import bundle_stamps, module_text_report, text_report
 from sloads.units import UnitSystem, convert_results, unit_system_from
 
@@ -277,6 +278,12 @@ def _write_report(project, path: str, system: UnitSystem, generated: str = "") -
     # there is no sidebar, and one flag means one system).
     spec = dataclasses.replace(default_spec(), unit_system=system,
                                issue_date=generated)
+    # Design note 93 D-93.3: the printed report is a delivery. The document
+    # builder itself still builds over a blank record, each gap stated (G-OR-7).
+    try:
+        refuse_never_zero(project)
+    except ValueError as exc:
+        raise _InputError(str(exc)) from exc
     tex = render_oracle_document(build_oracle_document(project, spec))
     tex_path = path[:-4] + ".tex" if path.lower().endswith(".pdf") else path
     with open(tex_path, "w", encoding="utf-8") as fh:
@@ -454,6 +461,7 @@ def _run(argv=None) -> int:
         # traceback. The routes themselves catch nothing. The stamps are inside
         # the try: an invalid certification basis refuses there (note 80).
         try:
+            refuse_never_zero(project)   # design note 93 D-93.3: every export is a delivery
             csv_stamp, bdf_stamp = bundle_stamps(project, system, args.generated)
             if args.export_target == "mass":
                 return _export_conm2(project, args.export_sbeam, system, bdf_stamp)
@@ -476,6 +484,7 @@ def _run(argv=None) -> int:
         project = _load(project_path)
         system = resolve_units(project, args.units)
         try:
+            refuse_never_zero(project)   # design note 93 D-93.3
             _, bdf_stamp = bundle_stamps(project, system, args.generated)
             return _export_conm2(project, args.export_conm2, system, bdf_stamp)
         except ValueError as exc:

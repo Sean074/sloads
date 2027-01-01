@@ -1,0 +1,1 @@
+- **What a zero means is stated per field (#537, tier L, 2027-01-01).** Every numeric input carries its ruling on the field registry (design note 93). A zero that is never a value (a tyre diameter, a tail area with no tail drawn) refuses the package, the deck, the printed report and `sloads assess` by field; its page warns.

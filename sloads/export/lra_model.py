@@ -103,6 +103,7 @@ from ..derived_geometry import (
     fuselage_lra,
     sob_station,
 )
+from ..field_registry import refuse_never_zero
 from ..joints import JointName, wing_lra_point
 from ..joints import joints as joint_register
 from ..models import BalancedCaseResult, BalancedLoad, LraMeshInput, Project
@@ -1381,6 +1382,7 @@ def lra_model_bdf(project: Project, *,
     assessment set, design note 92 D-92.8): the record of what became of
     SELECT's conditions is not this deck's to state, and a line says so.
     """
+    refuse_never_zero(project)   # design note 93 D-93.3: the deck is a delivery
     model = build_lra_model(project)
     if cases:
         cases = list(cases)

@@ -201,7 +201,7 @@ FAR23LOADS/
 │   ├── _version.py               # THE version literal: pyproject reads it via attr:, the report stamps it (guard: tests/test_version_owner.py)
 │   ├── _urls.py                  # THE repository and book URLs: the GUI's User guide link and the book's site_url read them (guard: tests/test_book.py)
 │   ├── spec_names.py             # registry name -> PROGRAM_SPEC heading (+ the non-module allowlist), guarded (R6-D6)
-│   ├── field_registry.py         # THE input-field registry: path │ slice │ page │ origin │ quantity │ owner │ supplied (note 32, OG-14/G5); tier_of() classifies every path suite/extension/JSON-only for the GUI (#266, note 57 D-57.2)
+│   ├── field_registry.py         # THE input-field registry: path │ slice │ page │ origin │ quantity │ owner │ supplied │ zero (note 32, OG-14/G5; note 93: what a zero means, and `zero_refusals()` for the deliveries); tier_of() classifies every path suite/extension/JSON-only for the GUI (#266, note 57 D-57.2)
 │   ├── workflow.py               # THE nav SSOT: ordered Start→Develop V-n→Flight loads→Other loads→Landing→Load-case plotting→Export step graph (GUI nav + dashboard; Step G2)
 │   ├── load_keys.py              # canonical LoadValue.key constants for the load-case schema (M4-9)
 │   ├── case_ids.py               # structured load-case / subcase / deck LOAD id allocation (D1, M4-2)

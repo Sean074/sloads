@@ -21,6 +21,7 @@ from datetime import datetime
 from typing import List, Optional, Sequence, Tuple
 
 from .. import io as io_
+from ..field_registry import refuse_never_zero
 from ..models import Project
 from ..models.report import ReportSpec, default_spec
 from ..report.oracle_package import (
@@ -277,6 +278,7 @@ def build_package(project: Project, spec: ReportSpec, *, root: str,
     the same directory and bumping the revision makes a new one beside it --
     an issued revision is never destroyed by continued work (OR-25).
     """
+    refuse_never_zero(project)   # design note 93 D-93.3: the package is a delivery
     dirname = io_.report_package_dirname(spec.report_number, spec.revision)
     members = package_members(project, spec,
                               built=built or build_timestamp(),

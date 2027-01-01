@@ -51,6 +51,7 @@ from typing import Any, Dict, List, Optional, Sequence
 from . import csv_text, load_types
 from .case_ids import assessment_case_id, balanced_subcase_id
 from .cg_cases import flight_cases
+from .field_registry import refuse_never_zero
 from .mass_distribution import derive_case_loadings
 from .models import (
     BalancedCaseResult,
@@ -344,6 +345,7 @@ def run_assessment(project: Project, cases: Sequence[AssessmentCase]) -> Assessm
 
     cgs = {c.name: c for c in flight_cases(project)}
     loadings = {ld.name: ld for ld in derive_case_loadings(project)}
+    refuse_never_zero(project)   # design note 93 D-93.3: an assessment is a delivery
     derivable = [name for name, ld in loadings.items() if ld.derivable and name in cgs]
     for i, case in enumerate(cases):
         # The released deck does not assemble a case on such a loading either

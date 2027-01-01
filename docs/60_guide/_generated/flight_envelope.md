@@ -3,12 +3,12 @@
 
 ### Input fields — Flight Envelope (V-n) (`flight_envelope`)
 
-Generated from `sloads/field_registry.py` — the registry of record for where each input field is edited and where it came from. *Origin* `original` means a named `.BAS` program asked for the field; `sloads` marks capability this replication added (`supplied` = the oracle input set needs it anyway). Types, units and defaults are introspected from `sloads/models.py`.
+Generated from `sloads/field_registry.py` — the registry of record for where each input field is edited and where it came from. *Origin* `original` means a named `.BAS` program asked for the field; `sloads` marks capability this replication added (`supplied` = the oracle input set needs it anyway). Types, units and defaults are introspected from `sloads/models.py`. *A zero is* says what a zero in a numeric field means: *a value*; *not entered* (the field derives, or is optional); or *refused*, where zero is never a value and the package, the deck, the printed report, the exports and `sloads assess` refuse it by field (*refused once entered*: once the record that holds it exists).
 
-| Field | Type | Units / notes | Default | Origin | Provenance |
-| --- | --- | --- | --- | --- | --- |
-| `flight_loads.altitudes_ft` | `List[float]` | ft | `[0.0] (factory)` | original | FLTLOADS envelope altitudes -- the cruise set balances at every entry; the flaps-down envelope runs at sea level only (FLTLOADS.BAS line 3000) |
-| `flight_loads.mn` | `float` | a Mach number | `0.1` | original | FLTLOADS coefficient Mach number — the Mach the aero-coefficient sets were obtained at (typically ~0.1), not a design Mach |
-| `flight_loads.xtc` | `float` | in | `0.0` | original | FLTLOADS tail CP, cruise -- h-tail centre-of-pressure fuselage station, flaps up (cruise/clean): CP well forward on the tail, ~5% of tail MAC |
-| `flight_loads.xtf` | `float` | in | `0.0` | original | FLTLOADS tail CP, flapped -- h-tail centre-of-pressure fuselage station, flaps down (VF/landing): CP moves aft, ~25% of tail MAC |
+| Field | Type | Units / notes | Default | A zero is | Origin | Provenance |
+| --- | --- | --- | --- | --- | --- | --- |
+| `flight_loads.altitudes_ft` | `List[float]` | ft | `[0.0] (factory)` |  | original | FLTLOADS envelope altitudes -- the cruise set balances at every entry; the flaps-down envelope runs at sea level only (FLTLOADS.BAS line 3000) |
+| `flight_loads.mn` | `float` | a Mach number | `0.1` | a value | original | FLTLOADS coefficient Mach number — the Mach the aero-coefficient sets were obtained at (typically ~0.1), not a design Mach |
+| `flight_loads.xtc` | `float` | in | `0.0` | a value | original | FLTLOADS tail CP, cruise -- h-tail centre-of-pressure fuselage station, flaps up (cruise/clean): CP well forward on the tail, ~5% of tail MAC |
+| `flight_loads.xtf` | `float` | in | `0.0` | a value | original | FLTLOADS tail CP, flapped -- h-tail centre-of-pressure fuselage station, flaps down (VF/landing): CP moves aft, ~25% of tail MAC |
 

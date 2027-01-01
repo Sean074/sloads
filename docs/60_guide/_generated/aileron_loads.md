@@ -3,13 +3,13 @@
 
 ### Input fields — Aileron Loads (`aileron_loads`)
 
-Generated from `sloads/field_registry.py` — the registry of record for where each input field is edited and where it came from. *Origin* `original` means a named `.BAS` program asked for the field; `sloads` marks capability this replication added (`supplied` = the oracle input set needs it anyway). Types, units and defaults are introspected from `sloads/models.py`.
+Generated from `sloads/field_registry.py` — the registry of record for where each input field is edited and where it came from. *Origin* `original` means a named `.BAS` program asked for the field; `sloads` marks capability this replication added (`supplied` = the oracle input set needs it anyway). Types, units and defaults are introspected from `sloads/models.py`. *A zero is* says what a zero in a numeric field means: *a value*; *not entered* (the field derives, or is optional); or *refused*, where zero is never a value and the package, the deck, the printed report, the exports and `sloads assess` refuse it by field (*refused once entered*: once the record that holds it exists).
 
-| Field | Type | Units / notes | Default | Origin | Provenance |
-| --- | --- | --- | --- | --- | --- |
-| `aileron_loads.surface` | `str` |  | `'aileron'` | sloads | names which surface of sloads' multi-surface planform this step reads; the original suite had one wing and needed no selector (standing ruling) |
-| `aileron_loads.inboard_y_in` | `Optional[float]` | surface inboard butt line, in | `None` | sloads | control-surface geometry sloads needs to bridge hinge and actuator loads onto the sbeam beam model; the original suite printed loads and built no structural model (note 56) |
-| `aileron_loads.outboard_y_in` | `Optional[float]` | surface outboard butt line, in | `None` | sloads | control-surface geometry sloads needs to bridge hinge and actuator loads onto the sbeam beam model; the original suite printed loads and built no structural model (note 56) |
-| `aileron_loads.hinges_span_in` | `List[float]` | hinge butt lines, in | `[] (factory)` | sloads | control-surface geometry sloads needs to bridge hinge and actuator loads onto the sbeam beam model; the original suite printed loads and built no structural model (note 56) |
-| `aileron_loads.actuator_span_in` | `float` | actuator butt line, in; 0 = not entered | `0.0` | sloads | control-surface geometry sloads needs to bridge hinge and actuator loads onto the sbeam beam model; the original suite printed loads and built no structural model (note 56) |
+| Field | Type | Units / notes | Default | A zero is | Origin | Provenance |
+| --- | --- | --- | --- | --- | --- | --- |
+| `aileron_loads.surface` | `str` |  | `'aileron'` |  | sloads | names which surface of sloads' multi-surface planform this step reads; the original suite had one wing and needed no selector (standing ruling) |
+| `aileron_loads.inboard_y_in` | `Optional[float]` | surface inboard butt line, in | `None` | not entered | sloads | control-surface geometry sloads needs to bridge hinge and actuator loads onto the sbeam beam model; the original suite printed loads and built no structural model (note 56) |
+| `aileron_loads.outboard_y_in` | `Optional[float]` | surface outboard butt line, in | `None` | not entered | sloads | control-surface geometry sloads needs to bridge hinge and actuator loads onto the sbeam beam model; the original suite printed loads and built no structural model (note 56) |
+| `aileron_loads.hinges_span_in` | `List[float]` | hinge butt lines, in | `[] (factory)` |  | sloads | control-surface geometry sloads needs to bridge hinge and actuator loads onto the sbeam beam model; the original suite printed loads and built no structural model (note 56) |
+| `aileron_loads.actuator_span_in` | `float` | actuator butt line, in; 0 = not entered | `0.0` | a value | sloads | control-surface geometry sloads needs to bridge hinge and actuator loads onto the sbeam beam model; the original suite printed loads and built no structural model (note 56) |
 

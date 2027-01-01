@@ -3,26 +3,26 @@
 
 ### Input fields — Wing Loads (`wing_loads`)
 
-Generated from `sloads/field_registry.py` — the registry of record for where each input field is edited and where it came from. *Origin* `original` means a named `.BAS` program asked for the field; `sloads` marks capability this replication added (`supplied` = the oracle input set needs it anyway). Types, units and defaults are introspected from `sloads/models.py`.
+Generated from `sloads/field_registry.py` — the registry of record for where each input field is edited and where it came from. *Origin* `original` means a named `.BAS` program asked for the field; `sloads` marks capability this replication added (`supplied` = the oracle input set needs it anyway). Types, units and defaults are introspected from `sloads/models.py`. *A zero is* says what a zero in a numeric field means: *a value*; *not entered* (the field derives, or is optional); or *refused*, where zero is never a value and the package, the deck, the printed report, the exports and `sloads assess` refuse it by field (*refused once entered*: once the record that holds it exists).
 
-| Field | Type | Units / notes | Default | Origin | Provenance |
-| --- | --- | --- | --- | --- | --- |
-| `aero.surfaces[].name` | `str` |  | `'wing'` | sloads (supplied) | row selector -- pairs the row with its geometry planform; load-bearing (G5, #98): an unmatched name leaves the surface on its seeded defaults (note 36 OV-8) |
-| `aero.surfaces[].section_slope` | `float` | mo, section lift-curve slope, per degree | `0.1075` | original | AIRLOADS mo -- the 2-D airfoil *section* lift-curve slope per degree (typical 0.105-0.110), NOT the aero page's C1: C1 is the 3-D airplane-less-tail slope, already reduced for finite AR, so entering it here double-counts the aspect-ratio reduction (#94, C210-28) |
-| `aero.surfaces[].profile_drag` | `List[Tuple[float, float]]` | (Y, CDO) | `[] (factory)` | original | AIRLOADS CDO(Y) |
-| `aero.surfaces[].section_cm` | `List[Tuple[float, float]]` | (Y, CM) | `[] (factory)` | original | AIRLOADS CM(Y) |
-| `aero.surfaces[].twist` | `List[Tuple[float, float]]` | (Y, zero-lift angle deg), inboard->outboard | `[] (factory)` | original | AIRLOADS zero-lift angle(Y) |
-| `aero.surfaces[].taper_ratio` | `float` | tip chord / centreline chord (for TAU) | `0.0` | original | TAU taper ratio; quantity: *surface taper ratio*; override of `external: the paired planform's tip/centreline chord (derived_geometry.taper_ratio_from_planform; note 36 OV-2, C210-31 owner directive)` |
-| `aero.surfaces[].tip_ratio` | `float` | rounded-tip width / semi-span (for TAU) | `0.0` | original | TAU rounded-tip ratio; quantity: *surface rounded-tip ratio*; override of `external: the paired surface's tip_cap_width_in / semi-span (derived_geometry.tip_ratio_from_planform; note 36 OV-4)` |
-| `aero.surfaces[].tau` | `Optional[float]` | override; else computed from taper/tip ratio | `None` | original | TAU output, enterable as an override |
-| `aero.surfaces[].target_cl` | `float` | wing CL the combined distribution is evaluated at | `1.0` | original | AIRLOADS evaluation CL |
-| `aero.surfaces[].sweep_deg` | `float` | deg | `0.0` | original | AIRLOAD4 sweepback |
-| `aero.surfaces[].design_mach` | `float` | Mach | `0.0` | original | AIRLOAD4 high-Mach branch |
-| `aero.surfaces[].flaps_down.profile_drag` | `List[Tuple[float, float]]` | (Y, CDO), flaps down | `[] (factory)` | original | AIRLOADS CDO(Y), landing configuration (Ref 1 p. 49; Appendix A p. 175) |
-| `aero.surfaces[].flaps_down.section_cm` | `List[Tuple[float, float]]` | (Y, CM about 25 % chord), flaps down | `[] (factory)` | original | AIRLOADS CM(Y), landing configuration (Ref 1 p. 49; Appendix A p. 175) |
-| `aero.surfaces[].flaps_down.twist` | `List[Tuple[float, float]]` | (Y, zero-lift angle deg), flaps down | `[] (factory)` | original | AIRLOADS zero-lift angle(Y), landing configuration (Ref 1 p. 51; Appendix A p. 173) |
-| `wing_mass.surface` | `str` |  | `'wing'` | sloads | names which surface of sloads' multi-surface planform this step reads; the original suite had one wing and needed no selector (standing ruling) |
-| `wing_mass.cases[].name` | `str` | a SELECT wing condition: "PHAA" / "ACRL" / "TORS" / ... | `**required**` | original | WINGINER.BAS 1660-1710 case name: the label of a wing condition SELECT picked (PHAA, TORS, ACRL). 0 rows = every SELECT wing condition; entered rows keep only the conditions they name (design note 63 D-63.7). The load factors, CL and speed are the V-n point's and are not entered (design note 92 D-92.7) |
-| `wing_mass.cases[].unbal_moment` | `Optional[float]` | blank = derived on ACRL (D-52.2, v69) | `None` | original | WINGINER.BAS 1660-1710 unbalanced moment |
-| `wing_mass.cases[].cg` | `Optional[str]` | mass state: a FLIGHT CG case name (D-63.6) | `None` | sloads | the mass state the case's inertia is built from -- a FLIGHT weight/CG case whose loading supplies WINGINER's panel and point masses (design note 63 D-63.6); blank resolves to the referenced V-n point's CG case, then to the selected condition of the same label. The original distributed one project-wide mass list at every case |
+| Field | Type | Units / notes | Default | A zero is | Origin | Provenance |
+| --- | --- | --- | --- | --- | --- | --- |
+| `aero.surfaces[].name` | `str` |  | `'wing'` |  | sloads (supplied) | row selector -- pairs the row with its geometry planform; load-bearing (G5, #98): an unmatched name leaves the surface on its seeded defaults (note 36 OV-8) |
+| `aero.surfaces[].section_slope` | `float` | mo, section lift-curve slope, per degree | `0.1075` | refused | original | AIRLOADS mo -- the 2-D airfoil *section* lift-curve slope per degree (typical 0.105-0.110), NOT the aero page's C1: C1 is the 3-D airplane-less-tail slope, already reduced for finite AR, so entering it here double-counts the aspect-ratio reduction (#94, C210-28) |
+| `aero.surfaces[].profile_drag` | `List[Tuple[float, float]]` | (Y, CDO) | `[] (factory)` |  | original | AIRLOADS CDO(Y) |
+| `aero.surfaces[].section_cm` | `List[Tuple[float, float]]` | (Y, CM) | `[] (factory)` |  | original | AIRLOADS CM(Y) |
+| `aero.surfaces[].twist` | `List[Tuple[float, float]]` | (Y, zero-lift angle deg), inboard->outboard | `[] (factory)` |  | original | AIRLOADS zero-lift angle(Y) |
+| `aero.surfaces[].taper_ratio` | `float` | tip chord / centreline chord (for TAU) | `0.0` | not entered | original | TAU taper ratio; quantity: *surface taper ratio*; override of `external: the paired planform's tip/centreline chord (derived_geometry.taper_ratio_from_planform; note 36 OV-2, C210-31 owner directive)` |
+| `aero.surfaces[].tip_ratio` | `float` | rounded-tip width / semi-span (for TAU) | `0.0` | not entered | original | TAU rounded-tip ratio; quantity: *surface rounded-tip ratio*; override of `external: the paired surface's tip_cap_width_in / semi-span (derived_geometry.tip_ratio_from_planform; note 36 OV-4)` |
+| `aero.surfaces[].tau` | `Optional[float]` | override; else computed from taper/tip ratio | `None` | a value | original | TAU output, enterable as an override |
+| `aero.surfaces[].target_cl` | `float` | wing CL the combined distribution is evaluated at | `1.0` | refused | original | AIRLOADS evaluation CL |
+| `aero.surfaces[].sweep_deg` | `float` | deg | `0.0` | a value | original | AIRLOAD4 sweepback |
+| `aero.surfaces[].design_mach` | `float` | Mach | `0.0` | a value | original | AIRLOAD4 high-Mach branch |
+| `aero.surfaces[].flaps_down.profile_drag` | `List[Tuple[float, float]]` | (Y, CDO), flaps down | `[] (factory)` |  | original | AIRLOADS CDO(Y), landing configuration (Ref 1 p. 49; Appendix A p. 175) |
+| `aero.surfaces[].flaps_down.section_cm` | `List[Tuple[float, float]]` | (Y, CM about 25 % chord), flaps down | `[] (factory)` |  | original | AIRLOADS CM(Y), landing configuration (Ref 1 p. 49; Appendix A p. 175) |
+| `aero.surfaces[].flaps_down.twist` | `List[Tuple[float, float]]` | (Y, zero-lift angle deg), flaps down | `[] (factory)` |  | original | AIRLOADS zero-lift angle(Y), landing configuration (Ref 1 p. 51; Appendix A p. 173) |
+| `wing_mass.surface` | `str` |  | `'wing'` |  | sloads | names which surface of sloads' multi-surface planform this step reads; the original suite had one wing and needed no selector (standing ruling) |
+| `wing_mass.cases[].name` | `str` | a SELECT wing condition: "PHAA" / "ACRL" / "TORS" / ... | `**required**` |  | original | WINGINER.BAS 1660-1710 case name: the label of a wing condition SELECT picked (PHAA, TORS, ACRL). 0 rows = every SELECT wing condition; entered rows keep only the conditions they name (design note 63 D-63.7). The load factors, CL and speed are the V-n point's and are not entered (design note 92 D-92.7) |
+| `wing_mass.cases[].unbal_moment` | `Optional[float]` | blank = derived on ACRL (D-52.2, v69) | `None` | not entered | original | WINGINER.BAS 1660-1710 unbalanced moment |
+| `wing_mass.cases[].cg` | `Optional[str]` | mass state: a FLIGHT CG case name (D-63.6) | `None` |  | sloads | the mass state the case's inertia is built from -- a FLIGHT weight/CG case whose loading supplies WINGINER's panel and point masses (design note 63 D-63.6); blank resolves to the referenced V-n point's CG case, then to the selected condition of the same label. The original distributed one project-wide mass list at every case |
 

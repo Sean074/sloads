@@ -167,6 +167,13 @@ field. The reader, the report, the validation sentences, the migrations and the
 registries are outside the scan: the reader's defaults are owned by
 `io.absent_inputs` (guard `tests/test_numeric_fallbacks.py`, AST over `sloads/`).
 
+**A new numeric input states what its zero means (design note 93).** Its
+`field_registry` row carries `zero=`: `_VALUE`, `_BLANK`, `_NEVER` or
+`_IF_ENTERED` (`CONVENTIONS.md`, "What a zero means is stated per field"). The
+completeness guard fails on a numeric row without one. A delivery calls
+`field_registry.refuse_never_zero(project)` first; an export target added to
+`cli.EXPORT_TARGETS` is held to it by `tests/test_zero_ruling.py`.
+
 **A refusal turned into silence says why (#344).** Where a caller turns a
 `ValueError` into nothing — an empty list, `None`, `""`, a `continue` — its
 `except` line, or the line above it, says why silence is right there:

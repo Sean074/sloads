@@ -3,14 +3,14 @@
 
 ### Input fields — Tab Loads (`tab_loads`)
 
-Generated from `sloads/field_registry.py` — the registry of record for where each input field is edited and where it came from. *Origin* `original` means a named `.BAS` program asked for the field; `sloads` marks capability this replication added (`supplied` = the oracle input set needs it anyway). Types, units and defaults are introspected from `sloads/models.py`.
+Generated from `sloads/field_registry.py` — the registry of record for where each input field is edited and where it came from. *Origin* `original` means a named `.BAS` program asked for the field; `sloads` marks capability this replication added (`supplied` = the oracle input set needs it anyway). Types, units and defaults are introspected from `sloads/models.py`. *A zero is* says what a zero in a numeric field means: *a value*; *not entered* (the field derives, or is optional); or *refused*, where zero is never a value and the package, the deck, the printed report, the exports and `sloads assess` refuse it by field (*refused once entered*: once the record that holds it exists).
 
-| Field | Type | Units / notes | Default | Origin | Provenance |
-| --- | --- | --- | --- | --- | --- |
-| `tab_loads.tabs[].surface` | `str` | host surface (wing/htail/vtail) | `'htail'` | sloads (supplied) | row selector -- host surface; load-bearing (G5, #98, C210-46): picks the case-ID band, the exported component tag and the BL-vs-WL reading of station_in |
-| `tab_loads.tabs[].area_sqft` | `float` | STAB (tab area, sq ft; STAB_in = area_sqft*144) | `0.0` | original | TABLOADS STAB |
-| `tab_loads.tabs[].mac_in` | `float` | MACTAB (tab MAC chord, in) | `0.0` | original | TABLOADS MACTAB |
-| `tab_loads.tabs[].airfoil_chord_in` | `float` | CAIRFOIL (host-airfoil chord at the tab MAC, in) | `0.0` | original | TABLOADS CAIRFOIL |
-| `tab_loads.tabs[].deflection_deg` | `float` | DELTATAB (max tab deflection, deg) | `0.0` | original | TABLOADS DELTATAB |
-| `tab_loads.tabs[].station_in` | `float` | BL (wing/htail) or WL (vtail) of tab MAC | `0.0` | original | TABLOADS BL/WL of the tab MAC |
+| Field | Type | Units / notes | Default | A zero is | Origin | Provenance |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tab_loads.tabs[].surface` | `str` | host surface (wing/htail/vtail) | `'htail'` |  | sloads (supplied) | row selector -- host surface; load-bearing (G5, #98, C210-46): picks the case-ID band, the exported component tag and the BL-vs-WL reading of station_in |
+| `tab_loads.tabs[].area_sqft` | `float` | STAB (tab area, sq ft; STAB_in = area_sqft*144) | `0.0` | refused once entered | original | TABLOADS STAB |
+| `tab_loads.tabs[].mac_in` | `float` | MACTAB (tab MAC chord, in) | `0.0` | refused once entered | original | TABLOADS MACTAB |
+| `tab_loads.tabs[].airfoil_chord_in` | `float` | CAIRFOIL (host-airfoil chord at the tab MAC, in) | `0.0` | refused once entered | original | TABLOADS CAIRFOIL |
+| `tab_loads.tabs[].deflection_deg` | `float` | DELTATAB (max tab deflection, deg) | `0.0` | refused once entered | original | TABLOADS DELTATAB |
+| `tab_loads.tabs[].station_in` | `float` | BL (wing/htail) or WL (vtail) of tab MAC | `0.0` | a value | original | TABLOADS BL/WL of the tab MAC |
 
