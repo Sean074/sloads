@@ -103,6 +103,11 @@ Checks (14 CFR / Reference-1 context in each predicate):
                              the reason named, the same sentence the flap result
                              states (``flap.ng_fallback_reason``). See
                              ``_check_flap_ng_fallback`` (#361).
+- ``zero_never_a_value``   -- a field holds a zero that is never a value of it (a
+                             tail area, a tyre diameter): the field named, on the
+                             page that edits it. The delivery refuses on the same
+                             sentence (``field_registry.zero_refusals``, design
+                             note 93).
 - ``chosen_value_replaced`` -- an entered design speed or load factor that is not
                              the one used: below its regulatory minimum and raised
                              to it, or a VA above VC. The field and both numbers
@@ -2266,6 +2271,16 @@ def _check_flap_ng_fallback(project: Project) -> List[ConsistencyWarning]:
     return [ConsistencyWarning("flap_ng_fallback", unit_text(f"Flap loads: {reason}."), PAGE_FLAP)]
 
 
+def _check_zero_never_a_value(project: Project) -> List[ConsistencyWarning]:
+    """``zero_never_a_value`` -- design note 93 D-93.4. A project with such a
+    zero still opens and each page still runs; the page says what to fix, and
+    the package, the deck and the printed report refuse until it is."""
+    from .field_registry import zero_refusals
+
+    return [ConsistencyWarning("zero_never_a_value", unit_text(f"{sentence}."), row.page)
+            for row, sentence in zero_refusals(project)]
+
+
 def _check_chosen_values_replaced(project: Project) -> List[ConsistencyWarning]:
     """``chosen_value_replaced`` -- an entered design value the minimums replaced
     (#477). The delivery is at the design value; the entry is what the user
@@ -2601,4 +2616,5 @@ def _consistency_warnings(project: Project) -> List[ConsistencyWarning]:
     out += _check_windmill_drag_bound(project)
     out += _check_flap_ng_fallback(project)
     out += _check_chosen_values_replaced(project)
+    out += _check_zero_never_a_value(project)
     return out

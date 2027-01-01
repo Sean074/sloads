@@ -3,14 +3,14 @@
 
 ### Input fields — Landing Loads (`landing_loads`)
 
-Generated from `sloads/field_registry.py` — the registry of record for where each input field is edited and where it came from. *Origin* `original` means a named `.BAS` program asked for the field; `sloads` marks capability this replication added (`supplied` = the oracle input set needs it anyway). Types, units and defaults are introspected from `sloads/models.py`.
+Generated from `sloads/field_registry.py` — the registry of record for where each input field is edited and where it came from. *Origin* `original` means a named `.BAS` program asked for the field; `sloads` marks capability this replication added (`supplied` = the oracle input set needs it anyway). Types, units and defaults are introspected from `sloads/models.py`. *A zero is* says what a zero in a numeric field means: *a value*; *not entered* (the field derives, or is optional); or *refused*, where zero is never a value and the package, the deck, the printed report, the exports and `sloads assess` refuse it by field (*refused once entered*: once the record that holds it exists).
 
-| Field | Type | Units / notes | Default | Origin | Provenance |
-| --- | --- | --- | --- | --- | --- |
-| `landing.lift_factor` | `float` | L (wing lift factor; 0.667 FAR 23.473, 1.0 FAR 25.473) | `0.667` | original | LGFACTOR L |
-| `landing.airplane_load_factor` | `Optional[float]` | a load factor, in g | `None` | sloads (supplied) | governing N; None -> LGFACTOR energy value (demonstrably load-bearing, G5: ga6 p230 reproduces only at N 3.167) |
-| `landing.strut_stroke_in` | `float` | SSTRUT (fully extended -> compressed) | `0.0` | original | LGFACTOR SSTRUT |
-| `landing.tire_od_in` | `float` | OD (outer diameter of tyre) | `0.0` | original | LGFACTOR OD |
-| `landing.hub_diameter_in` | `float` | ID (hub diameter) | `0.0` | original | LGFACTOR ID |
-| `landing.tail_down_angle_deg` | `float` | GRA(3) (ground line to WL, tail-down bump) | `0.0` | original | LANDLOAD GRA(3) |
+| Field | Type | Units / notes | Default | A zero is | Origin | Provenance |
+| --- | --- | --- | --- | --- | --- | --- |
+| `landing.lift_factor` | `float` | L (wing lift factor; 0.667 FAR 23.473, 1.0 FAR 25.473) | `0.667` | a value | original | LGFACTOR L |
+| `landing.airplane_load_factor` | `Optional[float]` | a load factor, in g | `None` | not entered | sloads (supplied) | governing N; None -> LGFACTOR energy value (demonstrably load-bearing, G5: ga6 p230 reproduces only at N 3.167) |
+| `landing.strut_stroke_in` | `float` | SSTRUT (fully extended -> compressed) | `0.0` | a value | original | LGFACTOR SSTRUT |
+| `landing.tire_od_in` | `float` | OD (outer diameter of tyre) | `0.0` | refused | original | LGFACTOR OD |
+| `landing.hub_diameter_in` | `float` | ID (hub diameter) | `0.0` | refused | original | LGFACTOR ID |
+| `landing.tail_down_angle_deg` | `float` | GRA(3) (ground line to WL, tail-down bump) | `0.0` | a value | original | LANDLOAD GRA(3) |
 

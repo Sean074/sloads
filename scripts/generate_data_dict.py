@@ -119,6 +119,12 @@ def _inline_comments(cls):
     return out
 
 
+#: What the generated table prints for each ``field_registry.Zero`` (design
+#: note 93 D-93.6); a field that is no single number prints nothing.
+_ZERO_CELL = {"value": "a value", "blank": "not entered", "never": "refused",
+              "never if entered": "refused once entered"}
+
+
 def _field_classes():
     """``{(dataclass name, field name): class text}`` over the registry's paths.
 
@@ -132,6 +138,20 @@ def _field_classes():
         kind = fr.field_class(e.path).value
         if kind not in kinds:
             kinds.append(kind)
+    return {key: " / ".join(sorted(kinds)) for key, kinds in found.items()}
+
+
+def _field_zeros():
+    """``{(dataclass name, field name): what a zero is}`` (design note 93), the
+    sibling of :func:`_field_classes`; a record used in two places names both."""
+    found = {}
+    for e in fr.REGISTRY:
+        if e.zero is None:
+            continue
+        cls, field = fr._locate(e.path)
+        kinds = found.setdefault((cls.__name__, field.name), [])
+        if _ZERO_CELL[e.zero.value] not in kinds:
+            kinds.append(_ZERO_CELL[e.zero.value])
     return {key: " / ".join(sorted(kinds)) for key, kinds in found.items()}
 
 
@@ -272,9 +292,10 @@ def render_dataclass_table(cls, lines, seen):
     if summary:
         lines.append(f"{_md_escape(summary)}")
         lines.append("")
-    lines.append("| Field | Type | Unit | Class | Default | Notes |")
-    lines.append("| --- | --- | --- | --- | --- | --- |")
+    lines.append("| Field | Type | Unit | Class | Default | A zero is | Notes |")
+    lines.append("| --- | --- | --- | --- | --- | --- | --- |")
     classes = _field_classes()
+    zeros = _field_zeros()
 
     queue = []
     for f in dataclasses.fields(cls):
@@ -284,7 +305,8 @@ def render_dataclass_table(cls, lines, seen):
         units = stored_unit(f.name) if kind and _holds_numbers(ann) else ""
         lines.append(
             f"| `{f.name}` | `{_md_escape(type_s)}` | {_md_escape(units)} | {kind} | "
-            f"`{_md_escape(_default_str(f))}` | {_md_escape(comments.get(f.name, ''))} |"
+            f"`{_md_escape(_default_str(f))}` | {zeros.get((cls.__name__, f.name), '')} | "
+            f"{_md_escape(comments.get(f.name, ''))} |"
         )
         _nested_dataclasses(ann, queue)
     lines.append("")
@@ -330,6 +352,15 @@ def build():
         "the owner's value, an entry governs) or **ignored** (the owner's value "
         "always governs). A default is what a missing key is read as, not a "
         "statement that the key is safe to omit: 0 or blank often means *not entered*."
+    )
+    lines.append(
+        "- *A zero is* says what a zero in a numeric field means (design note 93): "
+        "**a value**; **not entered** (the field derives from its owner, or is "
+        "optional); **refused** (zero is never a value: the issue package, the "
+        "LRA deck, the printed report, the exports and `sloads assess` refuse it by field, and "
+        "the field's page warns); or **refused once entered** (the same, once the "
+        "record that holds it exists). A blank tail field the drawn tail supplies "
+        "is not refused."
     )
     lines.append("- *Notes* reproduces the field's inline `# comment`.")
     lines.append(
@@ -505,6 +536,10 @@ def _origin_cell(e):
     return label
 
 
+def _zero_cell(e):
+    return _ZERO_CELL[e.zero.value] if e.zero is not None else ""
+
+
 def _provenance_cell(e):
     parts = [e.basis]
     if e.quantity:
@@ -535,16 +570,21 @@ def _guide_field_table(step):
         "*Origin* `original` means a named `.BAS` program asked for the field; "
         "`sloads` marks capability this replication added (`supplied` = the "
         "oracle input set needs it anyway). Types, units and defaults are "
-        "introspected from `sloads/models.py`."
+        "introspected from `sloads/models.py`. *A zero is* says what a zero in "
+        "a numeric field means: *a value*; *not entered* (the field derives, or "
+        "is optional); or *refused*, where zero is never a value and the "
+        "package, the deck, the printed report, the exports and `sloads assess` "
+        "refuse it by field (*refused once entered*: once the record that holds "
+        "it exists)."
     )
     lines.append("")
-    lines.append("| Field | Type | Units / notes | Default | Origin | Provenance |")
-    lines.append("| --- | --- | --- | --- | --- | --- |")
+    lines.append("| Field | Type | Units / notes | Default | A zero is | Origin | Provenance |")
+    lines.append("| --- | --- | --- | --- | --- | --- | --- |")
     for e in entries:
         lines.append(
             f"| `{e.path}` | `{_md_escape(_entry_type(e.path))}` | "
             f"{_md_escape(_entry_units(e.path))} | "
-            f"`{_md_escape(_entry_default(e.path))}` | {_origin_cell(e)} | "
+            f"`{_md_escape(_entry_default(e.path))}` | {_zero_cell(e)} | {_origin_cell(e)} | "
             f"{_provenance_cell(e)} |"
         )
     lines.append("")

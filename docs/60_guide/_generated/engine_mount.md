@@ -3,37 +3,37 @@
 
 ### Input fields — Engine Mount Loads (`engine_mount`)
 
-Generated from `sloads/field_registry.py` — the registry of record for where each input field is edited and where it came from. *Origin* `original` means a named `.BAS` program asked for the field; `sloads` marks capability this replication added (`supplied` = the oracle input set needs it anyway). Types, units and defaults are introspected from `sloads/models.py`.
+Generated from `sloads/field_registry.py` — the registry of record for where each input field is edited and where it came from. *Origin* `original` means a named `.BAS` program asked for the field; `sloads` marks capability this replication added (`supplied` = the oracle input set needs it anyway). Types, units and defaults are introspected from `sloads/models.py`. *A zero is* says what a zero in a numeric field means: *a value*; *not entered* (the field derives, or is optional); or *refused*, where zero is never a value and the package, the deck, the printed report, the exports and `sloads assess` refuse it by field (*refused once entered*: once the record that holds it exists).
 
-| Field | Type | Units / notes | Default | Origin | Provenance |
-| --- | --- | --- | --- | --- | --- |
-| `engines[].engine_designation` | `str` | e.g. "CONTINENTAL IO-520-BB" | `''` | original | ENGLOADS engine designation |
-| `engines[].engine_type` | `EngineType` |  | `EngineType.RECIPROCATING` | original | ENGLOADS reciprocating/turbine branch; every field of both branches (ENGTORQ, CRUZTORQ, DT, CYL) is ORIGINAL here, so the switch between them is -- corrected building G5 |
-| `engines[].prop_direction` | `RotorDirection` |  | `RotorDirection.CLOCKWISE` | sloads (supplied) | propeller rotation: positive is clockwise seen from the pilot's seat (design note 53, D-53.4). A propeller turning clockwise from the seat delivers a counter-clockwise reaction torque to the airframe. G5: omitted, a counter-clockwise engine's every torque is published with the wrong sign |
-| `engines[].engine_weight_lb` | `float` | ENGWT | `0.0` | original | ENGLOADS ENGWT; quantity: *engine mass*; override of `external: the weight database (decision D-25 mass SSOT; review N1 instance 5: regional jet 300 lb apart)` |
-| `engines[].hub_weight_lb` | `Optional[float]` | HUBWT | `None` | original | ENGLOADS HUBWT |
-| `engines[].prop_weight_lb` | `float` | PROPWT | `0.0` | original | ENGLOADS PROPWT; quantity: *propeller mass*; override of `external: the weight database (the prop_mass_item row; note 36 OV-7, C210-41)` |
-| `engines[].prop_designation` | `str` | e.g. "HAM STD 1803" | `''` | original | ENGLOADS propeller designation |
-| `engines[].prop_blades` | `int` | NOBLADES | `0` | original | ENGLOADS NOBLADES |
-| `engines[].prop_inertia` | `Optional[float]` | measured propeller polar inertia, slug-ft^2 (overrides geometry) | `None` | sloads | measured propeller polar inertia, overriding the value sloads estimates from weight and diameter; the original suite asked for neither (Step C5) |
-| `engines[].cylinders` | `Optional[int]` | CYL | `None` | original | ENGLOADS CYL |
-| `engines[].takeoff_hp` | `Optional[float]` | TOHP | `None` | original | ENGLOADS TOHP |
-| `engines[].takeoff_rpm` | `float` | TORPM | `0.0` | original | ENGLOADS TORPM |
-| `engines[].max_cont_hp` | `Optional[float]` | MAXCONTHP | `None` | original | ENGLOADS MAXCONTHP |
-| `engines[].max_cont_rpm` | `float` | CONTRPM | `0.0` | original | ENGLOADS CONTRPM |
-| `engines[].max_engine_torque` | `Optional[float]` | ENGTORQ, ft-lb | `None` | original | ENGLOADS ENGTORQ |
-| `engines[].cruise_torque` | `Optional[float]` | CRUZTORQ, ft-lb | `None` | original | ENGLOADS CRUZTORQ |
-| `engines[].stop_time_s` | `Optional[float]` | DT, sudden-stoppage time | `None` | original | ENGLOADS DT (sudden stoppage) |
-| `engines[].limit_load_factor` | `float` | LIMNZ | `0.0` | original | ENGLOADS LIMNZ; quantity: *limit manoeuvre load factor*; override of `external: the FAR 23.337 limit computed from speeds (review N1 instance 4)` |
-| `engines[].max_accel_torque` | `Optional[float]` | FAR 25.361(a)(3)(ii) max accelerating torque, ft-lb | `None` | sloads | maximum accelerating torque for the 25.361(a)(3)(ii) engine-torque case, a Part 25 supplemental case sloads offers and the FAR 23 suite does not carry (F25-2) |
-| `engines[].thrust_lb` | `Optional[float]` | lbf | `None` | sloads | hub thrust, carried so sloads can put a thrust line into the balanced free body; the original suite's mount case took none (note 21 carve-out) |
-| `engines[].design_pitch_rate_rad_s` | `Optional[float]` | concept real pitch rate (25.371) | `None` | sloads | the real pitch or yaw rate a concept design is sized to, for the 25.371 gyroscopic case; the FAR 23 suite prescribed a rate and asked for none |
-| `engines[].design_yaw_rate_rad_s` | `Optional[float]` | concept real yaw rate (25.371) | `None` | sloads | the real pitch or yaw rate a concept design is sized to, for the 25.371 gyroscopic case; the FAR 23 suite prescribed a rate and asked for none |
-| `engines[].windmill_drag_cd` | `Optional[float]` | a disc drag coefficient (note 66 D-66.12a) | `None` | sloads | the windmilling propeller's disc drag coefficient, from the maker's data or the 23.367(a)(3) history (design note 66 D-66.12a). Delivered as the failed engine's hub drag in the balanced one-engine-out cases; blank delivers ONENGOUT's Glauert term, the manual's upper bound (C_D,disc 0.50), stated as that bound. The ONENGOUT march reads it too (owner ruling 2026-10-04). Must be positive (refused otherwise); above the bound it is delivered and warned (#343) |
-| `engines[].feather_travel_time_s` | `Optional[float]` | s | `None` | sloads | the propeller's blade travel time to feather (design note 74 D-74.3): entered, the pilot starts the feather 2 s after the failure (23.367(b), owner assumption) and the drag ramps to Torenbeek's feathered G-83 drag over this time on the 23.367(a)(1) and low-end cases; blank, no feather |
-| `engines[].rotors[].rotor_type` | `RotorType` |  | `RotorType.TURBINE` | sloads | turbine rotor model, Step C9 |
-| `engines[].rotors[].weight_lb` | `float` | rotor weight, lb | `**required**` | sloads | turbine rotor model, Step C9 |
-| `engines[].rotors[].diameter_in` | `float` | rotor diameter, inches | `**required**` | sloads | turbine rotor model, Step C9 |
-| `engines[].rotors[].inertia` | `Optional[float]` | measured polar inertia, slug-ft^2 (overrides geometry) | `None` | sloads | turbine rotor model, Step C9 |
-| `engines[].rotors[].max_rpm` | `float` | signed; clockwise (pilot's view) is positive | `**required**` | sloads | turbine rotor model, Step C9 -- signed, clockwise from the pilot's seat positive: the one owner of the rotor's spin sense (#332) |
+| Field | Type | Units / notes | Default | A zero is | Origin | Provenance |
+| --- | --- | --- | --- | --- | --- | --- |
+| `engines[].engine_designation` | `str` | e.g. "CONTINENTAL IO-520-BB" | `''` |  | original | ENGLOADS engine designation |
+| `engines[].engine_type` | `EngineType` |  | `EngineType.RECIPROCATING` |  | original | ENGLOADS reciprocating/turbine branch; every field of both branches (ENGTORQ, CRUZTORQ, DT, CYL) is ORIGINAL here, so the switch between them is -- corrected building G5 |
+| `engines[].prop_direction` | `RotorDirection` |  | `RotorDirection.CLOCKWISE` |  | sloads (supplied) | propeller rotation: positive is clockwise seen from the pilot's seat (design note 53, D-53.4). A propeller turning clockwise from the seat delivers a counter-clockwise reaction torque to the airframe. G5: omitted, a counter-clockwise engine's every torque is published with the wrong sign |
+| `engines[].engine_weight_lb` | `float` | ENGWT | `0.0` | not entered | original | ENGLOADS ENGWT; quantity: *engine mass*; override of `external: the weight database (decision D-25 mass SSOT; review N1 instance 5: regional jet 300 lb apart)` |
+| `engines[].hub_weight_lb` | `Optional[float]` | HUBWT | `None` | a value | original | ENGLOADS HUBWT |
+| `engines[].prop_weight_lb` | `float` | PROPWT | `0.0` | not entered | original | ENGLOADS PROPWT; quantity: *propeller mass*; override of `external: the weight database (the prop_mass_item row; note 36 OV-7, C210-41)` |
+| `engines[].prop_designation` | `str` | e.g. "HAM STD 1803" | `''` |  | original | ENGLOADS propeller designation |
+| `engines[].prop_blades` | `int` | NOBLADES | `0` | refused once entered | original | ENGLOADS NOBLADES |
+| `engines[].prop_inertia` | `Optional[float]` | measured propeller polar inertia, slug-ft^2 (overrides geometry) | `None` | not entered | sloads | measured propeller polar inertia, overriding the value sloads estimates from weight and diameter; the original suite asked for neither (Step C5) |
+| `engines[].cylinders` | `Optional[int]` | CYL | `None` | not entered | original | ENGLOADS CYL |
+| `engines[].takeoff_hp` | `Optional[float]` | TOHP | `None` | not entered | original | ENGLOADS TOHP |
+| `engines[].takeoff_rpm` | `float` | TORPM | `0.0` | a value | original | ENGLOADS TORPM |
+| `engines[].max_cont_hp` | `Optional[float]` | MAXCONTHP | `None` | not entered | original | ENGLOADS MAXCONTHP |
+| `engines[].max_cont_rpm` | `float` | CONTRPM | `0.0` | a value | original | ENGLOADS CONTRPM |
+| `engines[].max_engine_torque` | `Optional[float]` | ENGTORQ, ft-lb | `None` | not entered | original | ENGLOADS ENGTORQ |
+| `engines[].cruise_torque` | `Optional[float]` | CRUZTORQ, ft-lb | `None` | not entered | original | ENGLOADS CRUZTORQ |
+| `engines[].stop_time_s` | `Optional[float]` | DT, sudden-stoppage time | `None` | not entered | original | ENGLOADS DT (sudden stoppage) |
+| `engines[].limit_load_factor` | `float` | LIMNZ | `0.0` | not entered | original | ENGLOADS LIMNZ; quantity: *limit manoeuvre load factor*; override of `external: the FAR 23.337 limit computed from speeds (review N1 instance 4)` |
+| `engines[].max_accel_torque` | `Optional[float]` | FAR 25.361(a)(3)(ii) max accelerating torque, ft-lb | `None` | not entered | sloads | maximum accelerating torque for the 25.361(a)(3)(ii) engine-torque case, a Part 25 supplemental case sloads offers and the FAR 23 suite does not carry (F25-2) |
+| `engines[].thrust_lb` | `Optional[float]` | lbf | `None` | not entered | sloads | hub thrust, carried so sloads can put a thrust line into the balanced free body; the original suite's mount case took none (note 21 carve-out) |
+| `engines[].design_pitch_rate_rad_s` | `Optional[float]` | concept real pitch rate (25.371) | `None` | not entered | sloads | the real pitch or yaw rate a concept design is sized to, for the 25.371 gyroscopic case; the FAR 23 suite prescribed a rate and asked for none |
+| `engines[].design_yaw_rate_rad_s` | `Optional[float]` | concept real yaw rate (25.371) | `None` | not entered | sloads | the real pitch or yaw rate a concept design is sized to, for the 25.371 gyroscopic case; the FAR 23 suite prescribed a rate and asked for none |
+| `engines[].windmill_drag_cd` | `Optional[float]` | a disc drag coefficient (note 66 D-66.12a) | `None` | not entered | sloads | the windmilling propeller's disc drag coefficient, from the maker's data or the 23.367(a)(3) history (design note 66 D-66.12a). Delivered as the failed engine's hub drag in the balanced one-engine-out cases; blank delivers ONENGOUT's Glauert term, the manual's upper bound (C_D,disc 0.50), stated as that bound. The ONENGOUT march reads it too (owner ruling 2026-10-04). Must be positive (refused otherwise); above the bound it is delivered and warned (#343) |
+| `engines[].feather_travel_time_s` | `Optional[float]` | s | `None` | not entered | sloads | the propeller's blade travel time to feather (design note 74 D-74.3): entered, the pilot starts the feather 2 s after the failure (23.367(b), owner assumption) and the drag ramps to Torenbeek's feathered G-83 drag over this time on the 23.367(a)(1) and low-end cases; blank, no feather |
+| `engines[].rotors[].rotor_type` | `RotorType` |  | `RotorType.TURBINE` |  | sloads | turbine rotor model, Step C9 |
+| `engines[].rotors[].weight_lb` | `float` | rotor weight, lb | `**required**` | refused once entered | sloads | turbine rotor model, Step C9 |
+| `engines[].rotors[].diameter_in` | `float` | rotor diameter, inches | `**required**` | refused once entered | sloads | turbine rotor model, Step C9 |
+| `engines[].rotors[].inertia` | `Optional[float]` | measured polar inertia, slug-ft^2 (overrides geometry) | `None` | not entered | sloads | turbine rotor model, Step C9 |
+| `engines[].rotors[].max_rpm` | `float` | signed; clockwise (pilot's view) is positive | `**required**` | refused once entered | sloads | turbine rotor model, Step C9 -- signed, clockwise from the pilot's seat positive: the one owner of the rotor's spin sense (#332) |
 

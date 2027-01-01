@@ -2,7 +2,7 @@
 
 **Owner:** @Sean074 · **Reviewers:** — *(design note 28 MD-6)*
 
-**Status: AGREED 2027-01-01** by the owner, in chat: the approach (one column on the field
+**Status: SHIPPED 2027-01-01** (#537). AGREED 2027-01-01 by the owner, in chat: the approach (one column on the field
 registry, one check that reads it), the field table of §4, and the recommendations on Q1 to Q3
 (§7), each ruled as recommended.
 

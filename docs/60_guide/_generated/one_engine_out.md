@@ -3,21 +3,21 @@
 
 ### Input fields — One Engine Out (`one_engine_out`)
 
-Generated from `sloads/field_registry.py` — the registry of record for where each input field is edited and where it came from. *Origin* `original` means a named `.BAS` program asked for the field; `sloads` marks capability this replication added (`supplied` = the oracle input set needs it anyway). Types, units and defaults are introspected from `sloads/models.py`.
+Generated from `sloads/field_registry.py` — the registry of record for where each input field is edited and where it came from. *Origin* `original` means a named `.BAS` program asked for the field; `sloads` marks capability this replication added (`supplied` = the oracle input set needs it anyway). Types, units and defaults are introspected from `sloads/models.py`. *A zero is* says what a zero in a numeric field means: *a value*; *not entered* (the field derives, or is optional); or *refused*, where zero is never a value and the package, the deck, the printed report, the exports and `sloads assess` refuse it by field (*refused once entered*: once the record that holds it exists).
 
-| Field | Type | Units / notes | Default | Origin | Provenance |
-| --- | --- | --- | --- | --- | --- |
-| `one_engine_out.failed_engine_index` | `int` | which Project.engines[] entry fails | `0` | sloads | which engine fails: sloads carries a multi-engine layout, where ONENGOUT assumed one critical engine and needed no index (Step C5) |
-| `one_engine_out.thrust_decay_time_s` | `float` | TIME2DECAY (thrust -> 0) | `0.0` | original | ONENGOUT TIME2DECAY |
-| `one_engine_out.windmill_drag_time_s` | `float` | TIME2DRAG (windmill drag -> max) | `0.0` | original | ONENGOUT TIME2DRAG |
-| `one_engine_out.rudder_travel_time_s` | `float` | INCTIMERUD (time to full rudder) | `0.0` | original | ONENGOUT INCTIMERUD |
-| `one_engine_out.time_step_s` | `float` | DT (Euler step; program suggests 0.05) | `0.05` | original | ONENGOUT DT (Euler step) |
-| `one_engine_out.mech_failure_decay_time_s` | `float` | s | `0.02` | sloads | the 23.367(a)(2) mechanical failure's thrust decay (design note 74 D-74.5, Lomax p151 0.02-0.10 s): ONENGOUT reused the fuel-flow decay for both cases |
-| `one_engine_out.use_takeoff_power` | `bool` | MAXHP = take-off HP (else max-continuous) | `False` | original | ONENGOUT MAXHP selector |
-| `one_engine_out.speeds_kt` | `List[float]` | default: [VC, VD, VMC or VS] from speeds | `[] (factory)` | original | ONENGOUT evaluation speeds |
-| `one_engine_out.altitude_ft` | `Optional[float]` | VC/VD; default: Project.speeds.shoulder_altitude_ft | `None` | original | ONENGOUT altitude (VC and VD; the manual's shoulder point) |
-| `one_engine_out.vmc_kt` | `Optional[float]` | minimum control speed, KEAS, cited; blank -> VS substituted | `None` | sloads | the minimum control speed, cited to the AFM or TCDS, that 23.367(a) starts both failure cases at: ONENGOUT took whatever speeds it was typed and the manual let Vs stand in for VMC, which holds only when Vs is at or above VMC (#333) |
-| `one_engine_out.takeoff_altitude_ft` | `float` | the low-end (VMC/VS) case's altitude | `0.0` | sloads | the altitude the low-end (VMC or VS) case is flown at: VMC is a take-off condition, where ONENGOUT ran every speed at one altitude (#333) |
-| `one_engine_out.izz_slugft2` | `float` | read on inertia_basis rod_estimate only; 0 -> from the loading | `0.0` | original | ONENGOUT IZZ, read only when weight.inertia_basis is rod_estimate (0 -> from mass) |
-| `one_engine_out.xcg_in` | `float` | 0 -> from each FLIGHT loading marched | `0.0` | original | ONENGOUT XCG (0 -> from mass) |
+| Field | Type | Units / notes | Default | A zero is | Origin | Provenance |
+| --- | --- | --- | --- | --- | --- | --- |
+| `one_engine_out.failed_engine_index` | `int` | which Project.engines[] entry fails | `0` | a value | sloads | which engine fails: sloads carries a multi-engine layout, where ONENGOUT assumed one critical engine and needed no index (Step C5) |
+| `one_engine_out.thrust_decay_time_s` | `float` | TIME2DECAY (thrust -> 0) | `0.0` | a value | original | ONENGOUT TIME2DECAY |
+| `one_engine_out.windmill_drag_time_s` | `float` | TIME2DRAG (windmill drag -> max) | `0.0` | a value | original | ONENGOUT TIME2DRAG |
+| `one_engine_out.rudder_travel_time_s` | `float` | INCTIMERUD (time to full rudder) | `0.0` | a value | original | ONENGOUT INCTIMERUD |
+| `one_engine_out.time_step_s` | `float` | DT (Euler step; program suggests 0.05) | `0.05` | refused | original | ONENGOUT DT (Euler step) |
+| `one_engine_out.mech_failure_decay_time_s` | `float` | s | `0.02` | a value | sloads | the 23.367(a)(2) mechanical failure's thrust decay (design note 74 D-74.5, Lomax p151 0.02-0.10 s): ONENGOUT reused the fuel-flow decay for both cases |
+| `one_engine_out.use_takeoff_power` | `bool` | MAXHP = take-off HP (else max-continuous) | `False` |  | original | ONENGOUT MAXHP selector |
+| `one_engine_out.speeds_kt` | `List[float]` | default: [VC, VD, VMC or VS] from speeds | `[] (factory)` |  | original | ONENGOUT evaluation speeds |
+| `one_engine_out.altitude_ft` | `Optional[float]` | VC/VD; default: Project.speeds.shoulder_altitude_ft | `None` | not entered | original | ONENGOUT altitude (VC and VD; the manual's shoulder point) |
+| `one_engine_out.vmc_kt` | `Optional[float]` | minimum control speed, KEAS, cited; blank -> VS substituted | `None` | not entered | sloads | the minimum control speed, cited to the AFM or TCDS, that 23.367(a) starts both failure cases at: ONENGOUT took whatever speeds it was typed and the manual let Vs stand in for VMC, which holds only when Vs is at or above VMC (#333) |
+| `one_engine_out.takeoff_altitude_ft` | `float` | the low-end (VMC/VS) case's altitude | `0.0` | a value | sloads | the altitude the low-end (VMC or VS) case is flown at: VMC is a take-off condition, where ONENGOUT ran every speed at one altitude (#333) |
+| `one_engine_out.izz_slugft2` | `float` | read on inertia_basis rod_estimate only; 0 -> from the loading | `0.0` | a value | original | ONENGOUT IZZ, read only when weight.inertia_basis is rod_estimate (0 -> from mass) |
+| `one_engine_out.xcg_in` | `float` | 0 -> from each FLIGHT loading marched | `0.0` | a value | original | ONENGOUT XCG (0 -> from mass) |
 
