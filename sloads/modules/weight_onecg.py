@@ -196,8 +196,25 @@ class CaseMassProperties(NamedTuple):
     skipped: List[Tuple[str, str]]
 
 
+#: The stored mass slice is held to this many significant figures (#532). On the
+#: distributed basis (#512) an inertia passes through ``tan``, ``exp``, ``sin``
+#: and ``cos`` in the strip geometry, which are not correctly rounded and differ
+#: in the last bit between platforms; a slice stored on one then failed the
+#: exact comparison with its derivation on another (``tests/test_derived.py``).
+#: Twelve figures is four short of a double's sixteen, and far past any input.
+STORED_SIGNIFICANT_FIGURES = 12
+
+
+def stored_figure(value: float) -> float:
+    """``value`` at :data:`STORED_SIGNIFICANT_FIGURES`, the same bits on every platform."""
+    if not value or not math.isfinite(value):
+        return value
+    digits = STORED_SIGNIFICANT_FIGURES - 1 - math.floor(math.log10(abs(value)))
+    return round(value, digits)  # note 65 exempt: arithmetic on a stored value, not text
+
+
 def _mass_case(condition: ConditionResult, name: str, *, ceiling: bool) -> MassCase:
-    v = {lv.key: lv.value for lv in condition.values}
+    v = {lv.key: stored_figure(lv.value) for lv in condition.values}
     return MassCase(
         name=name, weight_lb=v["weight"], cg_x=v["xbar_fus_station"], cg_y=0.0,
         cg_z=v["zbar_waterline"], ixx=v["ixx_lb_in_2"], iyy=v["iyy_lb_in_2"],

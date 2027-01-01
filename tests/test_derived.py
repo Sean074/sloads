@@ -41,6 +41,30 @@ def test_every_example_stores_the_mass_it_derives(path):
     assert refresh_derived(project) == []
 
 
+def test_a_stored_figure_is_the_same_on_every_platform():
+    """#532: CI on linux derived one ``concept_regional_jet`` yaw inertia as
+    1422619966.7022166 where macOS had stored 1422619966.7022169, one unit in the
+    last place apart, and the exact comparison above failed on linux alone. The
+    stored slice is held to twelve significant figures, where both are one value."""
+    import math
+
+    from sloads.modules.weight_onecg import STORED_SIGNIFICANT_FIGURES, stored_figure
+
+    assert STORED_SIGNIFICANT_FIGURES == 12
+    assert stored_figure(1422619966.7022166) == stored_figure(1422619966.7022169) == 1422619966.7
+    assert stored_figure(91.99999999999999) == 92.0
+    assert stored_figure(-5584354.962112821) == -5584354.96211
+    assert stored_figure(0.0) == 0.0 and stored_figure(1e-7) == 1e-7
+    # Every stored number of every example is already at twelve figures.
+    for path in _EXAMPLES:
+        with open(path, encoding="utf-8") as fh:
+            for case in json.load(fh)["mass"]["cases"]:
+                for key, value in case.items():
+                    if isinstance(value, float):
+                        assert value == stored_figure(value), (os.path.basename(path), key)
+                        assert math.isfinite(value)
+
+
 def test_derived_slices_are_result_slices():
     assert set(DERIVED_SLICES) <= set(RESULT_SLICES)
     assert "mass" in DERIVED_SLICES
