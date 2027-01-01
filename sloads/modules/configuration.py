@@ -47,8 +47,10 @@ from ..models import (
     ModuleResult,
     Project,
     SurfaceInput,
+    TailLoadsInput,
     TailType,
     Vec3,
+    VTailLoadsInput,
 )
 from ..picks import extreme
 from ..registry import register
@@ -83,6 +85,22 @@ _WING = "wing"
 # one-line change, same convention as the neutral-point assumptions above.
 _V_TAIL_DIHEDRAL_DEG = 40.0
 
+
+
+def _resolved_tails(project: Project) -> Tuple[Optional[TailLoadsInput], Optional[VTailLoadsInput]]:
+    """The tail records every reader of this module uses: a blank area, span or
+    MAC station is the drawn tail's (design note 54 D-54.1), as SELECT reads it.
+
+    One owner (#539): the stability estimate and the mass-station seed read the
+    typed fields raw, so a blank one the drawn tail supplies dropped the
+    estimate while the loads used the drawn value.
+    """
+    from .select import effective_tail_inputs, effective_vtail_inputs
+
+    ht = project.tail_loads
+    with contextlib.suppress(ValueError):    # the ARW refusal is SELECT's to make
+        ht = effective_tail_inputs(project) or ht
+    return ht, effective_vtail_inputs(project) or project.vtail_loads
 
 def _hinge_fraction(aft_hinge_sqft: float, area_sqft: float) -> float:
     """Elevator/rudder chord fraction (hinge line to TE) from the native areas.
@@ -130,10 +148,7 @@ def tail_planform(layout: LayoutInput,
         # The resolved records (note 36 OV-1; design note 69 D-69.17): a blank
         # hinge half derives from the control's boundary lines, and the band
         # this sketch shades is the aft share SELECT loads.
-        from .select import effective_tail_inputs, effective_vtail_inputs
-        with contextlib.suppress(ValueError):    # the ARW refusal is SELECT's to make
-            ht = effective_tail_inputs(project) or ht
-        vt = effective_vtail_inputs(project) or vt
+        ht, vt = _resolved_tails(project)
     # default: a tail the project lacks has no area, span or height in the layout sketch
     h_area = ht.htail_area_sqft if ht is not None else 0.0
     h_span_in = 2.0 * ht.htail_semispan_in if ht is not None else 0.0
@@ -394,10 +409,8 @@ def component_stations(project: Project) -> Dict[str, Vec3]:
 
     geometry = project.geometry
     layout = (geometry.parametric if geometry is not None else None) or LayoutInput()
-    empennage = geometry.empennage if geometry is not None else None
     landing_gear = geometry.landing_gear if geometry is not None else None
-    ht = empennage.htail if empennage is not None else None
-    vt = empennage.vtail if empennage is not None else None
+    ht, vt = _resolved_tails(project)
     stations: Dict[str, Vec3] = {}
     try:
         geom = _wing_geometry(project)
@@ -488,13 +501,13 @@ def _stability_condition(project: Project, geom: dict) -> Optional[ConditionResu
     """Tail-volume neutral point + static margin (Ref 1 Ch 8 first-cut).
 
     Reads the h-tail area and 25%-MAC station from the Step-G6 single-source
-    ``geometry.empennage.htail``; the tail arm is derived as ``xt25`` minus the 25%
+    ``geometry.empennage.htail``, resolved (:func:`_resolved_tails`: a blank one
+    is the drawn tail's, #539); the tail arm is derived as ``xt25`` minus the 25%
     wing-MAC station (``XLEMAC + 0.25*MAC``), so it is not stored twice. The wing
     area and MAC frame are the stored planform's (D-69.2), as ``MacReference``
     below has always claimed.
     """
-    emp = project.geometry.empennage if project.geometry is not None else None
-    ht = emp.htail if emp is not None else None
+    ht, _ = _resolved_tails(project)
     mac = geom["MAC"]
     xlemac = geom["XLE(MAC) station of MAC LE"]
     wing_area_sqft = _wing_area_sqft(geom)
