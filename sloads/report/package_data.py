@@ -426,6 +426,9 @@ def _named_files(doc: "OracleDocument",
         stated += [f"{c.case_id} {c.title}: substitute "
                    + oeo.substitute_statement(c, s).render(system)
                    for c, s in oeo.substitutes(marches)]
+        # What the project leaves out, and what is then not delivered (#538).
+        from ..input_statements import statement_lines
+        stated += statement_lines(project)
         header += "".join(csv_text.note_block(s) for s in stated)
         # The run each case was taken from, by its number in the V-n file
         # (design note 92): the case id is the key here, the V-n case there.

@@ -104,6 +104,7 @@ from ..derived_geometry import (
     sob_station,
 )
 from ..field_registry import refuse_never_zero
+from ..input_statements import statement_lines
 from ..joints import JointName, wing_lra_point
 from ..joints import joints as joint_register
 from ..models import BalancedCaseResult, BalancedLoad, LraMeshInput, Project
@@ -1440,6 +1441,12 @@ def lra_model_bdf(project: Project, *,
     flaps_down = flaps_down_statement(project)
     if flaps_down:
         head += ["$", *comment(flaps_down)]
+    not_entered = statement_lines(project)      # #538: one owner, three surfaces
+    if not_entered:
+        head += ["$", "$ ------------------------------ INPUT NOT ENTERED"]
+        for line in not_entered:
+            head += [f"$ {ln}" for ln in textwrap.wrap(line, width=70, initial_indent="- ",
+                                                     subsequent_indent="    ")]
     head.append("$")
     for sid, case in zip(sids, cases):
         head += [

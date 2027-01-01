@@ -108,6 +108,11 @@ Checks (14 CFR / Reference-1 context in each predicate):
                              page that edits it. The delivery refuses on the same
                              sentence (``field_registry.zero_refusals``, design
                              note 93).
+- ``input_not_entered``    -- an optional section the project lacks (no tail
+                             section: no tail case is delivered) or a wing table
+                             that holds no point (no twist): what the delivery
+                             then is, on the page that enters it (#538). The
+                             deck header and the case index say the same.
 - ``chosen_value_replaced`` -- an entered design speed or load factor that is not
                              the one used: below its regulatory minimum and raised
                              to it, or a VA above VC. The field and both numbers
@@ -2271,6 +2276,17 @@ def _check_flap_ng_fallback(project: Project) -> List[ConsistencyWarning]:
     return [ConsistencyWarning("flap_ng_fallback", unit_text(f"Flap loads: {reason}."), PAGE_FLAP)]
 
 
+def _check_input_not_entered(project: Project) -> List[ConsistencyWarning]:
+    """``input_not_entered`` -- #538: an empty wing table or an optional section
+    the project lacks, stated on the page that enters it. The sentences are
+    :func:`sloads.input_statements.input_statements`'; the deck header and the
+    case index print the same ones."""
+    from .input_statements import CODE, input_statements
+
+    return [ConsistencyWarning(CODE, unit_text(statement.sentence), statement.page)
+            for statement in input_statements(project)]
+
+
 def _check_zero_never_a_value(project: Project) -> List[ConsistencyWarning]:
     """``zero_never_a_value`` -- design note 93 D-93.4. A project with such a
     zero still opens and each page still runs; the page says what to fix, and
@@ -2617,4 +2633,5 @@ def _consistency_warnings(project: Project) -> List[ConsistencyWarning]:
     out += _check_flap_ng_fallback(project)
     out += _check_chosen_values_replaced(project)
     out += _check_zero_never_a_value(project)
+    out += _check_input_not_entered(project)
     return out
