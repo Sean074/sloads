@@ -25,7 +25,7 @@ and the deck beside it cannot state different units for one load.
 from __future__ import annotations
 
 import io as _io
-from typing import List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence
 
 from .. import csv_text
 from ..case_ids import ASSEMBLED_DECK, COMPONENT_DECK, deck_load_id, stated_paragraph
@@ -86,7 +86,30 @@ LOAD_ID_COLUMN = {
 }
 
 
-def case_index_rows_from(*groups: Sequence, assembled: Sequence = ()) -> List[dict]:
+#: The case index column that holds a case's V-n case number: the key of its row
+#: in ``vn_conditions.csv`` (design note 92, ruled at build). One owner, because
+#: the V-n file's own column is named by it.
+VN_CASE_COLUMN = "V-n case"
+
+
+def vn_case_numbers(vn: Sequence) -> Dict[tuple, int]:
+    """Each balanced point's case number by its run key -- condition,
+    configuration, CG case, altitude -- which is what a ``CaseRef`` carries
+    (D-63.11). Two points on one key are refused: the key would name neither."""
+    out: Dict[tuple, int] = {}
+    for p in vn:
+        key = (p.condition, p.config, p.cg, p.altitude_ft)
+        if key in out:
+            raise ValueError(
+                f"V-n cases {out[key]} and {p.case} are both '{p.condition}', "
+                f"{p.config}, {p.cg}, {p.altitude_ft:g} ft: a case id traced to "  # note 65 exempt: an identifier
+                "that run would name two rows")
+        out[key] = p.case
+    return out
+
+
+def case_index_rows_from(*groups: Sequence, assembled: Sequence = (),
+                         vn: Sequence = ()) -> List[dict]:
     """One row per distinct ``case_id`` across any number of case-carrying object
     groups (anything with a ``.case_ref`` -- ``WingLoadResult``, ``BodyLoadResult``,
     ``TailChordResult``, ``ControlSurfaceLoadResult``, ``CriticalCondition``,
@@ -116,9 +139,26 @@ def case_index_rows_from(*groups: Sequence, assembled: Sequence = ()) -> List[di
     that both stands as a component view and assembles fills both, which is the
     point of carrying two columns (design note 17). See
     :data:`LOAD_ID_COLUMN` on why the headers still say "deck".
+
+    ``vn`` is the V-n matrix the cases were taken from. With it each row states
+    its **V-n case number**, the key of the run's row in ``vn_conditions.csv``
+    (design note 92): the release id is looked up here, the run there. Blank on
+    a case with no V-n point behind it (a ground or engine case). A case that
+    names a run the matrix does not hold is refused by name.
     """
     by_id: dict = {}
     rows: List[dict] = []
+    numbers = vn_case_numbers(vn)
+
+    def vn_case(ref) -> object:
+        if not numbers or not ref.run:
+            return ""
+        key = (ref.run, ref.config, ref.cg, ref.altitude_ft)
+        if key not in numbers:
+            raise ValueError(
+                f"case {ref.case_id} names the run '{ref.run_key}', which is not "
+                "a row of the V-n matrix: it cannot be traced to its conditions")
+        return numbers[key]
 
     def add(item, family: str, hand: str = "") -> None:
         ref = item.case_ref
@@ -141,6 +181,7 @@ def case_index_rows_from(*groups: Sequence, assembled: Sequence = ()) -> List[di
                 # The run key beside the slot id (note 63 D-63.11): the V-n
                 # point's manoeuvre label and configuration, which with CG and
                 # altitude name the balanced point whatever its matrix position.
+                VN_CASE_COLUMN: vn_case(ref),
                 "Run": ref.run,
                 "Config": ref.config,
                 "CG": ref.cg,
@@ -204,7 +245,8 @@ def case_index_rows(project: Project, extra: Sequence = (),
     if project.envelope is not None and project.envelope.critical is not None:
         groups.append(project.envelope.critical.conditions)
     groups.append(extra)
-    return case_index_rows_from(*groups, assembled=assembled)
+    vn = project.envelope.vn if project.envelope is not None else ()
+    return case_index_rows_from(*groups, assembled=assembled, vn=vn)
 
 
 #: The run key (``Run``, ``Config`` with ``CG`` and ``Altitude``) sits beside
@@ -212,7 +254,8 @@ def case_index_rows(project: Project, extra: Sequence = (),
 #: number, the run key the condition's name.
 _CASE_INDEX_FIELDS = ["ID", LOAD_ID_COLUMN[COMPONENT_DECK],
                       LOAD_ID_COLUMN[ASSEMBLED_DECK], "Component", "Condition",
-                      "Load type", "Run", "Config", "CG", "Speed (kt)", "Altitude (ft)", "FAR", "SF"]
+                      "Load type", VN_CASE_COLUMN, "Run", "Config", "CG", "Speed (kt)",
+                      "Altitude (ft)", "FAR", "SF"]
 
 
 def _rows_to_csv(rows: List[dict], header_comment: str = "") -> str:
@@ -241,11 +284,11 @@ def case_index_csv(project: Project, extra: Sequence = (), header_comment: str =
 
 
 def case_index_csv_from(*groups: Sequence, header_comment: str = "",
-                        assembled: Sequence = ()) -> str:
+                        assembled: Sequence = (), vn: Sequence = ()) -> str:
     """The case-index table as CSV text, from explicit case-carrying object groups
     (for a caller -- e.g. the Export page -- that recomputes results live rather
     than reading them off ``Project``)."""
-    return _rows_to_csv(case_index_rows_from(*groups, assembled=assembled),
+    return _rows_to_csv(case_index_rows_from(*groups, assembled=assembled, vn=vn),
                         header_comment)
 
 

@@ -434,8 +434,21 @@ def _named_files(doc: "OracleDocument",
             entered = []
         stated += entered
         header += "".join(csv_text.note_block(s) for s in stated)
+        # The run each case was taken from, by its number in the V-n file
+        # (design note 92): the case id is the key here, the V-n case there.
+        try:
+            vn = default_envelope(project).vn
+        except REFUSALS:
+            vn = []
+        if vn:
+            header += csv_text.note_block(
+                f"{rt.VN_CASE_COLUMN} is the Case number of the balanced flight "
+                f"condition the case was taken from, the key of its row in "
+                f"{VN_CONDITIONS_CSV}. The number holds within this package; "
+                "across revisions of a project a run is matched on Run, Config, "
+                "CG and Altitude.")
         return rt.case_index_csv_from(*groups, header_comment=header,
-                                      assembled=assembled)
+                                      assembled=assembled, vn=vn)
 
     human = ("as stated in this manifest's Units section")
     versus = (" Its rows are the component's own applied loads and are not the "

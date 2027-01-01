@@ -46,6 +46,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from sloads.cg_cases import flight_cases
+from sloads.report.oracle_sections import VN_MASS_CASE_COLUMN
 from sloads import io
 from sloads.aero_curves import inertia_drag_factor
 from sloads.cg_cases import flight_case_ids, flight_cases
@@ -445,6 +447,13 @@ def test_the_csv_carries_exactly_the_rows_the_appendix_prints():
         # #242: nineteen columns, five of them defined nowhere else.
         body = "\n".join(ln for ln in text.splitlines() if not ln.startswith("#"))
         rows = list(csv.reader(_io.StringIO(body)))
+        # The file names the mass case beside its CG id, which the page reads off
+        # the mass-case table above it (design note 92, #533): the one column
+        # the file has and the two tables do not.
+        assert rows[0][1] == VN_MASS_CASE_COLUMN, name
+        names = {c.name for c in flight_cases(reduce_to_oracle_inputs(project))}
+        assert {r[1] for r in rows[1:]} <= names, name
+        rows = [r[:1] + r[2:] for r in rows]
         assert rows[0] == list(state.columns) + list(loads.columns[3:]), name
         assert len(rows) - 1 == len(state.rows) == len(loads.rows), name
         for out, row_s, row_l in zip(rows[1:], state.rows, loads.rows):
