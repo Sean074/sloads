@@ -838,6 +838,69 @@ def test_the_delivered_side_gust_is_23_443_c_by_hand():
         base / k_over_l ** 2, rel_tol=1e-4)
 
 
+def test_the_shipped_project_s_fin_loads_are_the_printed_ones():
+    """**#530 row 2, end to end.** ``test_critical_vtail_loads_match_appendix_a``
+    builds its ``VTailLoadsInput`` by hand; here the shipped
+    ``examples/ga6_normal.project.json`` goes in untouched and SELECT's fin loads
+    are scored against Appendix A p. 199: sudden rudder 591 (rudder 167), yaw to
+    sideslip -684 and 591 (rudder 110), yaw 15 deg -526, side gust 604 with IZZ
+    4169.164 slug-ft^2."""
+    p = io.load_project(_GA)
+    vt = {c.label: _vals(c) for c in select.build_critical(p).conditions if c.component == "vtail"}
+    assert set(vt) == {"SUDDEN RUDDER", "YAW TO SIDESLIP", "YAW 15 NEUTRAL", "SIDE GUST"}
+    assert math.isclose(vt["YAW TO SIDESLIP"]["Load due to yaw 19.5deg (cp 25%)"], -684, rel_tol=1e-3)
+    assert math.isclose(vt["YAW 15 NEUTRAL"]["Total tail load (cp 25%)"], -526, rel_tol=1e-3)
+    assert math.isclose(vt["SIDE GUST"]["Yaw inertia IZZ"], 4169.164, rel_tol=1e-3)
+    assert math.isclose(vt["SUDDEN RUDDER"]["Total tail load"], 591, rel_tol=1.5e-2)  # band: -0.91 %: the rudder's large-deflection factor is entered at 1.0 by ruling (#453); the page corresponds to 1.009
+    assert math.isclose(vt["YAW TO SIDESLIP"]["Load due to rudder (cp 50%)"], 591, rel_tol=1.5e-2)  # band: the same EFV ruling (#453)
+    assert math.isclose(vt["SUDDEN RUDDER"]["Load on rudder"], 167, rel_tol=1.5e-2)  # band: the same EFV ruling (#453)
+    assert math.isclose(vt["YAW TO SIDESLIP"]["Load on rudder"], 110, rel_tol=1.5e-2)  # band: the same EFV ruling (#453), on the camber share of the rudder load
+    # With EFV at the chart's 1.009 the project reproduces each rudder figure of p. 199.
+    p.vtail_loads.rudder_large_deflection_factor = 1.009
+    efv = {c.label: _vals(c) for c in select.build_critical(p).conditions if c.component == "vtail"}
+    assert math.isclose(efv["SUDDEN RUDDER"]["Total tail load"], 591, rel_tol=1e-3)
+    assert math.isclose(efv["YAW TO SIDESLIP"]["Load due to rudder (cp 50%)"], 591, rel_tol=1e-3)
+    assert efv["SUDDEN RUDDER"]["Load on rudder"] == pytest.approx(167, abs=0.5)   # printed integer
+    assert efv["YAW TO SIDESLIP"]["Load on rudder"] == pytest.approx(110, abs=0.5)  # printed integer
+    # The side gust: DEVIATION, registered (02_approved_corrections.md, the side gust's
+    # lateral mass ratio, #510). Delivered 585.7 lb; the program's form of the ratio,
+    # on this project's own inputs, gives the printed 604.
+    p = io.load_project(_GA)
+    assert math.isclose(vt["SIDE GUST"]["Total tail load (cp 25%)"], 585.7, rel_tol=1e-3)
+    cgs = {k.name: k for k in flight_cases(p)}
+    inputs = select.effective_vtail_inputs(p)
+    programmed = max(
+        select._vt_side_gust(v, cgs[v.cg], inputs, vt["SIDE GUST"]["Yaw inertia IZZ"],
+                             as_programmed=True)
+        for v in select.default_envelope(p).vn if v.condition == "BAL C")
+    assert math.isclose(programmed, 604, rel_tol=1e-3)
+
+
+def test_the_shipped_project_s_horizontal_tail_figures_are_the_printed_ones():
+    """**#530 row 3, end to end.** The horizontal tail figures the hand-built
+    ``TailLoadsInput`` tests score and #506 did not: from the shipped project,
+    Appendix A "Critical Horizontal Tail Loads": the checked manoeuvres' pitch inertia
+    Iyy 2242.777 and 2723.372 (p. 196), the up and down gust increments 1016.986 and
+    -981.5886 (p. 197), and the balancing totals 519.85 / -613.92 with LT25 907.62
+    (p. 195). The 23.427 unsymmetrical load -1204.7 (RH -700.4, LH -504.3,
+    72 %) is the approved deviation M1-4 from the page's -1111.8 (the listing and the
+    CFR govern; ``test_htail_gust_and_unsymmetrical_match_appendix_a``)."""
+    p = io.load_project(_GA)
+    h = {c.label: _vals(c) for c in select.build_critical(p).conditions if c.component == "htail"}
+    assert math.isclose(h["CHECKED MAN DN"]["Pitch inertia Iyy"], 2242.777, rel_tol=1e-3)
+    assert math.isclose(h["CHECKED MAN UP"]["Pitch inertia Iyy"], 2723.372, rel_tol=1e-3)
+    assert math.isclose(h["GUST UP RETRACTED"]["Gust increment (cp 25%)"], 1016.986, rel_tol=1e-3)
+    assert math.isclose(h["GUST DN RETRACTED"]["Gust increment (cp 25%)"], -981.5886, rel_tol=1e-3)
+    u = h["UNSYMMETRICAL"]
+    assert math.isclose(u["Total tail load"], -1204.7, rel_tol=1e-3)   # printed -1111.8, approved M1-4
+    assert math.isclose(u["RH side load"], -700.4, rel_tol=1e-3)       # printed -646.4
+    assert math.isclose(u["LH side load"], -504.3, rel_tol=1e-3)       # printed -465.4
+    assert math.isclose(u["Other-side percent"], 72.0, abs_tol=0.05)
+    assert math.isclose(h["BAL UP RETRACTED"]["Total tail load"], 519.85, rel_tol=4e-3)  # band: as case 202 LT above: the approved wing MAC and FLTLOADS' stall band on the STALL +N point
+    assert math.isclose(h["BAL DN RETRACTED"]["Total tail load"], -613.92, rel_tol=2e-3)  # band: -0.19 %, wing MAC (approved)
+    assert math.isclose(h["BAL UP RETRACTED"]["AoA load LT25 (cp 25%)"], 907.62, rel_tol=1e-3)
+
+
 def test_vtail_far_references():
     p = _ga6_three_altitudes()
     p.vtail_loads = _VTAIL

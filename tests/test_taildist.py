@@ -72,7 +72,7 @@ _VT_ORACLE = [
     (0.00, 679.00, [0.000, 0.370, 0.000, 0.462, 0.462]),
     (-1076.00, 679.00, [-2.014, -0.134, 0.000, 0.000, 0.252]),
     (-827.00, 0.00, [-1.548, -0.387, 0.000, -0.355, -0.161]),
-    (950.00, 0.00, [1.778, 0.445, 0.000, 0.408, None]),
+    (950.00, 0.00, [1.778, 0.445, 0.000, 0.408, 0.185]),  # X5 read from the page (#530); it was skipped as unread
 ]
 
 
@@ -92,10 +92,111 @@ def test_horizontal_chordwise_oracle():
 
 
 def test_vertical_chordwise_oracle():
-    """All 4 Appendix A vertical-tail chordwise distributions (p245)."""
+    """All 4 Appendix A vertical-tail chordwise distributions (p245).
+
+    **A printed-page disagreement, recorded (#530 row 1; owner away, safe default:
+    no code or delivered number changed).** The loads p. 245 prints as TAILDIST's
+    input are not SELECT's own printed fin loads. SELECT, p. 199: sudden rudder
+    LT50 591; yaw to sideslip LT25 -684 with LT50 591; yaw 15 deg LT25 -526; side
+    gust LT25 604. p. 245: 679, -1076/679, -827, 950. Every angle-of-attack load is
+    p. 199's times 1.573 (1076/684, 827/526, 950/604) and the rudder load p. 199's
+    times 1.149 (679/591). The pipeline follows p. 199 (585.6, -683.4/585.6,
+    -525.7, 585.7; the rudder -0.91 % by the ruled EFV 1.0, #453, the gust by the
+    approved correction 23.443(c)) and is scored against it end to end below.
+
+    Not determined: why p. 245 differs. What Reference 1 shows: TAILDIST.BAS takes
+    LT25 and LT50 at the keyboard (Appendix C p. 485, lines 1120-1140, "ENTER LOAD ON
+    VERT TAIL DUE TO ANGLE OF ATTACK AT 25% MAC"; Ch 10 p. 83, "LT25 ... and LT50 ...
+    are input"), so nothing ties the page to SELECT's run; the page's geometry is
+    this airplane's (2137 = 14.84 sq ft, 754 = 5.236 sq ft, p. 199). One common
+    factor on all three alpha loads, the side gust included, points at the fin's
+    a_vt q S product of some other run, and a separate factor on the rudder load,
+    but no page names that run. This test scores the routine on the page's own
+    inputs, which is all the page supports."""
     for lt25, lt50, expect in _VT_ORACLE:
         stations = chordwise_pressures(lt25, lt50, _VT_AREA, _VT_AFT, _VT_SPAN)
         _check(stations, expect)
+
+
+#: Appendix A p. 199, SELECT's "Critical Vertical Tail Loads": (LT25, LT50) per
+#: condition, as printed. The side gust's 604 is the program's lateral mass ratio;
+#: the delivered load follows 23.443(c) (approved correction, #510).
+_VT_SELECT_P199 = {
+    "SUDDEN RUDDER": (0.0, 591.0),
+    "YAW TO SIDESLIP": (-684.0, 591.0),
+    "YAW 15 NEUTRAL": (-526.0, 0.0),
+    "SIDE GUST": (604.0, 0.0),
+}
+
+#: p. 245's TAILDIST input, the same four conditions in the same order.
+_VT_P245_LOADS = dict(zip(_VT_SELECT_P199, [(lt25, lt50) for lt25, lt50, _ in _VT_ORACLE]))
+
+
+def test_the_fin_page_s_loads_are_select_s_times_two_unexplained_factors():
+    """The disagreement of p. 245 with p. 199, as arithmetic on the two printed sets
+    (recorded, #530 row 1): 1.573 on every angle-of-attack load, 1.149 on the rudder
+    load. Both pages' figures are integers, so the ratios carry about 0.1 %."""
+    for name, (lt25, lt50) in _VT_SELECT_P199.items():
+        page25, page50 = _VT_P245_LOADS[name]
+        if lt25:
+            assert math.isclose(page25 / lt25, 1.573, abs_tol=1.5e-3), name  # band: ratio of two printed integers (±0.5 lb on 526 is ±0.1 %)
+        if lt50:
+            assert math.isclose(page50 / lt50, 1.149, abs_tol=1.5e-3), name  # band: ratio of two printed integers
+
+
+def _pipeline_fin():
+    p = io.load_project(_GA)
+    return p, {r.case: r for r in build_tail_chordwise(p) if r.component == "vtail"}
+
+
+def test_the_fin_chain_from_the_project_delivers_select_s_printed_loads():
+    """End to end (P1 rule 2, #530 row 1): ``examples/ga6_normal.project.json`` ->
+    SELECT -> TAILDIST, scored against SELECT's printed fin loads, p. 199, since
+    p. 245 cannot be (see ``test_vertical_chordwise_oracle``). The chord stations are
+    p. 245's: the page's geometry is this airplane's."""
+    _, fin = _pipeline_fin()
+    assert set(fin) == set(_VT_SELECT_P199)
+    # The yaw loads, exact (p. 199: -684, -526).
+    assert math.isclose(fin["YAW TO SIDESLIP"].lt25, -684.0, rel_tol=REL)
+    assert math.isclose(fin["YAW 15 NEUTRAL"].lt25, -526.0, rel_tol=REL)
+    # The rudder loads: the large-deflection factor EFV is entered at 1.0 by ruling
+    # (#453); p. 199 corresponds to 1.009, and with it the load is 591 at ±0.1 %
+    # (tests/test_select.py::test_vtail_large_deflection_factor_recovers_oracle).
+    for name in ("SUDDEN RUDDER", "YAW TO SIDESLIP"):
+        assert math.isclose(fin[name].lt50, 591.0, rel_tol=1.5e-2), name  # band: -0.91 %: EFV entered at 1.0 by ruling (#453); the page corresponds to 1.009
+        assert math.isclose(fin[name].lt50 * 1.009, 591.0, rel_tol=REL), name
+    # The side gust: DEVIATION, registered (02_approved_corrections.md, the side
+    # gust's lateral mass ratio, #510). The delivered load is 23.443(c)'s, 585.7 lb
+    # (tests/test_select.py::test_the_delivered_side_gust_is_23_443_c_by_hand); the
+    # printed 604 is the program's form, reproduced from this project in
+    # tests/test_select.py::test_the_shipped_project_s_fin_loads_are_the_printed_ones.
+    assert math.isclose(fin["SIDE GUST"].lt25, 585.7, rel_tol=REL)   # printed 604 (p. 199), approved correction
+    # The zeros p. 199 implies: camber only on a sudden rudder, alpha only at 15 deg
+    # of yaw and in the gust.
+    assert fin["SUDDEN RUDDER"].lt25 == 0.0
+    assert fin["YAW 15 NEUTRAL"].lt50 == 0.0 and fin["SIDE GUST"].lt50 == 0.0
+    # p. 245's chord stations, from the project's fin geometry.
+    for r in fin.values():
+        xs = [s.x for s in r.stations]
+        for got, printed in zip(xs, [0.0, 9.372807, 37.49123, 11.70175, 25.78947]):
+            assert math.isclose(got, printed, rel_tol=REL, abs_tol=ABS), (r.case, got, printed)
+
+
+def test_the_fin_pressures_are_the_routine_s_on_the_pipeline_s_own_loads():
+    """Internal consistency on the delivered loads (#530 row 1): each fin profile is
+    the p. 245 routine evaluated on the load SELECT hands on, with the page's
+    geometry, and it integrates back to LT25 + LT50 with its moment at 25 % and 50 %
+    of the chord. Which printed loads are right is not decided here."""
+    _, fin = _pipeline_fin()
+    for r in fin.values():
+        again = chordwise_pressures(r.lt25, r.lt50, _VT_AREA, _VT_AFT, _VT_SPAN)
+        for got, want in zip(r.stations, again):
+            assert math.isclose(got.psi, want.psi, rel_tol=REL, abs_tol=ABS), (r.case, got.x)
+        force, moment = _resultant(r.stations, _VT_SPAN)
+        chord = r.stations[2].x
+        assert math.isclose(force, r.lt25 + r.lt50, rel_tol=1e-9, abs_tol=1e-6), r.case
+        assert math.isclose(moment, chord * (0.25 * r.lt25 + 0.5 * r.lt50),
+                            rel_tol=1e-9, abs_tol=1e-6), r.case
 
 
 def test_chord_stations():

@@ -66,6 +66,38 @@ def test_aileron_pipeline():
         ("W-50", "AILERON DOWN"), ("W-51", "AILERON UP")]
 
 
+def test_the_up_throw_and_both_pressures_from_the_project():
+    """**#530 row 7, end to end.** ``test_aileron_pipeline`` scores the down load
+    from the project; the up load (-180.96 lb) and both pressures (+0.484 and -0.323
+    lb/in^2, Appendix A p. 200) were scored only on the typed speeds 121/170/213.
+    From the project, each sits where the page's does times the computed VA over the
+    typed 121 (the VC deflection is (VA/VC) x full, so every VC figure follows VA),
+    less the 0.08 % of the program's q = V^2/295; against the listing's unrounded
+    figure that holds at ±0.1 %."""
+    from sloads.modules.structural_speeds import design_speed_values
+
+    p = io.load_project(_GA)
+    down, up = build_aileron(p)
+    assert (down.case, up.case) == ("down aileron", "up aileron")
+    assert up.v_kt == 170.0
+    va = design_speed_values(p, p.speeds).va
+    assert math.isclose(up.load_lb, -180.96, rel_tol=4e-3), up.load_lb  # band: p200 was run with VA entered as 121; the computed VA is 121.34 (+0.28 %), less 0.08 % for the program's q = V^2/295
+    assert math.isclose(up.load_lb, -180.96 * (va / 121.0), rel_tol=REL)
+    up_psi, down_psi = up.stations[0].psi, down.stations[0].psi
+    assert math.isclose(down_psi, 0.484, rel_tol=4e-3), down_psi  # band: the same VA (+0.28 %), less 0.08 % for q = V^2/295
+    assert math.isclose(up_psi, -0.323, rel_tol=4e-3), up_psi  # band: the same VA, and the page rounds -0.3227 to -0.323
+    # AILERON.BAS replayed on the page's inputs (Appendix C p450, lines 56, 90, 190),
+    # unrounded, then carried to the computed VA.
+    bas_down = 0.04 * 15.0 * (121.0 / 170.0) * (1.3 + 5.188) * 170.0 ** 2 / 295
+    bas_up = 0.04 * (121.0 / 170.0 * -10.0) * (1.3 + 5.188) * 170.0 ** 2 / 295
+    assert f"{bas_down:.2f}" == "271.44" and f"{bas_up:.2f}" == "-180.96"
+    hinge = (1.3 + 0.5 * 5.188) * 144
+    assert math.isclose(down_psi, bas_down / hinge * (va / 121.0), rel_tol=REL)
+    assert math.isclose(up_psi, bas_up / hinge * (va / 121.0), rel_tol=REL)
+    # The profile: constant from the leading edge to the hinge, zero at the trailing edge.
+    assert up.stations[1].psi == up_psi and up.stations[-1].psi == 0.0
+
+
 def test_each_throw_states_its_own_id_and_its_own_factor():
     """#526: one condition carried both throws under W-50 and the down throw's factor,
     so the up load, the larger on ``atr42_300`` and ``baron_58``, had no row in the case
