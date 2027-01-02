@@ -1,1 +1,0 @@
-- **The 25.341 dynamic gust is measured and ranks above the method's error bar (#432, tier M, 2027-01-01).** On `atr42_300` the rigid tuned gust is 7–17 % below the delivered Pratt load; the flexible response is unconservative at engine mounts and wingtips. Ruled out of scope for sloads: sbeam's analysis. The regulation is saved verbatim. No delivered load moves.

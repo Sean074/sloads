@@ -1,1 +1,0 @@
-- **The horizontal tail's root table states the heavier half of a handed case, named (#518, tier M, 2026-12-31).** The root pick was a tie that list order gave to the port side, so 23.427 and induced-roll cases read 19 to 71 % low in root shear. The table has a Side column and names its cut.

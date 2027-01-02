@@ -1,1 +1,0 @@
-- **The fuselage load on the wing is the body beam's reaction (#519, tier M, 2026-12-31).** Everything the wing carries in the case's loading comes off: structure, wing fuel, wing-mounted engines and gear. The printed value stood 44 % (`atr42_300`) and 89 % (`baron_58`) above the reaction, and F-01 was not the largest. An approved correction: `ga6_normal` moves 0.7 %.

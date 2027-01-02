@@ -1,1 +1,0 @@
-- **The wing files and the deck carry one wing torsion (#508, tier M, 2026-12-31).** The wing chain centres the panel mass on the entered wing item, as the deck does, where it kept WINGINER's 50 % chord line. `atr42_300` W-01 root torsion differed by 81,706 lb-in, sign reversed. Approved correction: `ga6_normal` torsions leave Appendix A by 0.9 %.

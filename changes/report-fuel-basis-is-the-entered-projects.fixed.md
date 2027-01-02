@@ -1,1 +1,0 @@
-- **The report's fuel basis is the entered project's (#520, tier M, 2026-12-31).** It was built on the cut-down copy the report runs, so `ga6_normal`, with 480 lb of usable fuel entered, read "no usable fuel is entered" and listed zero-fuel cases as run. It now reads as the case index of the same package does.

@@ -1,1 +1,0 @@
-- **Every theory chapter is on one six-section form (#541, tier M, 2027-01-01).** Each method section names its code on a `Code:` line, and the gate now blocks. Worked examples are checks a test runs. Chapter 12 (control surfaces) is new; chapter 11 walks through the deck. Records moved to `90_record`. The troubleshooting page is *When sloads stops*.

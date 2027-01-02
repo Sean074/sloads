@@ -1,1 +1,0 @@
-- **An entered wing case value the deck does not fly is stated (#527, tier M, 2026-12-31).** PHAA entered at 130 kt moved the wing files 26 % and left the deck at 117.5 kt, unsaid. The deck, the case index and a warning now state each entry. `ga6_normal` enters names only, as the other examples do.

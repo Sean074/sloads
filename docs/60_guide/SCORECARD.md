@@ -34,8 +34,8 @@ In the terms of process rule 2 (`docs/10_standard/00_process_standard_P1.md`): a
 | `baron_58` | none | solved in sbeam, free-free, reactions zero (Imperial and SI) | 60 Imperial channels frozen by digest; package files match the deck |
 | `concept_heavy` | none | not solved: no deck is written | 31 Imperial channels frozen by digest; package files match the deck |
 | `concept_regional_jet` | none | solved in sbeam, free-free, reactions zero (Imperial; the SI deck is refused by sbeam's condition heuristic) | 58 Imperial channels frozen by digest; package files match the deck |
-| `ga6_normal` | printed oracle: 807 figures of Reference 1 Appendix A over 18 modules, 112 of them allowed wider than ±0.1 % with a stated reason | solved in sbeam, free-free, reactions zero (Imperial; the SI deck is refused by sbeam's condition heuristic) | 58 Imperial channels frozen by digest; package files match the deck |
+| `ga6_normal` | printed oracle: 842 figures of Reference 1 Appendix A over 18 modules, 113 of them allowed wider than ±0.1 % with a stated reason | solved in sbeam, free-free, reactions zero (Imperial; the SI deck is refused by sbeam's condition heuristic) | 58 Imperial channels frozen by digest; package files match the deck |
 
 ## Per module
 
-From the [Validation Matrix](../20_theory/VALIDATION.md), measured on sloads 0.12.1. Of the 23 registered modules, 18 are oracle-locked, with 807 printed figures, and 17 of those have an independent physics closure beside the figure (the others state why none can exist); 5 are closure-locked, having no printed figure; 1 is compared with a source sloads does not contain: `airloads`. Gates passed: 23 of 23.
+From the [Validation Matrix](../20_theory/VALIDATION.md), measured on sloads 0.13.0. Of the 23 registered modules, 18 are oracle-locked, with 842 printed figures, and 17 of those have an independent physics closure beside the figure (the others state why none can exist); 5 are closure-locked, having no printed figure; 1 is compared with a source sloads does not contain: `airloads`. Gates passed: 23 of 23.

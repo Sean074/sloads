@@ -1,1 +1,0 @@
-- **A limitations register and a method map are generated (#502, tier M, 2026-12-31).** `LIMITATIONS.md` lists every open case sloads does not deliver, each an issue with its effect and what closes it. `METHODS.md` lists each method with its function, cited sources, chapter section and tests, after the theory introduction. Design note 91.

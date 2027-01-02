@@ -1,1 +1,0 @@
-- **A trim that cannot be reached is flagged in the report and the deck (#521, tier M, 2026-12-31).** The flags of design note 73 were calculated and reached no delivered file. They are now in the notes of the wing, tail and fuselage condition tables, and under each deck case header as `$ NOTE:` lines. No load moves.

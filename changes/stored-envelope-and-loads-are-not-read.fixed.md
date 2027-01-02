@@ -1,1 +1,0 @@
-- **A stored envelope or loads slice in a project file is not read (#514, tier M, 2026-12-31).** The loader took a stored V-n matrix as it stood, so inputs changed in the file left every flight load at the old values, 11 to 12 % off, with no message. Both slices are now derived from the inputs; loading warns.

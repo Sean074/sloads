@@ -1,1 +1,0 @@
-- **The airplane's mass is exported on the LRA beam's own grids (#483, tier L, 2026-12-26).** New `<name>.lra_mass.bdf` (CLI `lra_mass`, Beam Model page): the balanced cases' masses, one `MASSSET` per payload case (note 86). Loads change only where several wing panel rows sit at different stations: each spreads about its own CG. A case missing a base row is refused.

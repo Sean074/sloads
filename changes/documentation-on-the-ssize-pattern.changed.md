@@ -1,1 +1,0 @@
-- **sloads documents itself on the ssize and sprelim pattern (#414, tier M, 2027-01-01).** Design note 91's four steps shipped: the limitations register and method map (#502), the scorecard and the corrections guard (#540), and the chapters on one form with *When sloads stops* (#541). Review findings D-4, D-7 and D-9 to D-13 are closed.

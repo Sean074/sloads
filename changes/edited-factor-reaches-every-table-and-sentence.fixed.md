@@ -1,1 +1,0 @@
-- **An edited safety factor is the one every table and sentence states (#528, tier M, 2026-12-31).** The report's two engine-out tables printed the regulation's factor beside an edited one, and fixed sentences stated 1.5. ONENGOUT's cases take the governing table's factor, the notes read their rows, and the deck says an entered factor is entered.
