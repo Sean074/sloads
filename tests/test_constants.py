@@ -219,6 +219,24 @@ def test_an_unknown_airspeed_measure_is_refused_in_both_directions():
         raise AssertionError(f"{fn.__name__} accepted KIAS, which it cannot compute")
 
 
+
+def test_the_gust_velocity_is_the_regulations_table():
+    """``gust_ude_fps`` against the regulation as the FAA User's Guide prints it
+    (``reference/FAR23Loads_UserGuide.pdf`` §11.2.1.3 p. 11-2, 23.333(c)): 50 fps
+    at VC and 25 fps at VD from sea level to 20,000 ft, reduced linearly to 25 and
+    12.5 fps at 50,000 ft; and §11.2.2 (23.345): 25 fps at VF, with no taper
+    stated. Each figure is the printed one, not the code's rule restated."""
+    for altitude in (0.0, 12000.0, 20000.0):
+        assert constants.gust_ude_fps("C", altitude) == 50.0, altitude
+        assert constants.gust_ude_fps("D", altitude) == 25.0, altitude
+    assert math.isclose(constants.gust_ude_fps("C", 50000.0), 25.0, rel_tol=1e-12)
+    assert math.isclose(constants.gust_ude_fps("D", 50000.0), 12.5, rel_tol=1e-12)
+    # Linear between the printed ends: the midpoint (35,000 ft) is their mean.
+    assert math.isclose(constants.gust_ude_fps("C", 35000.0), 0.5 * (50.0 + 25.0), rel_tol=1e-12)
+    assert math.isclose(constants.gust_ude_fps("D", 35000.0), 0.5 * (25.0 + 12.5), rel_tol=1e-12)
+    for altitude in (0.0, 20000.0, 50000.0):
+        assert constants.gust_ude_fps("F", altitude) == 25.0, altitude
+
 if __name__ == "__main__":
     import traceback
 

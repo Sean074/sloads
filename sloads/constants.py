@@ -508,6 +508,10 @@ def dynamic_pressure_psf(v_eas_kt: float) -> float:
 
     The one owner of dynamic pressure (``V^2/295`` in the .BAS listings);
     ``eas_from_dynamic_pressure`` is its inverse.
+
+    Source: ``Q=V^2/295``, FLTLOADS.BAS line 3915 (Appendix C p. 428); the
+    divisor made exact by the approved correction
+    ``docs/20_theory/02_approved_corrections.md`` §BAS-constants.
     """
     return v_eas_kt ** 2 / DYNAMIC_PRESSURE_DIVISOR
 

@@ -240,6 +240,10 @@ def case_mass_properties(project: Project) -> CaseMassProperties:
 
     ``gear_down`` is ``True`` on every row: the database carries no gear-up
     position (D-70.3, Q4).
+
+    Source: the weight, CG and inertia sums of Reference 1 Ch 4 pp. 25-26 and
+    WTONECG.BAS (Appendix C pp. 377-381), applied per loading; resolving each
+    case to its loading of record is derived by hand (design note 70 D-70.2).
     """
     weight = project.weight
     if weight is None or not weight.items:

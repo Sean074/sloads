@@ -634,7 +634,12 @@ def balance_configs(aero) -> List[AeroCoeffSet]:
 
 def build_envelope(project: Project) -> EnvelopeResult:
     """Compute the full balanced V-n matrix + balancing tail loads (the
-    :class:`EnvelopeResult` payload for ``Project.envelope``)."""
+    :class:`EnvelopeResult` payload for ``Project.envelope``).
+
+    Source: Reference 1 Ch 8 pp. 59-66; FLTLOADS.BAS (Appendix C pp. 421-431),
+    the balance iteration lines 4022-4135 (p. 428); 14 CFR 23.333, 23.341
+    and 23.345.
+    """
     fl = project.flight_loads
     if fl is None:
         raise MissingInputError("Project has no 'flight_loads' inputs for the flight_envelope module")

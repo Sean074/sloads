@@ -133,7 +133,12 @@ def _body_strips(tank: FuelTank, project: Project) -> List[TankStrip]:
 
 def tank_strips(tank: FuelTank, project: Project) -> List[TankStrip]:
     """One side's strips of ``tank`` (all of a body tank). Refuses, naming the tank,
-    when its ends or fractions are not on the member that carries it."""
+    when its ends or fractions are not on the member that carries it.
+
+    Derived by hand: the ``c^2`` spread along a wing tank is geometry under an
+    assumed constant thickness ratio, and the uniform body tank an assumption
+    (theory manual chapter 10, *Fuel in its tank*); no printed source.
+    """
     if tank.carrier is MassComponent.WING:
         return _wing_strips(tank, project)
     if tank.carrier is MassComponent.FUSELAGE:

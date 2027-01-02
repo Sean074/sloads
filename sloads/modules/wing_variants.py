@@ -168,6 +168,11 @@ def wing_variant_table(project: Project, envelope: Optional[EnvelopeResult] = No
     matrix (``select.air_picks`` when not given) -- threaded in by
     ``select_wing`` so the search is not run twice and so this never asks
     ``default_critical`` for a set it is itself being built for.
+
+    Source: each slot's criterion is SELECT.BAS subroutine 3000's wing search
+    (Appendix C pp. 433-434; Reference 1 Ch 9 p. 68). Assessing it at every
+    FLIGHT case's own loading and delivering the signed root-bending extreme
+    is derived by hand (design note 63 D-63.7).
     """
     # Imported here: ``select`` imports this module lazily from ``select_wing``,
     # and ``wing_inertia`` (imported above) imports ``select`` at module level.
@@ -410,6 +415,10 @@ def flaps_down_picks(project: Project, vn: Sequence[VnPoint]) -> List[FlapsDownP
     landing section data, or the wing analysis cannot run; :func:`flaps_down_statement`
     says when the section data is what is missing. Half-entered landing data
     is refused by name (``airloads.flaps_down_aero``).
+
+    Source: the flaps-down envelope is 14 CFR 23.345(a) (quoted, Reference 1
+    Ch 17 p. 109). SELECT.BAS searches the wing flaps-up only, so these slots
+    and their root-load criteria are derived by hand (design note 89 D-89.5).
     """
     points = [p for p in vn if is_flaps_down_point(project, p)]
     if not points:

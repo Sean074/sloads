@@ -455,6 +455,11 @@ def build_balanced_cases(
     non-derivable loading dropped a condition out of the primary deliverable in
     silence, and only the shipped fixtures' drop set was pinned. Callers that
     want the record alone use :func:`skipped_conditions`.
+
+    Derived by hand: the balanced full-airplane assembly is sloads' own
+    construction (theory manual chapter 9; design notes 19, 66 and 88), with
+    no printed source. The conditions it assembles are SELECT's (Reference 1
+    Ch 9 pp. 67-80).
     """
     if project.flight_loads is None or project.wing_mass is None:
         raise MissingInputError("balance needs 'flight_loads' and 'wing_mass'")

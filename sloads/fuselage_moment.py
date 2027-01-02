@@ -132,7 +132,11 @@ def munk_slope_per_rad(k2_minus_k1: float, volume_in3: float, s_ref_in2: float,
     slender body carries per unit angle of incidence in ideal flow, the same
     integrand whether the angle is ``alpha`` (``l_ref = mac``, the G4 pitch
     estimator :func:`estimate`) or ``beta`` (``l_ref = b``,
-    :func:`munk_yaw_slope_per_deg`). Positive: destabilizing about either axis."""
+    :func:`munk_yaw_slope_per_deg`). Positive: destabilizing about either axis.
+
+    Source: ``M = (k2 - k1) q Vol alpha``, [NACA-R-184] Eq. (22) p. 13, divided
+    by ``q S l_ref``.
+    """
     return k2_minus_k1 * volume_in3 / (s_ref_in2 * length_ref_in)
 
 

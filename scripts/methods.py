@@ -48,7 +48,9 @@ _CITED = re.compile(
     r"|\b(?:23|25)\.\d{3,4}(?:\([a-z0-9]+\))*"
     r"|\bAC \d+[.-]\d+[A-Z]?(?:-\d+[A-Z]?)?"
     r"|\bNACA (?:TN|TR|TM|RM|Report) ?[A-Z]?\d+[A-Z0-9]*"
-    r"|\bDATCOM \d+(?:\.\d+)+")
+    r"|\bDATCOM \d+(?:\.\d+)+"
+    # #503: a method with no printed source says so; the statement is its citation.
+    r"|\bDerived by hand\b")
 _CODE = re.compile(r"^Code:\s*(.+)$")
 _SHOWN = 6    # citations printed in a row; the rest are counted
 
@@ -201,11 +203,17 @@ def collect() -> List[Dict[str, Any]]:
 
 
 def problems(found: List[Dict[str, Any]]) -> List[str]:
-    """What cannot stand in any state of the map: a ``Code:`` line naming no method."""
+    """What cannot stand in any state of the map: a ``Code:`` line naming no method, and
+    (since #503 brought both counts to zero) a method whose description cites nothing or
+    that no test names. A method no ``Code:`` line names is ``tests/test_theory_form.py``'s."""
     known = {m["name"] for m in found}
-    return [f"{file}, section '{heading}': Code names `{name}`, which is not a method"
-            for name, places in sorted(_sections().items()) if name not in known
-            for file, _, heading in places]
+    out = [f"{file}, section '{heading}': Code names `{name}`, which is not a method"
+           for name, places in sorted(_sections().items()) if name not in known
+           for file, _, heading in places]
+    out += [f"`{m['name']}`: its description cites no source and does not say it is "
+            "derived by hand (#503)" for m in found if not m["cites"]]
+    out += [f"`{m['name']}`: no test names it (#503)" for m in found if not m["tests"]]
+    return out
 
 
 def _row(m: Dict[str, Any]) -> str:
@@ -253,8 +261,8 @@ def render(found: List[Dict[str, Any]]) -> str:
         "",
         "## Rows to complete",
         "",
-        "The map reports before it blocks (design note 91, D-91.7). These rows lack one of "
-        "the three things every method is to have when the manual is restructured.",
+        "Every method is to have all three: a citation, a section of the manual and a test "
+        "(design note 91, D-91.7; #503). The gates block, so each list below is empty.",
         "",
     ]
     for title, lacking in (

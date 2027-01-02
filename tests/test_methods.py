@@ -47,6 +47,8 @@ def test_a_citation_is_read_from_the_description(mm):
         "[AFWAL-TR-83-3048] Fig. 6.1.5.1-1", "23.349(a)(2)", "AC 23-9", "NACA TN 3781",
         "DATCOM 5.2.1.1"]
     assert mm._cited("The weight of a panel, by hand.") == []
+    # #503: a method with no printed source says so, and that statement is its citation.
+    assert mm._cited("Derived by hand: the LRA topology is sloads' own.") == ["Derived by hand"]
 
 
 def test_a_row_says_what_the_function_says(found):
@@ -88,6 +90,17 @@ def test_the_rows_to_complete_are_listed(mm, found):
     unnamed = sum(1 for m in found.values() if not m["sections"])
     assert f"**No section of the manual names it:** {unnamed} of {len(found)}." in page
 
+
+
+def test_a_method_without_a_citation_or_a_test_is_a_problem(mm, found):
+    """#503: the three counts reached zero and the map now blocks on two of them
+    (the third, the ``Code:`` line, is ``tests/test_theory_form.py``'s)."""
+    rows = list(found.values())
+    assert mm.problems(rows) == []
+    bare = dict(rows[0], cites=[], tests=[])
+    said = mm.problems([bare, *rows[1:]])
+    assert any("cites no source" in p and bare["name"] in p for p in said)
+    assert any("no test names it" in p and bare["name"] in p for p in said)
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q", "-n", "0"]))

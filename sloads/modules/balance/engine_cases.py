@@ -320,6 +320,12 @@ def build_engine_cases(project: Project, critical: Sequence[CriticalCondition],
 
     Every other ENGLOADS condition is recorded in ``skipped`` with its reason.
     A project with no engine, or whose ENGLOADS cannot run, has none.
+
+    Source: the flight state each engine load acts with is the regulation's,
+    14 CFR 23.361(a) and 23.371(b) (quoted, Reference 1 Ch 19 pp. 117-118) and
+    25.361(a)(3) and 25.371 (``reference/14CFR_Part25_engine_torque.md``).
+    The case as a scaled balanced parent plus the engine increment is derived
+    by hand (design note 66).
     """
     # Imported here: ``air`` imports this module to append the family, and the
     # engine module reaches back into the model layer this package sits on.

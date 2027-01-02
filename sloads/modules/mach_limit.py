@@ -91,6 +91,11 @@ def mach_limit_lines(inp: MachLimitInput, mc: float, md: float,
     ``speeds.shoulder_altitude_ft``, the altitude MC/MD were derived at, so the
     table's first row and the Mach numbers on it can no longer come from two
     different altitudes.
+
+    Source: ``MNE = 0.9 MD`` and ``V(M) = M a sqrt(sigma)`` per altitude step,
+    MACHLIM.BAS (Appendix C pp. 393-394); Reference 1 Ch 6 pp. 39-41. Its
+    ``MFC``/``V(FC)`` columns are withdrawn from scope
+    (``docs/20_theory/02_approved_corrections.md`` under *Withdrawn from scope*).
     """
     if mc <= 0 or md <= 0:
         raise ValueError("MACHLIM needs positive MC and MD")

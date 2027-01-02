@@ -1410,6 +1410,12 @@ def build_tail_span(project: Project) -> Dict[str, List[TailSpanResult]]:
     A surface with no planform (no area/span entered) yields an empty list; a
     condition with no ``LT25``/``LT50`` split is skipped, exactly as
     ``taildist`` skips it, so the two tail views cover the same conditions.
+
+    Source: ``LT25`` at the 25 % chord and ``LT50`` at the 50 % chord is
+    TAILDIST's placement (Reference 1 Ch 10 p. 81); the unsymmetrical split is
+    14 CFR 23.427 (Reference 1 Ch 9 p. 76). The chord-proportional spanwise
+    spread, the d'Alembert inertia and the full-span h-tail beam are derived
+    by hand (design note 09, decisions T-2, T-8, T-9).
     """
     out: Dict[str, List[TailSpanResult]] = {HTAIL: [], VTAIL: []}
     planforms = {c: resolve_tail_planform(project, c) for c in (HTAIL, VTAIL)}

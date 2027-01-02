@@ -98,6 +98,12 @@ def lateral_aero_terms(project: Project, cond: CriticalCondition,
     case) -- unless ``aero_coeffs.lateral_body_aero`` enters a value, which then
     stands for every case. Nothing here is a second opinion of an oracle-locked
     quantity: ``q`` is the V-n point's, ``S`` and ``b`` the project's.
+
+    Source: the wing-body derivatives are :func:`sloads.lateral_body_aero.estimate`'s,
+    DATCOM 5.2.1.1 (``Cy_beta``) and DATCOM 5.2.3.1 (``Cn_beta``); the fin's are
+    SELECT's sideslip load, SELECT.BAS line 8690 (Appendix C p. 446). The
+    force ``Cy q S beta`` and moment ``Cn q S b beta`` at the case are derived
+    by hand (design note 19 §6).
     """
     # No ``flight_loads`` read left here at all (note 33): the wing area and the
     # reference station this needs are the planform's.

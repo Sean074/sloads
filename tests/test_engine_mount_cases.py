@@ -34,6 +34,7 @@ from sloads.modules.balance.engine_cases import (
     ENGINE_MOUNT_THRUST_SOURCE,
     ROTATION_FIXED_SOURCES,
     _scaled,
+    build_engine_cases,
 )
 from sloads.modules.flight_envelope import build_envelope
 from sloads.modules.structural_speeds import design_speed_values
@@ -180,6 +181,42 @@ def test_the_case_flies_at_the_load_factor_engloads_states(name):
         assert not [ld for ld in c.loads if ld.source.startswith("engine-") and ld.fz
                     and ld.source != ENGINE_MOUNT_THRUST_SOURCE]
 
+
+def _family_inputs(project):
+    """What ``build_balanced_cases`` hands the engine families, built here the
+    way it builds them: the envelope, SELECT's set, the V-n points, the CG cases
+    and their loadings."""
+    from sloads.modules.select import default_critical, default_envelope
+
+    envelope = default_envelope(project)
+    critical = default_critical(project, envelope)
+    return (critical.conditions, {p.case: p for p in envelope.vn},
+            {c.name: c for c in flight_cases(project)},
+            {ld.name: ld for ld in derive_case_loadings(project)})
+
+
+@pytest.mark.parametrize("name", _ENGINE_FIXTURES)
+def test_build_engine_cases_by_name_flies_each_condition_at_its_rules_factor(name):
+    """``build_engine_cases`` called directly: the ruled set, in ENGLOADS's own
+    order (G-66.2's :data:`_EXPECTED`), the mount-local conditions recorded with
+    that reason, and each case at the load factor its regulation names from the
+    engine's entered factor (:func:`_pinned_n`: 23.361(a)(1) 75 % of condition A,
+    (a)(2) 100 %, (a)(3) 1 g, 23.371(b) 2.5), not ENGLOADS's vertical. The
+    cases are the ones the assembled deck carries."""
+    project = _project(name)
+    skipped = []
+    cases = build_engine_cases(project, *_family_inputs(project), skipped)
+    conds = _by_id(project)
+    recorded = [cid for cid, c in conds.items()
+                if any(s.component == "engine_mount" and s.label == c.title
+                       and s.code == "mount-local" for s in skipped)]
+    assert ([c.case_ref.case_id for c in cases], recorded) == _EXPECTED[name]
+    for c in cases:
+        eng, _ = _engine_of(c, project)
+        want = _pinned_n(c.case_ref.far_reference, eng.limit_load_factor)
+        assert math.isclose(c.nz, want, rel_tol=1e-9), (c.label, c.nz, want)
+    _, deck, _ = _built(name)
+    assert [c.label for c in cases] == [c.label for c in _em(deck)]
 
 @pytest.mark.parametrize("name", ("ga6_normal", "baron_58", "atr42_300"))
 def test_the_itemised_engine_weighs_what_englods_weighs(name):

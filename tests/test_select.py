@@ -33,6 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from sloads import Project, SelectInput, TailLoadsInput, VTailLoadsInput, io
 from sloads.cg_cases import flight_cases
+from sloads.constants import dynamic_pressure_psf
 from sloads.derived_geometry import require_wing_reference
 from sloads.modules import select
 from sloads.modules.flight_envelope import build_envelope
@@ -1070,6 +1071,92 @@ def test_an_untied_accel_roll_says_nothing():
     p = io.load_project(os.path.join(_EXAMPLES, "concept_heavy.project.json"))
     acrl = next(c for c in select.select_wing(p) if c.label == "ACRL")
     assert "#320" not in acrl.note
+
+
+# --------------------------------------------------------------------------- #
+# The method map's named tests (#503): each SELECT owner called by its name
+# --------------------------------------------------------------------------- #
+def test_elevator_load_reproduces_the_printed_elevator_loads():
+    """``elevator_load`` at the printed LT50/LT25 of three Appendix A balancing
+    blocks ("Critical Horizontal Tail Loads", pp. 195-196), against the
+    printed ELEVATOR LOAD: UP retracted (case 202) -387.77 / +907.62 ->
+    -38.87363; DOWN retracted (165) -831.5 / +217.58 -> -310.5405; UP extended
+    (81) -61.94 / -34.68 -> -29.81962. The printed LT figures are rounded to
+    0.01 lb, so the band is the oracle's ±0.1 %."""
+    for lt50, lt25, printed in ((-387.77, 907.62, -38.87363),
+                                (-831.5, 217.58, -310.5405),
+                                (-61.94, -34.68, -29.81962)):
+        assert math.isclose(select.elevator_load(lt50, lt25, _TAIL), printed, rel_tol=1e-3), printed
+
+
+def test_rudder_load_parts_reproduce_the_printed_rudder_loads():
+    """``rudder_load_parts`` at Appendix A p. 199's own side loads: the sudden
+    full rudder (23.441(a)(1)) is all camber, 591 lb -> LOAD ON RUDDER 167; yaw
+    to sideslip (a)(2) carries 591 of rudder and -684 of yaw -> LOAD ON RUDDER
+    110. The printed loads are integers, so the floor is half a pound."""
+    cam, att = select.rudder_load_parts(591.0, 0.0, _VTAIL)
+    assert att == 0.0 and math.isclose(cam, 167.0, abs_tol=0.5)  # band: p. 199 prints whole pounds, so half its last digit is 0.5 lb
+    cam, att = select.rudder_load_parts(591.0, -684.0, _VTAIL)
+    assert math.isclose(cam, 167.0, abs_tol=0.5)  # band: p. 199 prints whole pounds, so half its last digit is 0.5 lb
+    assert math.isclose(cam + att, 110.0, abs_tol=0.5)  # band: p. 199 prints whole pounds, so half its last digit is 0.5 lb
+
+
+def test_select_vtail_by_name_reproduces_appendix_a():
+    """``select_vtail`` called directly gives p. 199's four conditions, each on
+    the point the manual searched: reference case 14 (BAL A) for the three
+    23.441 ones with yaw 19.5 deg -684 and yaw 15 deg -526 (exact), and a BAL C
+    point for the side gust with IZZ 4169.164 slug-ft^2. The rudder-deflection
+    figures' -0.91 % is :func:`test_critical_vtail_loads_match_appendix_a`'s."""
+    p = _ga6_three_altitudes()
+    p.vtail_loads = _VTAIL
+    vt = {c.label: c for c in select.select_vtail(p)}
+    assert set(vt) == {"SUDDEN RUDDER", "YAW TO SIDESLIP", "YAW 15 NEUTRAL", "SIDE GUST"}
+    points = {v.case: v for v in select.default_envelope(p).vn}
+    for label in ("SUDDEN RUDDER", "YAW TO SIDESLIP", "YAW 15 NEUTRAL"):
+        assert points[vt[label].case].condition == "BAL A", label
+    assert points[vt["SIDE GUST"].case].condition == "BAL C"
+    assert math.isclose(vt["YAW TO SIDESLIP"].lt25, -684, rel_tol=1e-3)
+    assert math.isclose(vt["YAW 15 NEUTRAL"].lt25, -526, rel_tol=1e-3)
+    assert math.isclose(_vals(vt["SIDE GUST"])["Yaw inertia IZZ"], 4169.164, rel_tol=1e-3)
+
+
+def test_vtail_sideslip_derivatives_give_back_the_printed_yaw_load():
+    """``vtail_sideslip_derivatives`` against p. 199: the fin's ``Cy_beta`` at 15 deg
+    on the condition's own dynamic pressure and the wing area is the side load of
+    "YAW OF 15 DEG WITH RUDDER IN NEUTRAL", printed -526 lb (the wing area
+    cancels, so the check is free of the reference). Its ``Cn_beta`` on ``S b``
+    is that load's moment about ``xw`` on the arm to the fin's 25 % MAC, FS 266.83
+    (p. 199), negative: restoring. Missing wing span gives ``(None, None)``."""
+    p = _ga6_three_altitudes()
+    p.vtail_loads = _VTAIL
+    vt = select.effective_vtail_inputs(p)
+    cy, cn = select.vtail_sideslip_derivatives(p, vt)
+    wr = require_wing_reference(p)
+    yaw15 = next(c for c in select.select_vtail(p) if c.label == "YAW 15 NEUTRAL")
+    v = next(q for q in select.default_envelope(p).vn if q.case == yaw15.case).v_eas_kt
+    q = dynamic_pressure_psf(v)
+    side = cy * 15.0 * q * wr.s_sqft
+    assert math.isclose(side, -526.0, rel_tol=1e-3)
+    assert cn < 0.0
+    assert math.isclose(cn * 15.0 * q * wr.s_sqft * (33.5 * 12.0),
+                        side * (266.83 - wr.xw), rel_tol=1e-3)
+    assert select.vtail_sideslip_derivatives(p, replace(vt, wing_span_in=0.0)) == (None, None)
+
+
+def test_select_fuselage_by_name_reproduces_appendix_a():
+    """``select_fuselage`` called directly gives p. 198's four conditions; at the
+    points it picks, the manual's ``LZW - NZ*WW`` (WW 306 lb, p. 198) is the
+    printed 13347.6 / 12569.6 / -6390.3 (the last in the band
+    :func:`test_critical_fuselage_conditions_match_appendix_a` explains), and the
+    greatest vertical inertia factor is the printed NZ = 5.808678."""
+    p = _ga6_three_altitudes()
+    f = {c.label: c for c in select.select_fuselage(p)}
+    assert set(f) == {"MAX DOWN LOAD ON WING", "AFT DOWN BENDING", "AFT UP BENDING", "GREATEST NZ"}
+    manual = _manual_fuselage_loads(p, f)
+    assert math.isclose(manual["MAX DOWN LOAD ON WING"], 13347.6, rel_tol=1e-3)
+    assert math.isclose(manual["AFT DOWN BENDING"], 12569.6, rel_tol=1e-3)
+    assert math.isclose(manual["AFT UP BENDING"], -6390.3, rel_tol=3e-3)  # band: the program's q = V^2/295 (the p. 198 oracle test)
+    assert math.isclose(_vals(f["GREATEST NZ"])["Load factor NZ"], 5.808678, rel_tol=1e-3)
 
 if __name__ == "__main__":
     import traceback

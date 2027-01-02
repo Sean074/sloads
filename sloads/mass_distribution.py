@@ -1307,6 +1307,13 @@ def derive_case_loadings(project: Project,
     ``loading`` is assembled by :func:`entered_loading` instead: no search, no
     solved ballast, no credibility gate. The search stays because it is what a
     pre-v50 file (and any case still without a loading) runs on, bit-for-bit.
+
+    Source: the ballast row is Reference 1 Ch 3 p. 20's ``WB = WL - WA`` with
+    its station from the moment balance, here solved in waterline as well; the
+    empty / minimum / discretionary partition is the weight data base's
+    (Ch 3 p. 19); the ground burn-down follows 14 CFR 23.473(b) and (c). The
+    subset search and its least-ballast rule are derived by hand (decision
+    G-3, design note 63).
     """
     targets = list(cases) if cases is not None else flight_cases(project)
     items = list(rows) if rows is not None else weight_rows(project)
@@ -1622,7 +1629,11 @@ def payload_corner(project: Project, weight_lb: float, fuel_lb: float, edge: str
     """A note 75 §2 corner: ``weight_lb`` and ``fuel_lb`` with the CG on the
     ``edge`` limit at the weight the rows reach, else the rows' extreme
     nearest it (design note 76 D-76.1/D-76.2). ``None`` when that extreme is
-    outside the envelope: no loading of the rows flies at that weight."""
+    outside the envelope: no loading of the rows flies at that weight.
+
+    Derived by hand: sloads' own construction (design notes 75 and 76), with
+    no printed source.
+    """
     if edge not in ("fwd", "aft"):
         raise ValueError(f"payload_corner: edge={edge!r}")
     base, _, payload = _corner_rows(project)
@@ -1689,6 +1700,9 @@ def fuel_vector(project: Project, case: CgCase) -> List[Tuple[float, float]]:
     Q3). The last point is the loading itself, so the vector ends on the case;
     a case with no usable fuel aboard is its one point. Empty when no loading
     of the database produces the case.
+
+    Derived by hand: sloads' own construction (design note 76 D-76.4), with
+    no printed source.
     """
     loading = derive_case_loadings(project, [case])[0]
     if not loading.derivable:

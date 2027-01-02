@@ -23,7 +23,12 @@ from sloads.modules.balance import (
     residual_gate_applies,
 )
 from sloads.modules.balance.closure import resultant6
-from sloads.modules.balance.engine_out_cases import OEI_L7_NOTE, OEI_PARENT
+from sloads.modules.balance.engine_out_cases import (
+    OEI_L7_NOTE,
+    OEI_PARENT,
+    build_engine_out_cases,
+    is_engine_out_condition,
+)
 from sloads.modules.one_engine_out import _moment, engine_forces_at, engine_thrust_and_drag, vtail_cases
 from sloads.modules.select import default_critical
 from sloads.rigid_body import radians_per_s2
@@ -81,8 +86,8 @@ def test_an_airplane_without_a_failure_case_has_none():
         assert not _oei(cases), name
 
 
-def _assert_closure_yaw_is_the_marchs(project):
-    cases = build_balanced_cases(project)
+def _assert_closure_yaw_is_the_marchs(project, cases=None):
+    cases = build_balanced_cases(project) if cases is None else cases
     marches = _marches(project)
     assert _oei(cases)
     for c in _oei(cases):
@@ -106,6 +111,32 @@ def test_the_closure_yaw_is_onengouts(name):
     its sign."""
     _assert_closure_yaw_is_the_marchs(_project(name))
 
+
+@pytest.mark.parametrize("name", _TWINS)
+def test_build_engine_out_cases_by_name_yaws_as_onengout(name):
+    """``build_engine_out_cases`` called directly, on what ``build_balanced_cases``
+    hands it (SELECT's 23.367 conditions, the V-n points, CG cases, loadings and
+    fin distributions): one computed case and its twin per recovered speed
+    (G-66.8's :data:`_EXPECTED`), and each computed case's closure yaw is
+    ONENGOUT's ``Izz theta_2dot`` at the peak, with its sign, inside
+    :data:`_YAW_BAND` (G-66.9) -- the march integrates the yaw on its own, so
+    the closure is scored outside the assembly."""
+    from sloads.cg_cases import flight_cases
+    from sloads.mass_distribution import derive_case_loadings
+    from sloads.modules.balance.air import _vtail_distributions
+    from sloads.modules.select import default_envelope
+
+    project = _project(name)
+    envelope = default_envelope(project)
+    conditions = [c for c in default_critical(project, envelope).conditions
+                  if is_engine_out_condition(c)]
+    cases = build_engine_out_cases(
+        project, conditions, {p.case: p for p in envelope.vn},
+        {c.name: c for c in flight_cases(project)},
+        {ld.name: ld for ld in derive_case_loadings(project)},
+        _vtail_distributions(project), [])
+    assert [c.case_ref.case_id for c in cases] == [i for pair in _EXPECTED[name] for i in pair]
+    _assert_closure_yaw_is_the_marchs(project, cases)
 
 @pytest.mark.parametrize("name", _TWINS)
 def test_the_fin_opposes_the_engine(name):

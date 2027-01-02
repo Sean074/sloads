@@ -269,7 +269,13 @@ def _twist_angle(twist, ye: float) -> float:
 
 
 def schrenk_distribution(geom: SurfaceInput, aero: AeroSurfaceInput) -> SpanwiseTable:
-    """Spanwise Schrenk additive + basic + combined distribution for one surface."""
+    """Spanwise Schrenk additive + basic + combined distribution for one surface.
+
+    Source: Schrenk's method, Reference 1 Ch 7 pp. 45-46; AIRLOADS.BAS, the
+    additive lift at lines 1160-1250 (Appendix C p. 397), the basic lift and
+    ``AWO`` at lines 1510-1680 (p. 398) and the wing lift-curve slope with
+    TAU.BAS's ``tau`` at line 2620 (p. 400).
+    """
     require_integrable_planform(geom)   # the shared precondition (#71)
 
     yroot = geom.leading_edge[0][1]

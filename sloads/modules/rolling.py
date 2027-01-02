@@ -215,6 +215,12 @@ def complete_rolling_case(project: Project, case: WingLoadCase,
 
     ``derivation`` is the caller's own :func:`derive_accel_roll` at the case's
     point, reused rather than run twice (the variant table has it already).
+
+    Source: 14 CFR 23.349(a), condition A's air load on one side and a
+    percentage of it on the other, Reference 1 Ch 12 pp. 91-92; condition A is
+    the stall line at the limit load factor, Ch 13 p. 96 (footnote). The other
+    side's percentage is the approved correction *23.349(a)(2) other-side
+    percentage, 75 % flat*.
     """
     if family_label(case.name) not in ACCEL_ROLL_SLOTS:
         return case
@@ -264,7 +270,12 @@ def steady_roll_schedule(vn: Iterable[VnPoint], aileron_deg: float
 def steady_roll_deflection(schedule: Dict[float, Dict[str, float]],
                            point: VnPoint) -> float:
     """The down-aileron deflection (deg) at steady-roll point ``point`` --
-    SELECT's own schedule value, which the applied increment also uses."""
+    SELECT's own schedule value, which the applied increment also uses.
+
+    Source: ``DA``, ``DC = VA/VC DA``, ``DD = 0.5 VA/VD DA``, SELECT.BAS line
+    3410 (Appendix C p. 434), the CAM 3.222 deflections of Reference 1 Ch 12
+    pp. 92-93 for 14 CFR 23.349(b) and 23.455(a)(2).
+    """
     tag = _STEADY_ROLL.get(base_label(point.condition))
     # default: a point that is no steady-roll condition has no aileron deflection
     if tag is None:

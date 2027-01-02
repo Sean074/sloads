@@ -44,11 +44,14 @@ from sloads.modules.net_loads import build_net_loads
 from sloads.modules.rolling import (
     accel_roll_unbalanced_moment,
     aileron_cm_increment,
+    complete_rolling_case,
     condition_a_root_mxx,
     roll_acceleration,
     steady_roll_aero,
+    steady_roll_deflection,
+    steady_roll_schedule,
 )
-from sloads.modules.select import build_critical
+from sloads.modules.select import build_critical, resolved_full_down_aileron_deg
 from sloads.modules.wing_inertia import inertia_units, wing_inertia_distribution
 from sloads.modules.wing_variants import wing_variant_table
 
@@ -245,6 +248,49 @@ def test_the_delivered_acrl_pick_and_its_numbers():
     assert math.isclose(root.mxx, 400817.0, rel_tol=1e-3)
     assert math.isclose(root.myy, -50188.0, rel_tol=1e-3)
 
+
+def test_complete_rolling_case_fills_acrl_from_condition_a():
+    """``complete_rolling_case`` by name, on the ACRL pick (V-n case 40, sea
+    level, CG2). A blank case takes condition A's CL and speed -- the case 22
+    air, printed CL +1.519 at 117.40 KEAS (Appendix A "Critical Wing Loads",
+    PHAA) -- and the couple ``-(1 - 75/100)`` of condition A's printed root
+    bending +516,955 lb-in (p. 207), 23.349(a)(2) as amended (Amdt 23-48,
+    ``02_approved_corrections.md`` §23.349(a)(2)): -129,239, delivered
+    -129,142, -0.08 % (the air's own -0.08 % against the print). An entered
+    couple wins; a case that is no rolling slot comes back as it went in."""
+    p = _ga6()
+    vn = {q.case: q for q in build_envelope(p).vn}
+    pick = next(c for c in build_critical(p).conditions
+                if c.component == "wing" and c.label == "ACRL")
+    done = complete_rolling_case(p, WingLoadCase("ACRL", case=pick.case), vn)
+    assert math.isclose(done.cl, 1.519, rel_tol=1e-3)
+    assert math.isclose(done.v_eas_kt, 117.40, rel_tol=1e-3)
+    assert math.isclose(done.unbal_moment, -(1.0 - 75.0 / 100.0) * 516955.0, rel_tol=1e-3)
+    entered = complete_rolling_case(
+        p, WingLoadCase("ACRL", case=pick.case, unbal_moment=-149043.0), vn)
+    assert entered.unbal_moment == -149043.0 and entered.cl == done.cl
+    other = WingLoadCase("PHAA", case=pick.case)
+    assert complete_rolling_case(p, other, vn) is other
+
+
+def test_steady_roll_deflection_is_the_printed_schedule_value():
+    """``steady_roll_deflection`` by name at the TORS pick (ST ROL C, 170 KEAS,
+    12,000 ft): 10.7065 deg against the printed 10.703 (Ref 1 Ch 12 p. 93),
+    +0.03 %; full down at the altitude's ST ROL A point, 15 deg ("AILERON
+    DEFLECTIONS AT VA = 15.00 DEG", Appendix A p. 200); and no deflection at a
+    point that is no steady roll."""
+    p = _ga6()
+    vn = build_envelope(p).vn
+    schedule = steady_roll_schedule(vn, resolved_full_down_aileron_deg(p))
+    tors = next(c for c in build_critical(p).conditions
+                if c.component == "wing" and c.label == "TORS")
+    point = next(q for q in vn if q.case == tors.case)
+    assert (point.condition, point.altitude_ft) == ("ST ROL C", 12000.0)
+    assert math.isclose(steady_roll_deflection(schedule, point), 10.703, rel_tol=1e-3)
+    roll_a = next(q for q in vn if q.condition == "ST ROL A" and q.altitude_ft == 12000.0)
+    assert steady_roll_deflection(schedule, roll_a) == 15.0
+    stall = next(q for q in vn if q.condition == "STALL +N")
+    assert steady_roll_deflection(schedule, stall) == 0.0
 
 @pytest.mark.parametrize("label", ["ACRL", "TORS"])
 def test_air_plus_inertia_is_net_on_the_rolling_cases(label):

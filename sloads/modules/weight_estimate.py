@@ -102,6 +102,9 @@ def estimate(inp: WeightEstimationInput) -> List[ConditionResult]:
 
     Returns four labelled groups (summary, structure, powerplant, systems). Every
     figure is truncated with ``int(...)`` to match the original program's printout.
+
+    Source: Reference 1 Ch 2 pp. 15-17; WTESTIMA.BAS (Appendix C pp. 374-376),
+    the 1 % take-off-weight inflation at line 870 (p. 375).
     """
     if inp.engine_count < 1:
         raise MissingInputError("WTESTIMA needs at least one engine")

@@ -686,6 +686,10 @@ def march_states(project: Project) -> List[MarchState]:
 
     The mass basis leads so that a tie, and a case that recovers at no loading, is
     delivered at the loading it always was. An entered ``xcg_in`` is the CG of all.
+
+    Source: on the rod basis, ONENGOUT.BAS's one entered ``XCG`` and ``IZZ``,
+    lines 54 and 70 (Appendix C p. 492). Marching every FLIGHT loading on the
+    distributed basis is derived by hand (design note 86).
     """
     from .select import default_side_gust_izz
 
@@ -1028,7 +1032,12 @@ def vtail_cases(project: Project) -> List[VtailCase]:
     """Every engine's failure at every speed, recovered or not -- the public
     face of :func:`_vtail_cases` the balanced one-engine-out family reads
     (design note 66): the same enumeration :func:`run` and
-    :func:`vtail_conditions` walk, so the deck cannot see a different set."""
+    :func:`vtail_conditions` walk, so the deck cannot see a different set.
+
+    Source: the transient per speed is ONENGOUT.BAS (Appendix C pp. 492-494;
+    Reference 1 Ch 11 pp. 87-88) for 14 CFR 23.367(a). Enumerating every
+    engine's failure is derived by hand (design note 66).
+    """
     return _vtail_cases(project)
 
 
