@@ -109,7 +109,6 @@ tier-S commit and states its reasoning in the milestone description.
 | Pri | Item (detail below / in its plan) | What ships | Tag | Tier / effort | Depends on |
 |---|---|---|---|---|---|
 | **B14 — 0.13.0: the reviewed baseline (re-cut 2026-12-30, #500)** ||||||
-| 10 | **Oracle tests that take printed intermediate values as inputs: nine links not scored from the project file** (#530) | Each link scored from the project file, or recorded as not crossable | V | M / M | sweep of #506 |
 | 11 | **25.341 dynamic gust: rank the tuned and PSD omission by rule 6** (#432) | The tuned-gust-to-Pratt ratio measured or cited for an ATR-class wing and fin, then ranked or parked with its number; the gap analysis and the scope page cite it | V | M / M | #410 |
 | **B15 — 0.14.0: the ATR on its Part 25 basis (moved from 0.13.0 by the re-cut of 2026-12-30, #500)** ||||||
 | 12 | **F25-1: the transport gust and manoeuvre envelope: VB and the 66 fps line, the 25.337 n₁ check, VC ≥ VMO (review A-1)** (#410) | Design note at AGREED, then VB, the VB gust line, the n₁ and VC checks, and the ATR fixtures re-derived on the transport basis | E | L / L | design note |

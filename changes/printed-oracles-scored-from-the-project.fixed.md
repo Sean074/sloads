@@ -1,0 +1,1 @@
+- **Printed oracles typed into tests are scored from the project file (#530, tier M, 2027-01-01).** Fin, horizontal tail, balancing, flap, aileron, derived wing-case, landing-CG and lift-polynomial figures run end to end from `ga6_normal`; the fin page's disagreement with SELECT, the flap gust factor's source and the figures no project can reach are recorded in the tests.

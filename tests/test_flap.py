@@ -157,6 +157,82 @@ def test_flap_pipeline():
     assert math.isclose(res.stations[1].psi, res.stations[0].psi / 2.0, rel_tol=1e-9)
 
 
+def test_the_shipped_project_reproduces_page_201():
+    """**#530 row 4, end to end.** The oracle tests above type p. 201's inputs into
+    ``flap_loads``; here ``examples/ga6_normal.project.json`` goes in and STRSPEED's
+    VS/VSF/VF, the WINGGEOM wing area and the entered flap slice reach FLAPLOAD
+    through the module. Appendix A p. 201 scored: CLF 1.704565 / 1.704565 /
+    1.559282 / 1.547566; CLW 1.586328 / 1.586328 / .9792147 / .9302539; LF 212 / 424 /
+    629 / 624 (INT); critical 629 lb; LE 0.545 psi; gust factor 1.301; combined 819 lb.
+
+    **Not crossable: the slipstream figures** (BL 22.828 / 113.172, 125.1 kt, factor
+    1.407). p. 201 was run with MAXHP 250, engine BL 68 and a propeller of 85 in typed
+    at FLAPLOAD's prompts (Appendix C p. 452, lines 80-86); the project enters this
+    airplane's engine (285 hp take-off, 84 in, on the centreline), so the slipstream
+    geometry is another airplane's. ``_flapload_bas`` replays them on the page's inputs."""
+    p = io.load_project(_GA)
+    r = _compute(p)
+    for got, exp in zip(r.clf, [1.704565, 1.704565, 1.559282, 1.547566]):
+        assert math.isclose(got, exp, rel_tol=REL), (got, exp)
+    for got, exp in zip(r.clw, [1.586328, 1.586328, 0.9792147, 0.9302539]):
+        assert math.isclose(got, exp, rel_tol=REL), (got, exp)
+    assert [int(v) for v in r.lf] == [212, 424, 629, 624]     # the page prints INT()
+    assert math.isclose(r.critical_lf_lb, 629.0, rel_tol=REL), r.critical_lf_lb
+    assert math.isclose(r.le_pressure_psi, 0.545, rel_tol=2e-3), r.le_pressure_psi  # band: FLAPLOAD's q = V^2/295 (line 140) is 0.06 % high, and the page rounds 0.5445 up to 0.545 (test_the_listing_reproduces_the_page_and_names_each_gap)
+    assert math.isclose(r.gust_factor, 1.301, rel_tol=REL), r.gust_factor
+    assert math.isclose(r.combined_gust_lb, 819.0, rel_tol=2e-3), r.combined_gust_lb  # band: FLAPLOAD's q = V^2/295 and 1.15 mph knot give 818.5, printed 819 (test_the_listing_reproduces_the_page_and_names_each_gap)
+    # The delivered gust case is that combined load.
+    delivered = {c.case: c.load_lb for c in build_flap(p)}
+    assert delivered["flap gust-combined"] == r.combined_gust_lb
+
+
+def test_the_entered_flap_gust_factor_is_the_page_s_and_a_blank_takes_the_largest():
+    """**#530 row 5, recorded (owner away, safe default: no code or number changed).**
+
+    FLAPLOAD does not compute NG: it asks for it, "ENTER MAX GUST LOAD FACTOR WITH
+    FLAPS EXTENDED" (Appendix C p. 452, line 60), and p. 201 prints 1.9. FLTLOADS'
+    flaps-extended V-n data (Appendix A pp. 181-182, GUST VF at 105.5 kt) prints
+    +1.90 for CG5 (CG1's loading, case 86), +1.91 for CG6 (CG2), +2.05 for CG7 (CG3)
+    and +2.30 for CG8 (CG4, case 116). So the manual's user typed CG1's factor, not
+    the largest the prompt asks for.
+
+    The project enters 1.9 and reproduces p. 201 (629 lb critical; the test above).
+    The envelope's balanced GUST VF points land at 1.905 (CG1), 1.904 (CG2), 2.053
+    (CG3) and 2.304 (CG4), each the printed factor inside FLTLOADS' +-0.005 NZ stop
+    plus the page's half digit. With ``gust_load_factor`` blank, ``resolved_ng``
+    takes the largest target factor, 2.3007 (CG4; its balanced point is the 2.304),
+    as the prompt's "MAX" reads, and the critical load is 643.6 lb against the
+    page's 629 (the combined gust case 837.0 against 819). **Possible defect, for
+    the owner:** either the page's entry (CG1) or the blank derivation (the largest)
+    is the one to follow; this test records today's behaviour and asserts neither
+    right."""
+    import copy
+
+    from sloads.constants import NZ_BALANCE_TOL
+    from sloads.modules.flap import resolved_ng
+    from sloads.modules.flight_envelope import build_envelope, gust_at_vf
+
+    p = io.load_project(_GA)
+    assert resolved_ng(p) == (1.9, False)                      # entered, p. 201
+    gust_vf = {v.cg: v.nz for v in build_envelope(p).vn
+               if v.condition == "GUST VF" and v.altitude_ft == 0.0}
+    # The printed flaps-extended factors, pp. 181-182 (CG5..CG8 are CG1..CG4's loadings).
+    band = NZ_BALANCE_TOL + 0.005  # band: FLTLOADS stops with NZ within ±0.005 of its target (FLTLOADS.BAS 4130), and the page prints 2 dp
+    for cg, printed in (("CG1", 1.90), ("CG2", 1.91), ("CG3", 2.05), ("CG4", 2.30)):
+        assert math.isclose(gust_vf[cg], printed, abs_tol=band), (cg, gust_vf[cg])
+    assert max(gust_vf, key=gust_vf.get) == "CG4"
+    assert math.isclose(gust_at_vf(p), 2.30, abs_tol=0.005)   # the target factor, printed 2.30
+    assert abs(gust_vf["CG4"] - gust_at_vf(p)) <= NZ_BALANCE_TOL
+    # A blank field takes the largest and delivers 643.6 lb, not the page's 629.
+    blank = copy.deepcopy(p)
+    blank.flap_loads.gust_load_factor = 0.0
+    ng, derived = resolved_ng(blank)
+    assert derived and ng == gust_at_vf(p)
+    r = _compute(blank)
+    assert math.isclose(r.critical_lf_lb, 643.6, abs_tol=0.05)   # today's value, recorded
+    assert math.isclose(r.combined_gust_lb, 837.0, abs_tol=0.05)  # today's value, recorded
+
+
 def test_flap_delivers_the_slipstream_as_its_own_case():
     """A propeller airplane exports the slipstream case beside the gust-combined
     one, with its own case id and its own reported condition (#85).

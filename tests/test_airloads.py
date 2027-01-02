@@ -146,6 +146,41 @@ def test_ga_fixture_reproduces_oracle_end_to_end():
     assert math.isclose(t.awo, 3.988146, rel_tol=REL)
 
 
+def test_the_entered_lift_polynomials_are_airloads_output_from_the_project():
+    """**#530 row 9.** In the original suite the FLTLOADS coefficient sets are
+    AIRLOADS output, typed across: AIRLOADS.BAS prints "AIRPLANE LESS TAIL AERO
+    COEFFICIENTS" and its "EQUATION FOR AERO COEFFICIENTS FOR AIRPLANE LESS TAIL"
+    (Appendix A p. 168 cruise: ``CL=+0.320479+.080358*ANGLE(RW TO WL)``; p. 178
+    landing: ``CL=+1.089965+.080358*...``), Ch 7 p. 53 says they "will be entered
+    into the next program, FLTLOADS.BAS", and FLTLOADS asks for them at the keyboard
+    (Appendix C p. 422, lines 170-220). So the lift set is crossed here: the
+    project's wing through sloads' AIRLOADS gives the slope M and the zero-lift angle
+    AWO (p. 167 cruise 3.988146; p. 177 landing 13.56389), and ``C0 = M x AWO``,
+    ``C1 = M``, against the printed and the entered polynomials.
+
+    **Not crossable: the drag and moment polynomials** (p. 168 ``CD=+.026917...
+    +.053647*CL^2``, ``CM=-.017328+.004128*ANGLE``). They add the fuselage and tail
+    drag and the Perkins & Haig fuselage moment (p. 167), which sloads' AIRLOADS does
+    not compute (``AeroCoeffSet``: "AIRLOADS ... does not yet emit them"); the
+    entered figures are p. 168's, typed."""
+    from sloads.modules.airloads import flaps_down_aero
+
+    project = io.load_project(_GA)
+    wing, aero = project.geometry.by_name("wing"), project.aero.by_name("wing")
+    sets = ((schrenk_distribution(wing, aero), project.aero_coeffs.cruise, 3.988146,
+             (0.320479, 0.080358)),
+            (schrenk_distribution(wing, flaps_down_aero(aero)), project.aero_coeffs.flaps_down,
+             13.56389, (1.089965, 0.080358)))
+    for t, entered, awo, (c0, c1) in sets:
+        assert math.isclose(t.awo, awo, rel_tol=REL), (entered.name, t.awo)
+        assert math.isclose(t.m_wing, c1, rel_tol=REL), (entered.name, t.m_wing)
+        assert math.isclose(t.m_wing * t.awo, c0, rel_tol=REL), (entered.name, t.m_wing * t.awo)
+        # The entered set is the printed one, and so AIRLOADS' own.
+        assert entered.lift == (c0, c1, 0.0, 0.0, 0.0), entered.name
+        assert math.isclose(entered.lift[0], t.m_wing * t.awo, rel_tol=REL)
+        assert math.isclose(entered.lift[1], t.m_wing, rel_tol=REL)
+
+
 # --------------------------------------------------------------------------- #
 # AIRLOAD4 swept-wing renormalization (M1-3): the COL20 = COL19/CLCOL19 divide
 # --------------------------------------------------------------------------- #

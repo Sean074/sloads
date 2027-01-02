@@ -94,6 +94,66 @@ def test_combined_torsion_case_matches_appendix_a():
     assert _close(root.mzz, -2130)
 
 
+#: Appendix A p. 220, WINGINER's unit cases at the root (BL 5.03): case 1001 (NZ = -1)
+#: and case 1002 (NX = +1), as (SZ, MXX, MYY, MZZ).
+_UNIT_NZ_M1_ROOT = (-167.0, -16158.0, 4482.0, 0.0)
+_UNIT_NX_P1_ROOT = (0.0, 0.0, 1698.0, 16158.0)
+
+
+def test_the_derived_wing_cases_reproduce_pages_221_222_and_226():
+    """**#530 row 6, end to end.** The test above types case 138's Nz and Nx, and
+    ``tests/test_wing_case_derivation.py`` holds the derived route to the typed values
+    (0.5 %, 5 %). Here the derived route, the one every project without typed wing
+    cases takes, goes to the pages: ``build_net_loads`` with no ``cases`` on the
+    project with its wing panel on the 50 % chord (``fixtures.on_half_chord``, #508).
+
+    Every gap is the V-n point's own factors against the ones the manual's user typed
+    (TORS Nz -2.5343 for -2.54, -0.22 %; Nx -0.12844 for -0.1318, -2.6 %; PHAA Nx
+    +0.6097 for +0.6065, +0.5 %) and, for the air, the point's CL 1.5188 / 117.45 kt
+    for the typed 1.52 / 117.4. So WINGINER on the derived factors is scored against
+    p. 221 carried by the factor ratio, and against the unit cases of p. 220, at
+    ±0.1 %; the raw page figures are scored with the factor's band."""
+    from fixtures import on_half_chord
+
+    from sloads.modules.net_loads import build_net_loads
+
+    loads = build_net_loads(on_half_chord(io.load_project(_GA)))
+    tors = next(r for r in loads.wing_inertia if r.case == "TORS")
+    root = tors.stations[0]
+    nz_ratio, nx_ratio = tors.nz / -2.54, tors.nx / -0.1318
+    assert math.isclose(tors.nz, -2.54, rel_tol=3e-3)  # band: the V-n point's Nz, -2.5343; the page's -2.54 is the user's typed 2 dp figure
+    assert math.isclose(tors.nx, -0.1318, rel_tol=3e-2)  # band: the V-n point's Nx, -0.12844: a small difference of larger numbers (-DX/W)
+    # p. 221, case 138 at the root, carried by the factor ratio: SZ and MXX follow Nz
+    # alone, MZZ and SX follow Nx alone (p. 220's unit cases).
+    assert _close(root.sz, -423 * nz_ratio)
+    assert _close(root.mxx, -41041 * nz_ratio)
+    assert _close(root.mzz, -2130 * nx_ratio)
+    assert _close(root.sx, -22 * nx_ratio)
+    # MYY mixes both: -Nz x (case 1001) + Nx x (case 1002), p. 220.
+    myy = -tors.nz * _UNIT_NZ_M1_ROOT[2] + tors.nx * _UNIT_NX_P1_ROOT[2]
+    assert _close(root.myy, myy)
+    # The page itself, with the factors' band.
+    assert _close(root.sz, -423, rel=3e-3)  # band: Nz -0.22 % (above)
+    assert _close(root.mxx, -41041, rel=3e-3)  # band: Nz -0.22 % (above)
+    assert _close(root.myy, 11161, rel=3e-3)  # band: Nz -0.22 %, Nx -2.6 % on the 2 % of MYY it carries
+    assert _close(root.mzz, -2130, rel=3e-2)  # band: Nx -2.6 % (above)
+
+    # NETLOADS p. 226, case 138 at the root: the net follows the same factors.
+    net = next(r for r in loads.wing_net if r.case == "TORS").stations[0]
+    assert _close(net.fz, 328) and _close(net.fx, 9)
+    assert _close(net.sz, 3823) and _close(net.sx, 40)
+    assert _close(net.mxx, 282393) and _close(net.myy, -46283)
+    assert _close(net.mzz, 1842, rel=3e-2)  # band: +46 lb-in: the inertia MZZ +54 with Nx -2.6 %, the air MZZ -6 with CL 0.4701 for 0.47, and the typed-input run's own -3
+
+    # NETLOADS p. 222, case 22 PHAA at the root.
+    phaa = next(r for r in loads.wing_net if r.case == "PHAA").stations[0]
+    assert _close(phaa.fx, -68) and _close(phaa.fz, 466)
+    assert _close(phaa.sz, 5837) and _close(phaa.mxx, 455555)
+    assert _close(phaa.myy, -60940, rel=2e-3)  # band: AIRLOADS' q = V^2/295 puts the air 0.080 % up; the net amplifies it by |air|/|net| = 1.30 (test_net_loads_case22_matches_appendix_a)
+    assert _close(phaa.sx, -1025, rel=3e-3)  # band: the air SX moves +1.3 lb with CL 1.5188 / 117.45 kt for 1.52 / 117.4, the inertia SX +0.5 with Nx +0.5 %
+    assert _close(phaa.mzz, -81483, rel=3e-3)  # band: +225 lb-in: the air MZZ +106 with the point's CL and V, the inertia MZZ +53 with Nx +0.5 %, and the typed-input run's own +66 (inside ±0.1 %)
+
+
 def test_an_empty_panel_weight_gives_an_empty_panel():
     """No panel weight entered -> no panel mass, never a negative one (F-C5).
 

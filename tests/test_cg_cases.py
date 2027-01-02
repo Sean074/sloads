@@ -369,6 +369,39 @@ def test_the_seed_reproduces_appendix_a_s_four_points_on_ga6():
         assert by_name[name].xcg == pytest.approx(x, abs=0.02), name
 
 
+def test_the_landing_seed_reproduces_appendix_a_p230_and_no_waterline_is_crossable():
+    """**#530 row 8.** The ground half of the test above: on the Appendix A airplane
+    ``seed_landing_cases`` lands on LANDLOAD's three loadings of p. 230 (3230 lb at
+    85.1 and 76.12 in, 2800 lb at 72.64 in) to the rounding of the printed stations,
+    so the entered ground cases' weights and stations are scored from the project's
+    envelope and items.
+
+    **Not crossable: the waterlines.** The entered 93 / 93 / 92 / 90.73 (flight,
+    p. 179) and 93 / 93 / 92 (ground, p. 230) are what the manual's user typed:
+    FLTLOADS asks "FOR <config> ENTER CG DESIGNATION, WT, XCG, ZCG FOR EACH OF 4"
+    loadings (Appendix C p. 422), LANDLOAD takes its three loadings as input too, and
+    no program of Reference 1 prints a computed waterline for these cases. The nearest
+    computed figures, WTENV's envelope loadings (p. 139: ZBAR 92.64 at 3322 lb, 92.24
+    at 3152, 90.75 at 2642, 90.73 at 2063), are other loadings; the seed's waterline
+    is the closing loading's own (D-26a; ga6 seeds 92.64 / 92.24 / 90.75 / 90.73 in
+    flight and 92.8 / 91.8 / 90.75 on the ground) and ga6 keeps the page's typed set."""
+    project = io.load_project(os.path.join(_ROOT, "examples", "ga6_normal.project.json"))
+    seeded, missing = seed_landing_cases(project)
+    assert not missing
+    by_role = {c.role: c for c in seeded}
+    want = {GroundCaseRole.AFT_MAX_LANDING: (3230, 85.1),
+            GroundCaseRole.FWD_MAX_LANDING: (3230, 76.12),
+            GroundCaseRole.FWD_LIGHT: (2800, 72.64)}
+    for role, (w, x) in want.items():
+        assert by_role[role].weight_lb == pytest.approx(w, rel=1e-3), role
+        assert by_role[role].xcg == pytest.approx(x, rel=1e-3), role
+    # The entered ground cases are the page's, typed (p. 230).
+    entered = {c.role: (c.weight_lb, c.xcg, c.zcg) for c in ground_cases(project)}
+    assert entered == {GroundCaseRole.AFT_MAX_LANDING: (3230, 85.1, 93),
+                       GroundCaseRole.FWD_MAX_LANDING: (3230, 76.12, 93),
+                       GroundCaseRole.FWD_LIGHT: (2800, 72.64, 92)}
+
+
 @pytest.mark.parametrize("path", _EXAMPLES, ids=lambda p: os.path.basename(p))
 def test_every_fixture_case_sits_inside_its_wtenv_envelope(path):
     """D-27's aim, made structural: every CG case of every fixture with an
