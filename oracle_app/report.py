@@ -32,6 +32,7 @@ from app_shell.widget_keys import widget_key
 from sloads import io as sloads_io
 from sloads import workflow as wf
 from sloads.export import report_package as pkg
+from sloads.export.pdf import ENGINE_ENV_VAR, ENGINE_PREFERENCE, find_engine
 from sloads.models.report import (
     DATE_MAX,
     DATE_MIN,
@@ -407,6 +408,51 @@ def _build_block(project, fingerprint: str) -> None:
                    "package as part of the issue.")
 
 
+def _pdf_block() -> None:
+    """Compile the built package to ``report.pdf`` and offer it (#544).
+
+    Design note 44 OR-36's later iteration. The compile runs on a copy of the
+    package and writes back only ``report.pdf``, the one file the manifest does
+    not list (``ORACLE_REPORT.md`` §2); the document it is compiled from prints
+    the build stamp, so a PDF left from an earlier build says so when a reader
+    compares it with ``build.json``. Said on the page for the same reason.
+    """
+    spec = _spec()
+    root = st.session_state.get(_ROOT, "")
+    dirname = sloads_io.report_package_dirname(spec.report_number, spec.revision)
+    st.subheader("PDF")
+    engine = find_engine()
+    built = bool(root) and pkg.package_exists(root, dirname)
+    if not engine:
+        st.caption("No TeX engine was found on this machine, so no PDF can be "
+                   "compiled here. Install one of "
+                   + ", ".join(f"`{name}`" for name in ENGINE_PREFERENCE)
+                   + f", or set `{ENGINE_ENV_VAR}` to the engine to use. The "
+                   "package's `report.tex` is complete and compiles anywhere "
+                   "from inside its directory.")
+    elif not built:
+        st.caption(f"Build the issue package first: `{dirname}` has no "
+                   "`report.tex` yet.")
+    else:
+        st.caption(f"Compiles `{dirname}/report.tex` with `{engine}` and writes "
+                   "`report.pdf` beside it. The PDF prints the package's build "
+                   "stamp; after a rebuild, compile again.")
+    if st.button("Compile PDF", key=widget_key("report_compile_pdf"),
+                 disabled=not (engine and built)):
+        with st.spinner("Compiling report.tex ..."):
+            result = pkg.compile_package(root, dirname)
+        if result.ok:
+            st.success(f"report.pdf written to {pkg.package_dir(root, dirname)}")
+        else:
+            st.error("The PDF was not produced. The engine's log:")
+            st.code(result.log or "(no output)", language=None)
+    pdf = pkg.package_pdf(root, dirname) if built else None
+    if pdf is not None:
+        st.download_button("Download report.pdf", pdf,
+                           file_name=f"{dirname}_report.pdf", mime="application/pdf",
+                           key=widget_key("report_pdf_download"))
+
+
 def render_report_page() -> None:
     """The page body, bound into the oracle GUI's navigation by ``Oracle.py``."""
     st.title(PAGE_TITLE)
@@ -444,6 +490,8 @@ def render_report_page() -> None:
     fingerprint = _provenance_block(project)
     st.divider()
     _build_block(project, fingerprint)
+    st.divider()
+    _pdf_block()
 
 
 __all__ = ["PAGE_TITLE", "render_report_page"]

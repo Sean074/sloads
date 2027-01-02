@@ -171,6 +171,15 @@ def _provenance_block(doc: OracleDocument) -> str:
             + r"). This detects an accidental change to the analysis inputs; "
             + r"it is not a signature, and the packaged \texttt{project.json} "
             + r"remains the definitive record of what was analysed.}")
+    if doc.built:
+        # #544: the one line that ties a compiled report.pdf to its build. The
+        # manifest hashes report.tex and build.json but not the PDF, whose bytes
+        # are not deterministic; a PDF left from an earlier build shows an
+        # earlier stamp than build.json.
+        parts.append(
+            r"{\footnotesize Package built \texttt{" + escape(doc.built)
+            + r"}, as \texttt{build.json} states. A \texttt{report.pdf} showing "
+            + r"another time was compiled from an earlier build of this package.}")
     return "\n\n".join(p for p in parts if p)
 
 

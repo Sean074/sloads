@@ -1439,6 +1439,12 @@ def test_the_gui_offers_no_download_but_the_project_it_was_given():
     The shared shell's project-file download stays, and is outside the gate by
     content and not by directory: a project is the GUI's *input*, not a load
     deliverable, and it is the same file Save writes.
+
+    The Report page's ``report.pdf`` download (#544) is the other: it hands over
+    the package's own compiled document, read back from the package directory,
+    compiled from the listed ``report.tex`` that reads ``data/`` itself. It
+    carries no number the package does not, so it opens no channel beside
+    ``data/``.
     """
     sites = []
     for path in _DOWNLOAD_SOURCES:
@@ -1448,7 +1454,8 @@ def test_the_gui_offers_no_download_but_the_project_it_was_given():
                               _file_name_of(node)))
 
     offenders = [f"{f}:{n} -> {name}" for f, n, name in sites
-                 if name is None or not name.endswith(".project.json")]
+                 if name is None
+                 or not name.endswith((".project.json", "_report.pdf"))]
     assert not offenders, (
         "the oracle GUI or the shared shell offers a file the data/ channel "
         "does not carry -- put it in the issue package, or state why it is not "

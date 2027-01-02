@@ -41,7 +41,12 @@ directory that can be archived, signed, and reopened years later.
   **SHALL** produce a new directory beside the old, so an issued revision is
   never destroyed by continued work.
 - A build **SHALL NOT** delete a file it did not write. `report.pdf` from a local
-  compile lives in the package and is not the builder's to remove. It **SHALL**
+  compile lives in the package and is not the builder's to remove.
+- **Compile PDF** (`report_package.compile_package`, #544) compiles `report.tex`
+  on a **copy** of the package, so `data/` resolves, and writes back `report.pdf`
+  and nothing else: no `.aux`, `.log` or engine cache enters the package
+  (OR-26). A missing engine or a failed compile is reported with the engine's
+  log and leaves the package as it was. It **SHALL**
   clear `data/` first, so a file left over from a build whose section has since
   been excluded cannot survive as a stray.
 - Every member path **SHALL** be relative and stay inside the package root.
@@ -119,6 +124,11 @@ as a literal section mark.
 It **SHALL** be exhaustive in both directions — it lists every file the package
 carries, including itself, and names nothing the package does not carry. Its own
 hash cannot be inside it, so that row states as much rather than being omitted.
+
+**One exception: `report.pdf`** (#544). It is compiled after the build from the
+listed `report.tex`, and its bytes are not deterministic, so no hash in the
+manifest could hold. It is tied to its build instead by the stamp it prints
+(§5), and the manifest **SHALL NOT** list it.
 
 Both rules exist because of real defects: an artifact shipped inside a bundle
 with no row at all (review CR-C-1), and a basis cell that called a LIMIT artifact
@@ -1559,6 +1569,12 @@ cover, per §4.
 - A load file of the package **SHALL** also state a fingerprint of the project as
   entered (`fingerprint.project_fingerprint`), because it can move on a field the
   report's fingerprint does not see (design note 87 D-87.9).
+- The document **SHALL** print the package's build stamp, `build.json`'s
+  `built`, to the second, beside the fingerprint (#544). The fingerprint ignores
+  the report spec by design, so a PDF compiled before a spec edit and a rebuild
+  shows the same fingerprint as the new build; the stamp is the line on which it
+  differs. The standalone document (`sloads --report`) has no build and prints
+  none.
 - The fingerprint **SHALL** carry its own version, so a later milestone widening
   the projection makes existing reports say *"cannot compare"* rather than
   *"does not match"*. Those are different statements.
@@ -1902,5 +1918,6 @@ without a guard is prose, not a gate).
       **vacuous for the same reason**
 - [ ] Every load value equals its `ModuleResult` value × its case's SF — lands
       with the first analysis section
-- [ ] The `.tex` compiles to PDF from inside the package — lands with the
-      package-aware compile
+- [x] The `.tex` compiles to PDF from inside the package —
+      `test_pdf_compile.py::test_a_built_package_compiles_and_gains_only_the_pdf`
+      (#544)

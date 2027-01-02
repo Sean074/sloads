@@ -26,21 +26,28 @@ from ..models import Project
 from ..models.report import ReportSpec, default_spec
 from ..report.oracle_package import (
     DATA_DIR,
+    PACKAGE_PDF,
     PACKAGE_SPEC,
+    PACKAGE_TEX,
     PackageMember,
     package_members,
 )
+from .pdf import CompileResult, compile_tree
 
 
 def build_timestamp() -> str:
-    """``YYYY-MM-DD HH:MM`` now -- the one clock read on the report path.
+    """``YYYY-MM-DD HH:MM:SS`` now -- the one clock read on the report path.
+
+    To the second (#544): the stamp is printed in the document and ties a
+    compiled ``report.pdf`` to its build, so two builds a minute apart must not
+    share it.
 
     Deliberately a separate call rather than a default argument inside the
     builder: the builder must be given a timestamp, so a test can hold it fixed
     and G-OR-16's byte-identical rebuild means something. A default here would
     make determinism accidental.
     """
-    return datetime.now().strftime("%Y-%m-%d %H:%M")
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
 def tool_version() -> str:
@@ -304,11 +311,55 @@ def build_package(project: Project, spec: ReportSpec, *, root: str,
     return write_members(root, dirname, members)
 
 
+def compile_package(root: str, dirname: str, *,
+                    engine: Optional[str] = None) -> CompileResult:
+    """Compile a built package's ``report.tex`` and write ``report.pdf`` into it.
+
+    Design note 44 OR-36, carried out by #544. The compile runs on a copy of the
+    package (:func:`sloads.export.pdf.compile_tree`), so ``data/`` resolves and
+    no auxiliary file reaches the package (OR-26); ``report.pdf`` is the one
+    file written back, and only on success. It is the one file the manifest
+    does not list (``ORACLE_REPORT.md`` §2): the document it was compiled from
+    prints the build stamp, which a reader matches to ``build.json``.
+
+    Never raises for a missing engine or a failed compile: the result carries
+    the log for the page to show, and the package is left as it was. A package
+    that was never built, or whose PDF cannot be written, is reported the same
+    way.
+    """
+    target = package_dir(root, dirname)
+    result = compile_tree(target, PACKAGE_TEX, engine=engine)
+    if not result.ok:
+        return result
+    try:
+        with open(os.path.join(target, PACKAGE_PDF), "wb") as fh:
+            fh.write(result.pdf or b"")
+    except OSError as exc:
+        return CompileResult(None, result.engine,
+                             f"{PACKAGE_PDF} could not be written: {exc}")
+    return result
+
+
+def package_pdf(root: str, dirname: str) -> Optional[bytes]:
+    """The package's compiled ``report.pdf``, or ``None`` when it has none."""
+    path = os.path.join(package_dir(root, dirname), PACKAGE_PDF)
+    if not os.path.isfile(path):
+        return None
+    with open(path, "rb") as fh:
+        return fh.read()
+
+
+def package_exists(root: str, dirname: str) -> bool:
+    """Whether ``root/dirname`` holds a built package (its ``report.tex``)."""
+    return os.path.isfile(os.path.join(package_dir(root, dirname), PACKAGE_TEX))
+
+
 __all__ = [
     "browse_start",
     "build_package",
     "build_timestamp",
     "child_of",
+    "compile_package",
     "create_subdir",
     "default_report_root",
     "discover_packages",
@@ -317,6 +368,8 @@ __all__ = [
     "list_subdirs",
     "location_anchors",
     "package_dir",
+    "package_exists",
+    "package_pdf",
     "parent_of",
     "read_spec",
     "tool_version",

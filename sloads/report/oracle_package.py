@@ -33,6 +33,7 @@ assert, and the gate would be quietly meaningless rather than loudly failing.
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 from dataclasses import dataclass
@@ -61,6 +62,11 @@ PACKAGE_SPEC = io_.REPORT_SPEC_FILENAME
 PACKAGE_BUILD = io_.BUILD_STAMP_FILENAME
 PACKAGE_PROJECT = "project.json"
 PACKAGE_MANIFEST = "MANIFEST.txt"
+#: The one file a package may carry that its manifest does not list (#544,
+#: ``ORACLE_REPORT.md`` §2): compiled from the listed ``report.tex`` after the
+#: build, its bytes are not deterministic, so no hash could hold; it is tied to
+#: its build by the stamp it prints (``OracleDocument.built``).
+PACKAGE_PDF = "report.pdf"
 #: Re-exported from its owner (#245) so a caller assembling or reading a package
 #: has one import for the package's shape. The directory's *contents* are
 #: :mod:`sloads.report.package_data`'s to decide, and this module only places
@@ -291,6 +297,9 @@ def package_members(
     doc = document if document is not None else build_oracle_document(
         project, spec, anchors=anchor_rows(project, tool_version=tool_version),
         fingerprint=fingerprint, fingerprint_version=fingerprint_version)
+    # The stamp the document prints is build.json's (#544), so it is set here,
+    # where ``built`` is known, and not by the page's preflight build.
+    doc = dataclasses.replace(doc, built=built)
 
     intro = front_ref(doc.plan, "introduction") if doc.plan else "section 1"
 
@@ -350,6 +359,7 @@ __all__ = [
     "DATA_DIR",
     "PACKAGE_BUILD",
     "PACKAGE_MANIFEST",
+    "PACKAGE_PDF",
     "PACKAGE_PROJECT",
     "PACKAGE_SPEC",
     "PACKAGE_TEX",

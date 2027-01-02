@@ -1047,8 +1047,11 @@ def test_the_report_page_renders_every_block():
     assert headings == ["Report package", "Document identity", "Abstract",
                         "Introduction", "Signatures",
                         "Distribution and marking", "Sections in this issue",
-                        "Preflight", "Provenance", "Build"]
-    assert "Build issue package" in [b.label for b in at.button]
+                        "Preflight", "Provenance", "Build", "PDF"]
+    labels = [b.label for b in at.button]
+    assert "Build issue package" in labels
+    # #544: the compile is the last block, after the package it compiles.
+    assert "Compile PDF" in labels
 
 
 def test_the_report_page_renders_for_a_project_with_nothing_in_it():
@@ -1071,12 +1074,22 @@ def test_the_selection_caption_states_the_agreed_deselection_rule():
     assert "still printed" not in captions
 
 
-def test_the_page_offers_no_download():
-    """OR-22/OR-27: the build writes a directory. The oracle GUI has exactly one
-    download call site by gate, and it belongs to the results page."""
+def test_the_page_offers_only_the_compiled_pdf():
+    """OR-22/OR-27: the build writes a directory, and the page downloads none of
+    its data. The one download (#544) is the package's own ``report.pdf``, read
+    back from the package after a compile -- the gate in
+    ``test_oracle_gui.py`` names it, and it carries no number ``data/`` lacks."""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    source = _code_without_prose(os.path.join(root, "oracle_app/report.py"))
-    assert "download_button" not in source
+    path = os.path.join(root, "oracle_app/report.py")
+    with open(path, encoding="utf-8") as fh:
+        tree = ast.parse(fh.read())
+    calls = [node for node in ast.walk(tree)
+             if isinstance(node, ast.Call)
+             and getattr(node.func, "attr", "") == "download_button"]
+    assert len(calls) == 1
+    names = [kw.value for kw in calls[0].keywords if kw.arg == "file_name"]
+    assert names and isinstance(names[0], ast.JoinedStr)
+    assert names[0].values[-1].value == "_report.pdf"
 
 
 def test_the_page_computes_no_path_hash_or_timestamp_itself():
@@ -1116,7 +1129,8 @@ def test_every_spec_widget_is_retired_when_a_package_is_opened():
     # prefix (note 67 D-67.7), so none of them is a literal here.
     not_spec = {"report_root", "report_dirname", "report_spec",
                 "report_spec_saved", "report_open", "report_open_btn",
-                "report_baseline", "report_save", "report_build", "report_sel_"}
+                "report_baseline", "report_save", "report_build", "report_sel_",
+                "report_compile_pdf", "report_pdf_download"}
     retired = set(page._SPEC_WIDGETS)
 
     def covered(literal: str) -> bool:

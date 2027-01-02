@@ -256,12 +256,18 @@ them out, and its header names every minimum-weight row it kept.
 **Report.** Renders the controlling document of the whole deliverable — the
 airplane, its axes and sign conventions, the governing safety-factor table, the
 FAR coverage matrix, the envelope figures, and every governing limit load with
-the factor and station it acts at — and writes it as an **issue package**: the
-`.tex`, the `.pdf` when a TeX engine (`tectonic`, `latexmk` or `pdflatex`) is
-installed, `METHODS.txt`, the project file, a manifest, and the `data/` folder
-that is the tabular channel. Headless, the same document comes from
-`python cli.py --report out.pdf project.json`; the sizing cards come from
-`python cli.py --export-sbeam out --export-target lra project.json`.
+the factor and station it acts at — and writes it as an **issue package**:
+`report.tex`, the report spec, the build stamp `build.json`, the project file, a
+manifest, and the `data/` folder that is the tabular channel. **Compile PDF**
+then writes `report.pdf` into the package when a TeX engine (`tectonic`,
+`latexmk` or `pdflatex`) is installed, and offers it to download; the page says
+so when none is. The PDF is the issued document. The manifest lists every file
+but it, and it prints the package's build time beside the input fingerprint:
+a `report.pdf` showing another time than `build.json` came from an earlier
+build, so compile again after each rebuild. Without the page, `tectonic
+report.tex` run inside the package does the same. Headless, the document alone
+comes from `python cli.py --report out.pdf project.json`; the sizing cards come
+from `python cli.py --export-sbeam out --export-target lra project.json`.
 
 ---
 

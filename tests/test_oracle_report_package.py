@@ -280,6 +280,88 @@ def test_a_local_pdf_survives_a_rebuild():
         assert os.path.isfile(pdf)
 
 
+# --------------------------------------------------------------------------- #
+# #544 -- the compiled PDF: the one unlisted file, tied to its build by a stamp
+# --------------------------------------------------------------------------- #
+def _bytes_of(root: str):
+    out = {}
+    for name in _tree(root):
+        with open(os.path.join(root, name), "rb") as fh:
+            out[name] = fh.read()
+    return out
+
+
+def test_the_manifest_never_lists_the_pdf():
+    """``ORACLE_REPORT.md`` §2: ``report.pdf`` is compiled after the build and
+    its bytes are not deterministic, so it is the one file the manifest does not
+    list -- with a PDF present, the rest of the tree is still exactly the
+    manifest."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out = _build(tmp)
+        with open(os.path.join(out, op.PACKAGE_PDF), "wb") as fh:
+            fh.write(b"%PDF-1.4 pretend")
+        entries = _manifest_entries(out)
+        assert op.PACKAGE_PDF not in entries
+        assert set(_tree(out)) - {op.PACKAGE_PDF} == set(entries)
+
+
+def test_the_document_prints_build_jsons_stamp():
+    """#544: the build stamp printed beside the fingerprint is build.json's, the
+    line a reader holding a PDF matches against the package."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out = _build(tmp)
+        with open(os.path.join(out, op.PACKAGE_BUILD), encoding="utf-8") as fh:
+            built = json.load(fh)["built"]
+        with open(os.path.join(out, op.PACKAGE_TEX), encoding="utf-8") as fh:
+            tex = fh.read()
+        assert built == _BUILT
+        assert r"Package built \texttt{" + _BUILT + "}" in tex
+
+
+def test_a_rebuild_at_another_time_prints_another_stamp():
+    """The point of the stamp: a PDF compiled from an earlier build differs from
+    the rebuilt document on this line, even where the fingerprint agrees."""
+    project = io.load_project(_GA)
+    texts = []
+    for built in ("2026-08-30 12:00:00", "2026-08-30 12:00:01"):
+        members = op.package_members(project, _spec(), built=built,
+                                     fingerprint=fp.fingerprint(project),
+                                     fingerprint_version=fp.FINGERPRINT_VERSION)
+        texts.append(next(m.content for m in members if m.name == op.PACKAGE_TEX))
+    assert texts[0] != texts[1]
+    assert "12:00:00" in texts[0] and "12:00:01" in texts[1]
+
+
+def test_the_build_clock_reads_to_the_second():
+    """Two builds a minute apart must not share a stamp (#544)."""
+    import re
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}",
+                        pkg.build_timestamp())
+
+
+def test_a_compile_with_no_engine_leaves_the_package_unchanged(monkeypatch):
+    """OR-36 / G8-1: no engine is a reported outcome, never an exception, and the
+    package is byte-for-byte as it was -- no PDF, no auxiliary file."""
+    monkeypatch.setenv("SLOADS_TEX_ENGINE", "sloads-no-such-tex-engine")
+    with tempfile.TemporaryDirectory() as tmp:
+        out = _build(tmp)
+        before = _bytes_of(out)
+        result = pkg.compile_package(tmp, os.path.basename(out))
+        assert not result.ok and result.pdf is None
+        assert "tectonic" in result.log
+        assert _bytes_of(out) == before
+
+
+def test_a_compile_of_a_package_never_built_is_reported(monkeypatch):
+    with tempfile.TemporaryDirectory() as tmp:
+        assert not pkg.package_exists(tmp, "LR-0142_RevB")
+        result = pkg.compile_package(tmp, "LR-0142_RevB",
+                                     engine=sys.executable)
+        assert not result.ok
+        assert "report.tex not found" in result.log
+        assert pkg.package_pdf(tmp, "LR-0142_RevB") is None
+
+
 def test_a_member_that_escapes_the_package_root_is_refused():
     """``SUMMARY_REPORT.md`` §2's *Data reference* clause requires every path to
     be relative and stay inside the package. A path that escapes is a bug worth

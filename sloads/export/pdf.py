@@ -106,34 +106,65 @@ def compile_pdf(tex: str, *, engine: Optional[str] = None,
     """
     binary = find_engine(engine)
     if not binary:
-        return CompileResult(
-            None, "",
-            "No TeX engine found. Install one of "
-            + ", ".join(ENGINE_PREFERENCE)
-            + f", or set {ENGINE_ENV_VAR} to the engine to use. The .tex source is "
-              "complete and can be compiled elsewhere.",
-        )
-
-    logs: List[str] = []
+        return _no_engine()
     with tempfile.TemporaryDirectory(prefix="sloads-report-") as work:
-        tex_path = os.path.join(work, f"{job_name}.tex")
-        out_dir = os.path.join(work, "out")
-        os.makedirs(out_dir, exist_ok=True)
-        with open(tex_path, "w", encoding="utf-8") as fh:
+        with open(os.path.join(work, f"{job_name}.tex"), "w", encoding="utf-8") as fh:
             fh.write(tex)
+        return _compile_in(binary, work, f"{job_name}.tex", timeout)
 
-        for command in _command(binary, tex_path, out_dir):
-            result = _run(command, work, timeout)
-            logs.append(result[1])
-            if result[0] is False:
-                return CompileResult(None, binary, "\n".join(logs))
 
-        pdf_path = os.path.join(out_dir, f"{job_name}.pdf")
-        if not os.path.exists(pdf_path):
-            logs.append(f"{binary} reported success but wrote no {job_name}.pdf")
+def compile_tree(source_dir: str, tex_name: str, *, engine: Optional[str] = None,
+                 timeout: int = DEFAULT_TIMEOUT_S) -> CompileResult:
+    """Compile ``tex_name`` inside a **copy** of ``source_dir``; never raising.
+
+    For a document that reads files beside it at compile time -- the issue
+    package's ``report.tex`` ``\\input``s ``data/*.tex`` and its figures read
+    ``data/*.csv`` (design note 44 OR-23) -- which :func:`compile_pdf`, writing
+    one string into an empty directory, cannot compile (OR-36). The whole tree
+    is copied into a temporary directory and compiled there, so no ``.aux``,
+    ``.log`` or engine cache is ever written into ``source_dir`` (OR-26); only
+    the PDF's bytes come back, and ``source_dir`` is not touched at all. What
+    the caller does with the bytes is the caller's (#544).
+    """
+    binary = find_engine(engine)
+    if not binary:
+        return _no_engine()
+    if not os.path.isfile(os.path.join(source_dir, tex_name)):
+        return CompileResult(None, binary, f"{tex_name} not found in {source_dir}")
+    with tempfile.TemporaryDirectory(prefix="sloads-package-") as work:
+        tree = os.path.join(work, "package")
+        shutil.copytree(source_dir, tree)
+        return _compile_in(binary, tree, tex_name, timeout)
+
+
+def _no_engine() -> CompileResult:
+    return CompileResult(
+        None, "",
+        "No TeX engine found. Install one of "
+        + ", ".join(ENGINE_PREFERENCE)
+        + f", or set {ENGINE_ENV_VAR} to the engine to use. The .tex source is "
+          "complete and can be compiled elsewhere.",
+    )
+
+
+def _compile_in(binary: str, work: str, tex_name: str, timeout: int) -> CompileResult:
+    """Run ``binary`` on ``work/tex_name`` with ``work`` as the directory, and
+    read back the PDF written to ``work/out``."""
+    logs: List[str] = []
+    out_dir = os.path.join(work, "out")
+    os.makedirs(out_dir, exist_ok=True)
+    for command in _command(binary, os.path.join(work, tex_name), out_dir):
+        result = _run(command, work, timeout)
+        logs.append(result[1])
+        if result[0] is False:
             return CompileResult(None, binary, "\n".join(logs))
-        with open(pdf_path, "rb") as fh:
-            return CompileResult(fh.read(), binary, "\n".join(logs))
+    stem = os.path.splitext(tex_name)[0]
+    pdf_path = os.path.join(out_dir, f"{stem}.pdf")
+    if not os.path.exists(pdf_path):
+        logs.append(f"{binary} reported success but wrote no {stem}.pdf")
+        return CompileResult(None, binary, "\n".join(logs))
+    with open(pdf_path, "rb") as fh:
+        return CompileResult(fh.read(), binary, "\n".join(logs))
 
 
 def _run(command: Sequence[str], cwd: str, timeout: int):
@@ -165,5 +196,6 @@ __all__ = [
     "ENGINE_PREFERENCE",
     "CompileResult",
     "compile_pdf",
+    "compile_tree",
     "find_engine",
 ]

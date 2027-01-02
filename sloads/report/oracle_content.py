@@ -960,6 +960,14 @@ class OracleDocument:
     anchors: List[Tuple[str, str]] = field(default_factory=list)
     fingerprint: str = ""
     fingerprint_version: int = 0
+    #: The package's build stamp, ``build.json``'s ``built``, printed beside the
+    #: fingerprint (#544). Set by the packager when it writes the package, so a
+    #: compiled ``report.pdf`` can be matched to the build it came from: the
+    #: fingerprint ignores the report spec by design (``ORACLE_REPORT.md`` §5),
+    #: so a PDF compiled before a spec edit and a rebuild would otherwise show
+    #: the same fingerprint as the new build. Blank off the package path (the
+    #: standalone ``sloads --report`` document), where no build stamp exists.
+    built: str = ""
     abstract: str = ""
     #: The limitations and scope subsection's text, already resolved to either
     #: the author's version or the generator's default.

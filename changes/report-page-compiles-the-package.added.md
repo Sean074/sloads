@@ -1,0 +1,1 @@
+- **The Report page compiles the issue package to PDF (#544, tier M, 2027-01-02).** **Compile PDF** compiles `report.tex` on a copy of the package and writes back only `report.pdf`, to download. The manifest lists every file but the PDF; the document prints the build stamp to the second, so a PDF from an earlier build shows it. Note 44 OR-36.

@@ -10,6 +10,7 @@ Run it locally with any of ``tectonic`` / ``latexmk`` / ``pdflatex`` installed, 
 point ``SLOADS_TEX_ENGINE`` at a specific one.
 """
 
+import dataclasses
 import os
 import sys
 
@@ -100,6 +101,34 @@ def test_compile_leaves_no_auxiliary_files_behind(tmp_path, monkeypatch):
     result = compile_pdf(_tex(io.load_project(_GA)))
     assert result.ok, result.log
     assert list(tmp_path.iterdir()) == [], "compile must clean up its temp files"
+
+
+@needs_engine
+def test_a_built_package_compiles_and_gains_only_the_pdf(tmp_path):
+    """#544, design note 44 OR-36: the package's report.tex reads data/ at
+    compile time, so it compiles only from a copy of the package tree; the
+    package gains report.pdf and nothing else (OR-26, G-OR-14)."""
+    from sloads.export import report_package as pkg
+    from sloads.report import fingerprint as fp
+    from sloads.report.oracle_package import PACKAGE_PDF
+
+    project = io.load_project(_GA)
+    spec = dataclasses.replace(default_spec(), report_number="LR-0142", revision="B")
+    out = pkg.build_package(project, spec, root=str(tmp_path),
+                            built="2027-01-02 12:00:00", version="test",
+                            fingerprint=fp.fingerprint(project),
+                            fingerprint_version=fp.FINGERPRINT_VERSION)
+
+    def files():
+        return sorted(os.path.relpath(os.path.join(b, n), out)
+                      for b, _d, names in os.walk(out) for n in names)
+
+    before = files()
+    result = pkg.compile_package(str(tmp_path), os.path.basename(out))
+    assert result.ok, result.log
+    assert result.pdf.startswith(b"%PDF-")
+    assert files() == sorted(before + [PACKAGE_PDF])
+    assert pkg.package_pdf(str(tmp_path), os.path.basename(out)) == result.pdf
 
 
 if __name__ == "__main__":  # zero-dependency self-runner (see PROGRAM_SPEC)
