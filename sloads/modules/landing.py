@@ -60,7 +60,7 @@ from typing import TYPE_CHECKING, List, NamedTuple, Optional, Sequence, Tuple
 from .. import load_types
 from ..basic import basic_trunc3
 from ..case_ids import CaseIdAllocator
-from ..cg_cases import landing_role_cases, max_landing_weight, max_takeoff_weight
+from ..cg_cases import design_weight_name, landing_role_cases, max_landing_weight, max_takeoff_weight
 from ..constants import FAR23_473G_N_FLOOR, FAR23_473G_NLG_FLOOR, IN_PER_FT, G
 from ..frames import (
     AIRPLANE_DATUM,
@@ -747,11 +747,16 @@ def landing_reactions(inp: LandingInput, gear: LandingGearGeometry,
         fam, far = _family(m)
         i = _loading_index(m)
         cg_name = cgs[i].name if i < len(cgs) else ""
+        weight_m = wl[m] if m <= 24 else wcg[i] * (wr if i < 2 else 1.0)
         case_ref = CaseRef(
             case_id=allocator.next_id("landing_gear"),
             component="landing_gear",
             condition=f"{fam} (case {m})",
-            cg=cg_name,
+            # The loading at the weight the case runs at (#529 item 9): cases
+            # 13-22 are "aft max landing" at the take-off weight (23.473(a)).
+            # ``cg_name`` below stays the loading's own name, the join key.
+            cg=(design_weight_name(cg_name, cgs[i].weight_lb, weight_m)
+                if i < len(cgs) else cg_name),
             far_reference=far,
             load_type=load_types.LANDING[fam],
         )
@@ -760,7 +765,7 @@ def landing_reactions(inp: LandingInput, gear: LandingGearGeometry,
             # The 23.499 family (25-33) indexes ``wcg`` directly rather than the
             # 1..24 ``wl`` table, and applies ``wr`` to the first two loadings
             # only -- the same rule its ``VNP`` is built with just above.
-            weight_lb=(wl[m] if m <= 24 else wcg[i] * (wr if i < 2 else 1.0)),
+            weight_lb=weight_m,
             # ``cg_name`` is the loading's name and ``weight_lb`` the weight the
             # case is computed at; both come from ``_loading_index``, so a reader
             # cannot be shown one loading's name beside another's weight.

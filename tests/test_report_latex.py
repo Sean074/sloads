@@ -137,10 +137,20 @@ def test_title_page_states_the_basis_the_units_and_the_signature_block():
     assert r"\pageref{LastPage}" in tex, "a controlled document numbers page n of m"
 
 
-def test_not_analysed_rows_are_visually_distinct_without_colour():
+def test_not_analysed_rows_are_visually_distinct_without_colour(tmp_path):
     """§4.4: the coverage matrix is how a reviewer finds gaps, so its gap rows
-    are emphasised — in bold, because §4.3 requires greyscale legibility."""
-    tex = _tex()
+    are emphasised — in bold, because §4.3 requires greyscale legibility.
+
+    Rendered on a project with a gap: since #529 item 24 credited 23.321
+    through the envelope, no shipped example has one. ``baron_58`` with a zero
+    rudder travel time has its 23.367 row NOT ANALYSED, refused (item 25)."""
+    import json
+
+    data = json.loads(open(_GA_2, encoding="utf-8").read())
+    data["one_engine_out"]["rudder_travel_time_s"] = 0
+    path = tmp_path / "baron_rtt0.project.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    tex = _tex(str(path))
     assert r"\textbf{" + NOT_ANALYSED_MARKER + "}" in tex
     assert "color" not in tex.lower().replace("hidelinks", "")
 

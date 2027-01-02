@@ -220,6 +220,9 @@ contents.
   the fuel basis**, which is stated for the project as entered and so reads as
   the case index of the same package does (#520): the reduction drops the
   usable-fuel tags the statement is made from.
+- The introduction default is one text on either basis: it names the method's
+  part, Part 23 Subpart C, and points at the basis row; it never states the
+  project's basis, which it may not read (G-OR-6).
 - The certification basis is **not** in the limitations text: it is a generated
   row of the document-control table, which the author cannot edit (design note 80
   Q9). The report is built on the oracle reduction, which the basis is not part
@@ -1265,8 +1268,9 @@ engine, and the two scalars they were resolved from beside them.
   the 23.361 and 23.363 rows are results, not omissions, and are not filled from
   the engine's entered design thrust — a flight input applied at the hub in the
   assembled balanced cases.
-- **Every gyroscopic sign combination is its own case**, with the a/b/c/d ids
-  the load-case file already mints. **Every engine gets its own rows** at its
+- **Every gyroscopic sign combination is its own case**, with its own
+  consecutive `EM-` id (design note 66); the case list and the engine applied
+  file name the runs from the rows (`report.applied.gyro_sentence`, #529). **Every engine gets its own rows** at its
   own butt line; no critical engine is selected and no mirror is asserted.
 - **Three views — side, front and plan — each drawing whatever airframe the
   project enters**: the fuselage from its section table, the wing and the

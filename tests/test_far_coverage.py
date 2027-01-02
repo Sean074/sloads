@@ -111,6 +111,10 @@ def test_every_in_suite_row_is_cited_by_some_shipped_fixture():
 #: The rulings of #469, each read from the paragraph's text as captured in
 #: reference/14CFR_23_general_paragraphs.md (14 CFR, 2016-01-01 edition).
 _THROUGH = {
+    # 23.321 is not in the captured text: its carriers are #529 item 24's
+    # ruling, the envelope and its factors (the balanced V-n conditions that
+    # cite 23.321 by name are not among the report's sections).
+    "23.321": {"23.333", "23.337", "23.341"},
     "23.347": {"23.349", "23.351"},           # (a): "the ... conditions of §§ 23.349 and 23.351"
     "23.351": {"23.441", "23.443"},           # "§§ 23.441 through 23.445"; 23.445 out of suite
     "23.391": {"23.409", "23.421", "23.423", "23.425", "23.427",
@@ -231,6 +235,68 @@ def test_summary_counts_add_up():
     summary = coverage_summary(rows)
     assert sum(summary.values()) == len(rows)
     assert summary[COVERED] > 0
+
+
+# --------------------------------------------------------------------------- #
+# #529 items 24 and 25: the table as the report builds it
+# --------------------------------------------------------------------------- #
+_ATR = os.path.join(_EXAMPLES, "atr42_300.project.json")
+_BARON = os.path.join(_EXAMPLES, "baron_58.project.json")
+
+
+def _report_rows(project):
+    """The coverage rows as the oracle report builds them: on the sections' run,
+    with the refusals that run recorded."""
+    from sloads.models.report import ReportSpec
+    from sloads.report import front_sections as fs
+    from sloads.report import oracle_content as oc
+
+    results = oc.run_sections(project, ReportSpec())
+    table, headline = fs.coverage_table(
+        project, [r for r in results.values() if r is not None], results.refused)
+    return {row[0]: row for row in table.rows}, headline
+
+
+def test_23_321_is_covered_through_the_envelope_in_the_report():
+    """The report's sections do not include the balanced V-n conditions that cite
+    23.321 by name; the general paragraph is credited through the envelope and
+    its factors, never "NOT ANALYSED ... check its inputs" (#529 item 24)."""
+    rows, _ = _report_rows(io.load_project(_ATR))
+    assert rows["23.321"][3] == "covered", rows["23.321"]
+    assert "23.333" in rows["23.321"][5]
+
+
+def test_the_cases_column_counts_cases_not_result_blocks():
+    """ATR's six 23.367 fin cases VT-30 to VT-35 are each emitted twice (load
+    and history); the column counts six (#529 item 24)."""
+    rows, _ = _report_rows(io.load_project(_ATR))
+    assert rows["23.367"][4] == "6", rows["23.367"]
+    # The same counting in the pure function: two blocks of one case are one.
+    project = io.load_project(_GA)
+    by_far = {r.far: r for r in coverage_matrix(
+        project, ["23.441", "23.441", "23.441"], case_ids=["VT-01", "VT-01", None])}
+    assert by_far["23.441"].case_count == 2
+
+
+def test_a_refused_module_is_not_analysed_with_its_refusal(tmp_path):
+    """A Baron with a zero rudder travel time: one_engine_out refuses it, and
+    the 23.367 row says so rather than "not applicable: no turbopropeller
+    engine", which would call a refusal an engineering conclusion (#529 item 25)."""
+    import json
+
+    data = json.loads(open(_BARON, encoding="utf-8").read())
+    data["one_engine_out"]["rudder_travel_time_s"] = 0
+    path = tmp_path / "baron_rtt0.project.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    rows, headline = _report_rows(io.load_project(str(path)))
+    row = rows["23.367"]
+    assert row[3] == "NOT ANALYSED", row
+    assert "refused" in row[5] and "rudder_travel_time_s" in row[5], row
+    assert "turbopropeller" not in row[5]
+    assert "refused" in headline
+    # The unmodified airplane runs its engine-failure cases.
+    rows, _ = _report_rows(io.load_project(_BARON))
+    assert rows["23.367"][3] == "covered"
 
 
 if __name__ == "__main__":

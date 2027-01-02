@@ -446,6 +446,28 @@ def engine_thrust_axis(engine: "EngineInput") -> Tuple[Vec3, bool]:
     return (dx / magnitude, dy / magnitude, dz / magnitude), False
 
 
+#: The sign sense of every load column of the engine module's load-case file
+#: (``load_cases/engine_mount.csv``), read off :func:`engine_applied_load`
+#: below -- the one owner of how those scalars become airplane-axis loads, so
+#: the sentence is true of the resolution by construction (#529 item 16; the
+#: guard resolves one unit load per column and checks each clause). Its
+#: scalars are about the THRUST LINE, not the airplane axes the file's AXES
+#: stanza states, which is why the file needs its own statement.
+ENGINE_MOUNT_SENSES = (
+    "SIGN SENSES: this file's load columns are the engine module's scalars "
+    "about each engine's thrust line, not components on the airplane axes "
+    "stated above. Vertical load is positive DOWN (airplane -z). Side load is "
+    "positive to the RIGHT (airplane +y). Thrust acts along the thrust line, "
+    "positive FORWARD. Engine mount torque is what the engine applies to the "
+    "airframe, right-handed about the FORWARD-pointing thrust line: positive "
+    "is clockwise as the pilot sees it looking forward, so a propeller "
+    "turning clockwise gives a negative torque. Pitch moment Myy and yaw "
+    "moment Mzz are the gyroscopic couples about the airplane y and z axes, "
+    "right-handed (+Myy nose up, +Mzz nose to port). Loc X/Y/Z is the "
+    "combined engine and propeller CG in airplane axes. The same loads as "
+    "six airplane-axis components at that point are engine_applied_loads.csv.")
+
+
 def engine_applied_load(axis: Vec3, *, torque: float = 0.0,
                         thrust: float = 0.0, vertical_down: float = 0.0,
                         side: float = 0.0, myy: float = 0.0, mzz: float = 0.0,

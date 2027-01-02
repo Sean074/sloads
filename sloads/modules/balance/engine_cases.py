@@ -215,6 +215,11 @@ def _gyro_partners(index: int, cond: ConditionResult, engines: Sequence[EngineIn
     return out
 
 
+#: The lead of the gyroscopic note that a deck's case header carries beside the
+#: feasibility flags (#529 item 6): it names the case that is the same load set.
+SAME_STATE_PREFIX = "SAME AIRPLANE STATE: "
+
+
 def _gyro_notes(index: int, partners: Sequence[Tuple[int, EngineInput, ConditionResult]],
                 loads: Sequence[BalancedLoad], weight_lb: float) -> List[str]:
     """What a gyroscopic case states about its engines (D-66.4a)."""
@@ -231,11 +236,14 @@ def _gyro_notes(index: int, partners: Sequence[Tuple[int, EngineInput, Condition
 
     spins = {angular_momentum(eng) > 0 for _, eng, _ in partners}
     if len(partners) > 1 and len(spins) == 1:
-        others = ", ".join(str(j) for j, _, _ in partners if j != index)
+        others = ", ".join(
+            f"{j}{' (' + c.case_ref.case_id + ')' if c.case_ref else ''}"
+            for j, _, c in partners if j != index)
         notes.append(
-            "Every engine spins the same way, so the case of these rates for "
-            f"engine {others} is this same airplane state; both are delivered, "
-            "each under the id of the mount it sizes.")
+            f"{SAME_STATE_PREFIX}every engine spins the same way, so the case of "
+            f"these rates for engine {others} is this same airplane state and the "
+            "same load set; both are delivered, each under the id of the mount "
+            "it sizes.")
     elif len(partners) > 1:
         notes.append(
             "The engines do not all spin the same way, so their gyroscopic "
@@ -423,9 +431,15 @@ def build_engine_cases(project: Project, critical: Sequence[CriticalCondition],
                              "centre (note 21 P-9).")
             else:
                 notes += _gyro_notes(index, partners, increment, case.weight_lb)
+            # The state it is assembled at, on its id (#529 item 7): the engine
+            # module's own case names no mass state, and the index row read blank
+            # beside a deck that assembles it at the V-n point's.
+            state = (replace(cond.case_ref, cg=point.cg, speed_kt=point.v_eas_kt,
+                             altitude_ft=point.altitude_ft)
+                     if cond.case_ref is not None else None)
             out.append(replace(
                 case, label=cond.title, loads=loads, hand="",
-                case_ref=cond.case_ref, notes=notes,
+                case_ref=state, notes=notes,
                 residual_fx=case.residual_fx + inc[0], residual_fy=case.residual_fy + inc[1],
                 residual_fz=case.residual_fz + inc[2], residual_mx=case.residual_mx + inc[3],
                 residual_my=case.residual_my + inc[4], residual_mz=case.residual_mz + inc[5],

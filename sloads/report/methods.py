@@ -202,6 +202,11 @@ APPROVED_CORRECTIONS = (
      "wing fuel, wing-mounted engines and gear), which is the body beam's "
      "wing reaction; the manual takes off the wing's own weight only. The "
      "maximum down load on the wing is searched on it."),
+    ("The checked pull-up's unbalanced moment is nose-up positive",
+     "SELECT h-tail",
+     "Unbalanced pitching moment about the CG of the 23.423(b) checked "
+     "manoeuvres: stated nose-up positive, as the unchecked ones are; the "
+     "manual prints the checked pair with the opposite sign."),
 )
 
 #: Limitations that hold for every run, regardless of project content, as
@@ -314,7 +319,9 @@ def _units_block(system: UnitSystem) -> List[str]:
     channel (decision G8-3), and the Export page puts the *same* block on the
     human load-case CSVs and on the sbeam CSVs/decks. A channel-specific statement
     would therefore be wrong on half the files it lands in, so the statement names
-    both sets and says which files use which.
+    both sets and says which files use which -- the solver set's CSV companions
+    by name, because a data/ table written in N-mm under a line that put every
+    data/ table in N-m was the statement wrong on those files (#529 item 20).
     """
     human = deliverable_units(system, Channel.HUMAN)
     solver = deliverable_units(system, Channel.SOLVER)
@@ -336,8 +343,10 @@ def _units_block(system: UnitSystem) -> List[str]:
         f"UNITS: {system_name(system)}. Human-readable deliverables (report, "
         f"load-case CSVs, the issue package's data/ tables) are in "
         f"{listed(human)}; the sbeam "
-        f"solver decks -- the LRA beam model and the mass model -- are in "
-        f"{listed(solver)} -- a "
+        f"solver decks -- the LRA beam model and the mass model -- and their "
+        f"companion CSVs -- the applied-load files (*_applied_loads.csv) and "
+        f"the gear load report (gear_loads.csv) -- are in "
+        f"{listed(solver)}, as each file's column headings state -- a "
         "deck whose GRID coordinates are mm and whose FORCE cards are N is only "
         "correct when its MOMENT cards are N*mm and its stresses MPa. "
         + carve_out,
@@ -643,8 +652,15 @@ def methods_statement(
 
     # 1. Basis --------------------------------------------------------------- #
     # The paragraphs are those of the project's basis, as each case states (#511).
-    engine_ultimate = GoverningTable.for_project(project).row(
-        "ENGINE FAILURE VC").paragraph(project.is_part25)
+    table = GoverningTable.for_project(project)
+    engine_ultimate = table.row("ENGINE FAILURE VC").paragraph(project.is_part25)
+    # A prescribed-ultimate family is named only where this program computes a
+    # case of it, under the paragraph of the project's basis (#529 item 12b):
+    # the emergency-landing row is NOT COMPUTED, and 23.561 is no Part 25 rule.
+    emergency = table.row("EMERGENCY LANDING")
+    ultimate_families = f"14 CFR {engine_ultimate} {ENGINE_FAILURE_NOUN}" + (
+        f", and {emergency.paragraph(project.is_part25)} emergency-landing inertia"
+        if emergency.computed else "")
     L.append(
         f"BASIS: All loads reported here are LIMIT -- the safety factor is "
         f"stated but NOT applied, anywhere in sloads, including the "
@@ -653,11 +669,10 @@ def methods_statement(
         f"default is {ULTIMATE_FACTOR} per {factor_paragraph(project.is_part25)}, "
         f"and 'N/A' means no factor applies to that condition because "
         f"it states no load. Load quantities carry plain units. The one "
-        f"exception is a load computed ALREADY ULTIMATE -- 14 CFR "
-        f"{engine_ultimate} {ENGINE_FAILURE_NOUN}, and "
-        f"23.561(b) emergency-landing inertia -- which the regulation "
-        f"prescribes as ultimate and which state their own factor; where "
-        f"that factor is the regulation's, apply nothing further to those. "
+        f"exception is a load computed ALREADY ULTIMATE -- "
+        f"{ultimate_families} -- which the regulation "
+        f"prescribes as ultimate and which states its own factor; where "
+        f"that factor is the regulation's, apply nothing further to it. "
         f"Where EVERY row of a file is already "
         f"ultimate its load columns carry a '-ULT' marker "
         f"({_ult_markers(system)}). Where a file MIXES bases -- as the "

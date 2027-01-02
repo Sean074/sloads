@@ -34,12 +34,12 @@ internal load this deliverable exists to state.
 
 from __future__ import annotations
 
-import textwrap
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from ..models import BalancedCaseResult, Project
 from ..modules.balance import build_balanced_cases
+from ..modules.balance.queries import refuse_over_residual
 from ..safety_factors import is_edited, is_ultimate
 from ..units import UnitSystem
 from .balanced_deck import in_subcase_order
@@ -47,6 +47,7 @@ from .coordinates import SBEAM_CID, to_force, to_moment, transfer_couple
 from .deck_format import (
     basis_sentence,
     comment,
+    dollar_lines,
     feasibility_notes,
     fmt3,
     solver_units,
@@ -225,6 +226,7 @@ def lra_loads_on_imported_model(project: Project, imported: ImportedModel, *,
     if not cases:
         raise ValueError("no balanced case could be assembled -- there is no "
                          "load set to transfer onto the imported model")
+    refuse_over_residual(cases)     # #529 item 1: the LRA deck's own refusal
     u = solver_units(system)
     sids, cases = in_subcase_order(cases)
     members = _routing_members(imported)
@@ -250,8 +252,7 @@ def lra_loads_on_imported_model(project: Project, imported: ImportedModel, *,
         entry = (f"SUBCASE/SID {sid} = "
                  f"{case.case_ref.case_id if case.case_ref else '(no id)'}"
                  f" -- {case.label}{('-' + case.hand) if case.hand else ''}")
-        lines += [f"$ {ln}" for ln in textwrap.wrap(entry, width=70,
-                                                    subsequent_indent="    ")]
+        lines += dollar_lines(entry, subsequent_indent="    ")
     for sid, case in zip(sids, cases):
         lines.append("$")
         lines += comment(

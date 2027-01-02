@@ -33,9 +33,9 @@ from ..export.coordinates import to_force, to_grid, to_moment
 from ..export.deck_format import fmt, load_label, sf_str, solver_units
 from ..gear_loads import (
     LEG_WEIGHT_UNSET_NOTE,
-    MAIN,
     NO_AIRPLANE_INERTIA_NOTE,
     UNSPRUNG_NOTE,
+    case_wheels,
     gear_case_loads,
 )
 from ..models import Project
@@ -203,6 +203,15 @@ def case_index_rows_from(*groups: Sequence, assembled: Sequence = (),
                 f"case {ref.case_id} states safety factor {row['SF']} in one "
                 f"deliverable and {sf_cell(item.safety_factor)} in another "
                 f"({type(item).__name__}); a case has one factor")
+        # A state the first-seen row left blank is the assembled case's, where
+        # that one states it (#529 item 7: an engine case's own result names no
+        # mass state; the deck assembles it at the V-n point's).
+        if not row["CG"] and ref.cg:
+            row["CG"] = ref.cg
+        if not row["Speed (kt)"] and ref.speed_kt is not None:
+            row["Speed (kt)"] = format_value(ref.speed_kt, "kt(EAS)")
+        if not row["Altitude (ft)"] and ref.altitude_ft is not None:
+            row["Altitude (ft)"] = format_value(ref.altitude_ft, "ft")
         column = LOAD_ID_COLUMN[family]
         if not row[column]:
             # The hand is read off the case, not off its id (G-8): the 23.485
@@ -327,7 +336,16 @@ def safety_factors_csv(project: Project, header_comment: str = "") -> str:
     writer = csv_text.dict_writer(buf, _SAFETY_FACTOR_FIELDS)
     writer.writeheader()
     writer.writerows(load_type_rows(project))
-    return header_comment + buf.getvalue()
+    return header_comment + csv_text.note_block(SAFETY_FACTOR_COMPONENT_NOTE) + buf.getvalue()
+
+
+#: What this file's Component column is, against the case index's (#529 item
+#: 22). The owner's #499 ruling keeps a tab's load type under the component
+#: ``tab``; a tab case's own component is the surface the tab is on.
+SAFETY_FACTOR_COMPONENT_NOTE = (
+    "COMPONENT: this file's Component is the load type's family (a tab's load "
+    "types are 'tab'). A case's own component -- for a tab case, the surface "
+    f"the tab is on -- is the Component column of {CASE_INDEX_FILENAME}.")
 
 
 # The row keys -- the stable programmatic vocabulary ``gear_report_rows``
@@ -340,6 +358,7 @@ _GEAR_REPORT_FIELDS = [
     "Leg", "Wheel", "Carrier",
     "Strut state", "Ground angle (deg)", "Stroke", "Stroke (%)",
     "Patch X", "Patch Y", "Patch Z",
+    "Applied at", "Point X", "Point Y", "Point Z",
     "Ground-line V", "Ground-line D", "Ground-line S",
     "Datum Fx", "Datum Fy", "Datum Fz",
     "Ref point X", "Ref point Y", "Ref point Z",
@@ -366,6 +385,8 @@ def _gear_report_headers(u: DeliverableUnits) -> List[str]:
         "Stroke": f"Stroke ({ln})",
         "Patch X": f"Patch X ({ln})", "Patch Y": f"Patch Y ({ln})",
         "Patch Z": f"Patch Z ({ln})",
+        "Point X": f"Point X ({ln})", "Point Y": f"Point Y ({ln})",
+        "Point Z": f"Point Z ({ln})",
         "Ground-line V": f"Ground-line V ({fu})",
         "Ground-line D": f"Ground-line D ({fu})",
         "Ground-line S": f"Ground-line S ({fu})",
@@ -384,9 +405,13 @@ def _gear_report_headers(u: DeliverableUnits) -> List[str]:
     return [labels.get(f, f) for f in _GEAR_REPORT_FIELDS]
 
 
+#: The ``Wheel`` column's word for each :attr:`AppliedWheel.side` (R6-C4).
+_WHEEL_NAMES = {"R": "starboard", "L": "port", "C": "centreline"}
+
+
 def gear_report_rows(project: Project, units: Optional[DeliverableUnits] = None,
                      safety_factor: Optional[float] = None) -> List[dict]:
-    """The gear load report: one row per case per leg (decision G-12).
+    """The gear load report: one row per case per loaded wheel (decision G-12).
 
     **A free body, not a load list.** Each row states the reaction where LANDLOAD
     computes it -- the tyre contact patch, in the ground-line frame the manual
@@ -409,28 +434,41 @@ def gear_report_rows(project: Project, units: Optional[DeliverableUnits] = None,
     term means -- it is not a gear design load.
 
     Per the load-output contract, every row states its ``SF`` (R6-C2), and the
-    ``Wheel`` column says which wheel a ``main`` row describes: the starboard
-    one of the pair, its port twin being the mirror (R6-C4).
+    ``Wheel`` column says which wheel the row describes (R6-C4): ``starboard``,
+    ``port`` or ``centreline``. The wheels are those
+    :func:`sloads.gear_loads.case_wheels` names -- the set the applied file and
+    the deck apply -- so the port main wheel is a row of its own, with its own
+    patch, point, force and couple: it is not the mirror on the 23.485 side
+    family, and the 23.483 one-wheel family has none (#529 item 13).
+
+    ``Applied at`` and ``Point X/Y/Z`` state the point the reaction is applied
+    at (CONVENTIONS AP-1): the axle on the landing attitudes, the contact patch
+    on the ground families. ``Transfer M`` is taken about that point, so it is
+    ``(Point - Ref point) x Datum F`` exactly (#529 item 14).
     """
     from ..safety_factors import table_for
 
     u = units or solver_units(UnitSystem.IMPERIAL)
     table = table_for(project)
     rows: List[dict] = []
-    for case in gear_case_loads(project):
+    cases = gear_case_loads(project)
+    wheels_by_case = case_wheels(cases)
+    for case in cases:
         sf = (safety_factor if safety_factor is not None
               else table.required_factor_for(case))
-        for leg in case.legs:
-            if not any(leg.airplane) and not any(leg.ground_line):
-                continue          # this leg carries nothing in this case
-            px, py, pz = to_grid(*leg.patch, u)
-            nx, ny, nz = to_grid(*leg.node, u)
+        by_leg = {leg.leg: leg for leg in case.legs}
+        for wheel in wheels_by_case[case.case]:
+            leg = by_leg[wheel.leg]
+            px, py, pz = to_grid(*wheel.patch, u)
+            qx, qy, qz = to_grid(*wheel.point, u)
+            nx, ny, nz = to_grid(*wheel.node, u)
+            # The side load is common to both frames (normal to the rotation),
+            # so each wheel's ground-line S is its own airplane Fy: the port
+            # wheel's is the 23.485 partner's, signed as the deck applies it.
             gv, gd, gs = to_force(leg.ground_line[0], leg.ground_line[1],
-                                  leg.ground_line[2], u)
-            fx, fy, fz = to_force(leg.airplane[0], leg.airplane[1],
-                                  leg.airplane[2], u)
-            mx, my, mz = to_moment(leg.couple[0], leg.couple[1],
-                                   leg.couple[2], u)
+                                  wheel.force[1], u)
+            fx, fy, fz = to_force(*wheel.force, u)
+            mx, my, mz = to_moment(*wheel.couple, u)
             net = leg.net_of_inertia
             inertia = ("" if leg.inertia_fz is None else
                        fmt(to_force(0.0, 0.0, leg.inertia_fz, u)[2]))
@@ -439,19 +477,20 @@ def gear_report_rows(project: Project, units: Optional[DeliverableUnits] = None,
                 "Case": str(case.case),
                 "Condition": case.description,
                 "FAR": stated_paragraph(case),
-                "Loading": case.cg_name,
+                # The loading at the case's design weight (#529 item 9), as the
+                # case index and the deck name it.
+                "Loading": case.case_ref.cg if case.case_ref else case.cg_name,
                 "Design weight": fmt(case.weight_lb * u.force.factor),
                 "Leg": leg.leg,
-                # A main row states the starboard wheel of the pair (its patch
-                # is at +tread/2); the port twin is the mirror. Said in the
-                # file rather than only in a code comment (R6-C4).
-                "Wheel": "starboard" if leg.leg == MAIN else "centreline",
+                "Wheel": _WHEEL_NAMES[wheel.side],
                 "Carrier": leg.carrier.value if leg.carrier is not None else "",
                 "Strut state": leg.strut_state,
                 "Ground angle (deg)": format_value(leg.ground_angle_deg, "deg"),
                 "Stroke": fmt(leg.stroke_in * u.length.factor),
                 "Stroke (%)": format_value(leg.stroke_fraction * 100, "%"),
                 "Patch X": fmt(px), "Patch Y": fmt(py), "Patch Z": fmt(pz),
+                "Applied at": leg.point_name,
+                "Point X": fmt(qx), "Point Y": fmt(qy), "Point Z": fmt(qz),
                 "Ground-line V": fmt(gv), "Ground-line D": fmt(gd),
                 "Ground-line S": fmt(gs),
                 "Datum Fx": fmt(fx), "Datum Fy": fmt(fy), "Datum Fz": fmt(fz),
@@ -481,20 +520,28 @@ def gear_report_rows(project: Project, units: Optional[DeliverableUnits] = None,
 #: has two is worse than a frame stated nowhere, so the exception is stated here,
 #: beside the columns it applies to.
 _GEAR_REPORT_FRAMES = (
-    "# The gear load report: one row per LANDLOAD case per loaded leg, stating\n"
-    "# each reaction where it is computed and where the airframe receives it.\n"
+    "# The gear load report: one row per LANDLOAD case per loaded wheel --\n"
+    "# the wheels landing_gear_applied_loads.csv and the deck apply, the port\n"
+    "# main wheel included (Wheel: starboard, port or centreline). The port\n"
+    "# wheel is NOT the starboard mirror on every case: the 23.485 side cases\n"
+    "# load it differently and the 23.483 one-wheel cases leave it unloaded.\n"
+    "# Each reaction is stated where it is computed and where the airframe\n"
+    "# receives it.\n"
     "# TWO FRAMES, and the columns say which is which:\n"
     "#   Ground-line V, D, S are the manual's GROUND-LINE ('prime') frame at\n"
     "#   the tyre contact patch -- vertical, drag and side relative to the\n"
     "#   ground, NOT to the airplane. It is the airplane frame rotated by this\n"
     "#   case's attitude; the Ground angle column states that attitude.\n"
-    "#   Every other coordinate and load column -- Patch X/Y/Z, Datum Fx/Fy/Fz,\n"
-    "#   Ref point X/Y/Z and Transfer Mx/My/Mz -- is in the airplane axes the\n"
-    "#   methods stamp's AXES stanza states. The side load is common to both\n"
-    "#   frames: it is normal to the rotation.\n"
-    "# Datum F and Ground-line V/D/S are ONE reaction, not two loads. Transfer\n"
-    "# M is the couple that carries it from the point it is applied at to the\n"
-    "# gear reference point, which is where the airframe receives it.\n"
+    "#   Every other coordinate and load column -- Patch X/Y/Z, Point X/Y/Z,\n"
+    "#   Datum Fx/Fy/Fz, Ref point X/Y/Z and Transfer Mx/My/Mz -- is in the\n"
+    "#   airplane axes the methods stamp's AXES stanza states. The side load\n"
+    "#   is common to both frames: it is normal to the rotation.\n"
+    "# Datum F and Ground-line V/D/S are ONE reaction, not two loads. It is\n"
+    "# applied at Point X/Y/Z, which Applied at names: the axle on the landing\n"
+    "# attitudes, the ground contact point (the patch) on the ground families.\n"
+    "# Transfer M is the couple that carries it from that point to the gear\n"
+    "# reference point, where the airframe receives it:\n"
+    "# Transfer M = (Point - Ref point) x Datum F.\n"
 )
 
 

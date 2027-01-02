@@ -180,6 +180,12 @@ Parked, with no issue: *Faired flap edge* in the parked list of the repository. 
 
 *Closed when:* Reopened only for local structure at the flap edge.
 
+### The engine-out yaw-damping angle divides a true lateral speed by an equivalent airspeed
+
+Parked, with no issue: *Engine-out yaw-damping angle on true airspeed* in the parked list of the repository. Registered although it is the method's own assumption, because it is unconservative on the 23.367 fin loads. On the ATR 42 at VD, true airspeed raises the peak fin load by 1.0 %, and by 2.3 % with a 0.005 s time step in place of the entered 0.05 s. Kept, faithful to the source listing.
+
+*Closed when:* Reopened with a printed one-engine-out oracle, or a fin sized within that margin.
+
 ### The atmosphere is the source's curve fit, with the tropopause at 35,332 ft
 
 Parked, with no issue: *P-5* in the parked list of the repository. The 1976 standard puts the tropopause at 36,089 ft. Below 35,000 ft the two agree within 0.13 %; above it they part.

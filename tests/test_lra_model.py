@@ -40,6 +40,7 @@ from sloads.modules.balance import (
     skipped_condition_lines,
     skipped_conditions,
 )
+from sloads.modules.balance.skipped import not_balanced_conditions
 from sloads.modules.net_loads import build_net_loads, loads_ref_axis_results
 from sloads.report.applied import wing_nodal_loads
 
@@ -854,7 +855,10 @@ def test_the_lra_deck_states_what_it_does_not_cover(example, tmp_path):
     assert record, example  # every shipped fixture has something to state
     text = lra_model_bdf(project)
     block = _skip_block_of(text)
-    assert ["$"] + block == skipped_block(record)  # the owner leads with a bare $
+    # The record, then the delivered conditions that are not SELECT's and have
+    # no subcase (#529 item 4), from the one owner the case index reads too.
+    others = not_balanced_conditions(project, build_balanced_cases(project))
+    assert ["$"] + block == skipped_block([*record, *others])  # the owner leads with a bare $
     flat = " ".join(" ".join(ln.removeprefix("$ - ").removeprefix("$ ").split()) for ln in block)
     for line in skipped_condition_lines(record):
         assert " ".join(line.split()) in flat, (example, line)

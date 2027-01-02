@@ -56,7 +56,7 @@ from __future__ import annotations
 
 import io as _io
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Callable, List, Sequence, Tuple
+from typing import TYPE_CHECKING, Any, Callable, List, Sequence, Tuple
 
 from .. import csv_text
 from ..models import REFUSALS, MissingInputError, Project
@@ -310,6 +310,88 @@ def _ref(doc: "OracleDocument", step_key: str, appendix_title: str) -> str:
     return section_ref(doc.plan, step_key) if doc.plan else "the analysis sections"
 
 
+#: The module files whose rows are the wing cases' own (#529 item 11).
+_WING_ROW_MODULES = ("wing_loads", "wing_inertia")
+
+
+def _wing_speed_statements(project: Project) -> List[str]:
+    """The owners' sentences for the wing files: which wing conditions the
+    entered ``wing_mass.cases`` leaves out of them
+    (:func:`~sloads.input_statements.wing_case_filter_statement`, #529 item
+    17), and a wing case whose rows state another speed than its V-n point
+    (:func:`~sloads.modules.wing_inertia.rolling_speed_statements`) -- or none
+    where the project cannot say."""
+    from ..input_statements import wing_case_filter_statement
+    from ..modules.wing_inertia import rolling_speed_statements
+
+    try:
+        left_out = wing_case_filter_statement(project)
+        return ([left_out] if left_out else []) + rolling_speed_statements(project)
+    # refusal: no wing cases resolve, so no wing row states a speed
+    except REFUSALS:
+        return []
+
+
+def _identical_engine_statements(project: Project) -> List[str]:
+    """The assembled cases that are one load set (#529 item 6), for the engine
+    file's header: its rows are each mount's own loads, and the deck cases the
+    rows feed are identical where the engines share one airplane state."""
+    from ..modules.balance import build_balanced_cases
+    from ..modules.balance.queries import identical_load_set_statements
+
+    try:
+        cases = build_balanced_cases(project)
+    # refusal: a project that assembles nothing has no deck case to name
+    except REFUSALS:
+        return []
+    return identical_load_set_statements(cases)
+
+
+def _not_assembled_statements(doc: "OracleDocument", project: Project,
+                              groups: Sequence[Sequence[Any]],
+                              assembled: Sequence[Any],
+                              record: Sequence[Any]) -> List[str]:
+    """What the case index states about its rows with no assembled subcase, and
+    about a component id with no row in the wing files (#529 items 4, 8).
+
+    The record is the deck's own: the F-C7 record less its substitutes (stated
+    above it, with their loads) and the delivered conditions that are not
+    SELECT's (:func:`~sloads.modules.balance.skipped.not_balanced_conditions`),
+    through the one wording the deck's CONDITIONS NOT ASSEMBLED block uses.
+    """
+    from ..modules.balance.skipped import not_balanced_conditions, skipped_condition_lines
+    from ..modules.select import default_critical
+    from .oracle_content import subsection_ref
+    from .oracle_sections import _WING_INPUTS, _WING_STEP
+
+    out: List[str] = []
+    entries = [s for s in record if getattr(s, "code", "") != "substituted"]
+    entries += not_balanced_conditions(project, assembled)
+    if entries:
+        out += [f"Not assembled into an LRA deck subcase: {line}"
+                for line in skipped_condition_lines(entries, doc.system)]
+    wing_rows = {r.case_ref.case_id for r in (groups[0] if groups else ())
+                 if getattr(r, "case_ref", None) is not None}
+    try:
+        picks = [c.case_ref.case_id for c in default_critical(project).conditions
+                 if c.component == "wing" and c.case_ref is not None]
+    # refusal: no critical set, no wing pick to state
+    except REFUSALS:
+        picks = []
+    unrowed = [cid for cid in picks if cid not in wing_rows]
+    if unrowed and wing_rows:
+        where = (subsection_ref(doc.plan, _WING_STEP, _WING_INPUTS)
+                 if doc.plan else "the wing section")
+        out.append(
+            f"{', '.join(unrowed)}: a wing id with a component load id and no row in "
+            "the wing files (wing_applied_loads.csv, the wing load CSVs, the wing "
+            "appendix) is a condition the critical-load selection named and this "
+            f"project's wing case list does not distribute; {where} lists which "
+            "it carries. Its component id is SELECT's pick, not a delivered "
+            "distribution.")
+    return out
+
+
 def _why_empty(project: Project) -> str:
     """Why a load set built on ``project`` has no rows, from the owner that refused."""
     from ..modules.select import default_critical
@@ -376,6 +458,12 @@ def _named_files(doc: "OracleDocument",
             source = applied_set_source(project, component)
             if source == []:        # the builders refuse with an empty list
                 raise MissingInputError(_why_empty(project))
+            if component == "wing":
+                header += "".join(csv_text.note_block(line)
+                                  for line in _wing_speed_statements(project))
+            if component == "engine":
+                header += "".join(csv_text.note_block(line)
+                                  for line in _identical_engine_statements(project))
             return applied_load_csv(source, header, system=system,
                                     component=component, project=project)
         return build
@@ -395,11 +483,12 @@ def _named_files(doc: "OracleDocument",
         # report printed a complete index beside it, and #270 deleted that
         # report.
         from ..export.balanced_deck import build_balanced_cases
+        record: list = []
         try:
-            assembled = build_balanced_cases(project) or []
+            assembled = build_balanced_cases(project, record) or []
         except REFUSALS:       # the same rule as ``add`` below: a project
             assembled = []     # that assembles nothing has no assembled
-                               # column, not no index.
+            record = []        # column, not no index.
         from ..modules.balance.queries import substitute_carrier
         from ..modules.select import (
             default_critical,
@@ -429,6 +518,10 @@ def _named_files(doc: "OracleDocument",
         # What the project leaves out, and what is then not delivered (#538).
         from ..input_statements import statement_lines
         stated += statement_lines(project)
+        stated += _not_assembled_statements(doc, project, groups, assembled, record)
+        stated += _wing_speed_statements(project)
+        from ..modules.balance.queries import identical_load_set_statements
+        stated += identical_load_set_statements(assembled)
         header += "".join(csv_text.note_block(s) for s in stated)
         # The run each case was taken from, by its number in the V-n file
         # (design note 92): the case id is the key here, the V-n case there.
@@ -466,10 +559,16 @@ def _named_files(doc: "OracleDocument",
         human, lambda h: vn_conditions_csv(project, h, system=system))
 
     for component, step_key, appendix in _APPLIED_SETS:
+        # Gear and engine rows are not re-aggregated onto the beam (note 56
+        # §7b): they are at the point their Station names (#529 item 15).
+        where = ("at the point the Station column names, GID blank because "
+                 "no beam grid is that point"
+                 if component in ("landing_gear", "engine")
+                 else "at the LRA beam grids")
         add(APPLIED_CSV_NAMES[component], step_key, appendix,
             f"The {component.replace('_', ' ')} applied load set: what to apply, "
             "where, for which case, at what factor. One row per load point per "
-            "case, at the LRA beam grids, LIMIT throughout. This is the file a "
+            f"case, {where}, LIMIT throughout. This is the file a "
             "structures model is built from -- nothing in it is a running total."
             + _APPLIED_SET_NOTES.get(component, ""),
             solver,
@@ -496,11 +595,14 @@ def _named_files(doc: "OracleDocument",
         human, lambda h: rt.safety_factors_csv(project, header_comment=h),
         ref="the SF column of every load table, and the methods statement")
     add("gear_loads.csv", "landing_loads", "",
-        "The gear load report: one row per ground case per loaded leg, stating "
-        "each reaction in the manual's ground-line frame at the contact patch "
-        "and in airplane axes at the datum, with the couple that carries it to "
-        "the gear reference point.",
-        human, lambda h: rt.gear_report_csv(project, h, system=system))
+        "The gear load report: one row per ground case per loaded wheel -- the "
+        "wheels the gear applied load set holds, the port main wheel included "
+        "-- stating each reaction in the manual's ground-line frame at the "
+        "contact patch and in airplane axes at the point it is applied at, "
+        "with the couple that carries it to the gear reference point.",
+        # Written in the solver channel (N-mm in SI), like the applied sets,
+        # so the manifest says so (#529 item 20).
+        solver, lambda h: rt.gear_report_csv(project, h, system=system))
     return out
 
 
@@ -536,6 +638,14 @@ def _load_case_files(doc: "OracleDocument",
         try:
             header = data_header(doc, name=path, step_key=name, drawn_by=ref,
                                  entered=True)
+            if name == "engine_mount":
+                # Its scalars are about the thrust line, not the AXES stanza's
+                # axes, so the file states its own senses (#529 item 16).
+                from ..export.coordinates import ENGINE_MOUNT_SENSES
+                header += csv_text.note_block(ENGINE_MOUNT_SENSES)
+            if name in _WING_ROW_MODULES and doc.entered is not None:
+                header += "".join(csv_text.note_block(line)
+                                  for line in _wing_speed_statements(doc.entered))
             content = io_.load_cases_csv(result, header, system=doc.system)
         except REFUSALS as exc:       # as in ``add``
             withheld.append(WithheldFile(path, str(exc)))

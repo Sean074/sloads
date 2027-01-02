@@ -30,6 +30,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import pytest
+
 import cli
 from sloads import io, registry
 from sloads.report import applied as ap
@@ -871,10 +873,43 @@ def test_imperial_output_matches_the_frozen_baseline():
             for channel, text in baseline.artifacts(example).items()
         }
         expected = frozen[example]
+        # A frozen channel the build no longer produces fails with the refusal
+        # that dropped it (#529 F1), never as a bare set difference.
+        lost = baseline.missing_channels(example, baseline.artifacts(example), frozen)
+        assert not lost, "\n".join(lost)
         assert set(current) == set(expected), (
             example, sorted(set(current) ^ set(expected)))
         drifted = [c for c in sorted(current) if current[c] != expected[c]]
         assert not drifted, f"{example}: Imperial output changed in {drifted}"
+
+
+def test_a_refused_deck_fails_the_digest_guard_by_name(monkeypatch, tmp_path):
+    """#529 F1: ``_try`` skips an ``LraRefusal`` so an example without a deck
+    has no channel; a *frozen* deck channel lost that way must fail loudly, with
+    the refusal, and a regeneration must not freeze the loss."""
+    import imperial_baseline as baseline
+    from sloads.export import lra_model
+
+    def refused(_project):
+        raise lra_model.LraRefusal("the LRA model refused (test)")
+
+    monkeypatch.setattr(lra_model, "lra_model_bdf", refused)
+    example = "ga6_normal.project.json"
+    current = baseline._build_artifacts(example)     # uncached: the cache stays clean
+    frozen = baseline.load_fixture()
+    assert "sbeam/lra_model" in frozen[example]
+    lost = baseline.missing_channels(example, current, frozen)
+    assert lost and "sbeam/lra_model" in lost[0], lost
+    assert "LraRefusal: the LRA model refused (test)" in lost[0]
+    # The regeneration refuses too, and writes nothing.
+    monkeypatch.setattr(baseline, "FIXTURE", str(tmp_path / "digests.json"))
+    (tmp_path / "digests.json").write_text(json.dumps(frozen), encoding="utf-8")
+    monkeypatch.setattr(baseline, "digests", lambda: {
+        e: (dict.fromkeys(current, "x") if e == example else frozen[e])
+        for e in baseline.EXAMPLES})
+    with pytest.raises(SystemExit, match="sbeam/lra_model"):
+        baseline.write_fixture()
+    assert json.loads((tmp_path / "digests.json").read_text(encoding="utf-8")) == frozen
 
 
 def test_the_baseline_pins_every_bundled_example():

@@ -400,5 +400,18 @@ def test_an_n_category_airplane_over_the_limits_is_not_told_it_is_inside_them():
     assert "inside the certificated band" in methods_statement(_load("ga6_normal"))
 
 
+def test_the_oracle_introduction_does_not_call_the_basis_part_23():
+    """#529 F2: the default introduction said "The certification basis is 14 CFR
+    Part 23 Subpart C" on the Part 25 examples too. It is one fixed text (the
+    report may not read the basis, G-OR-6, note 80 Q9), so it names the method's
+    part and points at the control table's basis row instead."""
+    from sloads.report.oracle_content import default_introduction
+
+    text = " ".join(default_introduction().split())
+    assert "The certification basis is 14 CFR Part 23" not in text
+    assert "on either certification basis" in text
+    assert "basis row" in text
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

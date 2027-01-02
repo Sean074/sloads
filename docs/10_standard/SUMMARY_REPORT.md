@@ -307,8 +307,11 @@ rather than as a fault.
   definition: component, condition, CG case, speed, altitude, safety factor.
 - **Export-scope statement** — full set or governing set (§3.4).
 - **FAR coverage matrix** — each FAR 23 Subpart C regulation the suite addresses,
-  classified as **covered** (with case count), **not applicable** (with the
-  reason), or **not analysed** (inputs absent). A general paragraph that carries
+  classified as **covered** (with the count of distinct cases, not of result
+  blocks), **not applicable** (with the reason), or **not analysed** (inputs
+  absent, or refused: a row whose module refused this run's inputs is not
+  analysed with the refusal quoted, ahead of any applicability reason, #529). A
+  general paragraph that carries
   no load of its own (the `through` field of a row) is covered
   **through** the rows its text names, and the reason column names the ones this
   run covered; it is a gap only when none of them is covered. "Not analysed" rows SHALL be

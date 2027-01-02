@@ -3241,6 +3241,18 @@ def _wing_hosted_id_sentence() -> str:
         "for the flaps-down wing conditions and do appear here.")
 
 
+def _wing_filter_sentence(project: Project) -> str:
+    """Which selected wing conditions this appendix does not hold (#529 item
+    17), from the owner the wing files' notes read; empty where none."""
+    from ..input_statements import wing_case_filter_statement
+
+    try:
+        return wing_case_filter_statement(project) or ""
+    # refusal: no wing case resolves, and the appendix states its absence
+    except REFUSALS:
+        return ""
+
+
 def _station_appendix(project: Project, *, system: UnitSystem,
                       plan: Sequence[SectionPlan]) -> Section:
     """Appendix B's content: the applied set, then the cumulative one."""
@@ -3268,6 +3280,7 @@ def _station_appendix(project: Project, *, system: UnitSystem,
         "that model should return. The symbols and the relation between them "
         "are stated in " + notation + ".",
         _wing_hosted_id_sentence(),
+        _wing_filter_sentence(project),
     ]
     body = [paragraph for paragraph in body if paragraph]
     if applied is None or carried is None:
@@ -3310,17 +3323,6 @@ _PULL_UP_BLOCKS: Tuple[Tuple[str, str], ...] = (
     ("Unchecked pull-up maneuver (down tail load)", "UNCHECKED MAN DN"),
     ("Checked pull-up maneuver (down tail load)", "CHECKED MAN DN"),
 )
-
-#: ``(condition label -> the increment key that condition publishes)``.
-#:
-#: The unchecked cases carry an elevator-deflection increment and the checked
-#: ones a pitch-acceleration increment; they are different quantities with
-#: different keys, and the block prints whichever its own case has.
-_PULL_UP_INCREMENT = {
-    "UNCHECKED MAN DN": "elevator_deflection_increment_cp_50_pct",
-    "CHECKED MAN DN": "maneuver_load_increment",
-}
-
 
 def _body_net(project: Project) -> List[BodyLoadResult]:
     """The net fuselage load distributions, or ``[]``.
@@ -4064,6 +4066,19 @@ def _pull_up_table(project: Project,
             value = _by_key.get(key)
             return _load_cell(value, _ultimate)[0] if value is not None else "--"
 
+        def increment_cell(_by_key=by_key, _ultimate=ultimate) -> str:
+            # The increment the moment is formed from: total less balanced, so
+            # the three force columns add in every row (#529 item 23). The
+            # unchecked case's own published increment is the camber load
+            # alone, measured from zero, not from the balanced load.
+            total = _by_key.get("total_tail_load")
+            balanced = _by_key.get("balanced_tail_load")
+            if total is None or balanced is None:
+                return "--"
+            return _load_cell(replace(total, label="Unbalanced increment",
+                                      value=total.value - balanced.value,
+                                      key="unbalanced_increment"), _ultimate)[0]
+
         rows.append([
             getattr(ref, "case_id", "") or "--",
             stated_paragraph(condition) or "--",
@@ -4072,7 +4087,7 @@ def _pull_up_table(project: Project,
             u.plain(getattr(case, "xcg", None), "length") if case else "--",
             u.plain(xt50, "length") if xt50 else "--",
             cell("balanced_tail_load"),
-            cell(_PULL_UP_INCREMENT[label]),
+            increment_cell(),
             cell("total_tail_load"),
             cell("unbalanced_moment_about_cg"),
             format_value(sf),
@@ -4094,9 +4109,11 @@ def _pull_up_table(project: Project,
               "the horizontal-tail analysis's own values, reproduced here and "
               "derived in " + tail_ref + "; the weight and CG are the case's, "
               "stated by its CG name so the rest of the case is found where it "
-              "is defined. The unbalanced moment is the pitching moment the "
-              "increment leaves about the CG, and it is the fuselage's to "
-              "carry. All loads are LIMIT with the factor stated and not "
+              "is defined. The unbalanced increment is the total tail load less "
+              "the balanced one. The unbalanced moment is the pitching moment "
+              "that increment leaves about the CG, positive nose up, and it is "
+              "the fuselage's to carry; the manual prints the checked case's "
+              "with the opposite sign (approved correction). All loads are LIMIT with the factor stated and not "
               "applied."))
 
 
@@ -4145,6 +4162,15 @@ def _body_advisories(plan: Sequence[SectionPlan]) -> List[str]:
     ]
 
 
+_COUNT_WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven",
+                "eight", "nine", "ten", "eleven", "twelve")
+
+
+def _count_word(n: int) -> str:
+    """A small count in words, a larger one in digits."""
+    return _COUNT_WORDS[n] if 0 <= n < len(_COUNT_WORDS) else str(n)
+
+
 def _body_critical(project: Project,
                    results: Mapping[str, Optional[ModuleResult]], *,
                    system: UnitSystem, plan: Sequence[SectionPlan]) -> Section:
@@ -4160,12 +4186,18 @@ def _body_critical(project: Project,
         "quantities the manual prints for it. It is the first thing a reader "
         "of this section wants and is therefore given before the machinery "
         "that produces the distributions.",
-        "Two of the seven conditions are pull-up maneuvers whose quantities "
-        "are derived in the tail analysis. They are printed here, where the "
-        "fuselage question is asked, with a reference to " + tail_ref + ", "
-        "where they are derived; they are read from that analysis and not "
-        "recomputed, so the two sections state the same numbers.",
     ]
+    # #529 item 27: the counts are the rows printed, not the manual's seven.
+    n_pull = len(pull_up.rows) if pull_up is not None else 0
+    n_all = n_pull + (len(summary.rows) if summary is not None else 0)
+    if n_pull:
+        body.append(
+            f"{_count_word(n_pull).capitalize()} of the {_count_word(n_all)} "
+            "conditions are pull-up maneuvers whose quantities "
+            "are derived in the tail analysis. They are printed here, where the "
+            "fuselage question is asked, with a reference to " + tail_ref + ", "
+            "where they are derived; they are read from that analysis and not "
+            "recomputed, so the two sections state the same numbers.")
     body += _body_advisories(plan)
     tables = [t for t in (summary, _substitute_table(project, "fuselage", system), pull_up)
               if t is not None]
@@ -4988,11 +5020,21 @@ def _tail_summary_table(project: Project, component: str,
                f"{names['control_load_label']} ({force})",
                "Sides RH / LH", "SF"]
     rows = []
+    borrowed: List[str] = []
     for condition in conditions:
         sf = _required_sf(condition)
         total = _value_of(condition, "total_tail_load") \
             or _value_of(condition, "total_tail_load_cp_25_pct")
         control = _value_of(condition, names["control_load_key"])
+        source = _split_source(condition, conditions, total)
+        # #529 item 26: the unsymmetrical case carries its governing symmetric
+        # case's LT25/LT50 (select.py, the chordwise shape it is distributed
+        # with), so its two columns sum to that case's total, not to its own.
+        # Said in the two cells, the case named; the Case cell stays the id
+        # every case-keyed table of the section joins on.
+        of = f" (of {source})" if source is not None else ""
+        if source is not None:
+            borrowed.append(f"{_tail_case_id(condition)} takes {source}'s")
         rh, lh = _value_of(condition, "rh_side_load"), _value_of(condition, "lh_side_load")
         sides = "--"
         if rh is not None and lh is not None:
@@ -5004,25 +5046,61 @@ def _tail_summary_table(project: Project, component: str,
         rows.append([
             _tail_case_id(condition),
             u.load(total.value, "force", sf) if total is not None else "--",
-            u.load(getattr(condition, "lt25", None), "force", sf)
+            u.load(getattr(condition, "lt25", None), "force", sf) + of
             if getattr(condition, "lt25", None) is not None else "--",
-            u.load(getattr(condition, "lt50", None), "force", sf)
+            u.load(getattr(condition, "lt50", None), "force", sf) + of
             if getattr(condition, "lt50", None) is not None else "--",
             u.load(control.value, "force", sf) if control is not None else "--",
             sides, format_value(sf)])
     return Table(
         title=f"Critical {names['surface']} loads (LIMIT)",
         columns=columns, rows=rows,
-        note=(f"Every load is LIMIT and states the safety factor 14 CFR 23.303 "
-              f"prescribes for its condition; nothing in this table has been "
-              f"multiplied by it. The angle-of-attack and camber loads sum to "
-              f"the total. The {names['control']} load is the part of the total "
+        note=("Every load is LIMIT and states the safety factor 14 CFR 23.303 "
+              "prescribes for its condition; nothing in this table has been "
+              "multiplied by it. "
+              + _split_sentence(borrowed)
+              + f" The {names['control']} load is the part of the total "
               f"the {names['control']} itself carries -- the camber share aft of "
               f"the hinge line plus its share of the angle-of-attack load -- and "
               f"is what the {names['control']} and its system are sized to, not "
               f"the surface total beside it."
               + (_MISSING_CONDITION_NOTE
                  if _vtail_withheld(project, component) else "")))
+
+
+def _split_source(condition, conditions, total) -> Optional[str]:
+    """The case whose angle-of-attack and camber loads a row carries, when they
+    are not a split of the row's own total (#529 item 26).
+
+    The unsymmetrical case (23.427(a)) is distributed with the chordwise shape
+    of its governing symmetric case and publishes that case's ``lt25``/``lt50``
+    unscaled (:func:`sloads.modules.select`'s unsymmetrical builder); the
+    source is the other condition at the same V-n case with the same pair.
+    ``None`` for a row whose two loads sum to its total.
+    """
+    lt25, lt50 = getattr(condition, "lt25", None), getattr(condition, "lt50", None)
+    if total is None or lt25 is None or lt50 is None:
+        return None
+    if math.isclose(lt25 + lt50, total.value, rel_tol=1e-6, abs_tol=1e-6):
+        return None
+    for other in conditions:
+        if other is condition or getattr(other, "case", None) != condition.case:
+            continue
+        if other.lt25 == lt25 and other.lt50 == lt50:
+            return _tail_case_id(other)
+    return "its governing symmetric case"
+
+
+def _split_sentence(borrowed: Sequence[str]) -> str:
+    """The note's sentence on the split columns (#529 item 26)."""
+    if not borrowed:
+        return "The angle-of-attack and camber loads sum to the total."
+    return ("The angle-of-attack and camber loads sum to the total, except where "
+            "they name another case ('of'), on an unsymmetrical case: it is "
+            "distributed with "
+            "the chordwise shape of its governing symmetric case, so its two "
+            "columns are that case's and sum to that case's total, not to its "
+            "own (" + "; ".join(f"{b} split" for b in borrowed) + ").")
 
 
 def _tail_state_table(project: Project, component: str,
@@ -7231,17 +7309,19 @@ def _engine_case_list_table(records: Sequence[_EngineRecord]) -> Optional[Table]
             for record in records for case in record.cases]
     if not rows:
         return None
-    gyro_sentence = (
-        "Each of the four 23.371(b) gyroscopic sign combinations is its own "
-        "case, carrying the base case ID with an a/b/c/d suffix. "
-        if _gyro_cases_present(records) else "")
+    from .applied import gyro_sentence
+
+    gyro = gyro_sentence([case.case_id for record in records
+                          for case in record.cases
+                          if case.far in _GYRO_FARS and case.case_id])
+    gyro = gyro + " " if gyro else ""
     return Table(
         title="Load cases assessed",
         columns=["Engine", "Case ID", "FAR", "Condition", "SF"],
         rows=rows,
         note=("The conditions are enumerated by the regulation, not selected "
               "from a sweep: every one listed is assessed and every one is "
-              f"reported in the next section. {gyro_sentence}Every case is "
+              f"reported in the next section. {gyro}Every case is "
               "LIMIT and states the factor 14 CFR 23.303 prescribes for it, "
               "which is applied to none of them."))
 
@@ -9512,7 +9592,7 @@ def _gear_appendix(project: Project, *, system: UnitSystem,
     table = applied_load_table(
         rows, system=system, component="landing_gear",
         title="Applied landing gear loads by case (LIMIT)",
-        note=("One row per case per loaded leg, all 33 conditions, at the point "
+        note=("One row per case per loaded wheel, all 33 conditions, at the point "
               "that case's reaction acts at — the axle or the ground contact "
               "point, named in the Station column because it is not the same "
               "point for every case. Forces are in airplane axes, the frame a "

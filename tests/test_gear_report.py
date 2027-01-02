@@ -1118,8 +1118,8 @@ def test_the_csv_states_its_units_its_factor_and_its_wheel():
     Every load column carries the ``-ULT`` marker in its header, ``SF`` is the
     last column and states the factor per case, the weights (inputs, not
     factored loads) carry the plain force unit -- and the ``Wheel`` column says
-    which wheel a ``main`` row describes (the starboard one of the pair; the
-    port twin is the mirror), which before R6-C4 was said only in a code
+    which wheel a ``main`` row describes (starboard or port; since #529 item 13
+    each main wheel is its own row), which before R6-C4 was said only in a code
     comment. Before R6-C2 none of this was in the file: the ULTIMATE basis
     lived solely in the methods stamp above the table.
     """
@@ -1137,7 +1137,7 @@ def test_the_csv_states_its_units_its_factor_and_its_wheel():
     # Ground loads are LIMIT by 23.471, so the governing table's factor is 1.5
     # (23.303) -- stated in-band on every row, the F-R1 rule.
     assert all(r["SF"] == "1.5" for r in rows)
-    assert {r["Wheel"] for r in rows if r["Leg"] == MAIN} == {"starboard"}
+    assert {r["Wheel"] for r in rows if r["Leg"] == MAIN} == {"starboard", "port"}
     assert {r["Wheel"] for r in rows if r["Leg"] == NOSE} == {"centreline"}
 
 
@@ -1463,3 +1463,71 @@ def test_the_application_point_is_built_in_exactly_one_place():
     from sloads.gear_loads import transfer_couple as owned
     assert exported is owned, "the transfer rule is implemented twice again"
     assert not offenders, "a second application point exists:\n  " + "\n  ".join(offenders)
+
+
+# --------------------------------------------------------------------------- #
+# #529 items 13 and 14: the report holds the applied file's wheels, and states
+# the point its transfer couple is taken about
+# --------------------------------------------------------------------------- #
+#: The gear examples (every bundled fixture with gear geometry, Baron included).
+_GEAR_EXAMPLES = _WITH_GEAR + ["baron_58.project.json"]
+
+#: The report's ``Wheel`` word for each applied-file leg name.
+_APPLIED_WHEEL = {"starboard": "main right", "port": "main left",
+                  "centreline": "nose"}
+
+
+@pytest.mark.parametrize("example", _GEAR_EXAMPLES)
+def test_the_gear_report_holds_every_wheel_the_applied_file_loads(example):
+    """**#529 item 13.** ``gear_loads.csv`` held one main row per case (the
+    starboard wheel, "its port twin being the mirror") -- 39 rows against the
+    applied file's 60 -- and the mirror is false on the 23.485 side family
+    (ATR LG-19 port Fy -12,149.6 lb against starboard -18,408.5). Per case the
+    report's wheels are the applied file's loaded wheels, and per (case, wheel)
+    its force is the applied force: the report prints it through ``fmt``, so
+    the applied force printed the same way must match it character for
+    character (stricter than any tolerance on the printed value).
+    """
+    from collections import defaultdict
+
+    from sloads.export.deck_format import fmt
+    from sloads.report.applied import gear_applied_load_rows
+
+    project = _project(example)
+    applied = defaultdict(dict)
+    for r in gear_applied_load_rows(project):
+        applied[r.case_id][r.label.split(" at ")[0]] = (r.fx, r.fy, r.fz)
+    report = defaultdict(dict)
+    for r in gear_report_rows(project, safety_factor=1.5):
+        report[r["ID"]][_APPLIED_WHEEL[r["Wheel"]]] = tuple(
+            r[k] for k in ("Datum Fx", "Datum Fy", "Datum Fz"))
+    assert set(report) == set(applied), example
+    for case_id, wheels in applied.items():
+        assert set(report[case_id]) == set(wheels), (example, case_id)
+        for wheel, force in wheels.items():
+            assert report[case_id][wheel] == tuple(fmt(v) for v in force), (
+                example, case_id, wheel)
+
+
+@pytest.mark.parametrize("example", _GEAR_EXAMPLES)
+def test_the_transfer_couple_recomputes_from_the_listed_point(example):
+    """**#529 item 14.** ``Transfer M`` is about the point the reaction is
+    applied at -- the axle on the landing attitudes -- and the file listed only
+    the patch, so recomputing from it gave twice the listed My on LG-01. The
+    point is now listed (``Applied at``, ``Point X/Y/Z``, AP-1) and
+    ``(Point - Ref point) x Datum F`` reproduces every row's couple.
+    """
+    rows = gear_report_rows(_project(example), safety_factor=1.5)
+    assert {r["Applied at"] for r in rows} == {"axle", "ground contact point"}
+    for r in rows:
+        p = [float(r[f"Point {a}"]) for a in "XYZ"]
+        n = [float(r[f"Ref point {a}"]) for a in "XYZ"]
+        f = [float(r[f"Datum F{a}"]) for a in "xyz"]
+        m = transfer_couple(tuple(p), tuple(n), tuple(f))
+        scale = max(1.0, max(abs(v) for v in f) * max(
+            abs(a - b) for a, b in zip(p, n)))
+        for got, want in zip((float(r[f"Transfer M{a}"]) for a in "xyz"), m):
+            assert abs(got - want) <= 1e-5 * scale, (example, r["ID"], r["Wheel"])
+        if r["Applied at"] == "ground contact point":
+            assert [r[f"Point {a}"] for a in "XYZ"] == [
+                r[f"Patch {a}"] for a in "XYZ"], (example, r["ID"])

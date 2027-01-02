@@ -86,7 +86,7 @@ class Rotor:
     diameter_in: float          # rotor diameter, inches
     weight_lb: float            # rotor weight, lb
     max_rpm: float              # signed; clockwise (pilot's view) is positive
-    rotor_type: RotorType = RotorType.TURBINE
+    rotor_type: RotorType = RotorType.TURBINE  # read by no calculation
     inertia: Optional[float] = None  # measured polar inertia, slug-ft^2 (overrides geometry)
 
 
@@ -991,7 +991,7 @@ class StructuralSpeedsInput:
     # Rough-air design speed VB (25.335(d)). INPUT ONLY -- F25-2 checks the
     # 25.335(a) ordering against VC; the full VC >= VB + 1.32*U_ref margin needs
     # the 25.341 U_ref schedule and is deferred to F25-1.
-    vb_kt: Optional[float] = None
+    vb_kt: Optional[float] = None               # ordering check against VC only
     # --- Operational-limitation targets (M2-10, Subpart G) --------------------
     # Optional *advisory* placard targets. They never change the design speeds or
     # any load (display/validation only); on Apply the ladder is inverted into the
@@ -1581,9 +1581,9 @@ class TailLoadsInput:
     elevator_aft_hinge_sqft: float = 0.0       # [D] SEAFTHL
     # Aero and control settings -- the stays-entered side of the seam:
     tail_incidence_deg: float = 0.0            # IT (WL to tail chord)
-    wing_zero_lift_cruise_deg: float = 0.0     # IW, cruise config
-    wing_zero_lift_enroute_deg: float = 0.0    # IW, enroute config
-    wing_zero_lift_landing_deg: float = 0.0    # IW, landing config
+    wing_zero_lift_cruise_deg: float = 0.0     # IW, cruise: read by no calculation (IW cancels)
+    wing_zero_lift_enroute_deg: float = 0.0    # IW, enroute: read by no calculation (IW cancels)
+    wing_zero_lift_landing_deg: float = 0.0    # IW, landing: read by no calculation (IW cancels)
     elevator_effectiveness: float = 0.0        # dalpha/ddelta_e as a fraction of AHT
     # Maneuver / gust (FAR 23.423 / 23.425) -- elevator travels and the wing
     # lift slope (for the gust downwash relief). Used by the unchecked/checked-
@@ -1960,7 +1960,7 @@ class OneEngineOutInput:
     windmill_drag_time_s: float = 0.0          # TIME2DRAG (windmill drag -> max)
     rudder_travel_time_s: float = 0.0          # INCTIMERUD (time to full rudder)
     time_step_s: float = 0.05                  # DT (Euler step; program suggests 0.05)
-    failed_engine_index: int = 0               # which Project.engines[] entry fails
+    failed_engine_index: int = 0               # the single-case view's engine; all fail in delivery
     use_takeoff_power: bool = False            # MAXHP = take-off HP (else max-continuous)
     altitude_ft: Optional[float] = None        # VC/VD; default: Project.speeds.shoulder_altitude_ft
     speeds_kt: List[float] = field(default_factory=list)  # default: [VC, VD, VMC or VS] from speeds

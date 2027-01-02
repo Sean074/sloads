@@ -334,12 +334,12 @@ its conditions 5 and 6 follow SELECT's own printout (p. 196), which that page do
 - **FAR §:** 23.301 critical-load determination across the envelope.
 - **Source:** Ch 9, `SELECT.BAS`.
 - **Reads:** `Project.geometry` (WINGGEOM), `Project.envelope.vn` (FLTLOADS), the airplane's `Iyy` and `IZZ` at each point's own loading from `airplane_inertia.flight_inertias` (design note 86 D-86.9; on `weight.inertia_basis` `rod_estimate` the Ch 9 rod estimates or the typed `izz_slugft2`; never `Project.mass`); plus AIRLOADS/AIRLOAD4 spanwise airloads. Run once per component (wing, fuselage, htail, vtail).
-- **Writes:** the governing (critical) flight-load set per surface → `Project.envelope.critical`. Per Ch 9 this is **much more than selection** — SELECT *computes* the rational critical loads: wing loads (PHAA/PMAA/PLAA/NMAA, accelerated & steady roll; NHAA/NLAA/PNZ/NNZ above the `.BAS`), rational + balancing + maneuvering + up/down-gust + unsymmetrical **horizontal** tail loads, **vertical** tail loads (23.441/23.443), and **fuselage** loads (23.301/23.331/23.351/23.471; Ch 9 + Ch 15 net fuselage).
+- **Writes:** the governing (critical) flight-load set per surface → `Project.envelope.critical`. Per Ch 9 this is **much more than selection** — SELECT *computes* the rational critical loads: wing loads (PHAA/PMAA/PLAA/NMAA, accelerated & steady roll; NHAA/NLAA/PNZ/NNZ above the `.BAS`), rational + balancing + maneuvering + up/down-gust + unsymmetrical **horizontal** tail loads, **vertical** tail loads (23.441/23.443), and **fuselage** loads (23.301/23.331/23.351/23.471; Ch 9 + Ch 15 net fuselage). Every condition, on every surface, states the altitude of its V-n point as an `Altitude` value (key `altitude`), appended by `_stamp_case_refs` where the builder did not state one, so `select.csv` prints it for the fuselage and tail rows as for the wing's (#529).
 - **Validation:** Appendix A/B — the selected critical points (`SELWGLDS/SELHTLDS/SELVTLDS/SELFSLDS`).
 - **The wing search above `SELECT.BAS` (design note 62, #288, 2026-09-17).** The `.BAS` searches three positive angle-of-attack slots and **one** negative; the negative side now carries the same triad — **NHAA** (largest resultant among STALL −N / STALL −1G), **NMAA** narrowed to the VC pair (MAN −C / GUST −C; its Appendix A pick is unchanged), **NLAA** (MAN −D / GUST −D) — and a load-factor-extreme pair, **PNZ** (largest `nz` over every positive-family label, tie-break largest resultant) and **NNZ** (most negative `nz` over every negative-family label); two `nz` within the balance's own band (`select.NZ_TIE_BAND`, twice `constants.NZ_BALANCE_TOL`, the tolerance FLTLOADS iterates to) are one load factor and the resultant decides (#294). A negative slot admits a candidate only when the **wing's** lift is negative (`LZW < 0`) and PNZ only when it is positive — the sign tested is the wing's, not the airplane's load factor (D-62.2) — and a slot with no eligible point is **empty**, a gap in the W- band. A PNZ/NNZ point that is already another **delivered** slot's point is not delivered twice (D-62.8's coincidence rule, `case_ids` M4-2 decision 1) — a delivery rule, applied once in `select_wing` after the note 63 re-pointing, never to the air picks (#294: run on the air picks it emptied NNZ against NMAA's pick, NMAA then moved to a zero-fuel case, and the 23.337(b) extreme left the Baron's and the RJ's deck); `select.air_picks` therefore lists every slot the matrix can fill, and the loss side is gated — every eligible PNZ/NNZ extreme is carried by some delivered wing case (G-62.1). All four join `SYMMETRIC_WING_CONDITIONS`, so the LRA deck gains up to four symmetric subcases closing under G-OR-72; a slot whose CG case has no derivable loading is a `loading-not-derivable` skip like the six before it (`baron_58` W-07/W-08/W-09 at "fwd gross"/"fwd regardless", until #290). The six Appendix A picks reproduce unchanged (gate 1); the new slots are closure-gated on every fixture's frozen pick (`tests/test_select.py` G-62.1/G-62.2, `test_balance.py` G-62.3, `test_case_ids.py` G-62.4). Fixtures' hand-entered `wing_mass.cases` are untouched, so no new slot reaches WINGINER/NETLOADS until note 63 (#289).
 - **Side gust mass ratio (#510, approved correction):** `select.lateral_mass_ratio` is 14 CFR 23.443(c)'s, `[2W/(ρ c g a S)]·(K/l)²`. Its `as_programmed` form is SELECT.BAS's, which divides, kept only to reproduce Appendix A p. 199's 604 lb in a test; nothing delivered uses it.
 - **Publishes (L-7, 2026-08-17):** every vertical-tail condition carries its sideslip `beta_deg` in the SC-1 sense (`SUDDEN RUDDER` 0, `YAW TO SIDESLIP` +19.5, `YAW 15 NEUTRAL` +15, `SIDE GUST` the load's own `−Kgt·Ude/V`) and the fin's `cy_beta_fin` / `cn_beta_fin` per degree about `xw`, built from the same `AVT`, `S_v` and arm as the load (`select.vtail_sideslip_derivatives`, `_vt_side_gust_terms`) — the balance reads them and re-derives nothing (note 19 decisions L-7.6 / L-7.11). No load or oracle changes.
-- **Publishes (note 44 §15 OR-111, 2026-09-05):** each of the four maneuver conditions carries `unbalanced_moment_about_cg` (lb-in), the pitching moment the tail-load increment leaves about the CG — the one field of the manual's **CRITICAL FUSELAGE LOADS** page (Appendix A p198, blocks 4 and 5) that had no owner in this project. The equation is recovered from `SELECT.BAS` 5210/5262 (unchecked, negated) and 5410/5560 (checked, not negated): the increment is measured from the balanced 50 %-chord load and the arm runs from the CG to the 50 % tail MAC. The sign asymmetry is the original's and is ported as found; cited in [`../20_theory/00_theory_sources.md`](../20_theory/00_theory_sources.md), and the page's printed `FS 50 PERCENT HORIZ TAIL = 0` is registered as an approved deviation (OR-112). Additive: no existing value moves.
+- **Publishes (note 44 §15 OR-111, 2026-09-05):** each of the four maneuver conditions carries `unbalanced_moment_about_cg` (lb-in), the pitching moment the tail-load increment leaves about the CG — the one field of the manual's **CRITICAL FUSELAGE LOADS** page (Appendix A p198, blocks 4 and 5) that had no owner in this project. The equation is recovered from `SELECT.BAS` 5210/5262 (unchecked, negated) and 5410/5560 (checked, not negated): the increment is measured from the balanced 50 %-chord load and the arm runs from the CG to the 50 % tail MAC. The original's checked pair carries the opposite sign to its unchecked pair; sloads states all four nose-up positive, the checked sign an approved correction (#529 item 23, 2027-01-01); cited in [`../20_theory/00_theory_sources.md`](../20_theory/00_theory_sources.md), and the page's printed `FS 50 PERCENT HORIZ TAIL = 0` is registered as an approved deviation (OR-112). Additive: no existing value moves.
 - **The body's load on the wing (#519, approved correction).** `fuselage_load_on_wing` is `LZW − NZ·W_carried`, with `select.wing_carried_weights` giving, per FLIGHT loading, everything the wing carries (`wing_parts` of the loading's rows). It equals the body beam's `r_wing` for the same case, and MAX DOWN LOAD ON WING is searched on it. The two aft bending searches keep the manual's proxy `−(LZW − NZ·WW)·LT`, `WW` from `resolved_wing_weight`; the typed `select_input.wing_weight_lb` reaches only that proxy and a project with no weight items. A loading that is not derivable takes off the wing's EMPTY rows and carries `CARRIED_EMPTY_ONLY_NOTE`.
 - **One quantity, one key (#222, 2026-09-20).** The fuselage set publishes the wing reaction as `fuselage_load_on_wing` and the tail load as `tail_load` on every block that states them, the sign carrying the sense (M4-9: the key is the machine identity, the label display text). Until #222 the two down blocks keyed the reaction `fuselage_down_load_on_wing` and the GREATEST NZ block keyed the tail load `balancing_tail_load`, so the report's §4.3 table carried two keys per column to fold them (note 44 OR-14, filed under the 0.8.2 freeze). The guard in `tests/test_select.py` sweeps every component of every shipped fixture for a label under two keys or a key under two labels, and pins the fuselage key vocabulary. No value moves; three label cells in the SELECT and BODY_LOADS CSV/text outputs do.
 - **Publishes (note 44 §17 OR-132, 2026-09-06):** **every** critical tail condition states the load its control surface carries — `elevator_load` on all nine horizontal-tail conditions and `load_on_rudder` on all four vertical-tail ones. Both are pure functions of the rational 25 %/50 % split each condition already carries (`select.elevator_load`, `select.rudder_load_parts`), and both had been emitted on **two** conditions each, so the oracle report's critical-case tables would have carried a blank control-surface column on nine of thirteen rows. The horizontal half is published in `_htail_condition`, the one constructor every horizontal-tail condition passes through, rather than at nine call sites; the unsymmetrical 23.427(a) condition scales the governing case's elevator load by the same ratio its own total is scaled by, and the report prints it beside the RH/LH split and never apart from it (OR-135). Additive: every value is appended and no existing column moves. Second **OR-15 admission** over `sloads/modules/select.py`.
@@ -404,7 +404,7 @@ its conditions 5 and 6 follow SELECT's own printout (p. 196), which that page do
 - **Reads:** `Project.wing_mass`, `Project.geometry.<surface>`, `Project.aero.<surface>` (and `Project.envelope.vn` for the per-case CL/V/Nz/Nx); the inertia half reads the case's mass state exactly as WINGINER does (design note 63 D-63.1/D-63.6 — one shape, one fold per case, so the two modules' inertia for one case list is one number). Combines the AIRLOADS air-load distribution and the WINGINER inertia distribution.
 - **Writes:** the net spanwise shear, bending moment and torsion along the 25% chord → **`Project.loads.wing_net`** (+ the air/inertia distributions in `Project.loads`) + a one-row-per-station CSV (`net_loads.wing_load_rows`, with the in-band `MyyAxis` torsion-axis column and `Basis` LIMIT marker). Pure entry `net_loads.build_net_loads(project)`.
 - **Validation:** Appendix A "Net Loads, Case 22 PHAA" p222 (root Sz +5837, Mxx +455555, Myy -60940, Mzz -81483) — exact algebraic sum of the air (p207) and inertia distributions.
-- **Notes:** A primary structural deliverable (root shear/BM/torsion), wing only, full fidelity (all of Fx/Fz/Sx/Sz/Mxx/Myy/Mzz). SELECT selects the governing cases — since #292 each slot's net-governing run over the FLIGHT mass states (design note 63 D-63.7; the slot × case variant table is `wing_variants`, printed in the report's §3.2) — and NETLOADS runs the delivered set; an entered `wing_mass.cases` list filters which slots run and never re-points them.
+- **Notes:** A primary structural deliverable (root shear/BM/torsion), wing only, full fidelity (all of Fx/Fz/Sx/Sz/Mxx/Myy/Mzz). SELECT selects the governing cases — since #292 each slot's net-governing run over the FLIGHT mass states (design note 63 D-63.7; the slot × case variant table is `wing_variants`, printed in the report's §3.2) — and NETLOADS runs the delivered set; an entered `wing_mass.cases` list filters which slots run and never re-points them, and the wing files and Appendix B say which selected conditions it leaves out (`input_statements.wing_case_filter_statement`, #529). Each case's title states the airplane load factor and WINGINER's inertia-sign factor, each named (`wing_inertia.factor_label`: `Nz=2.61, inertia factor -2.61, Nx=0.67`), so it reads against `select.csv`'s `2.609`.
 - **Torsion reference axis (M4-18).** The calc accumulates torsion about the local **25% chord** (AIRLOADS/WINGINER convention, oracle-locked). The deliverables state it about the surface's **loads reference axis** (LRA, `SurfaceInput.ref_axis_pct` — the beam-model elastic axis, typically 40–50 % chord; default 0.25 = the original reporting): `net_loads.to_loads_ref_axis` applies the pure boundary transform `Myy_lra(y) = Myy_25(y) + Sz(y)·(x_lra(y) − x_25(y))` (shears/bending unchanged), stamps `WingLoadResult.torsion_axis`, and is invoked by the Loads-Plots page and the sbeam bridge (`loads_ref_axis_results`) — exactly the limit→ultimate boundary pattern. Every rendered/exported torsion **names its axis** (metric/plot labels, `net_loads.wing_load_rows`' `MyyAxis` column, the applied files' `TorsionAxis` column — renamed at #242, the fin's torsion being `Mz` — BDF `$` comments); the Wing Loads analysis page stays at the labelled 25 % chord for manual cross-checks, and `net_loads.run` reports the root torsion at both axes (labelled) when the LRA differs.
 
 ### AILERON — Aileron loads (built, Step C8)
@@ -1004,8 +1004,13 @@ regression oracle**; Appendix A/B geometry is used only as a *sanity* fixture.
   states its unit from the resolved unit set — `-ULT` on load columns, the
   plain force unit on the two weights, which are inputs and never factored —
   `SF` is stated per row as the last column, and a `Wheel` column says which
-  wheel a `main` row describes (the starboard one of the pair; the port twin is
-  the mirror — R6-C4). The row dicts keep bare, system-independent keys; only
+  wheel the row describes (`starboard`, `port`, `centreline` — R6-C4). The rows
+  are one per case per **loaded wheel**, the set `gear_loads.case_wheels` names
+  and the applied file and deck apply (`applied_wheels` with the 23.483
+  one-wheel rule and the 23.485 partner side load), so the port main wheel has
+  its own row: it is not the starboard mirror on the side family (#529 item 13).
+  `Applied at` and `Point X/Y/Z` state the point the reaction is applied at
+  (CONVENTIONS AP-1); `Transfer M` is `(Point − Ref point) × Datum F` about it. The row dicts keep bare, system-independent keys; only
   the file header carries units. **That header states every limit and caveat the
   inertia column carries** (#273): the unsprung-mass limit unconditionally
   (`gear_loads.UNSPRUNG_NOTE` — the leg's own weight at the airplane factor is
@@ -1223,7 +1228,10 @@ regression oracle**; Appendix A/B geometry is used only as a *sanity* fixture.
   engine's entered thrust, which the ENGLOADS thrusts replace; a torque case
   keeps all (#313). The case keeps its own engine's `EM` id and states the net
   axial force the `n_x` relief reacts and, on a co-rotating installation, that
-  the other engine's case of the same rates is the same airplane state. A case
+  the other engine's case of the same rates (named by id) is the same airplane
+  state and load set; that note (`SAME_STATE_PREFIX`) reaches the deck's case
+  header beside the feasibility flags. Its `CaseRef` states the V-n point it is
+  assembled at (CG, speed, altitude), which the case index prints. A case
   scaled by zero (no engine weight, or a zero-`n` parent) is recorded
   (`unscalable`), never shipped empty. 23.363 and 23.361(b)(1) are mount-local and
   recorded as not assembled. EM cases are exempt from the trim residual gate
@@ -1374,7 +1382,10 @@ result that lacks what a deck needs is a stated error, never an empty column.
   the package's `data/case_index.csv`, which states that case's condition, CG, speed,
   altitude and FAR paragraph; `Case` is the description and is **not** unique —
   LANDLOAD's 33 ground conditions share eight of them — and `Loading` is the
-  named CG the case was computed at, blank where the case names none. Both are
+  named CG the case was computed at, blank where the case names none; a ground
+  case run at another design weight than its loading's (23.473(a): cases 13-22
+  at MTOW) names it, `aft max landing at 36,817 lb` (`cg_cases.design_weight_name`,
+  the one spelling the deck, the case index and `gear_loads.csv` share, #529). Both are
   copied off the case's own `CaseRef` by the one owner,
   `applied.case_identity`, so no producer decides for itself what its rows say
   about their case. A delivered id that the index lists under a shorter name —
@@ -1565,7 +1576,18 @@ result that lacks what a deck needs is a stated error, never an empty column.
   project with no landing section data to build its wing load from; its tail load is
   stated and no case covers it),
   `no-htail-loads`, `no-fin-loads`, `no-vn-point`, `no-cg-case`,
-  `loading-not-derivable`. The record is emitted whether or not anything was
+  `loading-not-derivable`. Each entry names the condition's release id where it
+  has one. The delivered conditions that are not SELECT's and have no subcase
+  join the deck's block from one owner, `skipped.not_balanced_conditions`
+  (#529): `surface-only` (aileron, flap and tab loads, which size the surface)
+  and `carried-inside` (a T-tail's `INDUCED ROLL — <fin condition>` h-tail load,
+  carried in that fin condition's cases, and `HTAIL UNSYM`, carried in the
+  23.427(a) h-tail case; each names its carriers). The case index header states
+  the same record, less the substitutes it states above it, with the wing ids
+  SELECT named that the project's wing case list does not distribute, and an
+  accelerated-roll case's two speeds (`wing_inertia.rolling_speed_statements`:
+  the wing rows' condition-A air point beside the V-n point's; also in the wing
+  files' headers). The record is emitted whether or not anything was
   skipped: "every condition assembled" is the completeness statement, and a
   record that appears only on a lossy run cannot be told from one that was never
   produced. Gate: assembled ∪ recorded is exactly SELECT's condition set (a
@@ -2164,8 +2186,21 @@ the applied load set (`applied_loads("htail"|"vtail", ...)`), GID bands `4001+`
   case header also states what its closure field **is**: for a ground case the
   inertia set itself (the six-DOF accelerations the gear reactions and the
   23.473(a) lift produce on the mass distribution, no residual), for a flight
-  case the pre-closure residual as a fraction of `n·W` beside the ceiling the
-  balance gates it at.
+  case the pre-closure residual as a fraction of `n·W` beside the acceptance
+  (`FORCE_RESIDUAL_ACCEPTANCE`) past which the deck is refused, and, where they
+  differ, the case's stated Nz beside the one its inertia set with the closure
+  field carries (`queries.inertia_nz` / `nz_statement`: `nz + delta_n`, the
+  ground family's `delta_n`; on an h-tail condition the stated Nz is before the
+  pitch acceleration, #529). The case map line states the same pair. Each
+  `TITLE` is built by `deck_format.subcase_title` to fit 72 columns whole: the
+  handed id (`case_ids.handed_case_id`), the condition name shortened to fit,
+  then `(Nz=…, <mass/CG case>)`; every deck line goes through
+  `deck_format.deck_ascii` (em dash `--`, `±` `+/-`; guard
+  `tests/test_deck_text.py`, with no two titles of one deck alike unless their
+  load sets are). Cases whose load sets are identical card for card
+  (`queries.identical_load_sets`: a co-rotating installation's gyroscopic cases)
+  are named in an `IDENTICAL LOAD SETS` block under the case map, in the case
+  index header and in the engine applied file's header.
 - **Gates (CI):** the plan-07 invariant — the LRA deck's per-case card
   resultant equals the balanced deck's, all six components
   (`tests/test_lra_model.py`); the solver reaction equals minus the applied
@@ -2184,7 +2219,12 @@ the applied load set (`applied_loads("htail"|"vtail", ...)`), GID bands `4001+`
   outside its spars (note 64 D-64.3, the three stations in the sentence), a
   strip-pair h-tail attachment. Accepted-but-assumed geometry (section centres, spar
   fractions, SOB fallback, outline attachment, inferred gear/engine parents)
-  is listed in the deck header. `concept_heavy` refuses by design (no
+  is listed in the deck header. A gated case (`residual_gate_applies`) whose
+  force residual exceeds `FORCE_RESIDUAL_ACCEPTANCE` is refused by name — its
+  id, residual, mass/CG case and the acceptance, one sentence
+  (`queries.over_residual_sentence`) — by the LRA deck, the import deck and the
+  issue package (`refuse_over_residual`, #529; guard
+  `tests/test_residual_refusal.py`). `concept_heavy` refuses by design (no
   resolvable SOB); every other shipped fixture builds a model, and the bundle
   manifest's LRA row is gated on that build, not on the project having balanced
   cases (CR-C-1).
@@ -2476,11 +2516,10 @@ shipped); summary for anyone adding a new module:
   `(100 + p)/200 · n₁` with `p` = `constants.other_side_percent` (75 %, Amdt
   23-48; acrobatic refused).
 - **A `ConditionResult` carries at most one `CaseRef`.** Where a module packs
-  several sub-cases into one result (23.371(b)'s four gyro sign combinations),
-  the base id is minted once in calc and the sub-case ids are *derived*
-  (`report.py`'s `_gyro_subcase_id`, an a/b/c/d suffix) at render time — this
-  is the one place ID text is built outside a calc module, and only because
-  the model has no way to carry four `CaseRef`s on one result.
+  several sub-cases into one result, each is split into its own result: since
+  design note 66 the four 23.371(b) gyro sign combinations are four conditions
+  with four consecutive `EM-` ids minted in calc (`engine.split_gyro`), and no
+  id text is built at render time (the a/b/c/d suffix retired).
 - **Not persisted for transient results.** `ConditionResult`/`GearReactionCase`
   are never written to `project.json` (they're recomputed every run), so their
   `case_ref` has no `io.py` round-trip; only the *persisted* result slices

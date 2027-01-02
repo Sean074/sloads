@@ -439,9 +439,10 @@ def test_every_delivered_cell_prints_at_its_units_precision():
         (112.46, "in", "112.5"), (-99636.97, "in", "-99637.0"), (12000.0, "ft", "12000.0"),
         # speeds
         (170.0, "kt(EAS)", "170.0"), (160.42529, "kt(EAS)", "160.4"), (10.0, "ft/s", "10.0"),
-        # angles, rates, pressures, percentages (ruling 3), load factors
+        # angles, rates, pressures, percentages (ruling 3), load factors; a
+        # pressure in psi to 0.001 (#529 item 21)
         (0.5263, "deg", "0.53"), (3.98815, "deg", "3.99"), (4.078, "deg/s", "4.08"),
-        (636.6952, "deg/s^2", "636.70"), (3.12, "lb/in^2", "3.12"), (152.949, "lb/ft^2", "152.95"),
+        (636.6952, "deg/s^2", "636.70"), (3.12, "lb/in^2", "3.120"), (0.0957, "lb/in^2", "0.096"), (152.949, "lb/ft^2", "152.95"),
         (25.3, "%MAC", "25.30"), (72.0, "%", "72.00"), (6.49997, "% tail MAC", "6.50"),
         (3.8016, "g", "3.80"), (-1.52, "g", "-1.52"),
         # dimensionless: four significant figures, zeros kept, no exponent switch
@@ -464,14 +465,14 @@ def test_every_delivered_cell_prints_at_its_units_precision():
         # Imperial cell they converted from (D-65.5 as amended at #298): the
         # Imperial row plus a decimal per decade the factor divides by
         (59412.3, "N", "59412"), (1542.21, "kg", "1542.2"), (27547.4, "N·m", "27547.4"),
-        (2857.46, "mm", "2857.5"), (35.923, "kPa", "35.92"), (7.32, "kN/m²", "7.3200"),
+        (2857.46, "mm", "2857.5"), (35.923, "kPa", "35.923"), (7.32, "kN/m²", "7.3200"),
         (48.94, "m/s", "48.94"), (0.5, "kg·m²", "0.5000"), (54.6, "m^2", "54.6000"),
         (3.1, "kg*m^2", "3.1000"), (2.899, "m^2", "2.8990"),    # #298's 31.2 ft² tail, not "3"
         (8.55437, "m²", "8.5544"),                              # the wing geometry's 13259 in²
         (1628.66, "kg·m²", "1628.6600"), (74.57, "kW", "74.6"),
         # the scalar converter's spellings (the GUI station tables, #302) and
         # the fleet view's power loading take the rows of the units they spell
-        (13360.4, "lbf", "13360"), (3.1234, "psi", "3.12"), (586.6, "sqft", "586.6"),
+        (13360.4, "lbf", "13360"), (3.1234, "psi", "3.123"), (586.6, "sqft", "586.6"),
         (11.674, "lb/hp", "11.67"),
     ]
     for value, units, expected in cases:

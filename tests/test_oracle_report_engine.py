@@ -329,7 +329,10 @@ def test_gyroscopic_prose_appears_iff_a_gyroscopic_case_is_printed():
         has_gyro = any(row[far_col] in osec._GYRO_FARS for row in cases.rows)
         printed[name] = has_gyro
         text = " ".join(_text(section))
-        assert ("a/b/c/d" in text) == has_gyro, name
+        # The four combinations are named by their consecutive ids since
+        # #529 item 15; the a/b/c/d suffix retired at note 66.
+        assert "a/b/c/d" not in text, name
+        assert ("consecutive case ids" in text) == has_gyro, name
         assert ("every sign combination" in text) == has_gyro, name
         if has_gyro:
             assert "all four of which are printed below" in text, name

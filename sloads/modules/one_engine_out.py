@@ -575,8 +575,8 @@ def _defined_cases(project: Project, oeo: OneEngineOutInput) -> List[_LoadCase]:
     Each :class:`_LoadCase` declares its own ``load_class``/``safety_factor`` (from the
     case's regulatory classification -- see that class) and the speed range it is
     considered over; it is evaluated at the range's critical (high) end. The
-    render/export layer multiplies the calc's LIMIT loads by ``safety_factor`` to emit
-    ULTIMATE deliverables. Future 23.367-adjacent cases (flight-test factors, a 14 CFR
+    factor is stated with each case and applied nowhere (SL-1). Future
+    23.367-adjacent cases (flight-test factors, a 14 CFR
     23.302/25.302 probability-interpolated factor of 1.0-1.5) slot in as new rows with
     their own classification and factor. ``oeo.speeds_kt`` overrides with an explicit
     speed list, each a LIMIT case at that single speed."""

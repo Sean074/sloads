@@ -10,10 +10,10 @@ with :func:`~sloads.modules.balance.run`.
 
 from __future__ import annotations
 
-import textwrap
 from dataclasses import dataclass
 from typing import List, Optional, Sequence, Tuple
 
+from ...export.deck_format import dollar_lines
 from ...gear_loads import GearCaseLoads
 from ...models import BalancedCaseResult, MissingInputError
 from ...units import UnitSystem, UnitText
@@ -153,6 +153,20 @@ SKIP_REASONS = {
         "the module that produces this whole family refused its input, so none "
         "of its cases could be assembled; its refusal is quoted after the name. "
         "Correct that input and the family returns"),
+    "surface-only": (
+        # #529 item 4: a control-surface load is the surface's, not an airplane's.
+        "a control-surface load (aileron 23.455, flap 23.345 / 23.457, tab "
+        "23.409): it sizes the surface, its hinges and its attachments, and is "
+        "not a flight condition of the whole airplane, so there is nothing for "
+        "a balanced case to balance. It is delivered in the report and the "
+        "component's applied-load file"),
+    "carried-inside": (
+        # #529 item 4: the T-tail loads tail_span mints beside SELECT's.
+        "a T-tail load carried inside the deck case named beside it: a fin "
+        "condition's 23.427(c) induced rolling moment on the horizontal tail is "
+        "applied in that fin condition's own case, and the 23.427(a) h-tail case "
+        "reacted through the fin is that h-tail case, whose fin path the beam "
+        "recovers -- so it has no subcase of its own"),
     "loading-not-derivable": (
         "its payload loading is not derivable from the itemized weight "
         "database -- a CG the items cannot actually produce has no honest "
@@ -191,13 +205,17 @@ class SkippedCondition:
     #: substitute, a tail load). A :class:`UnitText`, so each deck renders it in
     #: its own system.
     stated: Optional[UnitText] = None
+    #: The condition's release id, where it has one (#529 item 4): the key the
+    #: case index names it under, so the record and the index join.
+    case_id: str = ""
 
     @property
     def name(self) -> str:
         """The condition, named as the family that produced it names it."""
         where = (f" ({source_case_name(self.case, self.ground, short=True)})"
                  if self.case is not None else "")
-        return f"{self.component} {self.label}{where}{self.detail}"
+        cid = f"{self.case_id} " if self.case_id else ""
+        return f"{self.component} {cid}{self.label}{where}{self.detail}"
 
     def text(self, system: UnitSystem = UnitSystem.IMPERIAL) -> str:
         """:attr:`name` and what it states, in ``system``."""
@@ -209,7 +227,16 @@ def _skip(cond, code: str, detail: str = "",
     return SkippedCondition(component=cond.component, label=cond.label,
                             case=cond.case, code=code, reason=SKIP_REASONS[code],
                             ground=isinstance(cond, _GroundCondition), detail=detail,
-                            stated=stated)
+                            stated=stated, case_id=_release_id(cond))
+
+
+def _release_id(cond) -> str:
+    """The release id of a condition the record names, or ``""``."""
+    ref = getattr(cond, "case_ref", None)
+    if ref is None:
+        inner = getattr(cond, "cond", None) or getattr(cond, "gear", None)
+        ref = getattr(inner, "case_ref", None)
+    return ref.case_id if ref is not None else ""
 
 
 def family_refused(component: str, family: str, exc: ValueError) -> SkippedCondition:
@@ -307,9 +334,7 @@ def skipped_block(skipped: Sequence[SkippedCondition],
         out.append("$ None -- every condition SELECT named assembled into a case.")
         return out
     for line in lines:
-        out += [f"$ {ln}" for ln in textwrap.wrap(line, width=70,
-                                                 initial_indent="- ",
-                                                 subsequent_indent="    ")]
+        out += dollar_lines(line, initial_indent="- ", subsequent_indent="    ")
     return out
 
 
@@ -351,3 +376,84 @@ def _skipped_record(skipped: Sequence[SkippedCondition]):
                           key="balanced_skipped_count")],
         note=note,
     )
+
+
+def not_balanced_conditions(project, assembled: Sequence[BalancedCaseResult]
+                            ) -> List[SkippedCondition]:
+    """The delivered conditions that are **not SELECT's** and have no subcase of
+    their own, each with its reason (#529 item 4).
+
+    THE owner of that statement, read by the LRA deck's CONDITIONS NOT ASSEMBLED
+    block and by the case index's header, so the two cannot disagree about a row
+    with no ``LOAD/SUBCASE (assembled)``:
+
+    * a control-surface load -- aileron, flap, tab -- sizes the surface
+      (``surface-only``);
+    * a T-tail load ``tail_span`` mints is carried inside a deck case, named
+      (``carried-inside``): a fin condition's 23.427(c) induced roll
+      (``INDUCED ROLL -- <fin condition>``) in that fin condition's cases, and the
+      23.427(a) case through the fin (``HTAIL UNSYM``) in the h-tail case it is.
+      One whose carrier did not assemble is ``out-of-family``.
+    """
+    from ...models.inputs import REFUSALS
+    from ..aileron import build_aileron
+    from ..flap import build_flap
+    from ..tab import build_tabs
+    from ..tail_span import HTAIL_UNSYM_LABEL, INDUCED_ROLL_LABEL, build_tail_span
+    from .applied import INDUCED_ROLL_SOURCE
+    from .queries import handed_id, is_unsymmetrical_htail
+
+    out: List[SkippedCondition] = []
+
+    def entry(component: str, label: str, code: str, case_id: str,
+              detail: str = "") -> SkippedCondition:
+        return SkippedCondition(component=component, label=label, case=None,
+                                code=code, reason=SKIP_REASONS[code], detail=detail,
+                                case_id=case_id)
+
+    for build in (build_aileron, build_flap, build_tabs):
+        try:
+            results = build(project)
+        # refusal: a surface with no input delivers no load, so it has no row either
+        except REFUSALS:
+            continue
+        for r in results:
+            ref = r.case_ref
+            if ref is not None:
+                out.append(entry(ref.component, ref.condition, "surface-only", ref.case_id))
+
+    try:
+        spans = build_tail_span(project)
+    # refusal: no tail span, no T-tail row in the index to state
+    except REFUSALS:
+        spans = {}
+    prefix = f"{INDUCED_ROLL_LABEL} — "
+    for r in spans.get("htail", []):
+        ref = r.case_ref
+        if ref is None or not r.case.startswith(prefix):
+            continue
+        vtail_label = r.case[len(prefix):]
+        carriers = [c for c in assembled
+                    if c.case_ref is not None and c.case_ref.component == "vtail"
+                    and c.label == vtail_label
+                    and any(ld.source == INDUCED_ROLL_SOURCE for ld in c.loads)]
+        out.append(_carried(entry, "htail", r.case, ref.case_id, carriers, handed_id))
+    for r in spans.get("vtail", []):
+        ref = r.case_ref
+        if ref is None or r.case != HTAIL_UNSYM_LABEL:
+            continue
+        key = (ref.run, ref.config, ref.cg, ref.altitude_ft)
+        carriers = [c for c in assembled
+                    if is_unsymmetrical_htail(c) and c.case_ref is not None
+                    and (c.case_ref.run, c.case_ref.config, c.case_ref.cg,
+                         c.case_ref.altitude_ft) == key]
+        out.append(_carried(entry, "vtail", r.case, ref.case_id, carriers, handed_id))
+    return out
+
+
+def _carried(entry, component: str, label: str, case_id: str,
+             carriers: Sequence[BalancedCaseResult], handed_id) -> SkippedCondition:
+    if not carriers:
+        return entry(component, label, "out-of-family", case_id)
+    return entry(component, label, "carried-inside", case_id,
+                 detail=" = " + " and ".join(handed_id(c) for c in carriers))

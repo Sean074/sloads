@@ -1309,11 +1309,14 @@ REGISTRY: Tuple[FieldEntry, ...] = (
        "note 36 OV-2, C210-36)",
        governs=True, zero=_BLANK),
     _E("geometry.empennage.htail.wing_zero_lift_cruise_deg", _AERO, _ORIG,
-       "SELECT IW (cruise); wing aero, #95 C210-6 display group", zero=_VALUE),
+       "SELECT IW (cruise); read by no calculation: IW cancels out of the tail angle of attack "
+       "(select.py), so no load depends on it; wing aero, #95 C210-6 display group", zero=_VALUE),
     _E("geometry.empennage.htail.wing_zero_lift_enroute_deg", _AERO, _ORIG,
-       "SELECT IW (enroute); wing aero, #95 C210-6 display group", zero=_VALUE),
+       "SELECT IW (enroute); read by no calculation: IW cancels out of the tail angle of attack "
+       "(select.py), so no load depends on it; wing aero, #95 C210-6 display group", zero=_VALUE),
     _E("geometry.empennage.htail.wing_zero_lift_landing_deg", _AERO, _ORIG,
-       "SELECT IW (landing); wing aero, #95 C210-6 display group", zero=_VALUE),
+       "SELECT IW (landing); read by no calculation: IW cancels out of the tail angle of attack "
+       "(select.py), so no load depends on it; wing aero, #95 C210-6 display group", zero=_VALUE),
     _E("geometry.empennage.htail.xt25", _GEO, _ORIG, "SELECT 25% tail MAC station", zero=_NEVER),
     _E("geometry.empennage.htail.xt50", _GEO, _ORIG, "SELECT 50% tail MAC station", zero=_NEVER),
     # Feasibility limits (design note 73, #404): the balance is checked against
@@ -1729,7 +1732,8 @@ REGISTRY: Tuple[FieldEntry, ...] = (
        "states which rational analysis the Mach margin rests on, as 25.335(b)(2) requires; Part 25 supplemental, "
        "unknown to the FAR 23 suite (F25-2)"),
     _E("speeds.vb_kt", _SPD, _SLDS,
-       "rough-air speed VB under 25.335(d) -- a Part 25 supplemental speed the FAR 23 suite does not define (F25-2)",
+       "rough-air speed VB under 25.335(d) -- a Part 25 supplemental speed the FAR 23 suite does not define (F25-2); "
+       "ordering check only: warned at or above VC, and read by no load calculation",
           zero=_BLANK),
     _E("speeds.no_yellow_arc", _SPD, _SLDS,
        "suppresses the yellow arc on the placard sloads generates; the original suite printed the speeds and no "
@@ -2070,7 +2074,8 @@ REGISTRY: Tuple[FieldEntry, ...] = (
        "the propeller's blade travel time to feather (design note 74 D-74.3): entered, the pilot starts the "
        "feather 2 s after the failure (23.367(b), owner assumption) and the drag ramps to Torenbeek's feathered "
        "G-83 drag over this time on the 23.367(a)(1) and low-end cases; blank, no feather", zero=_BLANK),
-    _E("engines[].rotors[].rotor_type", _ENG, _SLDS, "turbine rotor model, Step C9"),
+    _E("engines[].rotors[].rotor_type", _ENG, _SLDS,
+       "turbine rotor model, Step C9; read by no calculation: every rotor is modelled alike"),
     _E("engines[].rotors[].weight_lb", _ENG, _SLDS, "turbine rotor model, Step C9", zero=_IF_ENTERED),
     _E("engines[].rotors[].diameter_in", _ENG, _SLDS, "turbine rotor model, Step C9", zero=_IF_ENTERED),
     _E("engines[].rotors[].inertia", _ENG, _SLDS, "turbine rotor model, Step C9", zero=_BLANK),
@@ -2080,8 +2085,9 @@ REGISTRY: Tuple[FieldEntry, ...] = (
 
     # one_engine_out -- ONENGOUT (one_engine_out)
     _E("one_engine_out.failed_engine_index", _OEI, _SLDS,
-       "which engine fails: sloads carries a multi-engine layout, where ONENGOUT assumed one critical engine and "
-       "needed no index (Step C5)", zero=_VALUE),
+       "the engine the single-case history view marches and the applicability test examines; every engine's "
+       "failure is delivered (note 44 OR-173), so no delivered load depends on it. ONENGOUT assumed one "
+       "critical engine and needed no index (Step C5)", zero=_VALUE),
     _E("one_engine_out.thrust_decay_time_s", _OEI, _ORIG, "ONENGOUT TIME2DECAY", zero=_VALUE),
     _E("one_engine_out.windmill_drag_time_s", _OEI, _ORIG, "ONENGOUT TIME2DRAG", zero=_VALUE),
     _E("one_engine_out.rudder_travel_time_s", _OEI, _ORIG, "ONENGOUT INCTIMERUD", zero=_VALUE),

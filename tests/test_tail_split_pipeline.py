@@ -139,11 +139,25 @@ def test_the_elevator_load_of_a_checked_manoeuvre_follows_the_50_per_cent_split(
 def test_select_s_unbalanced_moment_is_the_printed_one(manoeuvre):
     """p. 196: "UNBALANCED MOMENT ABOUT CG = -43170.23" for the checked pull-up and
     243203.5 for the unchecked one. ``tests/test_oracle_report_fuselage.py`` repeats the
-    page's arithmetic on typed figures; this scores what SELECT publishes."""
+    page's arithmetic on typed figures; this scores what SELECT publishes.
+
+    DEVIATION, registered (``02_approved_corrections.md``, #529 item 23): the checked
+    moment is delivered nose-up positive, as the unchecked one already is, so it is
+    the printed magnitude with the sign corrected. Manual: -43170.23."""
     checked = _load(manoeuvre["CHECKED MAN DN"], "unbalanced_moment_about_cg")
     unchecked = _load(manoeuvre["UNCHECKED MAN DN"], "unbalanced_moment_about_cg")
-    assert math.isclose(checked, -43170.23, rel_tol=1e-3)
+    assert math.isclose(checked, +43170.23, rel_tol=1e-3)   # printed -43170.23
     assert math.isclose(unchecked, 243203.5, rel_tol=3.5e-3)  # band: the pick is the sea-level point where the page's is 18,000 ft (0.24 %)
+
+
+
+def test_a_down_tail_load_pitches_the_nose_up_in_every_case(manoeuvre):
+    """+My is nose up (sstandards CONVENTIONS): the two pull-ups (down increments)
+    give a positive moment and the two push-overs a negative one, checked or not.
+    SELECT.BAS 5410/5560 gave the checked pair the opposite sign (#529 item 23)."""
+    for label, sign in (("UNCHECKED MAN DN", +1.0), ("CHECKED MAN DN", +1.0),
+                        ("UNCHECKED MAN UP", -1.0), ("CHECKED MAN UP", -1.0)):
+        assert math.copysign(1.0, _load(manoeuvre[label], "unbalanced_moment_about_cg")) == sign, label
 
 
 if __name__ == "__main__":

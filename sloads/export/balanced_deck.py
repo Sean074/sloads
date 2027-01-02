@@ -71,7 +71,6 @@ in the assembled model*). Guarded by
 from __future__ import annotations
 
 import math
-import textwrap
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from ..case_ids import ASSEMBLED_DECK, NO_LOAD_ID, balanced_subcase_id, deck_load_id
@@ -102,10 +101,12 @@ from .deck_format import (
     SPC_SID,
     basis_sentence,
     case_text,
+    dollar_lines,
     fmt3,
     snap_zero,
     solver_units,
     stamped,
+    subcase_title,
 )
 
 #: Node runs, from the band registry (:mod:`sloads.export.bands`) -- the single
@@ -417,8 +418,7 @@ def _header(case: BalancedCaseResult, u: DeliverableUnits, *,
     # wider) cannot silently push a line over.
     lines: List[str] = []
     for sentence in sentences:
-        lines += [f"$ {ln}" for ln in textwrap.wrap(sentence, width=70,
-                                                    subsequent_indent="  ")]
+        lines += dollar_lines(sentence, subsequent_indent="  ")
     return lines
 
 
@@ -494,12 +494,11 @@ def balanced_deck(project: Project, *,
 
     head: List[str] = [*EXECUTIVE_CONTROL, "$",
                        "$ ------------------------------------------- BALANCED CASE MAP"]
-    for line in textwrap.wrap(
-            "SUBCASE ids are minted from the case id, not from its position: "
-            "5000 + subcase_id symmetric, 7000 + starboard, 8000 + port "
-            "(W-05R = 7105). They do not move when the case set changes.",
-            width=70, subsequent_indent="  "):
-        head.append(f"$ {line}")
+    head += dollar_lines(
+        "SUBCASE ids are minted from the case id, not from its position: "
+        "5000 + subcase_id symmetric, 7000 + starboard, 8000 + port "
+        "(W-05R = 7105). They do not move when the case set changes.",
+        subsequent_indent="  ")
     for sid, case in zip(sids, cases):
         # Wrapped, not hand-broken: B8a-3's condition names ("YAW TO SIDESLIP")
         # are half again as long as the four-letter wing ones and pushed this
@@ -519,16 +518,14 @@ def balanced_deck(project: Project, *,
                  f"{case_source_name(case, short=True)}"
                  f" -- {case.cg} -- Nz {case.nz:g}"  # note 65 exempt: solver channel
                  f"{' -- run ' + run_key if run_key else ''}")
-        head += [f"$ {ln}" for ln in textwrap.wrap(entry, width=70,
-                                                   subsequent_indent="    ")]
+        head += dollar_lines(entry, subsequent_indent="    ")
     head += skipped_block(skipped)
     head.append("$")
     for sid, case in zip(sids, cases):
         head += [
             f"SUBCASE {sid}",
             case_text("LABEL", case.case_ref.case_id if case.case_ref else case.label),
-            case_text("TITLE",
-                      f"{case.label} balanced free-free (Nz={case.nz:g}, {case.cg})"),  # note 65 exempt: solver channel
+            subcase_title(case),
             "  SPC = 1",
             f"  LOAD = {sid}",
             "  DISPLACEMENT = ALL",

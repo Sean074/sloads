@@ -857,7 +857,10 @@ DELIVERED_PRECISION: Dict[str, Optional[int]] = {
     "deg": 2, "deg/s": 2, "deg/s^2": 2,
     # the roll acceleration WINGINER prints to three places (p. 219, note 52)
     "rad/s^2": 3,
-    "lb/in^2": 2, "lb/ft^2": 2,
+    # a pressure in psi to 0.001: a small control-surface pressure is a tenth of
+    # a psi, and 0.01 printed 0.0957 as 0.10, 5 % off its SI twin (#529 item
+    # 21, owner-approved). lb/ft^2 keeps 0.01: 0.01 psf is 7e-5 psi.
+    "lb/in^2": 3, "lb/ft^2": 2,
     "lb/hp": 2,                     # the fleet view's power loading, beside W/S
     "%": 2, "%MAC": 2, "% tail MAC": 2,
     "g": 2,
@@ -867,7 +870,7 @@ DELIVERED_PRECISION: Dict[str, Optional[int]] = {
     "": None, "1/deg": None, "/rad": None, "s": None,
     # the scalar converter's own spellings of rows above (``_SCALAR_TO_SI``:
     # the GUI station tables label a force ``lbf``), at the same precision
-    "lbf": 0, "psi": 2, "sqft": 1,
+    "lbf": 0, "psi": 3, "sqft": 1,
 }
 
 #: The same table under the SI labels a converted ``LoadValue`` carries
@@ -888,7 +891,7 @@ DELIVERED_PRECISION: Dict[str, Optional[int]] = {
 DELIVERED_PRECISION_SI: Dict[str, Optional[int]] = {
     "N": 0,                                      # lbf (4.45): the factor is above one
     "kg": 1, "N·m": 1, "mm": 1, "kW": 1,         # lb (0.45), lb-in (0.11), in (25.4), hp (0.75)
-    "m/s": 2, "kPa": 2,                          # ft/s (0.30), lb/in² (6.9)
+    "m/s": 2, "kPa": 3,                          # ft/s (0.30), lb/in² (6.9)
     "m²": 4, "m^2": 4,                           # in² (6.5e-4) shares the label with ft² (0.093)
     "kg·m²": 4, "kg*m^2": 4, "kN/m²": 4,         # lb-in² (2.9e-4), lb/ft² (0.048)
 }

@@ -125,6 +125,7 @@ __all__ = [
     "application_point_of",
     "applied_wheels",
     "attitude_of",
+    "case_wheels",
     "contact_patch",
     "delivered_gear_legs",
     "delivered_legs",
@@ -458,10 +459,13 @@ def _leg_load(project: Project, case: GearReactionCase, leg_name: str,
     if leg_name == MAIN:
         v, d, s = case.vmp, case.dmp, case.smp
         fz, fx = case.vm, case.dm
-        # The main gear is a pair; the patch is reported at the starboard wheel
-        # and its twin is the mirror. ``tread`` is a wheel dimension and is the
-        # right one *here* -- it is the trunnion butt line it must never be
-        # confused with (decision G-2).
+        # The main gear is a pair and this is LANDLOAD's one main row: its
+        # patch is the starboard wheel's. The port wheel is placed at the
+        # mirrored point by :func:`applied_wheels`, but its *load* is not the
+        # mirror on every family -- the 23.485 side cases put a different side
+        # load on it and the 23.483 family drops it (#529 item 13).
+        # ``tread`` is a wheel dimension and is the right one *here* -- it is
+        # the trunnion butt line it must never be confused with (decision G-2).
         py = gear.tread_in / 2.0
     else:
         v, d, s = case.vnp, case.dnp, case.snp
@@ -700,6 +704,30 @@ def delivered_legs(case: GearCaseLoads, *, partner_side_lb: Optional[float] = No
     return tuple(out)
 
 
+def _partner_side_lb(case: GearCaseLoads,
+                     by_case: "Dict[int, GearCaseLoads]") -> Optional[float]:
+    """The 23.485 partner case's ``SMP``, or ``None`` off that family."""
+    partner = side_partner(case.case)
+    twin = by_case.get(partner) if partner is not None else None
+    return twin.legs[0].ground_line[2] if twin else None
+
+
+def case_wheels(cases: Sequence[GearCaseLoads]
+                ) -> "Dict[int, List[AppliedWheel]]":
+    """Every loaded wheel of every case, keyed by case number (#529 item 13).
+
+    The **same** wheel set :func:`delivered_gear_legs` and the assembled deck
+    apply -- :func:`applied_wheels` with the 23.483 one-wheel rule and the
+    23.485 partner side load -- so the gear report and the applied file cannot
+    come to hold different wheels. A wheel with no force is left out.
+    """
+    by_case = {c.case: c for c in cases}
+    return {c.case: [w for w in applied_wheels(
+                c.legs, one_wheel=c.case in GROUND_ONE_WHEEL_CASES,
+                partner_side_lb=_partner_side_lb(c, by_case)) if any(w.force)]
+            for c in cases}
+
+
 def delivered_gear_legs(cases: Sequence[GearCaseLoads]
                         ) -> "Dict[int, Tuple[DeliveredLeg, ...]]":
     """:func:`delivered_legs` for a whole 33-case matrix, keyed by case number.
@@ -712,8 +740,6 @@ def delivered_gear_legs(cases: Sequence[GearCaseLoads]
     by_case = {c.case: c for c in cases}
     out: "Dict[int, Tuple[DeliveredLeg, ...]]" = {}
     for c in cases:
-        partner = side_partner(c.case)
-        twin = by_case.get(partner) if partner is not None else None
         out[c.case] = delivered_legs(
-            c, partner_side_lb=twin.legs[0].ground_line[2] if twin else None)
+            c, partner_side_lb=_partner_side_lb(c, by_case))
     return out

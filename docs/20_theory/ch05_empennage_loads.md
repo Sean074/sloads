@@ -230,7 +230,11 @@ calc package's own chart functions.
   derived — derive-and-mark, never silently filled.
 - **The one-engine-out transient is explicit Euler** at the entered time step,
   with the manual's thrust/windmill schedule (Glauert windmill drag); its twin
-  oracle is deferred (above).
+  oracle is deferred (above). Its yaw-damping angle divides a true lateral speed
+  by the equivalent airspeed, as `ONENGOUT.BAS` does ([MCMASTER-1996] p. 493),
+  which is unconservative on the fin load: +1.0 % at the ATR 42's VD on true
+  airspeed, +2.3 % with a 0.005 s step (parked; registered in
+  [LIMITATIONS](../60_guide/LIMITATIONS.md)).
 - The lateral *airplane* response built on these fin loads (n_y, ψ̈, ṗ, the
   wing-body sideslip term and its conservatism statement) is chapter 9's; the
   fin's own inertia relief and its stated unconservative direction is

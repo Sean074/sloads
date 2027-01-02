@@ -653,6 +653,32 @@ by_the_wing_group_alone` holds the delivered difference to those 24 lb.
 `tests/test_fuselage_load_on_wing.py` holds the value to the body beam's reaction on
 every example.
 
+### The checked pull-up's unbalanced moment is nose-up positive *(approved 2027-01-01, issue #529 item 23)*
+
+SELECT publishes the pitching moment each manoeuvre tail load leaves unbalanced about the
+CG (Reference 1 Appendix C, `SELECT.BAS` 5210, 5262, 5410, 5560; Appendix A p. 198,
+blocks 4 and 5). The unchecked pair negates the increment, `-(LT50UPTEUNCK - LT50) ·
+(XT50 - XCG)`; the checked pair does not, `L5T · (XT50 - XCG)`. For a down increment
+aft of the CG the two therefore carry opposite signs: the printed unchecked pull-up is
++243,203.5 lb-in and the checked one -43,170.23, under one heading.
+
+sloads states the moment in the sstandards sense, **+My nose up** (sstandards
+`CONVENTIONS.md`), as `-ΔF · (XT50 - XCG)` for every case, `ΔF` the unbalanced tail
+force, up positive. The unchecked values do not move. The checked pair changes sign and
+keeps its magnitude: `ga6_normal`'s checked pull-up is delivered +43,205 lb-in against
+the printed -43,170.23 (the 0.08 % is the exact-constants entry above), `atr42_300`'s
+HT-05 +1,163,613 against -1,163,613 before. The moment is a reported value: no load set,
+deck card or applied file reads it. In the same change the report's pull-up table prints
+the unbalanced increment as total less balanced, so its force columns add.
+
+**Authority.** The owner's ruling of 2027-01-01, in session, with the sign taken from
+sstandards. **Guards, two.** `tests/test_tail_split_pipeline.py::
+test_select_s_unbalanced_moment_is_the_printed_one` asserts the corrected value, the
+printed figure kept beside it; `::test_a_down_tail_load_pitches_the_nose_up_in_every_case`
+holds the sign on all four manoeuvre cases. `tests/test_oracle_report_fuselage.py::
+test_the_unbalanced_moment_reproduces_the_printed_page` still reproduces the printed page
+with the program's expression, so the departure is the sign alone.
+
 ## Withdrawn from scope
 
 **A third category, and not a deviation.** The entries above say *the manual's
