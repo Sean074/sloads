@@ -239,6 +239,22 @@ What sloads adds:
   a function `sloads/methods.py` names. Run it after changing a method's
   description, a test that names one, or a `Code:` line; the guard in
   `tests/test_doc_currency.py` fails while either generated page is stale.
+- **The chapter form (design note 91, D-91.10, G-91.7).** A method chapter of
+  `20_theory` (`ch03_` onward; `theory_form.EXEMPT` names the rest, with the reason)
+  has six `## ` sections in order: Scope, Method, Assumptions and limitations, Worked
+  example, Validation, Sources. Under Method, each section that explains a method
+  opens with `Code:` and the method's name as the map spells it; a name that is not a
+  method fails `tests/test_doc_currency.py`. `scripts/theory_form.py --report` lists
+  the chapters off the form; `tests/test_theory_form.py` reports them and every method
+  no `Code:` line names, as an xfail, until its `BLOCKING` is set (#541). History and
+  gate records leave a chapter for `90_record/68_chNN_<topic>_record.md` (P1 §3.3).
+- **Quoted numbers are run (P1 rule 7).** A number a theory chapter quotes from the
+  code stands in a `check` block, `expression  ->  value` a line, which
+  `tests/test_worked_examples.py` runs on the shipped examples; the value holds at the
+  digits it is written to. A worked appendix of the guide links its
+  `_generated/worked_<example>.md` figures table (`scripts/generate_data_dict.py`)
+  instead. `tests/test_when_sloads_stops.py` holds each message the guide's *When
+  sloads stops* page lists to the code that gives it.
 - **The scorecard (design note 91, D-91.8).** `scripts/scorecard.py --write` writes
   `60_guide/SCORECARD.md`: each example run from its project file to its LRA deck,
   its delivered cases and worst gated residual, and each check named as an

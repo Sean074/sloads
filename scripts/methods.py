@@ -7,7 +7,8 @@ theory manual (design note 91, D-91.5 to D-91.7).
 
 One row a method: each registered module's ``run`` and each function ``sloads/methods.py``
 names. For each: the first sentence of its own description, the sources that description
-cites, every section of ``docs/20_theory`` that names it on a line beginning ``Code:``,
+cites, every section of ``docs/20_theory`` that names it on a line beginning ``Code:``
+(the name as this page spells it, or with ``sloads.`` before it),
 and the number of test functions that name it. Nothing is written by hand, so a row with
 no citation, no section or no test says what the code and the manual do not yet hold;
 the page lists those rows. Run it after changing a method's description, a test that
@@ -101,7 +102,8 @@ def _sections() -> Dict[str, List[Tuple[str, str, str]]]:
                     title = heading if len(head.group(1)) == 1 else title
                 code = _CODE.match(line)
                 if code:
-                    for name in re.findall(r"`([A-Za-z_.0-9]+)`", code.group(1)):
+                    for said in re.findall(r"`([A-Za-z_.0-9]+)`", code.group(1)):
+                        name = said.removeprefix("sloads.")   # either spelling names it
                         named.setdefault(name, []).append((os.path.basename(path), title, heading))
     return named
 

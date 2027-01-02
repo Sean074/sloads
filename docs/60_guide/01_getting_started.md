@@ -88,7 +88,7 @@ Each page is a form over one analysis step, with the step's results rendered
 below the form. The pages are ordered by
 data flow: a page that needs an upstream quantity says so in plain text until
 the earlier page has what it needs (the exact messages are decoded in
-[Appendix C](C_troubleshooting.md)). Three entry habits worth forming
+[Appendix C](C_when_sloads_stops.md)). Three entry habits worth forming
 immediately, all stated on the pages themselves:
 
 - **Commit a grid cell with Tab, not Enter** — Enter leaves the cell's editor

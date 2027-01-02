@@ -86,6 +86,6 @@ Both ship with the tool: load them from the sidebar's **New from example**.
   calculate; read it before relying on a load.
 - [Scorecard](SCORECARD.md) — what runs for each example, from its project file
   to its solved deck, and how far each check is independent of sloads.
-- [Appendix C — Troubleshooting](C_troubleshooting.md) — what the tool's
-  messages mean.
+- [Appendix C — When sloads stops](C_when_sloads_stops.md) — each way the
+  program refuses, by what you do next.
 - [Appendix D — Where next](D_where_next.md) — the rest of the application.

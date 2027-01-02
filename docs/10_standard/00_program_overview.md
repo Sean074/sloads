@@ -456,7 +456,9 @@ dictionary) is generated or drift-guarded; `docs/00_INDEX.md` is generated from
 each file's own title (`scripts/build_index.py --write`), the method map from
 the code and the tests (`scripts/methods.py --write`), the limitations page
 from its register (`scripts/limitations.py --write`) and the scorecard from the
-examples run (`scripts/scorecard.py --write`). Scope: `README.md`,
+examples run (`scripts/scorecard.py --write`); a number a theory chapter quotes
+from the code is a `check` block its test runs (`tests/test_worked_examples.py`), and
+the chapters' form is reported by `scripts/theory_form.py`. Scope: `README.md`,
 `CLAUDE.md`, `docs/00_INDEX.md`, `docs/10_standard/`, `docs/20_theory/`; plan
 notes, history and reviews are dated statements and are exempt. Guard:
 `tests/test_doc_currency.py` (both halves: literal patterns, and the index

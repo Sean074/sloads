@@ -127,7 +127,7 @@ def book() -> List[Tuple[str, List[Page]]]:
         ]),
         ("Troubleshooting", [
             ("docs/60_guide/F_typical_questions.md", None),
-            ("docs/60_guide/C_troubleshooting.md", None),
+            ("docs/60_guide/C_when_sloads_stops.md", None),
             ("docs/60_guide/D_where_next.md", None),
         ]),
     ]

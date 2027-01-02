@@ -1,0 +1,802 @@
+# Chapter 9 (the balanced free-free airplane): the record moved from the chapter
+
+*Record (P1 §3.3, §10.2). Moved from `docs/20_theory/ch09_balanced_airplane.md` on 2027-01-01,
+when the chapter took the six-section form (#541, design note 91 D-91.10). What the chapter
+said of its own history, its gate record and its dated measurements, as it stood; the chapter
+states the present, and its worked examples now quote the code's values in check blocks. Section
+numbers (§2, §7.4) are the chapter's as it stood. Several figures below no longer reproduce (the
+tail mass was spread, the non-wing drag carried, the fin waterline moved, the `ACRL` couple
+derived); the chapter's check blocks hold the present ones.*
+
+## The chapter's status statement (its front matter)
+
+- **Status:** every family in this document is **shipped and gated** — the wing
+  symmetric cases (steps B2–B6), the antisymmetric rolling cases (B7), the
+  six-DOF rigid-body closure (B8a-2), the lateral empennage cases (B8a-3), the
+  unsymmetrical horizontal tail (D-R8, §8) and the ground/landing families
+  (step 10 piece 3, §9). Figures marked *design of
+  record* are the plan-13 baseline measurements the lateral assembly was built
+  against; where the shipped gate states a different number, the gate is
+  authoritative and says so.
+
+## §2, the applied set: the rules as they stood, with the measurements that set them
+
+Five rules govern the set. Each was measured, not assumed — the cost of breaking
+it is part of the record:
+
+1. **The wing load is computed at the balanced case's own flight condition**
+   (the V-n point's `cl`/`V`/`n_z`), the same point the wing load files are
+   computed at: a project names its wing cases and states no condition for them.
+   Assembling two halves at different conditions put the force residual at
+   10–37 % of `n·W`.
+2. **A cumulative torsion is not a free moment.** `WingStationLoad.myy` is the
+   torsion about the root reference and already contains the sweep/dihedral
+   transfer of outboard shear. An assembly applies position offsets itself, so
+   only the **section `Cm` free moment** may ride on the strip — recovered by
+   subtracting the transfer accumulations back out (`balance._free_moments`).
+   Using the cumulative figure double-counts the transfer: 20.5 % of `n·W·MAC`
+   instead of 0.12 %. (ga6 PHAA root torsion −79,003 lb-in = −60,474 sweep
+   transfer − 9,594 dihedral transfer − 8,935 actually-free moment.)
+3. **The mass is `weight.items`, once** (decision B-2 — the mass SSOT). Wing
+   inertia is the loading's `WING`-tagged items spread over WINGINER's spanwise
+   *shape* and shifted so the set's centroid is the items' own; everything else
+   is carried at each item's entered position. Taking WINGINER's own panel mass
+   instead double-counts whatever is in both models (wing-tank fuel on two
+   fixtures: 12–13 % of `n·W`). The guard: Σ modelled mass equals the payload
+   case's weight to 1e-9, every case.
+4. **A load that a free-body cut introduces is never applied in the assembled
+   model** (the seam rule, plan 11 §4). The wing carry-through reaction is
+   *internal* to a full-span model — the solver recovers it. `assemble` never
+   reads `body_loads`, and `carry_sources_absent` is the drift guard.
+5. **A real load with no distributed carrier is lumped and labelled, never
+   dropped.** The trim's `Cm` covers wing *and* fuselage; the distributed wing
+   carries only its own section `Cm`. The difference — the fuselage's Munk
+   moment — is applied as one free moment (`fuselage-cm`) until M4-19 distributes
+   it. Omitting it would leave a moment residual of the same size for the closure
+   to absorb silently: a real aero load disguised as a correction. It is a slope
+   term and **changes sign with `α`**: −6.6 to +4.9 % of `n·W·MAC` on
+   `ga6_normal`, −8.5 to +5.8 % on `concept_regional_jet` (an earlier "+4.3 to
+   +6.3 %, destabilising" reading here covered the symmetric wing conditions
+   only; corrected 2026-08-15).
+6. **The airplane's non-wing drag is carried, and where it acts is stated.**
+   The FLTLOADS trim balances the airplane-less-tail drag from the *polar*; the
+   assembled model's only `fx` is the wing strips' own chordwise force. The
+   difference is the fuselage, the nacelles and the rest of the parasite drag,
+   and it is carried by the `body-axial` load. Leave it out and `residual_fx`
+   *equals* the wing's drag, with the couple the missing force leaves about the
+   CG standing as the whole pitch residual. Two things about it are worth
+   stating here because neither is obvious:
+
+   - **It is genuinely parasite drag.** Both models resolve through the same `α`,
+     so the body-axis gap splits exactly into wind-axis parts; `ΔL/L` comes out
+     ≤ 0.6 % while `ΔC_D` is a near-constant **−0.018 across all seven ga6
+     cases** — a `C_D` offset independent of `C_L`, which a lift-model
+     disagreement would not produce.
+   - **Where it acts is a stated input, not a derived one.** `z_b` is the only
+     free parameter (a pure axial force contributes `my = (z − z_cg)·fx`, with no
+     `x` term), and the suite has **no body-centreline datum** to derive it from —
+     `root_waterline_z` is the *wing* root. Absent an entered
+     `body_drag_waterline_z` it is the wing reference plane, marked `assumed`,
+     which is where the trim itself assumes the whole airplane's drag acts. Design
+     note [`20_body_drag_carrier_note.md`](../25_notes/24_body_drag_carrier_note.md)
+     §8.1; the `ΔC_D` diagnostic is reported per case because carrying the load
+     makes the applied axial resultant equal the trim's `dx` by construction.
+
+## §2.1, engine thrust (#10), as it stood
+
+Carved out of design note
+[`21_power_effects_wing_note.md`](../25_notes/21_power_effects_wing_note.md),
+whose seven-step wake plan stays parked. The user enters one thrust per engine
+(`EngineInput.thrust_lb`) and it becomes a `FORCE` at that engine's hub — the
+node the LRA skeleton has carried since R-9 and, until this step, never had a
+load on. Four rules, all in the single owner `balance.hub_thrust_set`:
+
+1. **Sign and station.** `x` is +aft (`CONVENTIONS.md` §1), so thrust is
+   `fx = −T`, acting at `prop_cg`; `engine_cg` is the fallback for a project
+   that entered a mount and no propeller, and thrust with **neither** raises,
+   naming the datum, rather than being placed on a guess.
+2. **The line is axial.** The thrust-line incidence `i_T` and toe `τ` (note 21
+   decision P-6) have no fields and no estimator; inventing them would put a
+   lateral and a vertical component into every case on an assumed geometry. The
+   propeller normal force, the slipstream band and every DATCOM power derivative
+   stay with note 21.
+3. **Flight families only.** A ground case's thrust rating — take-off on a
+   ground roll, max-continuous elsewhere — is note 21's parked power-policy
+   table, and this step carries one user-entered value with no rating. The
+   ground case *states* the entered thrust and does not apply it.
+4. **Nothing balances it, and that is the physics.** The V-n point the case is
+   assembled at is thrust-free: FLTLOADS balances the airplane's drag from the
+   polar and knows nothing about power. So the applied thrust is a genuine
+   unbalance in two degrees of freedom — `Fx` in full, and its couple
+   `−T·(z_hub − z_cg)` in pitch — and the closure carries both:
+
+   ```
+   n_x = (D − ΣT) / W          (§4's longitudinal DOF, +aft)
+   ```
+
+   which is the carrier the assembled model has always lacked. A powered case is
+   therefore not in longitudinal or pitch trim by construction, and the 1 %
+   pre-closure gate does not apply to its `My` — the same standing as the
+   23.427(a) maneuver tail load (§8) and the lateral families (§7). What is
+   gated instead is stronger than a bound: the residual *is* the thrust, in
+   closed form, and `tests/test_hub_thrust.py` G-3 asserts the identity. G-4
+   asserts the one that names the physics — a case whose entered thrust equals
+   its own net drag closes at `n_x = 0`.
+
+**Asymmetric installations are stated, not handled.** A different thrust per
+engine (or one engine of a pair) yaws the airplane, and that yaw is a moment
+`is_handed` cannot see: decision L-6 measures lateral force and rolling moment,
+and a pure `fx` off the centreline makes neither. So the case is emitted
+unhanded, the closure's `ṙ` carries the moment in full, and the case note says
+both that no twin was minted from the asymmetry *and* that a twin got from
+another source (a fin load, a 23.427(a) split) mirrors the installation along
+with everything else — making that twin the mirror-image airplane's case, not
+this one's. Reflection with engine loads is note 21 §4.4's own decision and
+stays parked with it; the mirror installation is a project the user enters.
+Gate G-11.
+
+Off unless entered, which is every shipped fixture: the suite's cases were
+exactly zero-thrust before this step and are bit-for-bit unchanged after it
+(G-1).
+
+## §3, the residual: the owner's ruling of 2026-08-22 and the measured floors
+
+**The two halves carry different numbers (owner, 2026-08-22, closing CR-C-2).**
+Plan 11 stated a flat 1 % for both. Pitch meets it everywhere with an order of
+magnitude to spare (0.07–0.84 % on the judged family). Force does not: the type
+fixtures reach 1.209–2.360 %, in an ordering that tracks **fixture lift-model
+quality** rather than the assembly — `ga6_normal`, the one fixture whose aero and
+planform come from a printed source, is best at 0.624 %, and the concept
+configurations are worst. None of the six is a printed oracle; the balanced
+full-span model is a mission-extension deliverable with no Appendix A/B figure
+behind it, and the FAR23 replication core stays oracle-locked independently of
+this number. So the force acceptance is stated at the value the suite already
+enforced as its hard stop, and the report judges force against the same number
+the tests do — `tests/test_balance.py`'s per-fixture, per-family
+`_FORCE_RESIDUAL_RATCHET` is unchanged beneath it and remains the regression
+guard. A **clamped** case (§ design note 20 D-4: the trim α outside the polar's
+trusted window, the forward non-wing force not applied) is out of trim by exactly
+that force and its couple, so it is gated per case instead and is split out by
+`balance.residual_gate_family`.
+
+Neither floor is noise, and the two have **different** causes (measured
+2026-08-15 — the element-count study behind backlog Pri 5):
+
+- **Force.** The ~0.3 % floor on the ga6 is the strip lift distribution's
+  integral against the trim's closed-form `CL·q·S` — the difference plan 11 R3
+  predicted. It is a *model* difference, not a quadrature error: it converges to
+  −42.3 lb / 0.327 % on ga6 PHAA as `elements` → ∞ (the −34.6 lb seen at the
+  default 20 is that floor partly cancelled by the quadrature transient).
+- **Pitch.** The pitch residual *was* `(zw − zcg)·(ΣFx_wing − dx)` almost in full
+  — the assembled model carried **no non-wing drag** — and it was flat in
+  `elements` (RJ PLAA 1.041 % from 20 to 640), so no refinement reached it. Since
+  the `body-axial` load landed (§2 item 6) it is the lift-model floor too:
+  **0.014–0.086 % across every fixture and family**, and the per-fixture ceiling
+  the RJ's low-CL cases needed is retired.
+
+## §4, the closure: the measured sizes, and the note on worked examples 1 to 4
+
+Six degrees of freedom, six properties worth knowing:
+
+- **The translational three stay decoupled ratios** `n = F/W` because the mass
+  set's centroid *is* the CG reference — a uniform load factor produces no
+  moment, and the load factors come out directly in g, the way FAR 23 states
+  them. Everything is **weight-space**: items contribute `w_i` (lb), inertias
+  are `Σw·d²` (lb-in², directly comparable with `MassItem.ixx` and WTONECG),
+  and angular accelerations come out in `1/in` (g per inch of arm) —
+  `rigid_body.radians_per_s2` is the only conversion.
+- **The rotational three are one coupled solve**, because `Ixz` is first-order:
+  8.4 % of the ga6's own pitch inertia. Three independent ratios would be wrong,
+  not approximate — a rolling airplane with non-zero `Ixz` yaws (§5).
+- **Every angular acceleration applies two force components.** The omitted
+  companion is the whole difference between `Σw·d²` and a moment of inertia,
+  and it is not uniformly small: measured, the one-component ancestors were off
+  by ≤ 0.08 % (pitch), ~7 % of a peak node load (roll) and 55 % (yaw) in their
+  own degrees of freedom — three different magnitudes from one omission, which
+  is why the field has one owner instead of five special cases.
+- **A mass still resists rotation about its own centre** (decision L-3), and
+  contributes `−[I_self]{ω̇}` as a free moment at its node. A point row's
+  `I_self` is its entered inertia. A wing or tail strip's is that of a uniform
+  chordwise line of mass, `w·c²/12` about both axes across the chord (design
+  note 86 D-86.8, and the owner's ruling on #485 that it acts in yaw as in pitch). A spread row's *entered* inertia is dropped, because the
+  spread already is that inertia. One owner decides, `sloads/mass_points.py`.
+- **The relief is spread over the inertia loads already in the model** — the
+  same masses, at the places the assembled model actually carries them (wing
+  mass out along the span, not on the centreline where the database enters it)
+  — so no relief lands on a node the airplane has no mass at.
+- **After closure, all six resultants about the CG are zero to machine
+  precision** (≤ 2e-16 of `n·W`), and the same closure is re-derived from the
+  exported deck's own `GRID`/`FORCE`/`MOMENT` card text — which is what caught
+  distinct loads collapsing onto shared nodes (3.9–21.9 % of deck balance,
+  invisible in memory).
+
+*Worked examples 1 to 4 were computed with the tail's mass and its balancing
+load at the centreline and with no strip inertia. Spreading them (note 86 step 3)
+raises the ga6's `Izz` by 1.4 % and lowers its angular accelerations by about as
+much; force totals and load factors are unchanged, and the pinned tests hold the
+present values.*
+
+## §5, worked example 1 (ga6_normal, PHAA), as it stood
+
+`ga6_normal`, condition **PHAA** at V-n point 22 (STALL +N), CG2
+(x 77.49, z 93.0), `n_z` = 3.8017, W = 3400 lb, MAC 69.25 in. Target
+`n·W` = 12,926 lb.
+
+**The vertical ledger** (both wings assembled, LIMIT):
+
+| source | ΣFz (lb) |
+|---|---|
+| `wing-air` (both sides) | +12,934.7 |
+| `tail-air` (`LT`) | −43.4 |
+| `wing-inertia` (330 lb of WING items × −n_z) | −1,254.6 |
+| `body-inertia` (3,070 lb of beam items × −n_z) | −11,671.3 |
+| **residual `ΣFz`** | **−34.6** |
+
+The inertia rows sum to −12,925.9 = −n·W exactly (the mass model weighs the
+case); the air rows overshoot by 34.6 lb — **0.268 % of n·W**, the strip-lift
+floor above (which converges to −42.3 lb / 0.327 % as `elements` → ∞; the value
+at the default 20 is that floor net of the quadrature transient). The lumped
+`fuselage-cm` moment for this case is +44,095 lb-in.
+
+**The residual, about CG2:**
+
+| DOF | residual | fraction | closed by |
+|---|---|---|---|
+| `Fz` | −34.6 lb | 0.268 % of n·W | `Δn_z` = −0.0102 g |
+| `Fx` | −2,248.8 lb | (drag — nothing reacts it) | `n_x` = 0.661 g (the manual's user typed 0.6065, Appendix A p. 222) |
+| `My` | +1,043 lb-in | 0.117 % of n·W·MAC | `q̈` = +2.52 deg/s² |
+| `Fy`, `Mx`, `Mz` | 0 exactly | — | lateral DOF solve to 0 (mirror symmetry) |
+
+The pitch relief solves on the **real** `Iyy` of the assembled set — 1,974.7
+slug-ft² including `Σw·dz²` and the point-item self-inertia — not on `Σw·dx²`
+(the G5 reduction gate pins that `q̈ = My/Iyy` and that `Iyy` exceeds the old
+planar sum). After relief, all six resultants are zero to machine precision, in
+memory and re-derived from the deck's cards.
+
+## §6, worked example 2 (ga6_normal, ACRL), as it stood
+
+Condition **ACRL** (FAR 23.349 accelerated roll) at V-n point 40, CG2,
+`n_z` = 3.2494. The symmetric half is Example 1 over again (residuals `Fz`
+0.237 %, `My` 0.126 %). What is new is the hand.
+
+**The applied couple is lumped; the reaction is distributed.** The unbalanced
+rolling moment was the entered `UNB` = −149,043 lb-in when this example was
+written; since design note 52 (#306) it is derived, −(1 − 0.75) × condition A's
+root bending (−129,142 lb-in on the shipped GA6), and the mechanism below is
+unchanged. It is applied as a single labelled free couple `mx = −UNB` at the
+wing AC — WINGINER's
+Appendix-A-locked model never distributes the aileron's own lift increment (the
+suite has no aileron butt lines; stated in-band), so neither does the assembly.
+The pre-closure `Mx` residual is therefore **exactly** the applied couple, and
+gated as such: the airplane is *meant* not to balance it. It rolls.
+
+**The coupled rotational solve** on the assembled tensor
+(Ixx 1,166.7, Izz 2,933.5, Ixz 90.8 slug-ft²; Ixy = Iyz = 0 by mirror
+symmetry):
+
+| quantity | ga6 ACRL | RJ ACRL |
+|---|---|---|
+| applied couple `−UNB` | +149,043 lb-in | +600,000 lb-in |
+| roll acceleration `ṗ` | 611.4 deg/s² | 72.0 deg/s² |
+| **induced yaw `ṙ` (via `Ixz`)** | **+18.93 deg/s²** | **−0.993 deg/s²** |
+| companion `fy` at the peak node | 89.8 lb | 551.9 lb |
+| roll field's own `fz` at the peak node | 44.6 lb | 100.9 lb |
+| wing-span share of the roll moment | 0.795230 | 0.769455 |
+
+Three physical facts in that table:
+
+1. **A rolling airplane with non-zero `Ixz` yaws.** The induced yaw vanishes
+   when `Ixz` is zeroed (asserted in G6) — it is the coupling, not an artifact.
+2. **The companion `fy = +w·ṗ·dz` is larger than the roll term already in the
+   deck**, because `fz = −w·ṗ·dy` reaches only what is off the centreline (the
+   wing and horizontal tail strips) while the companion throws every mass off the roll
+   axis sideways.
+3. **The two-producer check.** The closure's roll strips reproduce WINGINER's
+   oracle-locked unit-roll distribution `ur·fz_r` **strip for strip in shape**
+   (same ratio on every strip, to 1e-9), and the ratio — the wing span's share
+   of the roll moment — is pinned per fixture and independently equals
+   `ṗ / (Mx / Σw·y²)`. The share is below 1.0 because the assembled airplane
+   reacts about a fifth of the aileron moment on mass off the roll axis
+   (`Σw·dz²` + self-`Ixx`), which a wing-only model has no term for.
+
+The case is emitted as a **handed pair**: `ACRL·R` computed, `ACRL·L` =
+`handed_twin(R)` by reflection. The twin's `Fz`/`Fx`/`My`/`Δn`/`q̈` are
+bit-identical; its `ṗ`, `ṙ`, `Δn_y` and couple negate; the pairwise
+load-by-load mirror is asserted, not just the totals.
+
+## §7, the lateral balance: status, the L-7 ruling, and the fin waterline's history
+
+> **Status.** Shipped and gated: decisions L-1…L-8, the fin waterline (B8a-1),
+> the six-DOF closure (B8a-2) and the case assembly itself (B8a-3, 2026-08-09).
+> Figures marked *(baseline)* below are plan 13 §3's measurements, kept because
+> they are what the design was agreed against; the **shipped** values are pinned
+> by gate G10 (`test_the_lateral_cases_are_pinned`) and win where the two
+> differ. Note the baseline `ψ̈` figures
+> were computed on the placement-only `Izz` (pre-L-3); the shipped closure
+> solves on the full tensor, so the ga6 figures will land ~13 % lower (§7.3).
+
+**Decision L-7, as shipped 2026-08-17 (design note 19 rev. 3):** the fin is no
+longer the only lateral aero the suite can apply — §7.4 — but the wing-body term
+is **off by default**, and with it off the two lateral degrees of freedom err in
+opposite directions: `ψ̈` is over-stated (the body's couple opposes the fin's;
+conservative) and `n_y` is **under**-stated (the body-and-wing side force adds
+to the fin's; not conservative). Every lateral case states which state it is in
+and the numbers (decision L-7.16); the fin's own design load is SELECT's,
+unchanged.
+
+(The last branch added half a body height until design note 69 D-69.3 removed
+the `fuselage_height` summary scalar; with no outline there is no height, so
+the wing root alone stands in, stated.)
+
+The conventional branch is the suite's established "top of the fuselage" (the
+three-view has drawn every fin from it since step G6); the T-tail branch is the
+inverse of the three-view's own default, which puts a T-tail's horizontal
+surface at the fin tip. Before this fix the fin was modelled *below* the CG —
+the ga6 roll arm came out **−64.5 in** (reversed sign) and the RJ's **−1.0 in**
+(no magnitude): no lateral roll number meant anything, which is why the
+waterline was step 1.
+
+## §7.2, worked example 3 (ga6_normal, SUDDEN RUDDER), the plan-13 baseline
+
+W = 3400 lb, fin AC at x_v = 266.83 (yaw arm 189.3 in), fin root on the
+fuselage top at z = 78.5, load centroid z_v ≈ 107, CG z 93 → **roll arm
++14.0 in**.
+
+| quantity | value | note |
+|---|---|---|
+| fin side load `L_v` | +585.7 lb | SELECT's, read not recomputed (Appendix A +591 within the EFV band) |
+| lateral load factor `n_y` | +585.7 / 3400 = **+0.1723 g** | the suite's first lateral load factor |
+| yaw moment about the CG | +111,931 lb-in | `L_v·(x_v − x_cg) + Σ mzz` |
+| yaw acceleration `ψ̈` | +205.7 deg/s² *(baseline `Izz`)* | ~179 deg/s² on the shipped L-3 tensor |
+| induced roll couple | −585.7 × 14.0 ≈ **−8,200 lb-in** | 5.5 % of the ACRL aileron couple |
+
+On a low tail the rudder kick is almost purely a yaw event: the induced roll
+input is 7 % of the yaw moment and a twentieth of the airplane's design aileron
+couple. The roll DOF still solves — coupled through `Ixz`, which contributes
+roll of the same order as the fin arm itself on this airplane — but the case's
+structural content is the yaw inertia sweep (`fx = +w·ṙ·dy` fore-and-aft loads
+at the wing tips, `fy = −w·ṙ·dx` side loads along the fuselage) reacting the
+fin load.
+
+## §7.3, worked example 4 (concept_regional_jet, SUDDEN RUDDER), the plan-13 baseline
+
+W = 33,000 lb, fin AC at x_v = 1010 (yaw arm ≈ 411 in), fin root waterline from
+the **T-tail branch**: 45 + 180 − 138 = **z 87**, load centroid z_v ≈ 156, CG z
+70 → **roll arm +86.0 in**.
+
+| quantity | value | note |
+|---|---|---|
+| fin side load `L_v` | +6,907 lb | SELECT's |
+| lateral load factor `n_y` | +6,907 / 33,000 = **+0.2093 g** | |
+| yaw moment about the CG | +2,895,659 lb-in | |
+| yaw acceleration `ψ̈` | +53.9 deg/s² *(baseline)* | RJ `Izz` is placement-only (no entered self-inertia), so this one survives L-3 |
+| induced roll couple | −6,907 × 86.0 ≈ **−594,000 lb-in** | **99 % of the ACRL aileron couple (600,000)** |
+
+The same condition, the opposite character: on the T-tail the fin's load
+centroid rides ~7 ft above the CG, and the rudder kick applies a rolling moment
+**as large as the airplane's design aileron couple** — 21 % of its own yaw
+moment. A T-tail's `SUDDEN RUDDER` is a rolling case that happens to yaw, and
+the coupled `[Ixx, Ixz; Ixz, Izz]` solve is mandatory, not a refinement: solving
+roll and yaw as independent ratios mis-assigns load between the two largest
+lateral inertia sweeps in the model. Before the L-1 waterline fix this entire
+effect was invisible (arm −1.0 in).
+
+**What the T-tail example does *not* yet include:** the h-tail riding at the
+fin tip. In a yaw case the T-tail's horizontal surface sees fin-tip sideslip
+and rolls the fin through its own asymmetric lift and inertia (fin bending and
+torsion from mass at the tip). That transfer is plan 09 **T7**, deliberately
+out of B8a scope — backlog step 9 — and is the stated boundary of this
+document's T-tail treatment.
+
+## §7.4, the wing-body term: the measurements of 2026-08-17
+
+
+Method, signs and the DATCOM oracle: `00_theory_sources.md` (`lateral_body_aero`
+row); conventions: `CONVENTIONS.md` §1 (the L-7 bullet) and §7 (owners). Here,
+what the term does to the lateral balance.
+
+that does apply is static directional stability, fin + body `Cn_β` restoring
+about `xw`, stated on every case and flagged when it fails (G3). Measured on the
+shipped fixtures (term on vs off, starboard case): `concept_regional_jet`
+`Cy_β −0.00101/deg`, `Cn_β +0.00332/deg` (fin `−0.00486`; net `−0.00154`) —
+`|n_y|` +11 % / +11 % / +33 % and `|ψ̈|` −73 % / −71 % / reversed on `YAW 15
+NEUTRAL` / `SIDE GUST` / `YAW TO SIDESLIP`; `ga6_normal` `Cy_β −0.00104`,
+`Cn_β +0.00069` (fin `−0.00176`; net `−0.00107`) — `|n_y|` +27 % / +27 % / ×2.9
+and `|ψ̈|` −41 % / −40 % / reversed. `SUDDEN RUDDER` (`β = 0`) is untouched
+exactly (G2). Munk's isolated-body couple, retained as the independent producer
+(`fuselage_moment.munk_yaw_slope_per_deg`), sits below DATCOM's wing-body value
+on both fixtures (G7). The magnitude of `Cy_β` on the RJ is larger than the
+design note's scratch estimate (which took `CL_α,B` from the base area):
+DATCOM's `S_0` sits at 90 % of the body length, and on the fixture's
+three-section outline — a linear cone from the maximum section to the tail —
+that is ~10× the base area; a finer entered outline moves it, and the case note
+carries the number either way.
+
+## §8, the unsymmetrical horizontal tail: the table as it stood, and the centroid fix
+
+**Decision D-R8** (review finding F-R5). One h-tail condition has a genuine
+
+| | ga6_normal (V-n 74, CG4) | concept_regional_jet (V-n 34) |
+|---|---|---|
+| applied tail load (RH / LH) | −700.3 / −504.2 lb (pc 72 %) | +6076.8 / +4861.5 lb (pc 80 %) |
+| trim tail load at that point | −177.5 lb | −1428.3 lb |
+| pre-closure `Fz` | −1024 lb (−49.8 % `n·W`) | +12 273 lb (+37.1 %) |
+| pre-closure `My` | +205 143 lb-in (144 % `n·W·MAC`) | −5 977 951 (−178 %) |
+| pre-closure `Mx` (roll) | −6 627 lb-in (−1.60 % `n·W·b/2`) | +72 547 (+0.55 %) |
+| closure | Δn −0.496 g, q̇ +643 °/s², ṗ −30.7 °/s² | Δn +0.372 g, q̇ −112 °/s², ṗ +9.2 °/s² |
+| trim half (lumped `vn.lt` restored) | 0.165 % `n·W`, −0.015 % `n·W·MAC` | −0.283 %, 0.037 % |
+
+That is the standard treatment of an unbalanced pitching maneuver — the pitch
+acceleration is what 23.423/23.427 are about, and inertia relief is what sizes
+the fuselage under it. The case is a **tail and fuselage** design case: its wing
+loads carry ~0.5 g of relief and are not the wing's critical set.
+
+**One structural fix came with it.** The relief field is referred to the mass
+set's **own centroid**, not to the entered CG. The two coincide on nearly every
+loading (step C1 solves the ballast from the items), but ga6's `CG4` sits
+0.0024 in forward and 0.0052 in below its entered CG, and an angular acceleration
+about the wrong point leaves `−ω̇ × Σ wᵢrᵢ` of unclosed force: nothing at a
+trimmed case's ω̇, and **0.31 lb of `Fx`** at this case's 643 °/s². The reported
+residual is still stated about the CG; only the relief is solved where it is
+exact.
+
+## §8.1, the symmetric tail conditions: figures as they stood
+
+SELECT's flaps-retracted balancing (23.421), manoeuvre (23.423) and gust (23.425)
+loads are the trim load **plus** an increment the wing cases do not carry, so a
+tail or aft body sized on the wing cases alone is sized short (design note 88
+§1, with the measured shortfall per airplane). Each is assembled as above: its
+own total in place of `vn.lt`, no hand, emitted once. Two routes give the pitching
+moment of an unchecked manoeuvre: SELECT multiplies the elevator increment by its
+arm, and the closure sums every load of the assembled airplane. They agree within
+3 % (G-88.2); the trim half closes inside the same gates as a wing case.
+
+of the cg to .5 mac of the tail"; `LT50UNBALH7CASE` in SELECT.BAS, Appendix C
+p. 436), and the balanced load keeps its own split, so the assembled airplane
+accelerates as the rule says (within 2 % on the shipped Part 25 examples). Appendix A
+p. 237 prints the split so for the push-over and leaves the balanced 50 % chord share,
+
+A condition on a loading the weight items cannot produce has no inertia to
+balance it with. Its **substitute** is the result of the same search over the
+derivable loadings: a real condition, less severe by an amount that depends on the
+airplane's loadings and is stated with both loads (2.5 % on `baron_58`'s critical down
+tail load, 24 % on its balancing one).
+
+## §9, the ground families: the figures and history as they stood
+
+**Decisions G-1, G-6, G-7 (+G-7a), G-8** of plan
+[18](../25_notes/23_step10_ground_cases_plan.md). The fourth family, and the
+one that breaks the shape of every section above: it has **no V-n point**. The
+LANDLOAD conditions — level and tail-down landing, one-wheel landing, braked
+roll, side load — are assembled here rather than in a per-component view because
+a ground case is irreducibly three-dimensional. On `ga6_normal`'s braked roll
+each main wheel carries 1,307 lb vertical against 1,235 lb of drag, and in the
+side family the two wheels carry 2,253 lb vertical against −1,700 and −1,122 lb
+of side load (23.485's own inboard/outboard split), all of it applied at a
+contact patch **41 in below the CG waterline and ±57.25 in off the centreline**.
+**Those lever arms are the load case**, and the per-component fuselage deck is
+planar by construction, so building it there first and in the primary deliverable
+second would be backwards.
+
+The weight split is why the loadings are keyed by **case number**, not by name:
+cases 1–12 and 19–22 both name `aft max landing` at different design weights, and
+a name lookup returned whichever was derived first — measured, when the defect
+was found, at 170 lb light and `n_y` 5 % high on the ga6's side family. A ground
+case whose loading the weight database cannot produce is skipped and
+**recorded**, never invented (G-3), through the same `SkippedCondition` path the
+flight families use.
+
+1. **The reaction is LANDLOAD's, and the transfer is exact.** `gear_loads` is a
+   pure consumer of the oracle-locked reaction table, so assembling a ground case
+   puts no Appendix A figure at risk. Each wheel arrives as a force **and** the
+   couple `M = (patch − node) × F`, so the pair has the identical resultant the
+   reaction had at the patch — worst relative error **3.4e-16** over all 33 cases
+   and both legs, taken about a deliberately arbitrary reference (about the CG a
+   dropped couple could cancel). Applying the force without the couple still sums
+   to zero at a determinate support, which is why the guard exists and why a
+   negative control drops the couple on purpose.
+2. **Lift is on the landing families only, and it acts along the ground line**
+   (G-7, G-7a). `L = lift_factor × W_case` on cases 1–12 — the manual's own split,
+   since `landing.landing_reactions` carries the `lf·WL` term for exactly those
+   cases, and 23.473(a) draws the same line. Only the *shape* is borrowed from
+   AIRLOADS, so no speed, `CL` or V-n point is involved; the section `Cm` and the
+   induced `fx` are deliberately **not** carried, because they scale with `q·CL`
+   and this case has neither. The vector is `(L sin ρ, 0, L cos ρ)`: lift is
+   perpendicular to the flight path, at touchdown the flight path is the runway,
+   and the airplane sits at `ρ` to it. On the ga6 that puts **152 lb of the
+   2,154 lb forward**, and it is what keeps the gate below an identity rather
+   than a tolerance, since LANDLOAD sums `lf·WL` into the **ground-line**
+   vertical: a lift applied along `z` enters that sum short by `cos ρ`, measured
+   at G-7a as 0.053 % of `NVP` — small, and *not* solver noise.
+
+The translational three are an **exact identity** — `rel_tol 1e-9` on every case
+of both fixtures. The rotational three (R6-T1) are compared after three named
+frame moves — centroid → CG, contact patch → whichever arm point that family's
+own formula measures to, body axes → ground line — with the G-7a lift term
+rebuilt in closed form and subtracted; an identity on the one-wheel family's
+shared tread arms, bounded at `1e-4·W·MAC` elsewhere, the cause being that the
+BASIC truncates its printed lever arms to three decimals. Both corrections are
+pinned as non-trivial by a negative control (12.5 % and 5.8 % of `PITCHP` on
+`ga6_normal` case 4).
+
+**`ρ` is measured, never re-derived.** It is `atan2(dm, vm) − atan2(DMP, VMP)` —
+the angle between LANDLOAD's own two resolutions of one reaction — so this method
+is independent of how `beta` is built. **That independence mattered:** `beta` in
+`LANDLOAD.BAS` is `gamma − GRA(1)` for the level attitude but `+GRA(2)` /
+`+GRA(3)` for the other two, which is the wrong sign — adjudicated and corrected
+on 2026-08-29 (design note 38 GF-1/GF-2′, approved deviation in
+[`02_approved_corrections.md`](../20_theory/02_approved_corrections.md), superseding the
+"Considered and declined" decision of 2026-08-15). `ρ` is now `−GRA` in **every**
+attitude, which is what `test_rho_is_minus_the_ground_angle_in_every_attitude`
+pins. Recovering `ρ` per case is still the right construction, but it is no
+longer a way of declining the question. **`ρ` appears in the
+check and in the G-7a lift axis, and nowhere in the load path.**
+
+
+**The pre-closure residual is the whole applied load, by construction** — the
+same standing as the lateral cases (§7) and the 23.427(a) case (§8), and for the
+same reason: there is nothing to cancel against. At `n_z = 0` the inertia sets
+contribute exactly zero force, so `ΣF` before closure *is* the gear reactions
+plus the lift, and `n = ΣF/W` is the answer rather than an error. Nothing trims
+the case in pitch either: distributing the lift on the wing, where LANDLOAD nets
+it at the CG (`NLG = N − L`), leaves a pitching moment the manual never forms —
++1.36 % of `n·W·MAC` on the ga6's level families, −2.38 % on the tail-down one —
+reacted by pitch acceleration alone. An airplane at touchdown is an accelerating
+body, not a trimmed one.
+
+The exemption itself has one code owner, `balance.residual_gate_applies`
+(CONVENTIONS §7): this section, §7 and §8 state *why* each family is exempt, and
+every surface that reports a worst residual asks that predicate which cases the
+maximum is taken over — it had been answering the question three different ways
+(CR-C-2).
+
+## §9.5, worked example 5 (three ground cases), as it stood
+
+`LG-04` (2-wheel level landing, nose clear — 23.479, lift), `LG-13` (braked roll
+nose-down — 23.493, no lift) and `LG-19` (side load — 23.485, handed by the
+manual). MAC 69.246 in throughout.
+
+| | LG-04 | LG-13 | LG-19 |
+|---|---|---|---|
+| design weight / CG case | 3,230 lb, `aft max landing` | 3,400 lb, `aft max landing at 3,400 lb` | 3,400 lb, same |
+| `ρ` | −4.057° | **−4.724°** | **−4.724°** |
+| applied gear (`ΣFx`, `ΣFz`) | +2,042.3, +8,240.1 lb (2 wheels) | **+2,161.9, +3,213.0 main; −123.4, +1,492.9 nose** | **−372.4**, +4,506.6 lb, `ΣFy` −2,822.0 |
+| applied lift | 2,154.4 lb (`0.667 × W`), −152.4 lb along `x` | none | none |
+| pre-closure `Fx`/`Fz` | +1,889.9 / +10,389.1 lb | **+2,038.5 / +4,705.9 lb** | **−372.4** / +4,506.6 lb |
+| pre-closure `My` | **−158,271 lb-in** | **−0.7 lb-in** | **−39,838 lb-in** |
+| solved `n_z` / `n_x` / `n_y` | 3.2165 / 0.5851 / 0 | **1.3841 / 0.5996** / 0 | 1.3255 / **−0.1095** / **−0.8300** |
+| rotated to the ground line | `NVP` **3.1670**, `NDP` **0.8112** | `NVP` **1.3300**, `NDP` **0.7115** | `NVP` **1.3300**, `NS` **−0.8300** |
+| LANDLOAD prints (corrected) | 3.1670 / 0.8112 | 1.3300 / 0.7115 | 1.3300 / −0.8300 |
+| `q̈` (1/in) | **−1.713e-2** | **−7.5e-8** | **−4.249e-3** |
+| G-7a lift moment | +9,787 lb-in (1.360 % `n·W·MAC`) | — | — |
+
+> **Reading the table.** Two conventions set it. `LG-13` and `LG-19` resolve at
+> `ρ = −GRA(2)` under the `BETA(2)` deviation (design note 38 GF-1/GF-2′;
+> register [`02_approved_corrections.md`](../20_theory/02_approved_corrections.md)), which the
+> level attitude is not subject to; `LG-04` is applied at the **axle** and not at
+> the tyre ([design note 39](../25_notes/43_application_point_note.md), #139),
+> which is where the landing families act. Only `My` and `q̈` are sensitive to
+> either — the forces are LANDLOAD's own and neither convention touches them,
+> which is why `n_z`, `n_x` and the rotated `NVP`/`NDP` agree with the printed
+> row throughout.
+
+Three things to read off it. `n_z` is an **output** — 3.2165 in body axes,
+LANDLOAD's 3.1670 once rotated, and the case reports the solved value rather than
+a placeholder nobody computed. The braked roll's pre-closure `My` is **−0.7 lb-in**
+against the landing case's −158,271 — a ground-handling case carries no lift, so
+nothing pitches it but the drag arm, and with the corrected lever arms that arm
+closes to essentially nothing. The landing case's residual is **not** slack: it
+is LANDLOAD's own `PITCHP` (−168,057) plus the G-7a lift moment (+9,787) that the
+manual nets at the CG and this suite distributes on the wing, and the two agree
+to **1.1 lb-in**. Applying the case at the tyre made that agreement −20,962 —
+which is what #139 was. **This figure is the correction's independent
+witness:** it reads −757.1 lb-in on the uncorrected `BETA(2)`, and the residual is measured
+against LANDLOAD's own unbalanced moments, which the correction does not touch.
+A thousand-fold fall in `q̈` (−8.0e-5 → −7.3e-8) is what a wrong lever arm
+looks like when it stops being wrong. And `LG-19`'s `n_y` is
+LANDLOAD's `NS` to the last digit, with its twin `LG-20` — the reflection —
+carrying +0.8300 and the mirrored `ṗ`/`ṙ`, which is how the manual's own second
+drift direction becomes the check on the reflection operator.
+
+## §10, where every number was pinned, as it stood
+
+| Figure quoted here | Gate |
+|---|---|
+| which fixtures/conditions assemble, and handedness | `test_which_conditions_assemble_is_pinned` |
+| pre-closure residuals < 1 % (per-fixture pitch ceilings) | `test_the_pre_closure_residual_is_within_the_gate` |
+| Σ modelled mass = case weight | `test_the_inertia_set_weighs_the_case` |
+| seam rule (no cut reaction applied) | `test_no_free_body_cut_reaction_is_applied` |
+| six-DOF closure to machine precision | `test_the_case_closes_in_all_six_dof` |
+| deck re-balances from its own card text; every load its own node | `test_the_deck_balances_from_its_own_cards`, `test_every_load_has_its_own_node` |
+| `Mx` residual = the applied couple, exactly | `test_the_roll_moment_is_the_applied_couple` |
+| WINGINER shape + pinned span share | `test_roll_closure_reproduces_winginer` |
+| companion `fy` and induced yaw, pinned | `test_acrl_gained_the_companion_field_and_an_induced_yaw` |
+| closure `Izz` pinned + WTONECG reconciliation identity | `test_the_closure_izz_is_pinned_and_reconciles` |
+| yaw DOF ≡ ONENGOUT's `ψ̈ = M/Izz`, step by step | `test_the_yaw_dof_reproduces_onengout` |
+| symmetric reduction (`n_y` = 0, `q̈ = My/Iyy`) | `test_a_symmetric_case_reduces_to_three_dof` |
+| twins are load-by-load mirror images; reflection is an involution | `test_the_handed_twins_are_mirror_images`, `test_the_reflection_operator_is_an_involution` |
+| §7's lateral `n_y`/`ψ̈` | `test_the_lateral_cases_are_pinned` (plan 13 G10) |
+| §8's RH/LH split = SELECT's, and the twins swap it | `test_the_unsymmetrical_case_carries_selects_own_split` |
+| §8's roll closed form `(RH − LH)·ȳ` | `test_the_unsymmetrical_roll_is_the_closed_form` |
+| §8's trim half closes inside 1 % | `test_the_trim_half_of_an_unsymmetrical_case_still_closes` |
+| §8's centroid reference for the relief field | `test_the_closure_is_solved_at_the_mass_centroid` |
+| §9's which ground cases assemble, and which are recorded instead | `test_which_ground_cases_assemble_is_pinned`, `test_every_condition_is_either_assembled_or_recorded` |
+| §9's `NVP`/`NDP`/`NS` identity (`rel_tol 1e-9`, every case, both fixtures) | `test_the_ground_closure_reproduces_landload` |
+| §9's rotational half + the two departures' negative control | `test_the_ground_closure_reproduces_landloads_unbalanced_moments`, `test_the_rotational_gates_two_departures_are_not_no_ops` |
+| §9's worked example (LG-04 / LG-13 / LG-19 figures, the patch, the lift moment) | `test_the_ground_worked_example_is_pinned` |
+| §9's patch→node transfer preserving the resultant, and the control that drops the couple | `test_the_transfer_to_the_reference_point_preserves_the_resultant`, `test_dropping_the_offset_couple_breaks_the_transfer` |
+| §9's static-patch negative control on the moment | `test_the_static_contact_patch_breaks_the_level_landing_gate` |
+| §9's six-DOF ground closure; the deck applying the report's own reaction | `test_the_ground_case_closes_in_all_six_dof`, `test_the_deck_applies_the_reports_reference_point_reaction` |
+| §9's reflected 23.485 twin reproducing LANDLOAD's own opposite drift | `test_the_reflected_side_case_reproduces_landloads_own_twin` |
+| §9's `ρ` measured from the two resolutions, and the ground-roll attitude finding | `test_the_two_frames_round_trip_through_the_rotation`, `test_the_ground_roll_attitude_is_resolved_against_the_other_sign` |
+
+## §11, the closure-gate record (moved from the theory hub), as it stood
+
+Sections 3–4 state the method — the pre-closure residual as part of the
+deliverable, and the one rigid-body closure field. This section is the
+**validation record** for it: the acceptance gates with their achieved
+values, the relief field's independent producers, and the lateral cases'
+pinning. §10 maps each figure to its test.
+
+#### 11.1 The assembled-case acceptance gates (steps B2–B6, 2026-08-08)
+
+The FAR 23 core validates against Appendix A; the *assembled airplane* has no
+printed oracle at all, so its gate is equilibrium itself. Plan 11's acceptance,
+now in CI (`tests/test_balance.py`):
+
+| Identity | Gate | Achieved |
+|---|---|---|
+| `\|ΣFz\|/(n·W)` before closure | < 1 % | 0.05–0.70 % |
+| `\|ΣMy_cg\|/(n·W·MAC)` before closure | < 1 % | 0.12–1.04 % |
+| `\|Δn\|/n` (relief applied) | < 1 % | 0.05–0.70 % |
+| all six components after closure (B8a-2) | ~ 0 | ≤ 2e-16 of n·W |
+| the same, re-derived from the deck's own card text | ~ 0 | ~1e-7 (card format) |
+| the same, re-derived by **sbeam** from the deck's own `GRID` cards | ~ 0 | export tolerance, both unit systems |
+| the symmetric half of a **lateral** case, fin load removed (B8a-3) | unchanged | exact — a fin set carries `fy`/`mz` only |
+| the **trim half** of the 23.427(a) case, lumped `vn.lt` restored (D-R8) | < 1 % force, per-fixture pitch | 0.165 / −0.283 % force, −0.015 / 0.037 % pitch |
+| the 23.427(a) applied halves against SELECT's own RH/LH (D-R8) | exact | 6.7e-16 relative |
+| the 23.427(a) applied roll against `(RH − LH)·ȳ` (D-R8) | exact | ratio 1.000000000, both fixtures |
+
+The pre-closure force and pitch rows are read **per family**: the lateral cases
+sit at V-n points the symmetric families never visit, and their pitch residual is
+larger there (ga6 `SUDDEN RUDDER` 0.341 %, RJ `SIDE GUST` 1.586 %). Ceilings are
+stated per fixture *and* per family rather than merged, so the symmetric bounds
+keep their bite. `residual_mx` on a rolling case and `residual_fy`/`residual_mz`
+on a lateral one are **applied loads, not errors**, and are outside this table by
+construction (`CONVENTIONS.md` §1). The 23.427(a) case's `Fz`/`My` are outside it
+for the same reason and the strongest instance of it: its applied tail load is a
+*maneuver* load replacing the trim tail load, so the residual is that mismatch in
+full (−49.8 % of `n·W` on the ga6) and the closure is the pitching maneuver
+itself — what is gated there is the trim half, in the rows above (D-R8, decision
+of record; FAR 23.427(a) via `select_htail_unsymmetrical`, SELECT.BAS 6030-6180,
+Ref 1 Appendix C p440-441, with the approved M1-4 deviation). A **powered**
+case's `Fx`/`My` are outside it on the same construction and with the strongest
+gate of the set: the V-n point it is assembled at is thrust-free, so the entered
+hub thrust and its arm `−T·(z_hub − z_cg)` *are* the pre-closure residual in
+closed form, carried by `n_x = (D − ΣT)/W` and `q̇` — asserted as an identity,
+not a bound, by `tests/test_hub_thrust.py` G-3/G-4 (`balance.hub_thrust_set`,
+#10; §2.1).
+
+The measurement is deliberately taken **before** the closure: the gate is on what
+the physics achieves, not on what the correction hides. The remaining ~0.3 %
+**force** floor is the strip-versus-closed-form lift difference plan 11 R3
+predicted (ga6 PHAA: the spanwise integral gives 12,940 lb against the trim's
+12,969) — a model difference rather than a quadrature error, since it converges
+to −42.3 lb / 0.327 % as `elements` → ∞. The **pitch** residual had a different
+cause and no `elements` dependence at all — the couple left by the airplane's
+non-wing drag, which nothing in the assembled model carried (measured 2026-08-15;
+backlog Pri 5). Carrying it as the `body-axial` load brings pitch to the same
+lift-model floor: **0.014–0.086 % on every fixture and family**, and the
+per-fixture ceiling the RJ's low-CL cases needed is retired.
+
+**The non-wing drag** (`balance.body_axial_set`) is the airplane-less-tail
+polar's body-axis `x` force less what the wing strips carry — `drag_cd(config,
+cl)` against `airloads`' section profile plus lifting-line induced drag, resolved
+through the same `α`. That it is parasite drag rather than a lift-model
+disagreement is measured: decomposing into wind axes gives `ΔL/L` ≤ 0.6 % while
+`ΔC_D` is a near-constant −0.018 across all seven ga6 cases. Outside the polar's
+one-sided trusted-`α` window `constants.POLAR_TRUSTED_ALPHA_DEG` = (−10°, +15°)
+it inverts sign (above: the RJ's strip induced drag overshoots the polar; below:
+the crude-polar fixtures' `NMAA` at −12.9…−14.3°, the fit read 13° under zero
+lift) and a forward value there is **not applied** — `ΔC_D` still reported
+unclamped, `body_axial_clamped` set (note 20 D-4 as revised 2026-08-17).
+**Gate:** the applied axial resultant equals the trim's `dx` and `delta_nx`
+equals `dx/W`, both to 1e-9, except on the recorded clamped cases where both are
+the strips' own `fx`; the `ΔC_D` band is pinned per fixture and asserted
+negative inside the window; the clamped set is pinned both ways with per-case
+residual ceilings. Its waterline is the single owner
+`derived_geometry.body_drag_waterline` — the only free parameter of the load, and
+stated rather than derived because the suite has no body-centreline datum (design
+note `../25_notes/24_body_drag_carrier_note.md` §8.1).
+
+One term still has no distributed carrier and is stated as lumped rather than
+omitted: the fuselage's share of the airplane-less-tail `Cm` (the Munk moment,
+until M4-19 distributes it — a sign-changing slope term, −6.6 to +4.9 % of
+n·W·MAC on ga6 and −8.5 to +5.8 % on the RJ).
+
+#### 11.2 The relief field and its two producers (step B8a-2, 2026-08-09)
+
+**Equation.** The closure relief is the rigid-body d'Alembert field, the standard
+result for a free body accelerating under an unbalanced load — **no suite source,
+because no suite program assembles an airplane**:
+
+    f_i = −m_i (a_cg + ω̇ × r_i)        moment about the CG:  −[I]{ω̇}
+
+with `[I]` the full inertia tensor of the assembled mass set (`Ixx`…`Ixz`) plus,
+per plan 13 decision L-3, each mass's inertia about its own centre: entered for a
+point, `w·c²/12` for a wing or tail strip (design note 86 D-86.8). So `{ω̇} = [I]⁻¹{M}` — one coupled 3×3 solve, because `Ixz`
+is 8.4 % of the ga6's pitch inertia. Owner: `sloads/rigid_body.py`; conventions in
+`CONVENTIONS.md` §1 and §7. Angular accelerations are carried in weight-space
+`1/in` (g per inch of arm), the same convention that makes the translational DOF
+come out as load factors.
+
+Having no printed oracle, the field is gated by **identities against independent
+producers**, one per rotational degree of freedom — which is what makes this a
+substitute rather than a self-check:
+
+| DOF | Independent producer | Status |
+|---|---|---|
+| **yaw** | `ONENGOUT.BAS` 282-286 — `THETA2DOT = MOM/12/IZZ·57.3`, Ref 1 Ch 11 p87-88 (FAR 23.367). **Oracle-locked FAR 23 code**, checked step by step against its own time history | exact, `rel_tol = 1e-12` |
+| **roll** | `WINGINER`'s `fz_r`/`iwxx` unit-roll recurrence (Appendix A-locked). Reproduces the **shape** strip for strip; the **magnitude** ratio is the wing span's share of the roll moment, pinned per fixture, because WINGINER's wing-only model has no term for mass off the roll axis | shape exact; ratio pinned |
+| **pitch** | none — `Iyy` has no second producer in the suite. Carried by the closure identity `Σ r × f = −[I]{ω̇}` and by the six-DOF closure itself | identity only |
+| **the tensor** | `WTONECG` (Appendix A p137 oracle) via `Izz(closure) = Izz(WTONECG) − wing self-Izz + Σw·y²(WINGINER spread)` | 0.0 % ga6, +0.40 % RJ |
+
+**The two producers now meet in one case** (design note 66, #285): the
+one-engine-out family assembles ONENGOUT's peak instant on a 1 g parent with the
+live-thrust / windmill-drag pair beside the fin, and its closure yaw reproduces
+the march's `ψ̈` after the Izz ratio to 2–3 % on both twins
+(`tests/test_engine_out_cases.py` G-66.9) — the CG arm and the coupled tensor's
+`Ixz`, which a single-DOF march does not have.
+
+#### 11.3 The lateral (±β) cases (step B8a-3, 2026-08-09)
+
+**Equations.** No new aerodynamics: the fin load is SELECT's, `LV` per FAR
+23.441(a)(1)–(a)(3) and 23.443(c) (cited in the `select` row of
+[`00_theory_sources.md`](../20_theory/00_theory_sources.md), Ref 1 Ch 9,
+`SELECT.BAS` subr 8300), distributed along the span by `tail_span`'s
+chord-proportional shape and mapped to airplane axes by `export/coordinates.py`.
+What is new is the **lateral balance**, which is the same rigid-body statement as
+the symmetric one, read in the other three DOF:
+
+    ΣFy = 0  →  n_y = L_v / W
+    ΣMz = 0  →  ψ̈ from the coupled {ω̇} = [I]⁻¹{M} solve above
+    ΣMx = 0  →  ṗ, coupled to ψ̈ through Ixz; the fin's own roll moment is
+                −L_v·(z_fin − z_cg), which is why the fin root waterline is a
+                load quantity (B8a-1, `CONVENTIONS.md` §7.2)
+
+**The measured size of that lever arm (2026-09-06, #160).** `z_fin` is resolved
+from the fin's own entered polyline since the resolution order was corrected, and
+on `ga6_normal` that moved the fin root 78.5 → 111.5 in — the 78.5 was the
+airplane's *wing* root waterline, entered as scaffolding and left shadowing both
+the polyline and the body outline. The whole 33 in lands on `z_fin − z_cg`, which
+goes 11.89 → 44.89 in, and the four lateral cases' roll accelerations move 5–12×
+(`SUDDEN RUDDER` −6.888 → −85.952 deg/s²); `ψ̈` moves ~2 % through the `Ixz`
+coupling. **`L_v` and `n_y` are bit-identical on every fixture**, which is the
+check that this moved a lever arm and not the aerodynamics — and it is the
+measurement that says how much of the lateral answer the fin's waterline owns.
+
+**Why the 1 % residual gate does not apply here.** `residual_fy` and
+`residual_mz` before closure *are* the fin load, by construction — nothing in an
+airplane balances a rudder kick. The gate that does apply is that the case's
+**symmetric half** still closes (`CONVENTIONS.md` §1); it does exactly, since a
+fin set carries `fy` and `mz` only. Same standing as `ACRL`'s roll residual.
+
+Having no printed oracle, the cases are pinned by measurement in both directions
+(`tests/test_balance.py::test_the_lateral_cases_are_pinned`, `rel_tol = 1e-4`),
+with `n_y` additionally asserted **structurally** as `L_v/W` rather than only
+pinned:
+
+| Condition | ga6: `L_v` lb / `n_y` g / `ψ̈` / `ṗ` deg/s² | RJ: `L_v` lb / `n_y` g / `ψ̈` / `ṗ` deg/s² |
+|---|---|---|
+| `SUDDEN RUDDER` | +585.7 / +0.17227 / +178.05 / −12.04 | +6907.3 / +0.20931 / +51.57 / −57.75 |
+| `YAW TO SIDESLIP` | −97.8 / −0.02875 / −19.44 / +3.24 | −3548.2 / −0.10752 / −20.84 / +31.13 |
+| `YAW 15 NEUTRAL` | −525.7 / −0.15463 / −151.91 / +11.75 | −8042.7 / −0.24372 / −55.70 / +68.37 |
+| `SIDE GUST` | +604.0 / +0.17764 / +185.51 / −20.16 | +7080.4 / +0.21456 / +42.93 / −77.88 |
+
+The fin loads reconcile with Appendix A's printed vertical-tail totals (+591 /
+−92 / −526 / +604 — the hub's `select` row): they are the same numbers, since the
+balance consumes SELECT and never recomputes it.
+
+**The wing-body sideslip term** (decision L-7) is §7.4's — the measured
+on/off deltas, the conservatism statement and the static-directional-
+stability gate live there and are not restated here.

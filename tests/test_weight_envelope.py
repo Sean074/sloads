@@ -11,7 +11,7 @@ echoed in the Appendix A FLTLOADS V-n table) gives:
 The ballast *stations* are matched where the manual's hand calc did not round the
 limit station: forward gross 80.27 (±0.1%) and forward regardless 70.97 (±0.5%,
 hand-calc rounding). The aft-gross ballast station is the *exact* moment balance
-(~108.5), not the manual's hand-rounded 103.7 (which used the limit station 85.0
+(107.82), not the manual's hand-rounded 103.7 (which used the limit station 85.0
 rather than 85.107); see the module docstring. The weight is the robust oracle.
 """
 
@@ -96,7 +96,7 @@ def test_ballast_stations():
     mac_shift = 80.953 - require_wing_reference(io.load_project(_EXAMPLE)).xw
     assert math.isclose((70.97 - regardless) * 158.0 / (2063.0 + 158.0), mac_shift, abs_tol=1e-3)
     aft = value_of(r, "aft_gross_ballast_station")
-    assert 107.0 < aft < 110.0  # exact balance ~108.5; manual hand-calc gave 103.7
+    assert 107.0 < aft < 110.0  # exact balance 107.82; manual hand-calc gave 103.7
 
 
 def test_four_structural_points_for_fltloads():

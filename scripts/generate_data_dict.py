@@ -705,7 +705,51 @@ ATR42_FIGURES = (
                  "one_engine_out", "One engine out — VC (ultimate) (engine 1)", "fy_side", 0),
 )
 
-WORKED_EXAMPLES = {"ga6_normal": GA6_FIGURES, "atr42_300": ATR42_FIGURES}
+#: The twin (`baron_58`), worked in SI: the checkpoints of Appendix B, one or two a
+#: step, as the pages show them with SI selected (review finding D-9, #414, #541).
+#: No printed oracle, so its check is the closure block below the table.
+BARON_FIGURES = (
+    WorkedFigure("configuration_layout", "Wing total area (the certificate's 18.51 m²)",
+                 "wing_geometry", "Aerodynamic surface geometry: wing", "total_area", 2),
+    WorkedFigure("configuration_layout", "Wing span", "wing_geometry",
+                 "Aerodynamic surface geometry: wing", "span", 1),
+    WorkedFigure("weight_mass", "Aft-gross weight (MTOW)", "weight_onecg",
+                 "Mass properties -- aft gross", "weight", 1),
+    WorkedFigure("weight_mass", "Aft-gross CG station", "weight_onecg",
+                 "Mass properties -- aft gross", "xbar_fus_station", 1),
+    WorkedFigure("weight_mass", "Forward-gross CG station", "weight_onecg",
+                 "Mass properties -- fwd gross", "xbar_fus_station", 1),
+    WorkedFigure("flight_envelope", "1-g stall speed, aft gross, sea level", "flight_envelope",
+                 "CRUISE aft gross @ 0 ft, case 1: STALL 1G", "v_eas", 1),
+    WorkedFigure("structural_speeds", "Limit positive load factor n₊", "structural_speeds",
+                 "Limit maneuver load factors", "limit_positive_load_factor", 2),
+    WorkedFigure("structural_speeds", "Maneuver speed VA (derived)", "structural_speeds",
+                 "Structural design speeds", "maneuver_speed_va", 1),
+    WorkedFigure("structural_speeds", "Cruise speed VC (the published Vno)", "structural_speeds",
+                 "Structural design speeds", "cruise_speed_vc", 1),
+    WorkedFigure("structural_speeds", "Dive speed VD", "structural_speeds",
+                 "Structural design speeds", "dive_speed_vd", 1),
+    WorkedFigure("flight_envelope", "SELECT's critical PHAA case: load factor", "select",
+                 "Critical wing load PHAA (case 82)", "load_factor_nz", 2),
+    WorkedFigure("engine_mount", "Take-off mean engine torque, each engine", "engine",
+                 "[CONTINENTAL IO-550-C, left] Limit takeoff torque (factor x mean) with 75% "
+                 "limit maneuver vertical load factor", "mean_takeoff_torque", 1),
+    WorkedFigure("one_engine_out", "Left engine failed at VD: side force on the fin",
+                 "one_engine_out", "One engine out — VD (limit) (engine 1)", "fy_side", 0),
+    WorkedFigure("landing_loads", "Landing sink rate V", "landing",
+                 "Landing load factor (LGFACTOR)", "sink_rate", 3),
+    WorkedFigure("landing_loads", "Airplane load factor N (the energy value, un-rounded)",
+                 "landing", "Landing load factor (LGFACTOR)", "airplane_load_factor_n", 3),
+    WorkedFigure("landing_loads", "Gear factor NLG", "landing",
+                 "Landing load factor (LGFACTOR)", "landing_gear_factor_nlg", 3),
+)
+
+WORKED_EXAMPLES = {"ga6_normal": GA6_FIGURES, "atr42_300": ATR42_FIGURES,
+                   "baron_58": BARON_FIGURES}
+
+#: The examples whose appendix is worked in SI: their figures are shown as the pages
+#: show them with SI selected (``units.convert_results``, the pages' own conversion).
+WORKED_IN_SI = frozenset({"baron_58"})
 
 
 def _load_example(name):
@@ -720,12 +764,14 @@ def worked_figures(name):
     a renamed result fails here, not as an empty cell.
     """
     from sloads.registry import get
+    from sloads.units import UnitSystem, convert_results
     project = _load_example(name)
+    system = UnitSystem.SI if name in WORKED_IN_SI else UnitSystem.IMPERIAL
     results = {}
     out = []
     for fig in WORKED_EXAMPLES[name]:
         if fig.module not in results:
-            results[fig.module] = get(fig.module)(project).conditions
+            results[fig.module] = convert_results(get(fig.module)(project).conditions, system)
         cond = next((c for c in results[fig.module] if c.title == fig.title), None)
         if cond is None:
             raise KeyError(f"{name}: no {fig.module} condition titled {fig.title!r}")
@@ -808,6 +854,8 @@ def _worked_table(name):
     lines.append(
         "Every value is LIMIT as delivered; the SF column is the factor the case "
         "states and nothing applies."
+        + (" Values are in SI, as the pages show them with SI selected."
+           if name in WORKED_IN_SI else "")
     )
     lines.append("")
     head = "| Page | Quantity | sloads | Units | SF |"

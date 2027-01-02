@@ -30,10 +30,10 @@ INDEX = os.path.join(DOCS, "00_INDEX.md")
 SECTIONS: Tuple[Tuple[str, str, Optional[str], bool], ...] = (
     ("10_standard", "10_standard — Code standard", None, False),
     ("20_theory", "20_theory — Theory & equation sources (the theory manual)",
-     "The hub plus the chaptered theory manual: each `chNN_` chapter follows one\n"
-     "template (scope, cases analyzed, method, **assumptions & limitations**, worked\n"
-     "example, validation, sources); stub chapters ship the template with\n"
-     "assumptions and validation populated first.", False),
+     "The hub plus the chaptered theory manual: each method chapter (`ch03_` to\n"
+     "`ch12_`) takes six sections (scope, method, **assumptions and limitations**,\n"
+     "worked example, validation, sources), each method named on a `Code:` line\n"
+     "(design note 91; `scripts/theory_form.py` reports which are not yet).", False),
     ("25_notes", "25_notes — Design notes",
      "Every design note and plan, whatever its status. A note that has shipped is\n"
      "still the authority for what it decided, so it is filed by what it *is* and not\n"

@@ -29,6 +29,30 @@ statement.
 
 ## Register
 
+**Delivered effect of each entry** (review finding D-12, #414). Each row condenses what
+the entry below states of its effect on a delivered number, in the entry's own figures; no
+number here is computed for the table. "Not stated" means the entry gives no magnitude.
+The entry is the record; where a row and its entry differ, the entry holds.
+
+| Entry | Delivered effect, as the entry states it |
+|---|---|
+| 23.361(a)(1) take-off torque factor | IO-520-BB take-off torque 554.39 ft-lb printed, 737.34 ft-lb delivered; a turbopropeller 1.25 × the mean torque |
+| 23.361(a)(3) turboprop-malfunction torque factor | 1.6 × 1.25 × the mean take-off torque in place of 1.6 ×; no airplane's figure stated |
+| 23.427(a) unsymmetrical-tail candidate set | GA6 unsymmetrical h-tail total −1,111.8 to −1,204.7 lb (RH −700.4, LH −504.3) |
+| Truncated `.BAS` constants go exact | Dynamic pressure −0.08 %; flap and aileron loads −0.14 to −0.17 %; net root loads −0.10 to −0.13 % (390,380 to 389,966 lb-in) |
+| LANDLOAD's `BETA` sign, attitudes 2 and 3 (#133) | p231 cases 13–15 main vertical +7.7 to +9.1 %, nose vertical −10.0 to −12.6 %; cases 25–33 nose vertical −21.4 to −39.5 %; side-case drag +186 lb aft becomes −186 lb forward |
+| LANDLOAD's airplane-datum lift term and moment transform (#134) | Cases 16–24 NV/ND 1.238/1.170 to 1.413/0.951; case 1 NR/ND 3.287/0.679 to 3.269/0.585; p233 moments move, magnitude not stated |
+| WINGGEOM's strip sum goes closed-form | Wing MAC +0.042 %; CHECKED MAN UP 787.8 to 791.84 lb (+0.51 %); case 202 519.845 to 521.62 (+0.34 %) |
+| `FS 50 PERCENT HORIZ TAIL` prints the real station | None: a printed cell, 0 to 270.357; nothing computed moves |
+| 23.349(a)(2) other-side percentage, 75 % flat | GA6 UNB 149,043 to 128,619 lb-in; AC ROLL n_z 3.25 to 3.325; net root MX +400,817 against the printed +390,380 lb-in (+2.7 %) |
+| LGFACTOR's energy ratio is the gear factor (#401) | `ga6_normal` unchanged (entered N governs); `baron_58` +24.7 % vertical, +16.8 % main drag; the ATR-class fixtures +18.6 % |
+| Subroutine 10000, one fit per surface (#453) | ATR VD fin load 19,079 to 20,413 lb (+7.0 %); `baron_58` 2,109 to 2,164 lb (+2.6 %); GA6 elevator unchanged |
+| The airplane's inertia from its distributed masses (#487) | `ga6_normal` every Appendix A figure unchanged at ±0.1 %; on other airplanes the direction only, magnitude not stated |
+| The wing panel mass acts where the item is entered (#508) | GA6 case 22 net root torsion −60,940 to −61,446 lb-in (0.9 %; −61,435 since #527); shear and bending unchanged |
+| The side gust's lateral mass ratio, 23.443(c) (#510) | Fin side gust falls: `ga6_normal` 604.2 to 585.7 lb, `baron_58` 1,015.8 to 971.1, `atr42_300` 7,612.2 to 7,327.6, `concept_regional_jet` 7,086.9 to 6,889.7 |
+| The body's load on the wing takes off all the wing carries (#519) | GA6 fuselage load 13,347.6 printed, 13,254.6 delivered (0.7 %) |
+| The checked pull-up's moment is nose-up positive (#529) | The checked pair's sign flips, magnitude kept (ga6 +43,205 against the printed −43,170.23 lb-in); no load reads it |
+
 ### 23.361(a)(1) takeoff-torque factor *(approved 2026-06-22)*
 
 The manual leaves the takeoff-case engine torque **unfactored** (Appendix A prints
@@ -574,8 +598,8 @@ more on `ga6_normal`. **Guards.** `tests/test_airplane_inertia.py`; the yaw half
 
 ### The wing panel mass acts where the wing item is entered *(approved 2026-12-31, issue #508)*
 
-WINGINER puts the wing panel's mass on the 50 % chord line (Reference 1 Ch 13 p. 91;
-`WINGINER.BAS`), wherever the weight data base says the wing is. The balanced set and the
+WINGINER puts the wing panel's mass on the 50 % chord line (`WINGINER.BAS` line 790,
+`C50X(L)=XF(L)+.5*CE(L)`, Reference 1 Appendix C), wherever the weight data base says the wing is. The balanced set and the
 LRA deck centre the same strips on the entered wing row's own CG, because the item owns
 where the mass is (design note 86 D-86.5, D-86.13). One case id then carried two wing
 torsions: the wing files on the manual's line, the deck's cards on the item.
@@ -587,7 +611,9 @@ state with no panel row keeps the manual's line. Shear and bending do not move.
 
 `ga6_normal` enters its wing row 0.66 in forward of and 1.49 in below the 50 % chord
 line's centre, so its wing torsions leave Appendix A: the case 22 net root torsion
-(p. 222, −60,940 lb-in) is delivered as −61,446, 0.9 % more nose-down. On `atr42_300`
+(p. 222, −60,940 lb-in) was delivered as −61,446 when this was approved, 0.9 % more
+nose-down; since #527 put each wing case on its V-n point's factors it is −61,435
+(chapter 4, *Worked example*). On `atr42_300`
 the row is 17.8 in forward of that line, and the file's W-01 root torsion differed from
 the deck's by 81,706 lb-in with the opposite sign.
 
