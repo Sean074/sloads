@@ -17,6 +17,187 @@ it in [`CHANGELOG_to_0.8.2.md`](CHANGELOG_to_0.8.2.md).
 
 ## [Unreleased]
 
+## [0.13.0] — 2027-01-02
+
+### Breaking
+
+- **Every analysis case type owns its safety factor (#497, tier L, 2026-12-30).**
+  A load type table gives each case type its Part 23 and Part 25 paragraphs and
+  factor. A case naming no load type is refused. A project edits a factor per load
+  type (schema v90). The case index gains a `Load type` column.
+
+### Added
+
+- **Critical flaps-down wing and tail conditions are airplane cases in the LRA deck (#491, tier L, 2026-12-29).**
+  Landing section data gives the wing its flaps-down span load. `ga6_normal` and the ATR carry it;
+  the ATR's flap panel loads move with its 27 degree flap and 150 kt VF. Existing cases are unchanged.
+
+- **A limitations register and a method map are generated (#502, tier M, 2026-12-31).** `LIMITATIONS.md` lists every open case sloads does not deliver, each an issue with its effect and what closes it. `METHODS.md` lists each method with its function, cited sources, chapter section and tests, after the theory introduction. Design note 91.
+
+- **The airplane's mass is exported on the LRA beam's own grids (#483, tier L, 2026-12-26).** New `<name>.lra_mass.bdf` (CLI `lra_mass`, Beam Model page): the balanced cases' masses, one `MASSSET` per payload case (note 86). Loads change only where several wing panel rows sit at different stations: each spreads about its own CG. A case missing a base row is refused.
+
+- **A generated scorecard and a guard on the approved corrections (#540, tier M, 2027-01-01).**
+  `docs/60_guide/SCORECARD.md`, written by `scripts/scorecard.py`, states per example what runs to the solved deck, its cases, worst residual and validation layers; `tests/test_approved_corrections.py` holds the register to the code's `§<key>` citations both ways.
+
+- **`sloads assess` runs a stated flight case (#535, tier L, 2026-12-31).** A case set, a JSON list, states each case's manoeuvre, speed, altitude, load factor, configuration, power and weight case. The command writes a case table, the wing loads and an LRA deck, ids `ASM-nn`, headed not released. Flight, symmetric cases only.
+
+- **The LRA deck carries the critical tail and fuselage conditions (#490, tier L, 2026-12-27).**
+  Balancing, manoeuvre and gust tail loads are balanced cases, up and down; a fuselage condition is
+  one, or names the wing case it repeats. A condition on a loading the weight items cannot produce
+  gets a stated substitute. Existing cases are unchanged.
+
+- **The whole-program review of 0.13.0 is on record (#501, tier M, 2026-12-31).** Four slices, three independent reviewers each, on calculation, data flow and output. The LRA deck's load values were found right; six critical and nineteen major findings in the package files, the report and edited inputs are filed as #504 to #528.
+
+- **Fuel lies in its tank: a fuel row names a `FuelTank`, which places it in the CG and spreads it along the wing or body (#111, tier L, 2026-12-27).**
+  Loads, mass deck and CG share it. A row naming no tank stays a point and says so. Baron and ATR tanks are assumed; their payload is re-placed. Schema v87.
+
+### Changed
+
+- **Results-affecting changes in 0.13.0 (#414 D-11, tier S, 2027-01-02).** Deck: fuselage structure spread (#486) raises aft-body bending 9 to 26 % and shear 9 to 37 %; tail mass on the tail (#485) lowers `ga6_normal` tail-root bending 15 %; tanked fuel (#111) moves one `atr42_300` root torsion 23 % of its envelope; #487 fin +11 %, checked tail −18 and −23 %; #509 `concept_heavy` aft bending +26 %; #510 fin gust −3 to −5 %; #519 0.7 %; #508 torsion 0.9 %; #483 none. Package files: #506 `ga6_normal` elevator loads −87 to −147 lb and 18 to 129 lb; #493 jet HT-01 −12 %; #518 root shear 19 to 71 %; #514 11 to 12 %, stored slices only; #522 restores the `atr42_300` VD engine-out case. Case identity: #507 withholds four `baron_58` fuselage cases; new #490, #491, W-51 (#526), W-76 to W-79 (#495); Part 25 engine cases from EM-50 (#482).
+
+- **The certification basis is one project field, stated in every deliverable (#441, tier L, 2026-12-21).** `certification_basis` (`part23` default, `part25`) replaces `include_far25`; schema v85 migrates it, and the Mach-margin dive speed moves to Part 25. Part 25 needs category C. The methods statement names the Part 25 rows applied, or a Part 23 airplane's exceeded limits (design note 80).
+
+- **Checked-manoeuvre, side-gust and engine-out loads use the pitch and yaw inertia of each payload case's own masses (#487, tier L, 2026-12-28).**
+  Engine failure is run at every FLIGHT case. On the ATR, VD fin load +11 %, checked tail loads -18 and -23 %. `rod_estimate` keeps the original method and Appendix A's loads. Schema v88; Imperial digests move.
+
+- **sloads documents itself on the ssize and sprelim pattern (#414, tier M, 2027-01-01).** Design note 91's four steps shipped: the limitations register and method map (#502), the scorecard and the corrections guard (#540), and the chapters on one form with *When sloads stops* (#541). Review findings D-4, D-7 and D-9 to D-13 are closed.
+
+- **The 25.341 dynamic gust is measured and ranks above the method's error bar (#432, tier M, 2027-01-01).** On `atr42_300` the rigid tuned gust is 7–17 % below the delivered Pratt load; the flexible response is unconservative at engine mounts and wingtips. Ruled out of scope for sloads: sbeam's analysis. The regulation is saved verbatim. No delivered load moves.
+
+- **Design note 92 is shipped (#531, tier L, 2026-12-31).** Every case id is a key a delivered table answers (#533); a wing case a project enters is a name (#534); `sloads assess` runs a stated flight case (#535). The owner ruled at build that the V-n case number is the run id, so no new id series was added.
+
+- **Every case id is looked up in a delivered table (#533, tier M, 2026-12-31).** The case index states the V-n case number of each case taken from a flight condition, the key of its row in `vn_conditions.csv`, which now names the mass case. No new id series; no load moves.
+
+- **Fuselage structure is spread along the body in the fuselage loads, the balanced cases and the mass deck (#486, tier L, 2026-12-27).**
+  Tag the row's carriage `PANEL`; older files spread nothing until tagged. Weight and CG are unchanged; fuselage shear and bending move, most on the ATR. Project schema v86: carriage may be blank.
+
+- **The review process states how the independent review of P1 §8.2 is run (#478, tier S, 2026-12-30).**
+  `CODE_REVIEW_PROCESS.md` §8: when the review runs, what the fresh reviewer is and is not
+  given, what it returns, how findings are filed and where the review is recorded; a
+  whole-program review uses three reviewers per slice.
+
+- **The vendored conformance test and manifest are sstandards P1.1, and `close.sh` has a tests-only gate (#481, tier M, 2026-12-12).**
+  A change set of test files only runs lint, types, the guard files, the changed tests and
+  the tests that name them, not the suite. Its push still runs CI.
+
+- **The development plan is re-cut (#500, tier S, 2026-12-30).** 0.13.0 takes no new
+  capability and becomes a reviewed baseline: known defects, a critical review of the
+  calculation, data flow and output (#501), and documentation on the ssize and sprelim
+  pattern. The unbuilt Part 25 features move to 0.14.0; powered control loads move to a new 0.15.0.
+
+- **The sbeam pin moves to `8033a18` (#484, tier M, 2026-12-26).** "SOL 103 reads
+  massless directions on a scale round-off cannot reach". Normal modes now solve
+  offset `CONM2` masses with no rotary inertia and honour `MASSSET`. The round-trip
+  gate passes on it.
+
+- **Tail mass and the balancing tail load sit along the tail in every balanced case and the mass deck (#485, tier L, 2026-12-26).**
+  Wing and tail strips carry their chordwise inertia, and wing point masses keep their entered inertia. Totals are unchanged; tail root bending, angular accelerations and their loads move.
+
+- **Every theory chapter is on one six-section form (#541, tier M, 2027-01-01).** Each method section names its code on a `Code:` line, and the gate now blocks. Worked examples are checks a test runs. Chapter 12 (control surfaces) is new; chapter 11 walks through the deck. Records moved to `90_record`. The troubleshooting page is *When sloads stops*.
+
+- **Tidy-up before the 0.13.0 cut (#542, tier M, 2027-01-01).** Seven docstrings state the present; control surfaces is chapter 11 and export chapter 12; correction keys follow one rule; the ch06 record names its commits; the report introduction points to the deck's CERTIFICATION BASIS line; a blank flap gust factor is ruled; acrobatic is parked. No delivered load moves.
+
+### Fixed
+
+- **A number standing in for a missing value states why, or refuses (#477, tier M, 2027-01-01).** A deleted table or coordinate is named on load; a wrong-length coordinate and a zero slope, time step or landing weight are refused by field; a chosen design speed replaced by its minimum is stated. Each numeric fall-back carries `# default: <why>`, guarded.
+
+- **An input field a project file lacks is named, never read as zero in silence (#515, tier M, 2026-12-31).** A deleted rudder travel delivered a 0 lb sudden-rudder load. Loading now warns with every absent field, a field with no default is refused, and a zero rpm with a propeller is refused.
+
+- **The fuselage load on the wing is the body beam's reaction (#519, tier M, 2026-12-31).** Everything the wing carries in the case's loading comes off: structure, wing fuel, wing-mounted engines and gear. The printed value stood 44 % (`atr42_300`) and 89 % (`baron_58`) above the reaction, and F-01 was not the largest. An approved correction: `ga6_normal` moves 0.7 %.
+
+- **A case states the paragraph of its load type for the project's basis (#498, tier M, 2026-12-30).**
+  The case index, the load files and the report's case tables print the Part 25
+  paragraph on a Part 25 project where the load type has one (`VT-30` on the ATR:
+  `25.367(a)(2)`), else Part 23. No load value or safety factor moves.
+
+- **The checked-manoeuvre tail increment acts at the 50 % chord (#506, tier M, 2026-12-31).** SELECT put the 23.423(b) increment on the 25 % chord load, so the chordwise pressures, elevator load and tail torsion of HT-05 and HT-06 were wrong. The split follows Reference 1 p. 74 and is tested from the project file against Appendix A p. 237.
+
+- **The configuration page reads the resolved tail (#539, tier S, 2027-01-01).** Its stability estimate and mass-station seed read the typed tail area and 25 %-MAC station raw; blank, with the tail drawn, the five stability rows vanished unstated. They now take the drawn tail's value, as the loads do (one resolver, `_resolved_tails`).
+
+- **The coverage table no longer lists six gaps no input can close (#469, tier M, 2026-12-21).**
+  Five general paragraphs are covered through the rows their 14 CFR text names, printed in the
+  reason column; 23.407 is out of scope (pilot-effort loads, 23.397). Text captured in
+  `reference/14CFR_23_general_paragraphs.md`.
+
+- **The deck names a case family an absent input empties (#523, tier M, 2026-12-31).** Without the landing gear, or the one-engine-out slice on a twin, every ground or engine-out case left the LRA deck with no word. The deck's record now names the family and the field, and the command line warns. `concept_regional_jet`'s deck states its missing engine-out cases.
+
+- **Delivered files state the right paragraph and what their rows are (#511, tier S, 2026-12-31).** Part 25 engine-out rows and deck comments cite Part 25. Applied-load files say a row is not the deck card, the wing file is one wing, the fuselage wing reaction is named, and a T-tail fin root table omits the tip set.
+
+- **An edited safety factor is the one every table and sentence states (#528, tier M, 2026-12-31).** The report's two engine-out tables printed the regulation's factor beside an edited one, and fixed sentences stated 1.5. ONENGOUT's cases take the governing table's factor, the notes read their rows, and the deck says an entered factor is entered.
+
+- **The engine applied-load file states the deck's loads (#504, #505, tier M, 2026-12-31).** `engine_applied_loads.csv` gave zero gyroscopic moments on three of four sign combinations, and thrust, vertical load and torque with the sign opposite to its airplane axes. Every row is now resolved by the owner the deck uses. The deck was right.
+
+- **One-engine-out and the tab fly the design speeds (#522, tier M, 2026-12-31).** Both read the entered VC and VD, so a blank VD dropped the engine failure's VD condition, the governing one on `atr42_300`, and an entered VC below the minimum was used unraised. They now read STRSPEED's speeds, as the aileron and flap do.
+
+- **An entered wing case value the deck does not fly is stated (#527, tier M, 2026-12-31).** PHAA entered at 130 kt moved the wing files 26 % and left the deck at 117.5 kt, unsaid. The deck, the case index and a warning now state each entry. `ga6_normal` enters names only, as the other examples do.
+
+- **Every method is cited, explained and tested (#503, tier M, 2027-01-01).** Each of the 90 methods' descriptions cites its source and printed page, or says it is derived by hand; each is named on a chapter's `Code:` line and by a test. The method map now blocks on all three. Three chapter 4 citations are corrected.
+
+- **A trim that cannot be reached is flagged in the report and the deck (#521, tier M, 2026-12-31).** The flags of design note 73 were calculated and reached no delivered file. They are now in the notes of the wing, tail and fuselage condition tables, and under each deck case header as `$ NOTE:` lines. No load moves.
+
+- **The four minor findings of the flaps-down review are fixed (#495, tier M, 2026-12-30).** Each flaps-down wing slot on a lost loading has its own substitute at a fixed id, `W-76` to `W-79`. The swept span load at CL 0 is the basic load, not zero. A new warning compares the flap's drag in the two landing data sets.
+
+- **A fuselage case with no loading of its own is no longer delivered (#507, tier M, 2026-12-31).** On `baron_58`, F-02, F-04, F-51 and F-53 carried the fuselage masses of every weight row, 15,456 lb on a 4,200 lb point. They are now withheld; their substitutes are delivered and the applied-load file names each pair. The deck was right.
+
+- **A tail's 50 % chord station is checked against the drawn tail (#493, tier M, 2026-12-28).**
+  A typed `xt50` or `xv50` more than 1 % of the mean chord off the drawn quarter chord warns. The
+  regional jet example's `xt50` was 11.5 in too far aft; correcting it moves that example's tail
+  loads.
+
+- **LIMIT or ULTIMATE is the load type's class (#516, tier M, 2026-12-31).** The deck's basis sentence, the `-ULT` marker and the report's banner asked whether the factor was 1.0, so PHAA edited to 1.0 was delivered as already ultimate. They read `safety_factors.is_ultimate`; a guard forbids a comparison with 1.0 in the exporters and renderers.
+
+- **The five minor findings of the load type register review are settled (#499, tier S, 2026-12-30).**
+  Four register entries and the report table's six columns are kept by ruling; the table
+  is retitled; an unknown load type is no longer read as missing inputs; an engine-mount
+  load with no factor is refused; three gates gain independent tests.
+
+- **The mass-properties table states the inertia the mass deck carries (#512, tier M, 2026-12-31).** On the distributed basis each loading's row took the weight items as points, 27 to 66 % under the LRA mass deck on the ATR. Rows now carry the placed masses' tensor; the ceiling row keeps the printed oracle's sum.
+
+- **The package's case index and load files match the deck (#482, tier L, 2026-12-26).**
+  They are built on the project as entered, not the FAR 23 reduction. Part 25 engine cases are
+  numbered from `EM-50`, so an id means one case on either basis; earlier Part 25 decks keep
+  the old numbers. Each file states its project and basis.
+
+- **Printed oracles typed into tests are scored from the project file (#530, tier M, 2027-01-01).** Fin, horizontal tail, balancing, flap, aileron, derived wing-case, landing-CG and lift-polynomial figures run end to end from `ga6_normal`; the fin page's disagreement with SELECT, the flap gust factor's source and the figures no project can reach are recorded in the tests.
+
+- **Quick Reference Guide citations give the printed page (#479, tier S, 2027-01-01).** Every MSC Nastran 2024.1 QRG citation in the export code, its tests and the theory sources table now gives the printed page, each read from the copy (the offset is 32 to 34, not a constant 33). Deviation P-SL4 is withdrawn.
+
+- **The report's fuel basis is the entered project's (#520, tier M, 2026-12-31).** It was built on the cut-down copy the report runs, so `ga6_normal`, with 480 lb of usable fuel entered, read "no usable fuel is entered" and listed zero-fuel cases as run. It now reads as the case index of the same package does.
+
+- **Every case states one safety factor, and no text says it is applied (#496, tier M, 2026-12-30).**
+  The case index gains an `SF` column. A T-tail load induced by the ultimate
+  engine-failure case states 1.0 in every view. A printed note and the engine
+  chapter no longer say loads are multiplied by the factor.
+
+- **The side gust uses the regulation's lateral mass ratio (#510, tier M, 2026-12-31).** 14 CFR 23.443(c) multiplies by (K/l)²; SELECT.BAS divides, which held the alleviation factor at 0.88. The fin's side gust load falls 3 to 5 % (`ga6_normal` 604.2 to 585.7 lb). An approved correction; the printed 604 lb is still reproduced with the program's form.
+
+- **A stored envelope or loads slice in a project file is not read (#514, tier M, 2026-12-31).** The loader took a stored V-n matrix as it stood, so inputs changed in the file left every flight load at the old values, 11 to 12 % off, with no message. Both slices are now derived from the inputs; loading warns.
+
+- **The stored mass slice is the same on every platform (#532, tier S, 2026-12-31).** One yaw inertia of `concept_regional_jet` differed in its last bit between macOS and linux, so CI was red from #512. The slice is stored at twelve significant figures; no delivered load moves.
+
+- **The fuselage beam takes the tail load where the tail joins the body (#509, tier M, 2026-12-31).** The load acts on the trim station and enters at the horizontal tail attachment, or the fin root on a T-tail, as a force and couple; with no tail geometry, at the trim station. `concept_heavy` aft bending was 26 % low.
+
+- **The horizontal tail's root table states the heavier half of a handed case, named (#518, tier M, 2026-12-31).** The root pick was a tie that list order gave to the port side, so 23.427 and induced-roll cases read 19 to 71 % low in root shear. The table has a Side column and names its cut.
+
+- **The up-aileron load is filed under its own case (#526, tier M, 2026-12-31).** `aileron_loads.csv` carried both throws under W-50 with the down throw's factor; the up load now states W-51 and the AILERON UP factor, and `case_index.csv` has its row. It is the larger aileron load on `atr42_300` and `baron_58`.
+
+- **The validation status script runs on pytest 9.2 (#492, tier S, 2026-12-28).**
+  `scripts/build_validation.py` imported a private pytest module that 9.2 moved; it now takes the
+  comparison class from `pytest.approx` itself. A test installs, exercises and removes its
+  recording wrappers.
+
+- **What a project leaves out is stated (#538, tier M, 2027-01-01).** A project with no tail section, weight envelope, aileron, flap or tab input, no `geometry.parametric`, or an empty wing twist, drag or moment table delivered a changed package in silence. Each is now one sentence in the page warnings, the deck header and the case index.
+
+- **What a zero means is stated per field (#537, tier L, 2027-01-01).** Every numeric input carries its ruling on the field registry (design note 93). A zero that is never a value (a tyre diameter, a tail area with no tail drawn) refuses the package, the deck, the printed report and `sloads assess` by field; its page warns.
+
+- **The whole-program review's minor findings are fixed (#529, tier M, 2027-01-01).** A deck past the 2.5 % residual acceptance is refused by case. `gear_loads.csv` holds the port main wheel. The checked pull-up moment is nose-up positive, an approved correction. Deck titles carry the hand and are ASCII. No delivered load moves; the turbofan torque item is deferred.
+
+- **The wing files and the deck carry one wing torsion (#508, tier M, 2026-12-31).** The wing chain centres the panel mass on the entered wing item, as the deck does, where it kept WINGINER's 50 % chord line. `atr42_300` W-01 root torsion differed by 81,706 lb-in, sign reversed. Approved correction: `ga6_normal` torsions leave Appendix A by 0.9 %.
+
+### Removed
+
+- **A wing case a project enters is a name (#534, tier L, 2026-12-31).** The typed load factors, CL, speed and V-n case number leave the project file, the GUI and the field list (schema 91); an older file opens and names each value dropped. Wing files and deck compute a case at one V-n point. No example's load moves.
+
 ## [0.12.1] — 2026-12-11
 
 ### Changed

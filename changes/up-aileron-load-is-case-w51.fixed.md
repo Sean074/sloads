@@ -1,1 +1,0 @@
-- **The up-aileron load is filed under its own case (#526, tier M, 2026-12-31).** `aileron_loads.csv` carried both throws under W-50 with the down throw's factor; the up load now states W-51 and the AILERON UP factor, and `case_index.csv` has its row. It is the larger aileron load on `atr42_300` and `baron_58`.

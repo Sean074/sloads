@@ -1,1 +1,0 @@
-- **Design note 92 is shipped (#531, tier L, 2026-12-31).** Every case id is a key a delivered table answers (#533); a wing case a project enters is a name (#534); `sloads assess` runs a stated flight case (#535). The owner ruled at build that the V-n case number is the run id, so no new id series was added.

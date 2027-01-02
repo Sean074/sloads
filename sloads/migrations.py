@@ -68,6 +68,7 @@ RELEASED_SCHEMAS: Dict[str, int] = {
     "0.11.0": 84,
     "0.12.0": 84,
     "0.12.1": 84,
+    "0.13.0": 91,
 }
 
 def _hop_70(d: Dict[str, Any]) -> Dict[str, Any]:

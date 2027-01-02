@@ -1,1 +1,0 @@
-- **Every case id is looked up in a delivered table (#533, tier M, 2026-12-31).** The case index states the V-n case number of each case taken from a flight condition, the key of its row in `vn_conditions.csv`, which now names the mass case. No new id series; no load moves.

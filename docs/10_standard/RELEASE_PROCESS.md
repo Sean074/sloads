@@ -61,7 +61,7 @@ in `CLAUDE.md`, not re-audited at release time.
       with its size, or the statement that none does. A reader comparing two
       releases' output starts there.
 - [ ] **The band being cut is retired from the priority table** and the band that
-      follows becomes the milestone in flight (§Where things stand says so). A band
+      follows becomes the milestone in flight, its header first in the table. A band
       left in the table naming a released version is caught by
       `tests/test_backlog_issues.py::test_no_open_row_sits_in_a_band_whose_release_is_already_cut`
       — it was missed at the 0.7.2 cut, which is why the assertion exists.

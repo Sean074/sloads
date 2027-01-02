@@ -1,1 +1,0 @@
-- **The stored mass slice is the same on every platform (#532, tier S, 2026-12-31).** One yaw inertia of `concept_regional_jet` differed in its last bit between macOS and linux, so CI was red from #512. The slice is stored at twelve significant figures; no delivered load moves.

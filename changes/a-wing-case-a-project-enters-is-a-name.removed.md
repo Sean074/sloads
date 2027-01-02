@@ -1,1 +1,0 @@
-- **A wing case a project enters is a name (#534, tier L, 2026-12-31).** The typed load factors, CL, speed and V-n case number leave the project file, the GUI and the field list (schema 91); an older file opens and names each value dropped. Wing files and deck compute a case at one V-n point. No example's load moves.

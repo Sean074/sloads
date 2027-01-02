@@ -108,7 +108,6 @@ tier-S commit and states its reasoning in the milestone description.
 
 | Pri | Item (detail below / in its plan) | What ships | Tag | Tier / effort | Depends on |
 |---|---|---|---|---|---|
-| **B14 — 0.13.0: the reviewed baseline (re-cut 2026-12-30, #500)** ||||||
 | **B15 — 0.14.0: the ATR on its Part 25 basis (moved from 0.13.0 by the re-cut of 2026-12-30, #500)** ||||||
 | 12 | **F25-1: the transport gust and manoeuvre envelope: VB and the 66 fps line, the 25.337 n₁ check, VC ≥ VMO (review A-1)** (#410) | Design note at AGREED, then VB, the VB gust line, the n₁ and VC checks, and the ATR fixtures re-derived on the transport basis | E | L / L | design note |
 | 13 | **F25-4: the Part 25 landing variant: L = 1.0, 6 fps at MTOW, the LDW/MTOW pairing (review A-1)** (#411) | The 25.473 case set beside the Part 23 one, selected by basis, with the pairing stated per case and a closure gate on the energy balance at each weight | E | M / M | #441 |

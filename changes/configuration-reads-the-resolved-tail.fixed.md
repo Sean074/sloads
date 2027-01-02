@@ -1,1 +1,0 @@
-- **The configuration page reads the resolved tail (#539, tier S, 2027-01-01).** Its stability estimate and mass-station seed read the typed tail area and 25 %-MAC station raw; blank, with the tail drawn, the five stability rows vanished unstated. They now take the drawn tail's value, as the loads do (one resolver, `_resolved_tails`).

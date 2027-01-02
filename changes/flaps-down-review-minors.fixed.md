@@ -1,1 +1,0 @@
-- **The four minor findings of the flaps-down review are fixed (#495, tier M, 2026-12-30).** Each flaps-down wing slot on a lost loading has its own substitute at a fixed id, `W-76` to `W-79`. The swept span load at CL 0 is the basic load, not zero. A new warning compares the flap's drag in the two landing data sets.

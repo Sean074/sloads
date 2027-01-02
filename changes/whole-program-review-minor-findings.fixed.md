@@ -1,1 +1,0 @@
-- **The whole-program review's minor findings are fixed (#529, tier M, 2027-01-01).** A deck past the 2.5 % residual acceptance is refused by case. `gear_loads.csv` holds the port main wheel. The checked pull-up moment is nose-up positive, an approved correction. Deck titles carry the hand and are ASCII. No delivered load moves; the turbofan torque item is deferred.

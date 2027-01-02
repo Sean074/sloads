@@ -1,1 +1,0 @@
-- **The deck names a case family an absent input empties (#523, tier M, 2026-12-31).** Without the landing gear, or the one-engine-out slice on a twin, every ground or engine-out case left the LRA deck with no word. The deck's record now names the family and the field, and the command line warns. `concept_regional_jet`'s deck states its missing engine-out cases.
