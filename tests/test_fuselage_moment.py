@@ -130,6 +130,29 @@ def test_estimate_matches_closed_form():
     assert est.d_cm_dalpha > 0.0    # destabilizing (nose-up with alpha)
 
 
+
+def test_munk_slope_is_munks_free_couple_on_either_reference():
+    """``munk_slope_per_rad`` against Munk, NACA TR-184 Eq. (22) p. 13: the free
+    couple of a slender body at incidence is ``M = (k2 - k1) q Vol alpha``, a
+    volume and no arm. Here the body is TR-184 Table I's l/d 9.97 row (k2 - k1
+    .939, p. 20) as a 200 in x 20 in cylinder, at q = 0.35 psi and 3 deg. The
+    slope, put back on ``q S l_ref``, gives that couple on the wing's ``S mac``
+    (pitch) and on its ``S b`` (yaw) alike; the sphere (Table I's l/d 1, k2 - k1
+    0) carries none. The estimator's per-degree slope is this one on ``mac``."""
+    k, vol = 0.939, math.pi / 4.0 * 20.0 ** 2 * 200.0
+    s_in2, mac_in, span_in = 174.0 * 144.0, 58.0, 402.0
+    q_psi, alpha = 0.35, math.radians(3.0)
+    munk = k * q_psi * vol * alpha                     # TR-184 Eq. (22), lb-in
+    for l_ref in (mac_in, span_in):
+        slope = fm.munk_slope_per_rad(k, vol, s_in2, l_ref)
+        assert slope > 0.0                             # destabilizing
+        assert math.isclose(slope * q_psi * s_in2 * l_ref * alpha, munk, rel_tol=1e-12), l_ref
+    assert fm.munk_slope_per_rad(0.000, vol, s_in2, mac_in) == 0.0
+    est = fm.estimate(_cylinder_outline(length=200.0, diameter=20.0), 174.0, mac_in)
+    assert math.isclose(
+        est.d_cm_dalpha * (180.0 / math.pi),
+        fm.munk_slope_per_rad(est.k2_minus_k1, est.volume_in3, s_in2, mac_in), rel_tol=1e-9)
+
 def test_estimate_returns_none_on_insufficient_geometry():
     assert fm.estimate(None, 174.0, 58.0) is None
     one = FuselageOutline(sections=[FuselageSection(x=0.0, width=20.0, height=20.0)])

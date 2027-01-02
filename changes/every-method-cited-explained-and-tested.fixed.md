@@ -1,0 +1,1 @@
+- **Every method is cited, explained and tested (#503, tier M, 2027-01-01).** Each of the 90 methods' descriptions cites its source and printed page, or says it is derived by hand; each is named on a chapter's `Code:` line and by a test. The method map now blocks on all three. Three chapter 4 citations are corrected.

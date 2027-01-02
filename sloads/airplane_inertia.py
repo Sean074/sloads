@@ -87,6 +87,9 @@ def flight_inertias(project: Project) -> Optional[Dict[str, LoadingInertia]]:
 
     The distributed basis with no weight items is an error (D-86.10): there is no mass
     to take an inertia from, and falling back to the rods would not be what was asked.
+
+    Derived by hand: a data-flow owner of sloads' own (design note 86), which
+    selects the loading inertia each FLIGHT case is assessed at; no printed source.
     """
     if not is_distributed(project):
         return None

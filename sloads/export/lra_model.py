@@ -666,6 +666,10 @@ def build_lra_model(project: Project) -> LraModel:
 
     Raises :class:`LraRefusal` on every BM-3/LM-4 missing-datum condition --
     the error names the datum, because "enter it" is the fix, never a default.
+
+    Derived by hand: the LRA beam model's topology is sloads' own construction
+    (design notes 24, 54 and 56; theory manual chapter 11), with no printed
+    source.
     """
     geom = project.geometry
     if geom is None:

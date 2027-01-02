@@ -30,6 +30,7 @@ from sloads.mass_distribution import (
     derive_case_loadings,
     fuel_vector,
     limit_point_loading,
+    payload_corner,
 )
 from sloads.report.content import Units, weight_cg_plot_data
 from sloads.units import UnitSystem
@@ -82,6 +83,39 @@ def test_the_solver_reproduces_the_baron_corners_337_entered():
     found = limit_point_loading(project, 5500.0, seeded["fwd gross"].xcg)
     assert found is not None and found[1] == "full fuel + least payload"
 
+
+
+def test_payload_corner_builds_the_baron_corners_337_entered():
+    """G-76.1 asked of ``payload_corner`` by name, on the airplane #337 had (its
+    fuel a point, no tank rows). The corners #337 entered by hand are the
+    independent figures: MZFW 5,270 lb forward on 79.61 and aft on 86.00, full
+    fuel aft 5,500 lb on 85.37. The forward MZFW corner cannot reach its limit
+    and stops at the rows' extreme, which :func:`_independent_extreme` fills by
+    station without the solver; the aft one sits on the limit. An edge that is
+    neither is refused."""
+    project = _load("baron_58")
+    for it in project.weight.items:
+        it.tank = ""
+    stations = _wtenv_stations(project)
+    aft, fwd_line = stations["Aft gross station"], wtenv_fwd_cg_limit_line(project)
+    base, tanks, _ = _corner_rows(project)
+    full = min(math.fsum(it.weight_lb for it in tanks),
+               5500.0 - math.fsum(it.weight_lb for it in base))
+    for (w, fuel, edge), x in {(5270.0, 0.0, "fwd"): 79.61, (5270.0, 0.0, "aft"): 86.00,
+                               (5500.0, full, "aft"): 85.37}.items():
+        found = payload_corner(project, w, fuel, edge, aft_limit=aft, fwd_limit_at=fwd_line)
+        assert found is not None, (w, edge)
+        assert found.weight_lb == pytest.approx(w, abs=0.01), (w, edge)
+        assert found.cg_x == pytest.approx(x, abs=0.011), (w, edge)
+        assert found.loading is not None and found.loading.ballast is None, (w, edge)
+    fwd = payload_corner(project, 5270.0, 0.0, "fwd", aft_limit=aft, fwd_limit_at=fwd_line)
+    assert not fwd.on_target
+    assert fwd.cg_x == pytest.approx(_independent_extreme(project, 5270.0, 0.0, False)[1],
+                                     abs=1e-6)
+    assert payload_corner(project, 5270.0, 0.0, "aft", aft_limit=aft,
+                          fwd_limit_at=fwd_line).on_target
+    with pytest.raises(ValueError, match="edge"):
+        payload_corner(project, 5270.0, 0.0, "mid", aft_limit=aft, fwd_limit_at=fwd_line)
 
 @pytest.mark.parametrize("name", _MZFW_FIXTURES)
 def test_every_corner_is_on_its_limit_or_at_the_rows_extreme(name):

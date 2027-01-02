@@ -67,6 +67,7 @@ from sloads.modules.balance import (
     is_ground,
     resultant6,
 )
+from sloads.modules.balance.ground import build_ground_cases
 
 # ``gear_geometry`` is the module's own resolver for the gear geometry (note 33,
 # DS-2), and the rotational gate needs the same axle stations the reactions were
@@ -622,6 +623,32 @@ def test_the_ground_closure_reproduces_landload(example):
         assert math.isclose(case.delta_ny, want,
                             rel_tol=1e-9, abs_tol=1e-9), f"{where}: NS"
 
+
+@pytest.mark.parametrize("example", _WITH_GROUND_CASES)
+def test_build_ground_cases_by_name_closes_on_landload(example):
+    """``build_ground_cases`` called directly, gated as G-6 gates the deck
+    (:func:`test_the_ground_closure_reproduces_landload`): the rigid-body field
+    its six-DOF solve closes each case with, rotated to the ground line,
+    reproduces LANDLOAD's ``NVP``/``NDP``/``NS`` -- reached there by lever arms
+    and FAR percentages, with no mass matrix (FAR 23.471: "the external
+    reactions must be placed in equilibrium with the linear and angular
+    inertia forces"). Every case it returns is a ground case, and they are the
+    ones the assembled deck carries."""
+    project = _project(example)
+    _, reactions = build_landing(project)
+    by_case = {c.case: c for c in reactions}
+    cases = build_ground_cases(project, [])
+    assert cases and all(is_ground(c) for c in cases), example
+    for case in cases:
+        gear = by_case[case.vn_case]
+        nvp, ndp = to_ground_line(case.delta_n, case.delta_nx, ground_rotation_deg(gear))
+        where = f"{example} {case.case_ref.case_id} (LANDLOAD case {case.vn_case})"
+        assert math.isclose(nvp, gear.nvp, rel_tol=1e-9), f"{where}: NVP"
+        assert math.isclose(ndp, gear.ndp, rel_tol=1e-9, abs_tol=1e-9), f"{where}: NDP"
+        want = -gear.ns if _is_reflected(case, gear) else gear.ns
+        assert math.isclose(case.delta_ny, want, rel_tol=1e-9, abs_tol=1e-9), f"{where}: NS"
+    assert ([(c.case_ref.case_id, c.hand) for c in cases]
+            == [(c.case_ref.case_id, c.hand) for c in build_balanced_cases(project) if is_ground(c)])
 
 #: **Withdrawn 2026-08-29 (design note 39, #139).** This set used to move the
 #: applied load from the tyre to the axle *inside the gate* on cases 1-12 and

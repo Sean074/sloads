@@ -291,7 +291,14 @@ def _engine_stations(project: Project, geometry: GeometryInput) -> Optional[Cond
 
 
 def geometry_properties(geometry: GeometryInput, project: Optional[Project] = None) -> List[ConditionResult]:
-    """Geometric properties for every surface, plus engine stations if applicable."""
+    """Geometric properties for every surface, plus engine stations if applicable.
+
+    Source: area, MAC, its butt line and leading-edge station, aspect ratio and
+    span, Reference 1 Ch 5 pp. 31-32 and WINGGEOM.BAS lines 670-850 (Appendix C
+    p. 388), the strip sums taken in closed form (approved correction
+    *WINGGEOM's strip sum goes closed-form*). The engine stations are derived by
+    hand.
+    """
     # Control trailing edges resolve against their parents first (D-54.1, #25
     # step 2): a control entered without a TE integrates as its parent-derived
     # shape, and an entered control TE off the parent's is refused there.

@@ -258,7 +258,13 @@ def loading_envelope_points(project: Project) -> List[Tuple[float, float]]:
 
 
 def envelope(project: Project, inp: WeightEnvelopeInput) -> List[ConditionResult]:
-    """Compute the weight/CG envelope, structural limits and ballast."""
+    """Compute the weight/CG envelope, structural limits and ballast.
+
+    Source: Reference 1 Ch 3 pp. 19-22 (the ballast ``WB = WL - WA`` and its
+    station, p. 20; the structural-limit stations ``XLEMAC + pct/100 MAC``,
+    p. 21); WTENV.BAS (Appendix C pp. 382-386), the forward and aft sweeps
+    at lines 330 and 500 (p. 383).
+    """
     items = weight_rows(project)
     if not items:
         raise MissingInputError("WTENV needs the itemized weight data base (weight.items)")

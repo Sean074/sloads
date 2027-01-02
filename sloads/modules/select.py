@@ -1588,6 +1588,10 @@ def rudder_load_parts(lrud: float, lyaw: float,
     same order, so the conditions' ``load_on_rudder`` values are unchanged to the
     bit and the discrete control-load path (plan 09 T6, decision T-12) has one
     producer to read instead of a second copy of the arithmetic.
+
+    Source: ``LONRUD2 = (SRFWDHL+.5*SRAFTHL)*LRD/(SV-SRAFTHL) +
+    .5*(SR/(.75*SV))*L195/SV*SR``, SELECT.BAS lines 8520 and 8610 (Appendix C
+    p. 446); Reference 1 Ch 9 p. 77.
     """
     srf, sra, sv = vt.rudder_fwd_hinge_sqft, vt.rudder_aft_hinge_sqft, vt.vtail_area_sqft
     cam = (srf + 0.5 * sra) * lrud / (sv - sra)
@@ -1657,6 +1661,11 @@ def vtail_sideslip_derivatives(project: Project, vt: VTailLoadsInput
     ``Cn_beta,fin = Cy_beta,fin (x_v25 - x_w)/b`` (``mz = (x - x_ref) fy`` in
     the +aft/+starboard/+up frame -- negative, restoring, for an aft fin).
     ``(None, None)`` when the wing reference (``S``, ``b``, ``xw``) is missing.
+
+    Source: the fin load per degree of sideslip, ``AVT/57.3*Q*SV`` of
+    SELECT.BAS line 8690 (Appendix C p. 446), divided by ``q S_w``. The yawing
+    moment about ``xw`` and its span normalisation are derived by hand
+    (decision L-7.11).
     """
     wr = wing_reference(project)
     if wr is None or wr.s_sqft <= 0.0 or vt.wing_span_in <= 0.0:
@@ -2097,6 +2106,11 @@ def substitute_conditions(project: Project, env: EnvelopeResult,
     (:func:`substitutes_cut`); the assembly record says which. A flaps-down point
     is replaced, and offered, where the project carries the landing wing that a
     balanced case there needs (design note 89 D-89.7).
+
+    Source: the search is SELECT's own, SELECT.BAS subroutines 3000 (wing),
+    5000 (h-tail) and 4000 (fuselage), Appendix C pp. 432-449 and Reference 1
+    Ch 9 pp. 67-80. Restricting it to derivable loadings, and the stand-in
+    itself, are derived by hand (design note 88 D-88.5).
     """
     points = {p.case: p for p in env.vn}
     out: List[CriticalCondition] = []

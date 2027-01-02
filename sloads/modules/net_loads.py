@@ -191,7 +191,12 @@ def build_net_loads(project: Project,
     ``cases`` states the resolved cases in place of
     :func:`~sloads.modules.wing_inertia.resolve_wing_cases`, as
     :func:`~sloads.modules.wing_inertia.build_wing_inertia` takes them, with
-    its ``sources`` and ``refs``."""
+    its ``sources`` and ``refs``.
+
+    Source: the net load is the algebraic sum of air and inertia, Reference 1
+    Ch 14 p. 99 and NETLOADS.BAS line 869, ``A(I,J)=A(I-14,J)+A(I-7,J)``
+    (Appendix C p. 462).
+    """
     wm = project.wing_mass
     if wm is None:
         raise MissingInputError("Project has no 'wing_mass' inputs for the net_loads module")

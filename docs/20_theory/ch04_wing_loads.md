@@ -95,7 +95,8 @@ Code: `modules.wing_geometry.geometry_properties`
 WINGGEOM computes area, mean aerodynamic (geometric) chord, the butt line and station of the
 MAC leading edge, aspect ratio and span for every aerodynamic surface: wing, tails,
 ailerons, flaps, elevators, rudders and tabs (Reference 1 Ch 5 p31-32; WINGGEOM.BAS lines
-510-940; the geometry subroutine, Appendix C p409-410). The manual's sums over span strips
+510-940, Appendix C pp. 387-389, its element properties lines 670-850 on p. 388;
+AIRLOAD4.BAS's geometry subroutine, Appendix C pp. 409-410). The manual's sums over span strips
 of width `dy`, chord `c = x_TE − x_LE` at mid-station `y`:
 
 ```
@@ -415,7 +416,7 @@ published station tables.
 Code: `modules.net_loads.build_net_loads`, `modules.net_loads.to_loads_ref_axis`
 
 The net wing load is the station-by-station algebraic sum of the air and inertia
-distributions (23.301(b); Reference 1 Ch 14 p99; NETLOADS.BAS line 1560,
+distributions (23.301(b); Reference 1 Ch 14 p99; NETLOADS.BAS line 869, Appendix C p. 462,
 `A(I,J) = A(I-14,J) + A(I-7,J)`), a direct sum because the inertia is entered opposing the
 air load. For each wing case the air load is evaluated at that case's wing `CL` and speed,
 read from the V-n point SELECT picked (for `ACRL`, condition A's; for `TORS` with the
@@ -783,7 +784,7 @@ Gate: `tests/test_airloads.py::test_the_span_load_matches_vspaero_on_the_atr_win
   p99 (NETLOADS). Appendix A p141 (geometry), p161-163 and p173-178 (AIRLOADS), p165-166
   (the flap `cm` step), p194 (Critical Wing Loads), p207-208 and p212 (airloads), p216 (the
   uniform `cm`), p217-221 (WINGINER), p222, p225 and p226 (NETLOADS). Appendix C p407
-  (TAU.BAS), p409-410 (the geometry subroutine), p455-458 (WINGINER.BAS), p461-463
+  (TAU.BAS), pp. 387-389 (WINGGEOM.BAS), pp. 409-410 (AIRLOAD4.BAS's geometry subroutine), p455-458 (WINGINER.BAS), p461-463
   (NETLOADS.BAS); AIRLOADS.BAS subroutine 4500, AIRLOAD4.BAS and SELECT.BAS as the line
   numbers above cite them. The per-module rows of
   [`00_theory_sources.md`](00_theory_sources.md) carry the same citations.

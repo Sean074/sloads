@@ -398,6 +398,11 @@ def design_speed_values(project: Project, inp: StructuralSpeedsInput) -> DesignS
     ``stall_speed_kt`` refuses when negative; and the standard atmosphere's
     speed of sound and density ratio are positive at every altitude. Callers
     catch those two and nothing wider.
+
+    Source: Reference 1 Ch 6 pp. 37-39 (the equations for VC, VD, VA and VF)
+    and pp. 39-41 (the Mach-limited speeds); STRSPEED.BAS lines 64-496
+    (Appendix C pp. 390-392); 14 CFR 23.335 and 23.337, and 25.335(b) for the
+    Mach-margin dive-speed route.
     """
     # Part 25 with a Part 23 category is withheld (design note 80 D-80.3).
     # Refused here as well as at the runners: every flight load, the deck and

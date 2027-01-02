@@ -62,6 +62,7 @@ from sloads.modules.tail_span import (
     INDUCED_ROLL_LABEL,
     build_tail_span,
     htail_root_bending,
+    induced_roll_moment,
     vtail_root_roll,
     vtail_root_roll_with_tip,
 )
@@ -335,6 +336,35 @@ def test_the_induced_moment_is_the_ac_formula_on_one_beta_rule(name):
             assert i.beta_deg == pytest.approx(
                 load / (_avt(vt) / DEG_PER_RAD * q * vt.vtail_area_sqft), rel=1e-9)
 
+
+@pytest.mark.parametrize("name", _T_TAILS)
+def test_induced_roll_moment_by_name_is_the_ac_formula_at_15_deg(name):
+    """``induced_roll_moment`` called directly on the fin's YAW 15 NEUTRAL table:
+    23.441(a)(3)'s yaw of 15 deg is the angle, and the magnitude is AC 23-9 ¶5a
+    p3's ``M_r = 0.3 q S_H b_H beta`` (lb-ft, radians), evaluated here from the
+    h-tail planform and the condition's own speed, in lb-in. The sense is the
+    fin's air root roll's (¶5d p5-6). The ga6's conventional tail has none."""
+    project = _project(name)
+    cond = next(c for c in default_critical(project).conditions
+                if c.component == "vtail" and c.label == "YAW 15 NEUTRAL")
+    fin = _fins(name)["YAW 15 NEUTRAL"]
+    ht = resolve_tail_planform(project, "htail")
+    got = induced_roll_moment(project, cond, fin.stations, ht, vn_points(project))
+    assert got is not None
+    q = dynamic_pressure_psf(cond.case_ref.speed_kt)
+    s_h, b_h = ht.area / IN2_PER_FT2, 2.0 * ht.span / IN_PER_FT
+    assert got.beta_deg == pytest.approx(15.0, rel=1e-9)
+    assert abs(got.m_r) == pytest.approx(0.3 * q * s_h * b_h * math.radians(15.0) * IN_PER_FT,
+                                         rel=1e-9)
+    assert abs(got.m_r) == pytest.approx(_M_R[name]["YAW 15 NEUTRAL"], rel=1e-3)  # note 51 §9.1
+    assert math.copysign(1.0, got.m_r) == math.copysign(
+        1.0, vtail_root_roll(fin.stations, air_only=True))
+    ga6 = _project("ga6_normal")
+    conv = next(c for c in default_critical(ga6).conditions
+                if c.component == "vtail" and c.label == "YAW 15 NEUTRAL")
+    conv_fin = {r.case: r for r in build_tail_span(ga6)["vtail"]}["YAW 15 NEUTRAL"]
+    assert induced_roll_moment(ga6, conv, conv_fin.stations,
+                               resolve_tail_planform(ga6, "htail"), vn_points(ga6)) is None
 
 @pytest.mark.parametrize("name", _T_TAILS)
 def test_the_induced_moment_adds_to_the_fins_own_bending(name):

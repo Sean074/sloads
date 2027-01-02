@@ -269,6 +269,11 @@ def wing_inertia_distribution(case: WingLoadCase, units: _InertiaUnits
     rebuild itself, which was a second construction path that read the wing plane
     from a different place than its callers did — exactly the kind of duplicate
     resolution this note exists to remove.
+
+    Source: ``NZ*W + UNB/100000*FZ`` and its shear, bending and torsion
+    companions, WINGINER.BAS lines 1740-1820 (Appendix C p. 458), the
+    concentrated masses on the same factors on the next lines; Reference 1
+    Ch 13 pp. 95-96.
     """
     u = units
     # A resolved case holds both factors, read off its V-n point.

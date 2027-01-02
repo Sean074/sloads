@@ -168,6 +168,12 @@ def governing_load_factors(inp: LandingInput,
     else, so the wing lift factor L always moves the gear reaction. Refuses
     ``N <= L`` by name (LF-5): with the L cap gone that is the only guard between
     ``K = NAP/NLG * K0`` and a zero or negative NLG.
+
+    Source: the ground reaction factor is the inertia factor less the wing
+    lift ratio, 14 CFR 23.473(e) (quoted, Reference 1 Ch 20 p. 125);
+    ``NAP=NLG+LF``, LANDLOAD.BAS lines 80-110 (Appendix C p. 468). The
+    printed pair: LANDLOAD's inputs 2.5 and 0.667, Appendix A p. 230; LGFACTOR's
+    ``AIRPLANE LOAD FACTOR = 3.095102``, Appendix A p. 236.
     """
     n = (inp.airplane_load_factor if inp.airplane_load_factor is not None
          else lf_result.airplane_load_factor)

@@ -93,7 +93,10 @@ def lift_cl(config: AeroCoeffSet, alpha_deg: float,
 
 
 def drag_cd(config: AeroCoeffSet, cl: float) -> float:
-    """Airplane-less-tail ``CD`` at lift coefficient ``cl`` (the drag polar)."""
+    """Airplane-less-tail ``CD`` at lift coefficient ``cl`` (the drag polar).
+
+    Source: ``CD=D0+D1*CL+...+D4*CL^4``, FLTLOADS.BAS line 4030 (Appendix C p. 428).
+    """
     return poly(config.drag, cl)
 
 
@@ -102,6 +105,9 @@ def moment_cm(config: AeroCoeffSet, alpha_deg: float,
     """Airplane-less-tail ``CM`` at ``alpha_deg`` (deg), Glauert-scaled by ``g/gmn``.
 
     Same two-argument Glauert form as :func:`lift_cl`, for the same reason.
+
+    Source: FLTLOADS.BAS line 4040, with ``G`` and ``GMN`` from line 3950
+    (Appendix C p. 428).
     """
     m0, m1, m2, m3, m4 = config.moment
     a = alpha_deg
@@ -133,6 +139,10 @@ def stall_limits(config: AeroCoeffSet, g_corr: float,
 
     The same ``config.stall_cl * clmax_curve(M) / clmax_curve(Mn)`` scaling
     ``_balance`` applies, recovered from the point's stored Glauert factor.
+
+    Source: ``KMN``, ``CVM`` and ``STALLCL(I)*CVM/KMN``, FLTLOADS.BAS lines
+    3960-3977 (Appendix C p. 428); the CLmax-against-Mach curve, Reference 1
+    Ch 8 p. 65.
     """
     kmn = clmax_curve(mach_ref)
     if not kmn:
