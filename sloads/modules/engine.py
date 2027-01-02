@@ -464,8 +464,8 @@ def gyro_thrust(inp: EngineInput) -> Tuple[float, str, str]:
 
     23.371(b) asks for **maximum continuous** thrust. With ``max_cont_hp``
     entered it is that power over VSF, bounded by :func:`ideal_static_thrust`
-    -- P/V with no propeller efficiency has no ceiling at 60 kt (10,865 lb on
-    the ATR's 13 ft disc, whose bound is 8,203 lb). Blank, it is ENGLOADS's
+    -- P/V with no propeller efficiency has no ceiling at 60 kt (9,239 lb on
+    the ATR's 13 ft disc, whose bound of 8,203 lb is delivered). Blank, it is ENGLOADS's
     printed arithmetic, ``max_engine_torque * omega / VSF`` (Ref 1 Appendix A,
     4484.7 lb, ``test_gyro_thrust_matches_manual``): take-off torque at
     eta = 1, labelled as what it is, and the note says when it exceeds the

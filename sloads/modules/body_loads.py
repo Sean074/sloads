@@ -8,7 +8,9 @@ module:
 
   1. multiplies each fuselage station weight by the linear load factor ``NZ`` to
      get its inertia force (``fz = -NZ*w``, down for positive NZ);
-  2. applies the balancing tail air load ``LT`` at the tail station;
+  2. applies the balancing tail air load ``LT``, which acts on the station the
+     trim solves it at, where the body receives it: the tail's joint, as a
+     force and the couple of the offset (:func:`tail_entry`, #509);
   3. closes the free body with **the wing reaction at one station** -- the
      wing station ``x_w``, where the wing post stands (design note 64 D-64.5):
      the force ``R = -sum(fz)`` and the couple ``M_w`` that zero the moment of
@@ -21,9 +23,8 @@ module:
 the spars -- a mass item that sits there, the wing reaction itself -- is an
 applied load the box reacts, published as a ``"box"`` row with no running
 shear or moment; no integration runs through it, so the ``+/-M/d`` question
-p103's two point reactions raise never arises and the linear smear M4-1 used
-to answer it (2026-08-03 .. 2026-09-21) retires. The front/rear spar **fitting
-loads** are still reported (:func:`fitting_load_rows`): the static equivalent
+p103's two point reactions raise does not arise. The front/rear spar **fitting
+loads** are reported (:func:`fitting_load_rows`): the static equivalent
 of ``(R, M_w)`` at the two spar stations, the same 2x2 as p103's, applied
 nowhere.
 
@@ -48,13 +49,12 @@ The spar stations come from :func:`sloads.derived_geometry.carry_through` and
 the wing station from the joint register (:func:`sloads.joints.wing_station`).
 A project that cannot place the wing post -- no side of body, no
 carry-through, or a wing station outside its spars -- is **refused by name**
-(note 64 §8 ruling 1); the whole-body "closure artifact" correction that used
-to close such a beam had no physical source and is gone.
+(note 64 §8 ruling 1).
 
-Still open, split out of M4-1: the **pitching** half of p103's "linear and
-pitching load factors" (**M4-21**; ``theta_ddot = 0`` on these balanced trim
-cases, so it does not affect this closure) and the distributed body aero moment
-(**M4-19**).
+Not modelled, parked in ``docs/30_future/02_parked.md``: the **pitching** half
+of p103's "linear and pitching load factors" (**M4-21**; ``theta_ddot = 0`` on
+these balanced trim cases, so it does not affect this closure) and the
+distributed body aero moment (**M4-19**).
 
 Coordinates are the airplane body axes (fuselage station X aft, waterline Z up),
 pounds and inch-pounds.

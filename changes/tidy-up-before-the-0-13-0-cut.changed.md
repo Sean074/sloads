@@ -1,0 +1,1 @@
+- **Tidy-up before the 0.13.0 cut (#542, tier M, 2027-01-01).** Seven docstrings state the present; control surfaces is chapter 11 and export chapter 12; correction keys follow one rule; the ch06 record names its commits; the report introduction points to the deck's CERTIFICATION BASIS line; a blank flap gust factor is ruled; acrobatic is parked. No delivered load moves.

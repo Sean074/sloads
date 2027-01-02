@@ -1,4 +1,4 @@
-# Chapter 12 — Control-Surface Loads: Ailerons, Flaps and Tabs
+# Chapter 11 — Control-Surface Loads: Ailerons, Flaps and Tabs
 
 ## Scope
 

@@ -64,6 +64,12 @@ What sloads is built for, and the limits that are choices and not open items, ar
 
 *Closed when:* The deck and the report state the cabin differential for each case and apply it to none.
 
+### An acrobatic project is refused
+
+Parked, with no issue: *Acrobatic rolling conditions (23.349(a)(1))* in the parked list of the repository. The acrobatic rolling conditions of 14 CFR 23.349(a)(1), 60 % on the other side and condition F, are not built. A project of category A stops with a message naming the rule and delivers no loads.
+
+*Closed when:* Not scheduled. Reopened with an acrobatic design and a sourced acrobatic fixture.
+
 ### The gust is quasi-static; the tuned discrete and continuous gusts of 25.341 are not calculated
 
 Parked, with no issue: *Dynamic gust response (25.341(a)* in the parked list of the repository. The gust load factor is Pratt's formula. On atr42_300 at VC the rigid airplane under the tuned gust is 7 to 17 % below it, so the rigid part is conservative. The flexible response is not calculated; on large transports it is conservative for the fuselage and not for the engine mounts and wingtips (owner statement), so those loads may be delivered low. The dynamic gust is out of scope for sloads and is sbeam's analysis.

@@ -1,7 +1,8 @@
-# Chapter 11 (export and the sbeam bridge): the record moved from the chapter
+# Chapter 12 (export and the sbeam bridge): the record moved from the chapter
 
 *Record (P1 §3.3, §10.2). Moved from `docs/20_theory/ch11_export_sbeam.md` on 2027-01-01,
-when the chapter took the six-section form (#541, design note 91 D-91.10). What the chapter
+when the chapter took the six-section form (#541, design note 91 D-91.10); the chapter and
+this record were renumbered 12 the same day (#542). What the chapter
 said of its own history, as it stood; the chapter states the present. Its validation
 section was itself a record moved there from the theory hub, much of it written against
 the retired per-component decks.*

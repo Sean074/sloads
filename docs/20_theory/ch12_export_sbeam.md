@@ -1,4 +1,4 @@
-# Chapter 11 — Export and the sbeam Bridge
+# Chapter 12 — Export and the sbeam Bridge
 
 ## Scope
 
@@ -270,7 +270,7 @@ load by a factor (G-OR-71, `tests/test_limit_channel.py`); the assembled set's r
 Standing: [`SCORECARD.md`](../60_guide/SCORECARD.md) and
 [`VALIDATION.md`](VALIDATION.md). The retired per-component decks, the wrapped-deck
 harness and the findings recorded along the way are in the
-[record](../90_record/68_ch11_export_sbeam_record.md).
+[record](../90_record/68_ch12_export_sbeam_record.md).
 
 ## Sources
 

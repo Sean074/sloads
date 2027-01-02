@@ -9,7 +9,7 @@ vertical-tail manoeuvring (23.441), gust (23.443), the T-tail interaction (23.42
 searches (Reference 1 Ch 9), TAILDIST (Ch 10) and ONENGOUT (Ch 11); the spanwise
 distribution (`tail_span`), the discrete control-surface path with its hinge moment, and
 the T-tail transfer have no `.BAS` of their own. The aileron, flap and tab loads are
-[chapter 12](ch12_control_surfaces.md); the lateral balanced-airplane cases built on these
+[chapter 11](ch11_control_surfaces.md); the lateral balanced-airplane cases built on these
 fin loads are [chapter 9](ch09_balanced_airplane.md).
 
 ### Cases analyzed: two pipelines, no SELECT pruning
@@ -663,7 +663,7 @@ takes the derived rectangle, on which the torsion transfer term is identically z
 deck side, the invariant sweep has a spanwise h-tail row (force, and the centreline rolling
 moment: zero symmetric, non-zero for 23.427(a)) and a fin row (the load is `Fy` and the
 torsion `Mzz`; a force-only check in the wrong component would still close), and the
-round-trip harness solves both decks in sbeam ([chapter 11](ch11_export_sbeam.md)).
+round-trip harness solves both decks in sbeam ([chapter 12](ch12_export_sbeam.md)).
 
 **The discrete control path and the hinge moment** are closure-locked the same way. The
 control load is SELECT's, oracle-locked and only read here.

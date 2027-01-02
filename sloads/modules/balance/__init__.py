@@ -131,7 +131,9 @@ unchanged; what is added is the fin's distributed side load (:func:`vtail_sets`)
 and the three lateral degrees of freedom of the closure B8a-2 built.
 
 **Nothing balances a rudder kick, and nothing is supposed to.** In the symmetric
-case aero and inertia nearly cancel and a residual over 1 % means something is
+case aero and inertia nearly cancel and a residual past its acceptance -- 2.5 %
+of ``n*W`` in force (:data:`FORCE_RESIDUAL_ACCEPTANCE`), 1 % of ``n*W*MAC`` in
+pitch (:data:`RESIDUAL_GATE`) -- means something is
 missing. Laterally there is nothing to cancel against: the pre-closure ``Fy`` and
 ``Mz`` residuals **are** the fin load, in full, by construction. So
 :data:`RESIDUAL_GATE` does not apply to them -- the same standing as ``ACRL``'s

@@ -47,12 +47,12 @@ data flows one way:
    from their own FAR conditions and envelope the results *after* analysis
    (chapters 5 and 8).
 3. **Component loads** — spanwise and chordwise distributions per component
-   (chapters 4–7, and chapter 12 for the control surfaces), each condition carrying its FAR reference and case
+   (chapters 4–7, and chapter 11 for the control surfaces), each condition carrying its FAR reference and case
    identity.
 4. **The balanced airplane** (chapter 9) — the applied set assembled on the
    mass model (chapter 10) and closed in six degrees of freedom by one
    rigid-body field.
-5. **Export** (chapter 11) — `FORCE`/`MOMENT`/`CONM2` bulk data for the sbeam
+5. **Export** (chapter 12) — `FORCE`/`MOMENT`/`CONM2` bulk data for the sbeam
    solver, with equilibrium re-verified from the emitted card text and by an
    independent solve.
 

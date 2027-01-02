@@ -7,7 +7,7 @@ rate but not earlier than 2 s after the failure (23.367(b)) -- applies full rudd
 over a finite travel time and recovers. ONENGOUT integrates that yaw transient and
 reports the **maximum vertical-tail load**.
 
-This is a time-marching simulation (Euler, ``time_step_s`` step), not a static
+This is a time-marching simulation (``time_step_s`` step), not a static
 condition like SELECT's v-tail loads -- but it shares SELECT's v-tail aero terms
 (``lift_curve_slope`` AVT, ``rudder_effectiveness`` EFFECTV, ``large_deflection_factor``
 EF; see :mod:`sloads.modules._vtail`). Per ONENGOUT.BAS, with ``Q = V^2/295``:
@@ -20,7 +20,10 @@ EF; see :mod:`sloads.modules._vtail`). Per ONENGOUT.BAS, with ``Q = V^2/295``:
     LT25 = (THETA + damp)*SLOPELT25*Q*SVT/144            # angle-of-attack load (25% MAC)
     LT50 = EF*EFFECTV*SLOPELT25*RUD*Q*SVT/144            # camber/rudder load (50% MAC)
     MOM  = thrust/windmill schedule - LT25*(XT25-XCG) - LT50*(XT50-XCG)
-    THETA2DOT = MOM/12/IZZ*57.3 ; integrate THETADOT, THETA until recovery (THETA<0).
+    THETA2DOT = MOM/12/IZZ*57.3
+    THETADOT  = THETADOT + THETA2DOT*DT                  # the rate first, then
+    THETA     = THETA + THETADOT*DT + .5*THETA2DOT*DT^2  # the angle on the new rate
+                # (Reference 1 Ch 11 p. 88), marched until recovery (THETA<0).
 
 Units mirror the BASIC: vertical-tail/rudder areas in **square inches**, stations and
 butt line in **inches**, ``IZZ`` in **slug-ft^2**, angles in **degrees**.
@@ -128,7 +131,7 @@ FEATHER_ASSUMPTION = (
 
 @dataclass
 class HistoryRow:
-    """One Euler step of the yaw transient (ONENGOUT.BAS history line)."""
+    """One time step of the yaw transient (ONENGOUT.BAS history line)."""
     time: float
     theta: float          # yaw angle, deg
     theta_dot: float      # yaw rate, deg/s
@@ -965,7 +968,7 @@ class VtailCase(NamedTuple):
         """The effective fin angle of attack at the peak load, a magnitude: the
         yaw angle plus the damping angle the yaw rate makes at the 25 % station.
         Taken back out of ``LT25`` rather than recomputed from the history row,
-        and exactly: the march stores each row *after* its Euler update, so the
+        and exactly: the march stores each row *after* its rate-and-angle update, so the
         stored theta and theta-dot are not the pair the load was formed from.
         Dividing the load by its own coefficient cannot disagree with it."""
         c = self.inputs
@@ -1288,7 +1291,7 @@ def vtail_conditions(project: Project) -> List[CriticalCondition]:
 
 def time_history(project: Project, speed_label: str,
                  engine_index: Optional[int] = None) -> List[HistoryRow]:
-    """The full Euler time history for one named speed case (for the UI re-run).
+    """The full time history for one named speed case (for the UI re-run).
 
     ``speed_label`` matches a :class:`_LoadCase` label (e.g. ``"VC (ultimate)"``)
     or a whole :class:`ConditionResult` title produced by :func:`run`, which on a

@@ -433,8 +433,10 @@ def air_load_distribution(geom: SurfaceInput, aero: AeroSurfaceInput, cl: float,
     """Air-load shear / bending / torsion along the 25% chord (AIRLOADS.BAS 4500-5060).
 
     Scales the C1 Schrenk section-lift distribution to the operating wing ``cl``,
-    builds per-strip lift/drag/pitching-moment forces at dynamic pressure
-    ``q = V^2/295`` (V in KEAS), rotates them into the airplane reference by the
+    builds per-strip lift/drag/pitching-moment forces at the dynamic pressure
+    :func:`~sloads.constants.dynamic_pressure_psf` of V in KEAS (the listing's
+    ``V^2/295`` with the exact divisor, approved correction
+    ``02_approved_corrections.md`` §BAS-constants), rotates them into the airplane reference by the
     angle of attack ``ANRW2WL = CL/M - Awo`` (M the wing lift-curve slope), and
     integrates tip->root to the cumulative shears, bending moments and torsion.
     Drag per strip is the computed induced drag ``cl*ai/57.3`` plus the input

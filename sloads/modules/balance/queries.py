@@ -187,7 +187,7 @@ def residual_gate_applies(case: BalancedCaseResult) -> bool:
     applied gear load), and the gate-applicable family sat at 0.624 %.
 
     Exempt, because their pre-closure ``Fz``/``My`` **is an applied load in
-    full** and no arithmetic makes it comparable to 1 %:
+    full** and no arithmetic makes it comparable to the acceptances:
 
     * :func:`is_ground` -- the gear reaction; nothing trims against a wheel.
     * :func:`is_htail_condition` -- SELECT's own tail load, which replaces the

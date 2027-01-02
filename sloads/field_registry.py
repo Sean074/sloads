@@ -2091,7 +2091,7 @@ REGISTRY: Tuple[FieldEntry, ...] = (
     _E("one_engine_out.thrust_decay_time_s", _OEI, _ORIG, "ONENGOUT TIME2DECAY", zero=_VALUE),
     _E("one_engine_out.windmill_drag_time_s", _OEI, _ORIG, "ONENGOUT TIME2DRAG", zero=_VALUE),
     _E("one_engine_out.rudder_travel_time_s", _OEI, _ORIG, "ONENGOUT INCTIMERUD", zero=_VALUE),
-    _E("one_engine_out.time_step_s", _OEI, _ORIG, "ONENGOUT DT (Euler step)", zero=_NEVER),
+    _E("one_engine_out.time_step_s", _OEI, _ORIG, "ONENGOUT DT (integration step)", zero=_NEVER),
     _E("one_engine_out.mech_failure_decay_time_s", _OEI, _SLDS,
        "the 23.367(a)(2) mechanical failure's thrust decay (design note 74 D-74.5, Lomax p151 0.02-0.10 s): "
        "ONENGOUT reused the fuel-flow decay for both cases", zero=_VALUE),

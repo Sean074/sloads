@@ -63,8 +63,8 @@ worked example, validation, sources), each method named on a `Code:` line
 | [`ch08_ground_loads.md`](20_theory/ch08_ground_loads.md) | Chapter 8 — Ground and Landing Loads |
 | [`ch09_balanced_airplane.md`](20_theory/ch09_balanced_airplane.md) | Chapter 9 — The Balanced Free-Free Airplane: the Balancing Method |
 | [`ch10_mass_model.md`](20_theory/ch10_mass_model.md) | Chapter 10 — The Mass Model and Inertia Loads |
-| [`ch11_export_sbeam.md`](20_theory/ch11_export_sbeam.md) | Chapter 11 — Export and the sbeam Bridge |
-| [`ch12_control_surfaces.md`](20_theory/ch12_control_surfaces.md) | Chapter 12 — Control-Surface Loads: Ailerons, Flaps and Tabs |
+| [`ch11_control_surfaces.md`](20_theory/ch11_control_surfaces.md) | Chapter 11 — Control-Surface Loads: Ailerons, Flaps and Tabs |
+| [`ch12_export_sbeam.md`](20_theory/ch12_export_sbeam.md) | Chapter 12 — Export and the sbeam Bridge |
 
 ## 25_notes — Design notes
 
@@ -203,7 +203,7 @@ line is the single owner of that question; a row here never repeats it (#187).
 | [`68_ch08_ground_loads_record.md`](90_record/68_ch08_ground_loads_record.md) | Chapter 8 (ground and landing loads): the record moved from the chapter |
 | [`68_ch09_balanced_airplane_record.md`](90_record/68_ch09_balanced_airplane_record.md) | Chapter 9 (the balanced free-free airplane): the record moved from the chapter |
 | [`68_ch10_mass_model_record.md`](90_record/68_ch10_mass_model_record.md) | Chapter 10 (the mass model): the record moved from the chapter |
-| [`68_ch11_export_sbeam_record.md`](90_record/68_ch11_export_sbeam_record.md) | Chapter 11 (export and the sbeam bridge): the record moved from the chapter |
+| [`68_ch12_export_sbeam_record.md`](90_record/68_ch12_export_sbeam_record.md) | Chapter 12 (export and the sbeam bridge): the record moved from the chapter |
 | [`CHANGELOG.md`](90_record/CHANGELOG.md) | Changelog |
 | [`CHANGELOG_to_0.8.2.md`](90_record/CHANGELOG_to_0.8.2.md) | Changelog archive — releases up to and including 0.8.2 |
 | [`CHANGELOG_to_0.8.3.md`](90_record/CHANGELOG_to_0.8.3.md) | Changelog archive — releases up to and including 0.8.3 |

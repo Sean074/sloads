@@ -105,6 +105,15 @@
   closes: The deck and the report state the cabin differential for each case and apply it to none.
   where: []
 
+- key: acrobatic-category
+  parked: Acrobatic rolling conditions (23.349(a)(1))
+  kind: Regulation coverage
+  title: An acrobatic project is refused
+  effect: >-
+    The acrobatic rolling conditions of 14 CFR 23.349(a)(1), 60 % on the other side and condition F,
+    are not built. A project of category A stops with a message naming the rule and delivers no loads.
+  closes: Not scheduled. Reopened with an acrobatic design and a sourced acrobatic fixture.
+  where: []
 - key: dynamic-gust
   parked: Dynamic gust response (25.341(a)
   kind: Regulation coverage

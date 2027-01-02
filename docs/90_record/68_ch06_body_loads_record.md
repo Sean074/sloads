@@ -34,11 +34,54 @@ bending rises, because part of the lump's weight moves to the other side of the 
 unbalanced moment moves with the beam's aft-most station, which it is taken about; the
 fitting loads do not change.
 
-*Note at the move (2027-01-01):* the "as strips" rear-spar bending of `ga6_normal` no
-longer reproduces: the code gives −146,487 lb-in at MAX DOWN LOAD ON WING and −178,644 at
-GREATEST NZ, where the table says −148,177 and −182,722. The front-spar figures and the
-rear-spar shear still match. The cause was not traced at the move and is reported to the
-owner; the chapter's worked example quotes the current values in a check block.
+*The table's commit (2027-01-01, #542):* the table is the code of `df6c4c39` (#486), where
+every row reproduces. Later fixes, each ruled by the owner, moved some rows:
+
+- **#509** (`c46b6109`, 2026-12-31): the tail load acts on the trim station and enters the
+  body at the tail's joint as a force and a couple, where it had sat at the 25 % tail MAC
+  station. On `ga6_normal` its line of action moves 7.66 in forward and the rear-spar shear
+  is unchanged; the rear-spar bending becomes −146,487 lb-in at MAX DOWN LOAD ON WING and
+  −178,644 at GREATEST NZ (the moment changes by LT × 7.663 exactly).
+- **#111** (`70f11328`, design note 86 step 5): fuel moved into its tanks and the Baron and
+  ATR payload re-placed, moving both airplanes' MAX DOWN LOAD ON WING rows and the ATR's
+  AFT UP BENDING rear-spar bending (340,849 → 324,479).
+- **#519** (`08d90b93`, the approved correction *the body's load on the wing*): changes
+  which case MAX DOWN LOAD ON WING picks on both.
+- **#507** (`ca8860a1`): withholds `baron_58` GREATEST NZ, which has no loading of its own,
+  and delivers its substitute.
+
+`concept_regional_jet` and `atr42_300` GREATEST NZ still reproduce. The table stands as the
+measurement of the lump-to-strips step, not as current values; the chapter's worked example
+quotes the current `ga6_normal` values in a check block.
+
+## The module docstring's history
+
+*Moved verbatim from the module docstring of `sloads/modules/body_loads.py` on 2027-01-01
+(#542, design note 91 D-91.10); the docstring states the present.*
+
+```text
+**The box is not a beam region** (note 64 ruling 1). A station at or between
+the spars -- a mass item that sits there, the wing reaction itself -- is an
+applied load the box reacts, published as a ``"box"`` row with no running
+shear or moment; no integration runs through it, so the ``+/-M/d`` question
+p103's two point reactions raise never arises and the linear smear M4-1 used
+to answer it (2026-08-03 .. 2026-09-21) retires. The front/rear spar **fitting
+loads** are still reported (:func:`fitting_load_rows`): the static equivalent
+of ``(R, M_w)`` at the two spar stations, the same 2x2 as p103's, applied
+nowhere.
+
+The spar stations come from :func:`sloads.derived_geometry.carry_through` and
+the wing station from the joint register (:func:`sloads.joints.wing_station`).
+A project that cannot place the wing post -- no side of body, no
+carry-through, or a wing station outside its spars -- is **refused by name**
+(note 64 §8 ruling 1); the whole-body "closure artifact" correction that used
+to close such a beam had no physical source and is gone.
+
+Still open, split out of M4-1: the **pitching** half of p103's "linear and
+pitching load factors" (**M4-21**; ``theta_ddot = 0`` on these balanced trim
+cases, so it does not affect this closure) and the distributed body aero moment
+(**M4-19**).
+```
 
 ## Pointers the chapter carried
 

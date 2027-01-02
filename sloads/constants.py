@@ -517,7 +517,9 @@ def dynamic_pressure_psf(v_eas_kt: float) -> float:
 
 
 def eas_from_dynamic_pressure(q_psf: float) -> float:
-    """Equivalent airspeed (kt) at a dynamic pressure (lb/ft^2): ``V = sqrt(295 q)``."""
+    """Equivalent airspeed (kt) at a dynamic pressure (lb/ft^2): ``V = sqrt(q / (1/2 rho_0 k^2))``,
+    the inverse of :func:`dynamic_pressure_psf` (the listings' ``sqrt(295 q)``, made exact by
+    ``docs/20_theory/02_approved_corrections.md`` §BAS-constants)."""
     return math.sqrt(DYNAMIC_PRESSURE_DIVISOR * q_psf)
 
 

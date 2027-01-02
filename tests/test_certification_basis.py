@@ -404,13 +404,17 @@ def test_the_oracle_introduction_does_not_call_the_basis_part_23():
     """#529 F2: the default introduction said "The certification basis is 14 CFR
     Part 23 Subpart C" on the Part 25 examples too. It is one fixed text (the
     report may not read the basis, G-OR-6, note 80 Q9), so it names the method's
-    part and points at the control table's basis row instead."""
+    part and points at the control table's basis row instead. It points also at
+    the exported deck's header, whose CERTIFICATION BASIS line (``basis_lines``)
+    states the basis and the Part 25 rules applied (#542)."""
     from sloads.report.oracle_content import default_introduction
 
     text = " ".join(default_introduction().split())
     assert "The certification basis is 14 CFR Part 23" not in text
     assert "on either certification basis" in text
     assert "basis row" in text
+    assert ("The header of the exported sbeam deck states the project's certification "
+            "basis and the Part 25 rules applied (its CERTIFICATION BASIS line).") in text
 
 
 if __name__ == "__main__":

@@ -96,12 +96,13 @@ CHECKED_INERTIA_NOTE = (
     "pitch inertia, and this case is accelerated with the inertia of its own masses, "
     "so its pitch acceleration is the rule's 39 n (n - 1.5) / V times the ratio of the two")
 
-#: Acceptance gate (plan 11 §6): the residual **before** closure, as a fraction
-#: of ``n*W`` for force and ``n*W*MAC`` for moment.
+#: Acceptance gate (plan 11 §6): the pitch residual **before** closure, as a
+#: fraction of ``n*W*MAC``. The force half is :data:`FORCE_RESIDUAL_ACCEPTANCE`,
+#: 2.5 % of ``n*W`` (below); plan 11's flat 1 % holds for pitch alone.
 #:
 #: **It does not apply laterally, and that is physics rather than an exemption**
 #: (plan 13 §2). A symmetric case's aero and inertia nearly cancel, so a residual
-#: above 1 % means something is missing. A rudder kick has *nothing to cancel
+#: past its acceptance means something is missing. A rudder kick has *nothing to cancel
 #: against*: the fin load is reacted by inertia alone, so the pre-closure lateral
 #: residual **is** the whole fin load by construction -- the same standing as
 #: ``ACRL``'s roll residual, which plan 11 §10 already records. The lateral gate
