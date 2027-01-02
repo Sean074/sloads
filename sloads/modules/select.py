@@ -1205,29 +1205,35 @@ def select_htail_maneuver(project: Project,
     def bal(p: VnPoint):
         return htail_balance(p, _cg_case(cg_map, p), wr.xw, wr.zw, ti)
 
-    def pitch_moment(p: VnPoint, unbalanced_lt50: float) -> float:
-        """The unbalanced pitching moment about the CG (SELECT.BAS 5210/5262).
+    def pitch_moment(p: VnPoint, increment_lb: float) -> float:
+        """The unbalanced pitching moment about the CG, **+My nose up**.
 
         The manual prints this in its own **CRITICAL FUSELAGE LOADS** summary
         (Ref 1 p198, blocks 4 and 5), which is why it is published here and not
         recomputed there: the fuselage page states the number the tail analysis
         made, so the two pages cannot drift (note 44 OR-109/OR-111).
 
-        The increment is measured from the *balanced* 50 %-chord load and the arm
-        runs from the CG to the 50 % tail MAC::
+        ``increment_lb`` is the tail force the balance leaves unbalanced, up
+        positive, acting at the 50 % tail MAC; the arm runs aft from the CG to
+        it. An up force aft of the CG pitches the nose down, so the moment is
+        ``-increment * arm`` in the sstandards sense (CONVENTIONS: +My nose up).
+        For the unchecked cases the increment is the elevator-deflection camber
+        load differenced against the balanced ``LT50``; for the checked cases it
+        is the pitch-acceleration force ``L5T``/``L6T``. SELECT.BAS::
 
             5210  PITCHMOMH5CASE = -(LT50UPTEUNCK - LT50) * (XT50 - XXCG(H5CASE))
             5262  PITCHMOMH6CASE = -(LT50DNTEUNCK - LT50) * (XT50 - XXCG(H6CASE))
             5410  PITCHMOMH7CASE = L5T * (XT50 - XXCG(I))
             5560  PITCHMOMH8CASE = L6T * (XT50 - XXCG(I))
 
-        ``unbalanced_lt50`` is the case's own increment: for the unchecked cases
-        the elevator-deflection camber load, differenced against the balanced
-        ``LT50`` by the caller; for the checked cases the pitch-acceleration
-        force ``L5T``/``L6T``, which the original does **not** negate. That sign
-        asymmetry is the original's and is ported as found, not tidied.
+        **Approved correction (#529 item 23, 2027-01-01):** lines 5410/5560 do
+        not negate, so the original's checked moments carry the opposite sign
+        to its unchecked ones for the same direction of load. sloads negates
+        both; the checked pull-up of Appendix A p. 198 block 5, printed
+        -43170.23, is delivered +43170.23
+        (``docs/20_theory/02_approved_corrections.md``).
         """
-        return unbalanced_lt50 * (ti.xt50 - _cg_case(cg_map, p).xcg)
+        return -increment_lb * (ti.xt50 - _cg_case(cg_map, p).xcg)
 
     def in_cg(p: VnPoint) -> bool:
         # Flaps-down rows are out of this search by condition; a row whose CG
@@ -1257,7 +1263,7 @@ def select_htail_maneuver(project: Project,
                     key="elevator_deflection_increment_cp_50_pct"),
                 LoadValue("Elevator load", elevator_load(lt50, b.lt25, ti), "lb", key="elevator_load"),
                 LoadValue("Elevator deflection", sign * edefl, "deg", key="elevator_deflection"),
-                LoadValue("Unbalanced moment about CG", pitch_moment(p, -(lt50 - b.lt50)),
+                LoadValue("Unbalanced moment about CG", pitch_moment(p, lt50 - b.lt50),
                           "lb-in", key="unbalanced_moment_about_cg"),
             ], lt25=b.lt25, lt50=lt50,
                 # Trim AT plus the signed full throw (AS-2): the state the
@@ -2026,6 +2032,11 @@ def _stamp_case_refs(project: Project, conditions: List[CriticalCondition],
             load_type=load_types.of_label(c.label),
         )
         c.case_ref = ref
+        if p is not None and not any(v.key == "altitude" for v in c.loads):
+            # Every condition states the altitude of the point it was taken at,
+            # as the wing's do (#529 item 10): select.csv printed a dash for
+            # every fuselage and tail row. Appended last, so no value moves.
+            c.loads.append(LoadValue("Altitude", p.altitude_ft, "ft", key="altitude"))
         if p is not None and onto_points:
             p.case_refs.append(ref)
 

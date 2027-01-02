@@ -23,6 +23,9 @@ Regenerate deliberately, never reflexively::
 
     .venv/bin/python tests/imperial_baseline.py     # rewrites the fixture
 
+A regeneration that would drop a frozen channel (a deck refused, a slice gone)
+is refused with the refusal named; ``--allow-dropped`` says the drop is meant.
+
 A regeneration is a claim that the change to Imperial output is intended. Say so
 in the commit and in ``CHANGELOG.md``.
 """
@@ -32,7 +35,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from typing import Dict
+from typing import Dict, List
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIXTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -55,20 +58,36 @@ EXAMPLES = (
 )
 
 
+#: The refusals :func:`_try` met while building one example, in order: each
+#: ``"<builder>: <message>"``. Kept so that a channel missing against the
+#: frozen digests is reported with the refusal that dropped it (#529 F1): an
+#: example whose deck is refused loses its ``sbeam/lra_model`` channel, and the
+#: guard must say that loudly rather than as a bare set difference.
+_REFUSALS: Dict[str, List[str]] = {}
+_building: List[str] = []
+
+
 def _try(fn, *args, **kwargs):
     """Render a channel, or skip it — an example that lacks a slice has no artifact.
 
     Only the two stated refusals skip (#303): a missing input slice and an LRA
     model that cannot be built. Anything else -- a ``NonFiniteValue`` from
     ``format_value``, a ``KeyError`` -- is a defect, and swallowing it dropped
-    the channel from the digest set without a word.
+    the channel from the digest set without a word. A skip is recorded in
+    :data:`_REFUSALS`; :func:`missing_channels` reports it beside any frozen
+    channel the build no longer produces, and :func:`write_fixture` refuses to
+    freeze such a build.
     """
     from sloads.export.lra_model import LraRefusal
     from sloads.models import MissingInputError
 
     try:
         return fn(*args, **kwargs)
-    except (MissingInputError, LraRefusal):
+    except (MissingInputError, LraRefusal) as exc:
+        if _building:
+            name = getattr(fn, "__name__", repr(fn))
+            _REFUSALS.setdefault(_building[-1], []).append(
+                f"{name}: {type(exc).__name__}: {exc}")
         return None
 
 
@@ -91,7 +110,29 @@ def artifacts(example: str) -> Dict[str, str]:
 
 
 def _build_artifacts(example: str) -> Dict[str, str]:
-    """The uncached build :func:`artifacts` memoises."""
+    """The uncached build :func:`artifacts` memoises, its refusals recorded."""
+    _REFUSALS[example] = []
+    _building.append(example)
+    try:
+        return _render(example)
+    finally:
+        _building.pop()
+
+
+def missing_channels(example: str, current: Dict[str, str],
+                     frozen: Dict[str, Dict[str, str]]) -> List[str]:
+    """One line per channel the frozen digests hold and ``current`` lacks,
+    each with the refusals the build met (#529 F1). Empty when none is missing."""
+    gone = sorted(set(frozen.get(example, {})) - set(current))
+    if not gone:
+        return []
+    why = _REFUSALS.get(example) or ["no refusal recorded"]
+    return [f"{example}: frozen channel {c} is not produced; the build met: "
+            + " | ".join(why) for c in gone]
+
+
+def _render(example: str) -> Dict[str, str]:
+    """Every channel of one example (see :func:`artifacts`)."""
     from sloads import io, registry
     from sloads.report import applied as ap
     from sloads.export.balanced_deck import balanced_deck
@@ -253,15 +294,28 @@ def load_fixture() -> Dict[str, Dict[str, str]]:
         return json.load(fh)
 
 
-def write_fixture() -> None:
+def write_fixture(allow_dropped: bool = False) -> None:
+    """Freeze the current digests -- refused when a frozen channel would be
+    dropped (#529 F1), unless ``allow_dropped`` says the drop is intended: a
+    regeneration must never quietly freeze a refused deck as an absent one."""
+    current = digests()
+    if os.path.exists(FIXTURE) and not allow_dropped:
+        frozen = load_fixture()
+        lost = [line for example in EXAMPLES
+                for line in missing_channels(example, current[example], frozen)]
+        if lost:
+            raise SystemExit("refusing to drop frozen channels (pass --allow-dropped "
+                             "if intended):\n  " + "\n  ".join(lost))
     os.makedirs(os.path.dirname(FIXTURE), exist_ok=True)
     with open(FIXTURE, "w", encoding="utf-8") as fh:
-        json.dump(digests(), fh, indent=2, sort_keys=True)
+        json.dump(current, fh, indent=2, sort_keys=True)
         fh.write("\n")
 
 
 if __name__ == "__main__":
-    write_fixture()
+    import sys
+
+    write_fixture(allow_dropped="--allow-dropped" in sys.argv[1:])
     frozen = load_fixture()
     print(f"wrote {FIXTURE}")
     print(f"{len(frozen)} examples, "

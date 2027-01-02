@@ -481,7 +481,8 @@ def test_an_entered_vmc_reaches_the_deck_on_the_stall_point():
     assert {(c.vn_case, c.cg) for c in vmc} == {(c.vn_case, c.cg) for c in vs}
     assert OEI_PARENT["VMC"] == OEI_PARENT["VS"] != OEI_PARENT["VC"]
     deck = balanced_deck(project, cases=build_balanced_cases(project))
-    assert sum("ONE ENGINE OUT — VMC" in line for line in deck.splitlines()) >= 2
+    # Deck text is ASCII (#529 item 5): the em dash is spelled "--" there.
+    assert sum("ONE ENGINE OUT -- VMC" in line for line in deck.splitlines()) >= 2
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

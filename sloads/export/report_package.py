@@ -268,6 +268,21 @@ def write_members(root: str, dirname: str,
     return target
 
 
+def _refuse_over_residual(project: Project) -> None:
+    """Refuse the package when a balanced case is past the force-residual
+    acceptance (#529 item 1), in the LRA deck's words. A project that assembles
+    no case has nothing to refuse here; its sections state why."""
+    from ..models.inputs import REFUSALS
+    from ..modules.balance import build_balanced_cases
+    from ..modules.balance.queries import refuse_over_residual
+
+    try:
+        cases = build_balanced_cases(project)
+    except REFUSALS:
+        return
+    refuse_over_residual(cases)
+
+
 def build_package(project: Project, spec: ReportSpec, *, root: str,
                   built: Optional[str] = None, version: Optional[str] = None,
                   **kwargs: object) -> str:
@@ -279,6 +294,7 @@ def build_package(project: Project, spec: ReportSpec, *, root: str,
     an issued revision is never destroyed by continued work (OR-25).
     """
     refuse_never_zero(project)   # design note 93 D-93.3: the package is a delivery
+    _refuse_over_residual(project)
     dirname = io_.report_package_dirname(spec.report_number, spec.revision)
     members = package_members(project, spec,
                               built=built or build_timestamp(),

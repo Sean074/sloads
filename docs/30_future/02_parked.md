@@ -73,6 +73,18 @@ net lift. Reopen only for local flap-edge structure: against a lifting line the
 strip beside the edge is loaded about a fifth high on the Appendix A single, and
 more on the slender ATR wing.
 
+### Engine-out yaw-damping angle on true airspeed *(parked 2027-01-01, #529 item 28)*
+`one_engine_out.simulate` forms the fin's yaw-damping angle as
+`atan(vdamp / V)` with the yaw-rate lateral speed `vdamp` a true speed and `V`
+the entered equivalent airspeed, as `ONENGOUT.BAS` does ([MCMASTER-1996]
+p. 493). Kept, faithful to the listing (owner, 2027-01-01). The damping angle
+opposes the yaw, so the low angle is **unconservative**. On `atr42_300`, true
+airspeed in the denominator raises the 23.367 peak fin load at VD by **+1.0 %**
+(23,650.9 to 23,891.7 lb), and by **+2.3 %** (24,194.0 lb) with a 0.005 s step
+in place of the entered 0.05 s; +0.95 % at VC, +0.55 % at VS. Below the
+method's uncertainty. Reopen with a printed one-engine-out oracle (#20) or a
+fin sized within these margins.
+
 ### L-3 — V-tail large-deflection factor EFV → SELECT ⚠️
 **Not a simple wire-in — the naive fix breaks the 591-lb oracle by −47%**
 (investigated 2026-07-16: `large_deflection_factor(30°, 0.353)=0.53`, not

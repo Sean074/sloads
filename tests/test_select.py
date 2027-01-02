@@ -710,7 +710,8 @@ def test_aft_up_bending_closes_on_the_page_with_the_programs_dynamic_pressure(mo
         assert math.isclose(manual[label], printed, rel_tol=1e-3), label
 
 
-_FUSELAGE_KEYS = {"fuselage_load_on_wing", "load_factor_nz", "tail_load"}
+_FUSELAGE_KEYS = {"fuselage_load_on_wing", "load_factor_nz", "tail_load",
+                  "altitude"}   # the point's altitude, on every condition (#529 item 10)
 
 
 @pytest.mark.parametrize("name", ["ga6_normal", "atr42_300", "baron_58",

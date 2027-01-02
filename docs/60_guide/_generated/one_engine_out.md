@@ -7,7 +7,7 @@ Generated from `sloads/field_registry.py` — the registry of record for where e
 
 | Field | Type | Units / notes | Default | A zero is | Origin | Provenance |
 | --- | --- | --- | --- | --- | --- | --- |
-| `one_engine_out.failed_engine_index` | `int` | which Project.engines[] entry fails | `0` | a value | sloads | which engine fails: sloads carries a multi-engine layout, where ONENGOUT assumed one critical engine and needed no index (Step C5) |
+| `one_engine_out.failed_engine_index` | `int` | the single-case view's engine; all fail in delivery | `0` | a value | sloads | the engine the single-case history view marches and the applicability test examines; every engine's failure is delivered (note 44 OR-173), so no delivered load depends on it. ONENGOUT assumed one critical engine and needed no index (Step C5) |
 | `one_engine_out.thrust_decay_time_s` | `float` | TIME2DECAY (thrust -> 0) | `0.0` | a value | original | ONENGOUT TIME2DECAY |
 | `one_engine_out.windmill_drag_time_s` | `float` | TIME2DRAG (windmill drag -> max) | `0.0` | a value | original | ONENGOUT TIME2DRAG |
 | `one_engine_out.rudder_travel_time_s` | `float` | INCTIMERUD (time to full rudder) | `0.0` | a value | original | ONENGOUT INCTIMERUD |

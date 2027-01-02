@@ -1000,6 +1000,10 @@ class OracleDocument:
     data: Tuple["DataFile", ...] = ()
 
 
+#: One fixed text on either basis: the report is built on the oracle reduction,
+#: which the basis is not part of, and G-OR-6 forbids it reading the basis
+#: (design note 80 Q9). So it names the method's part and points at the basis
+#: row, and never says the basis is Part 23 (#529 F2).
 _INTRODUCTION = [
     "This report presents the FAR Part 23 Subpart C structural design loads "
     "computed for the airplane identified on the title page. It is generated "
@@ -1012,17 +1016,18 @@ _INTRODUCTION = [
     "sloads. The governing equations, and the worked example the replication "
     "is held to within 0.1 per cent, are given in the theory manual "
     "(Reference 1, Appendix A); the module data flow is described in "
-    "DOT/FAA/AR-96/46 (Reference 2, Table 2.2). The certification basis is "
-    "14 CFR Part 23 Subpart C.",
+    "DOT/FAA/AR-96/46 (Reference 2, Table 2.2). The loads are those of the "
+    "14 CFR Part 23 Subpart C method on either certification basis; the "
+    "control table's basis row states where a Part 25 project's own rows are "
+    "delivered.",
 
     "All delivered loads in this report are LIMIT. Every load case states the "
     "safety factor 14 CFR 23.303 prescribes for it and the basis of that "
     "factor; sloads applies it nowhere, here or in the exported deck, so it is "
     "the sizing analysis that applies it. The -ULT marker appears only on the "
-    "two families the regulation prescribes already ultimate — 23.367(a)(2) "
-    f"{ENGINE_FAILURE_NOUN} and 23.561(b) emergency-landing inertia — which "
-    "ask for nothing further. Quantities that are not loads take no factor "
-    "at all.",
+    "family the regulation prescribes already ultimate that this analysis "
+    f"computes — 23.367(a)(2) {ENGINE_FAILURE_NOUN} — which asks for nothing "
+    "further. Quantities that are not loads take no factor at all.",
 
 ]
 
@@ -1167,7 +1172,8 @@ def front_matter(project: Project, plan: Sequence[SectionPlan],
         fs.governing_factors_section(
             title("factors"), project, [r.conditions for r in live],
             case_index_ref=_CASE_INDEX_REF),
-        fs.coverage_section(title("coverage"), project, live),
+        fs.coverage_section(title("coverage"), project, live,
+                            getattr(results, "refused", None)),
         files,
     ]
 

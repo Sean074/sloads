@@ -14,7 +14,7 @@ from dataclasses import replace
 from math import cos, radians, sin
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from ...cg_cases import ground_cases, landing_role_cases
+from ...cg_cases import design_weight_name, ground_cases, landing_role_cases
 from ...derived_geometry import wing_plane, wing_reference
 from ...gear_loads import GearCaseLoads, applied_wheels, gear_case_loads
 from ...mass_distribution import CaseLoading, derive_case_loadings
@@ -298,7 +298,7 @@ def _ground_target(base: CgCase, weight_lb: float) -> CgCase:
     """
     if abs(weight_lb - base.weight_lb) <= 1e-6:
         return base
-    return replace(base, name=f"{base.name} at {weight_lb:,.0f} lb",  # note 65 exempt: an identifier
+    return replace(base, name=design_weight_name(base.name, base.weight_lb, weight_lb),
                    weight_lb=weight_lb, loading=None)
 
 

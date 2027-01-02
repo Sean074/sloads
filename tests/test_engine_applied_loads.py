@@ -125,5 +125,50 @@ def test_the_file_says_what_its_rows_are():
     assert "mount reaction torque" not in text
 
 
+def test_the_gyroscopic_ids_are_named_from_the_rows():
+    """**#529 item 15.** The header promised an a/b/c/d suffix on every file,
+    a reciprocating single's included; it now names the runs of consecutive
+    ids the rows hold, and says nothing where they hold none."""
+    assert ap.consecutive_id_runs(["EM-06", "EM-07", "EM-08", "EM-09", "EM-52",
+                                   "EM-53", "EM-15"]) == [
+        "EM-06 to EM-09", "EM-52 to EM-53", "EM-15"]
+    ga6 = load_project(os.path.join(_EXAMPLES, "ga6_normal.project.json"))
+    text = ap.applied_load_csv(None, component="engine", project=ga6)
+    assert "gyroscopic" not in text.lower() and "a/b/c/d" not in text
+
+
+def test_the_engine_mount_file_states_the_sense_the_resolution_uses():
+    """**#529 item 16.** ``load_cases/engine_mount.csv`` carried thrust-line
+    scalars under an AXES stanza of airplane axes and never named their senses.
+    Each clause of the sentence it now carries is checked against
+    ``engine_applied_load`` -- the one owner of how those scalars become
+    airplane-axis loads -- by resolving one unit scalar per column about the
+    forward axis.
+    """
+    from sloads.export.coordinates import ENGINE_MOUNT_SENSES, engine_applied_load
+
+    said = " ".join(ENGINE_MOUNT_SENSES.split())
+
+    def load(**kw):
+        return engine_applied_load(_FORWARD, **kw)
+
+    (_, _, fz), _m = load(vertical_down=1.0)
+    assert fz == -1.0 and "Vertical load is positive DOWN (airplane -z)" in said
+    (_, fy, _), _m = load(side=1.0)
+    assert fy == 1.0 and "Side load is positive to the RIGHT (airplane +y)" in said
+    (fx, _, _), _m = load(thrust=1.0)
+    assert fx == -1.0 and "positive FORWARD" in said           # x is aft
+    _f, (mx, _, _) = load(torque=1.0)
+    # +1 about the forward axis is -1 about aft-positive x: right-handed about
+    # the FORWARD thrust line, clockwise as the pilot looking forward sees it.
+    assert mx == -1.0
+    assert "right-handed about the FORWARD-pointing thrust line" in said
+    assert "clockwise as the pilot sees it looking forward" in said
+    _f, (_, my, mz) = load(myy=1.0, mzz=1.0)
+    assert (my, mz) == (1.0, 1.0)
+    assert "about the airplane y and z axes" in said
+    assert "engine_applied_loads.csv" in said
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q", "-n", "0"]))

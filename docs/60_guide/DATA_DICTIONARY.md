@@ -97,7 +97,7 @@ A turbine or compressor rotor, used for sudden-stoppage and gyro loads.
 | `diameter_in` | `float` | in | required | `**required**` | refused once entered | rotor diameter, inches |
 | `weight_lb` | `float` | lb | required | `**required**` | refused once entered | rotor weight, lb |
 | `max_rpm` | `float` | rev/min | required | `**required**` | refused once entered | signed; clockwise (pilot's view) is positive |
-| `rotor_type` | `RotorType` |  | input | `RotorType.TURBINE` |  |  |
+| `rotor_type` | `RotorType` |  | input | `RotorType.TURBINE` |  | read by no calculation |
 | `inertia` | `Optional[float]` | slug-ft² | input | `None` | not entered | measured polar inertia, slug-ft^2 (overrides geometry) |
 
 ### `WeightInput`
@@ -318,9 +318,9 @@ Geometry/aero inputs for SELECT's rational horizontal-tail loads (Ch 9).
 | `elevator_fwd_hinge_sqft` | `float` | ft² | input | `0.0` | a value | [D] SEFWDHL |
 | `elevator_aft_hinge_sqft` | `float` | ft² | input | `0.0` | a value | [D] SEAFTHL |
 | `tail_incidence_deg` | `float` | deg | input | `0.0` | a value | IT (WL to tail chord) |
-| `wing_zero_lift_cruise_deg` | `float` | deg | input | `0.0` | a value | IW, cruise config |
-| `wing_zero_lift_enroute_deg` | `float` | deg | input | `0.0` | a value | IW, enroute config |
-| `wing_zero_lift_landing_deg` | `float` | deg | input | `0.0` | a value | IW, landing config |
+| `wing_zero_lift_cruise_deg` | `float` | deg | input | `0.0` | a value | IW, cruise: read by no calculation (IW cancels) |
+| `wing_zero_lift_enroute_deg` | `float` | deg | input | `0.0` | a value | IW, enroute: read by no calculation (IW cancels) |
+| `wing_zero_lift_landing_deg` | `float` | deg | input | `0.0` | a value | IW, landing: read by no calculation (IW cancels) |
 | `elevator_effectiveness` | `float` | a fraction of the tail lift slope | input | `0.0` | a value | dalpha/ddelta_e as a fraction of AHT |
 | `elevator_te_up_deg` | `float` | deg | input | `0.0` | refused | EUP (full trailing-edge-up) |
 | `elevator_te_down_deg` | `float` | deg | input | `0.0` | refused | EDN (full trailing-edge-down) |
@@ -391,7 +391,7 @@ Inputs for STRSPEED (design speeds & limit maneuver load factors).
 | `vd_basis` | `VdBasis` |  | input | `VdBasis.SPEED_RATIO` |  |  |
 | `mach_margin_min` | `Optional[float]` | Mach | input | `None` | not entered | None -> MACH_MARGIN_DEFAULT (0.07) |
 | `mach_margin_basis` | `Optional[str]` |  | input | `None` |  | rational-analysis / HSPF justification |
-| `vb_kt` | `Optional[float]` | KEAS | input | `None` | not entered |  |
+| `vb_kt` | `Optional[float]` | KEAS | input | `None` | not entered | ordering check against VC only |
 | `no_yellow_arc` | `bool` |  | input | `False` |  | turbine / 23.335(b)(4): use VMO/MMO |
 | `target_vne` | `Optional[float]` | KEAS | input | `None` | not entered | desired never-exceed VNE (KEAS) |
 | `target_vno` | `Optional[float]` | KEAS | input | `None` | not entered | desired max structural cruise VNO (KEAS) |
@@ -631,7 +631,7 @@ Inputs for ONENGOUT (FAR 23.367, Reference 1 Ch 11; ONENGOUT.BAS).
 | `windmill_drag_time_s` | `float` | s | input | `0.0` | a value | TIME2DRAG (windmill drag -> max) |
 | `rudder_travel_time_s` | `float` | s | input | `0.0` | a value | INCTIMERUD (time to full rudder) |
 | `time_step_s` | `float` | s | input | `0.05` | refused | DT (Euler step; program suggests 0.05) |
-| `failed_engine_index` | `int` | an index into Project.engines | input | `0` | a value | which Project.engines[] entry fails |
+| `failed_engine_index` | `int` | an index into Project.engines | input | `0` | a value | the single-case view's engine; all fail in delivery |
 | `use_takeoff_power` | `bool` |  | input | `False` |  | MAXHP = take-off HP (else max-continuous) |
 | `altitude_ft` | `Optional[float]` | ft | input | `None` | not entered | VC/VD; default: Project.speeds.shoulder_altitude_ft |
 | `speeds_kt` | `List[float]` | KEAS | input | `[] (factory)` |  | default: [VC, VD, VMC or VS] from speeds |

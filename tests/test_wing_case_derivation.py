@@ -301,6 +301,51 @@ def test_the_atr42_phaa_divergence_is_pinned():
     assert math.isclose(wing_case_ref(project, i, case).speed_kt, 170.0, rel_tol=1e-9)
 
 
+def test_the_wing_files_name_the_conditions_the_filter_leaves_out():
+    """**#529 item 17.** ``ga6_normal`` enters PHAA, TORS and ACRL, so its
+    wing files and Appendix B hold W-01, W-05 and W-06 of the thirteen wing
+    conditions SELECT picked, while W-03 PMAA's root bending is 11 % above
+    W-01's (505,187 against 455,140 lb-in, measured with every slot entered).
+    The files said nothing. The owner names every condition left out by id;
+    a project that enters no list (``atr42_300``) runs all and is silent."""
+    from sloads.input_statements import wing_case_filter_statement
+    from sloads.modules.wing_inertia import wing_case_sources
+
+    project = io.load_project(_GA)
+    said = wing_case_filter_statement(project)
+    assert said is not None
+    picked = [c for c in wing_case_sources(project).wing_conditions
+              if c.case is not None]
+    run = {c.name for c in resolve_wing_cases(project, project.wing_mass)}
+    left = [c for c in picked if c.label not in run]
+    assert left and "W-03 PMAA" in said
+    for c in left:
+        assert f"{c.case_ref.case_id} {c.label}" in said, c.label
+    for c in picked:
+        if c.label in run:
+            assert f"{c.case_ref.case_id} {c.label}," not in said, c.label
+    assert f"{len(picked) - len(left)} of the {len(picked)} wing conditions" in said
+    full = replace(project, wing_mass=replace(project.wing_mass, cases=[]))
+    assert wing_case_filter_statement(full) is None
+    atr = io.load_project(os.path.join(_EXAMPLES, "atr42_300.project.json"))
+    assert wing_case_filter_statement(atr) is None
+
+
+def test_a_wing_case_title_names_the_load_factor_and_its_inertia_sign():
+    """**#529 item 19.** The wing files labelled PHAA "Nz=-2.61" -- WINGINER's
+    inertia-sign factor -- where ``select.csv`` gives the load factor 2.609.
+    The title states both, each named."""
+    from sloads import registry
+
+    project = io.load_project(os.path.join(_EXAMPLES, "atr42_300.project.json"))
+    titles = {c.case_ref.case_id: c.title
+              for c in registry.get("net_loads")(project).conditions}
+    assert titles["W-01"] == "Net wing loads: PHAA (Nz=2.61, inertia factor -2.61, Nx=0.67)"
+    inertia = {c.case_ref.case_id: c.title
+               for c in registry.get("wing_inertia")(project).conditions}
+    assert inertia["W-01"].endswith("(Nz=2.61, inertia factor -2.61, Nx=0.67)")
+
+
 if __name__ == "__main__":
     import traceback
 

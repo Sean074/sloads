@@ -355,7 +355,7 @@ def test_the_gear_report_names_the_frame_of_every_column_it_has():
     note = rt._GEAR_REPORT_FRAMES
     assert "GROUND-LINE" in note and "airplane axes" in note
     framed = [f for f in rt._GEAR_REPORT_FIELDS
-              if f.startswith(("Patch ", "Ground-line ", "Datum ",
+              if f.startswith(("Patch ", "Point ", "Ground-line ", "Datum ",
                                "Ref point ", "Transfer "))]
     assert framed, "the gear report has no frame-bearing columns to check"
     for field in framed:

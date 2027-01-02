@@ -27,7 +27,7 @@ section number of its own, and nothing here reads the clock or the filesystem.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Iterable, List, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Any, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from ..models import Project
 from ..units import UnitSystem
@@ -113,7 +113,8 @@ _FACTORS_PROSE = (
     "row below that governs its condition gives the factor a sizing analysis "
     "must apply to it; sloads states that factor and never applies it. "
     "This table is the authority: the per-case SF stated in the case index "
-    "(§CASEREF), in the load-case CSVs and on each deck's SUBCASE header is a "
+    "(§CASEREF), in the load-case CSVs and in the comment above each deck load "
+    "set is a "
     "derived view of it, so a report figure and its bulk-data card cannot state "
     "different factors for the same case.",
     "Rows are load types: every kind of analysis case this program calculates, "
@@ -202,7 +203,8 @@ _STATUS_LABEL = {
 }
 
 
-def coverage_table(project: Project, module_results) -> Tuple[Table, str]:
+def coverage_table(project: Project, module_results,
+                   refused: Optional[Mapping[str, str]] = None) -> Tuple[Table, str]:
     """The FAR 23 Subpart C coverage matrix, and its one-line headline.
 
     Returned as a pair because the two documents place them differently and
@@ -210,13 +212,18 @@ def coverage_table(project: Project, module_results) -> Tuple[Table, str]:
     :func:`sloads.report.coverage.coverage_summary` rendered, not a second count
     of the same rows.
     """
-    refs = [c.far_reference for mr in module_results for c in mr.conditions]
-    rows = coverage_matrix(project, refs)
+    conditions = [c for mr in module_results for c in mr.conditions]
+    rows = coverage_matrix(
+        project, [c.far_reference for c in conditions],
+        case_ids=[c.case_ref.case_id if c.case_ref is not None else None
+                  for c in conditions],
+        refused=refused)
     summary = coverage_summary(rows)
+    why = "inputs absent or refused" if refused else "inputs absent"
     headline = (
         f"{summary[COVERED]} regulations covered, {summary[NOT_APPLICABLE]} not "
         f"applicable to this airplane, {summary[NOT_ANALYSED]} NOT ANALYSED "
-        f"(inputs absent), {summary[OUT_OF_SCOPE]} out of scope for this tool."
+        f"({why}), {summary[OUT_OF_SCOPE]} out of scope for this tool."
     )
     table = Table(
         title="FAR 23 Subpart C coverage",
@@ -245,7 +252,8 @@ _COVERAGE_PROSE = (
 )
 
 
-def coverage_section(heading: str, project: Project, module_results) -> Section:
+def coverage_section(heading: str, project: Project, module_results,
+                     refused: Optional[Mapping[str, str]] = None) -> Section:
     """The coverage matrix as a section of its own (the oracle report's use).
 
     The summary report prints the same table inside a wider section that also
@@ -253,7 +261,7 @@ def coverage_section(heading: str, project: Project, module_results) -> Section:
     report identifies cases in the sections that compute them and ships the case
     index as a file of the package.
     """
-    table, headline = coverage_table(project, module_results)
+    table, headline = coverage_table(project, module_results, refused)
     return Section(heading, body=[_COVERAGE_PROSE, headline], tables=[table])
 
 

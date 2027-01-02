@@ -487,6 +487,40 @@ WING_ONE_SIDE = (
     "starboard half of the load at that grid: for a symmetric case the "
     "full-span load there, and the deck's card, is twice the row.")
 
+#: The point every engine applied row is at, as its Station column names it
+#: (#529 item 15): the combined CG ``modules.engine.combined_cg`` states.
+ENGINE_POINT = "engine + propeller CG"
+
+def consecutive_id_runs(ids: Sequence[str]) -> List[str]:
+    """``ids`` as runs of consecutive case ids: ``EM-06 to EM-09`` (#529 item 15).
+
+    A gyroscopic condition is delivered as its four sign combinations, each its
+    own consecutive case id; the sentence that says so names them from the
+    rows rather than describing a suffix scheme that retired (note 66).
+    """
+    runs: List[List[str]] = []
+    for cid in ids:
+        head, _, num = cid.rpartition("-")
+        prev = runs[-1][-1] if runs else None
+        if (prev is not None and num.isdigit()
+                and prev.rpartition("-")[0] == head
+                and prev.rpartition("-")[2].isdigit()
+                and int(prev.rpartition("-")[2]) + 1 == int(num)):
+            runs[-1].append(cid)
+        else:
+            runs.append([cid])
+    return [r[0] if len(r) == 1 else f"{r[0]} to {r[-1]}" for r in runs]
+
+
+def gyro_sentence(ids: Sequence[str]) -> str:
+    """The sentence naming the gyroscopic sign combinations, or ``""``."""
+    if not ids:
+        return ""
+    return ("Each gyroscopic condition (23.371(b), 25.371) is delivered as its "
+            "four sign combinations, each its own case with consecutive case "
+            "ids: " + ", ".join(consecutive_id_runs(ids)) + ".")
+
+
 #: What the fuselage set is, and which of its rows is not a mass (#525).
 BODY_FREE_BODY = (
     "The set is a closed free body: the forces of every case sum to zero. The "
@@ -547,11 +581,12 @@ _APPLIED_CSV_WHAT = {
         "# This analysis models no chordwise load on either tail surface.\n"),
     "landing_gear": (
         "# The applied landing gear load set: one row per LANDLOAD case per\n"
-        "# loaded leg, all 33 cases, at the point that case's reaction is\n"
+        "# loaded wheel, all 33 cases, at the point that case's reaction is\n"
         "# applied at -- the axle or the ground contact point, per FAR 23\n"
         "# Appendix C and the manual's own point-of-load column. The point is\n"
         "# named in the Station column of every row, because it is not the same\n"
-        "# point for every case.\n"
+        "# point for every case. GID is blank: the point is no grid of the LRA\n"
+        "# beam model, which takes the reaction at the gear reference node.\n"
         "# NO CRITICAL-CASE DOWN-SELECT HAS BEEN APPLIED. A ground case sizes a\n"
         "# gear member through a load path this analysis does not model, so\n"
         "# every case is delivered and the ranking is the gear discipline's.\n"
@@ -561,10 +596,12 @@ _APPLIED_CSV_WHAT = {
         "# TorsionAxis is n/a: a point load has no torsion reference axis.\n"),
     "engine": (
         "# The applied engine mount load set: six components at one point, one\n"
-        "# row per case, at the combined engine and propeller CG. The 23.371(b)\n"
-        "# gyroscopic condition appears as its four sign combinations, each its\n"
-        "# own row and its own case id -- the condition's id with an a/b/c/d\n"
-        "# suffix, which the case index lists as the one case it is.\n"
+        "# row per case, at the combined engine and propeller CG, which the\n"
+        f"# Station column names ('{ENGINE_POINT}'). GID is blank: the point\n"
+        "# is no grid of the LRA beam model.\n"
+        "# Loading is blank by design (#241): an engine-mount condition is\n"
+        "# computed at no named CG case. The case index states the mass state\n"
+        "# the deck assembles each case at.\n"
         "# Each row is what the engine applies to the airframe, resolved from\n"
         "# its thrust line onto the airplane axes above: thrust forward is a\n"
         "# negative Fx, a downward load a negative Fz, and the torque of a\n"
@@ -1078,7 +1115,7 @@ def tail_applied_load_rows(arg, component: str) -> List[AppliedLoad]:
 
 
 def gear_applied_load_rows(project: Project) -> List[AppliedLoad]:
-    """The landing gear's applied load set: one row per case per loaded leg.
+    """The landing gear's applied load set: one row per case per loaded wheel.
 
     **All 33 LANDLOAD cases** (note 44 OR-184/OR-188), against the assembled
     ground deck's 24. No critical-case down-select survives into this set: a
@@ -1203,7 +1240,9 @@ def engine_applied_load_rows(project: Project) -> List[AppliedLoad]:
             # published empty rather than borrowed (#241). Which engine the row
             # belongs to is in the case id and in the tag on the description --
             # ``modules.engine.engine_tags`` keeps that tag unique.
-            case=rec.description, case_id=rec.case_id, label=rec.label, gid=None,
+            # The Station names the point, not the case again (#529 item 15).
+            case=rec.description, case_id=rec.case_id, label=ENGINE_POINT,
+            gid=None,
             x=rec.x, y=rec.y, z=rec.z, fx=rec.fx, fy=rec.fy, fz=rec.fz,
             mxx_free=rec.mx, myy_free=rec.my, mzz_free=rec.mz,
             safety_factor=_stated_factor(rec), load_type=rec.load_type,
@@ -1540,6 +1579,12 @@ def applied_load_csv(arg: ResultsArg, header_comment: str = "", *,
     zeros = _applied_zero_block(component, rows)
     if component == "landing_gear" and zeros:
         zeros += _GEAR_COUPLE_NOTE
+    if component == "engine":
+        # Named from the rows, so a project with no gyroscopic case (a
+        # reciprocating single) is promised none (#228, #529 item 15).
+        gyro = [r.case_id for r in rows if r.load_type.startswith("GYROSCOPIC")]
+        if gyro:
+            zeros = _comment_block(gyro_sentence(gyro)) + zeros
     grids = _APPLIED_CSV_GRIDS if rows and rows[0].at_grid else ""
     versus = (_comment_block(APPLIED_VERSUS_DECK)
               if component in _VERSUS_DECK_COMPONENTS else "")

@@ -28,6 +28,7 @@ from typing import List, Sequence, Tuple, Union
 
 from ..constants import ULTIMATE_FACTOR
 from ..models import (
+    BalancedCaseResult,
     BodyLoadResult,
     ControlSurfaceLoadResult,
     TailChordResult,
@@ -146,14 +147,93 @@ EXECUTIVE_CONTROL = ("SOL 101", "CEND")
 CASE_CONTROL_WIDTH = 72
 
 
+#: The non-ASCII characters sloads' own wording puts in a sentence, spelled in
+#: ASCII for a deck (#529 item 5). A bulk-data reader is not obliged to read
+#: anything else, and a Fortran-era one reads a multi-byte character as two or
+#: three columns.
+_ASCII_FOLD = {
+    "\u2014": "--", "\u2013": "-", "\u2212": "-", "\u00b1": "+/-",
+    "\u00b6": "para ", "\u00a7": "sec ", "\u00b7": ".", "\u00d7": "x",
+    "\u00b0": " deg", "\u2264": "<=", "\u2265": ">=", "\u2248": "~",
+    "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"',
+    "\u2026": "...", "\u00b2": "^2", "\u00b3": "^3", "\u00b5": "u",
+    "\u03bc": "u", "\u00a0": " ",
+}
+
+
+def deck_ascii(text: str) -> str:
+    """``text`` in ASCII, the one fold every deck line goes through (#529 item 5).
+
+    The table above first, then a compatibility decomposition with the accents
+    dropped (an entered name such as ``"Müller"`` reads ``"Muller"``). A
+    character neither spells is left as it is, and the deck guard
+    (``test_deck_text::test_every_deck_line_is_ascii``) names it.
+    """
+    if text.isascii():
+        return text
+    import unicodedata
+
+    folded = "".join(_ASCII_FOLD.get(ch, ch) for ch in text)
+    return "".join(ch for ch in unicodedata.normalize("NFKD", folded)
+                   if ch.isascii() or not unicodedata.combining(ch))
+
+
+def dollar_lines(text: str, *, initial_indent: str = "",
+                 subsequent_indent: str = "") -> List[str]:
+    """``text`` as ``$`` lines wrapped at 70, folded to ASCII first so the fold
+    cannot push a wrapped line past 72 columns (#529 item 5)."""
+    return [f"$ {ln}" for ln in textwrap.wrap(
+        deck_ascii(text), width=70, initial_indent=initial_indent,
+        subsequent_indent=subsequent_indent)]
+
+
 def case_text(command: str, text: str) -> str:
     """A ``TITLE``/``LABEL`` line under a ``SUBCASE``, held to 72 columns.
 
     Cut, never wrapped: a case-control line is continued by a trailing comma, so
     one that the cut leaves at the end is dropped with the spaces around it. The
-    full text is in the deck's ``$`` case map (note 81 D-81.6).
+    full text is in the deck's ``$`` case map (note 81 D-81.6). A title that is
+    built to fit (:func:`case_title`) is never cut.
     """
-    return f"  {command} = {text}"[:CASE_CONTROL_WIDTH].rstrip(" ,")
+    return f"  {command} = {deck_ascii(text)}"[:CASE_CONTROL_WIDTH].rstrip(" ,")
+
+
+def case_title(head: str, body: str, tail: str) -> str:
+    """A ``TITLE`` line that keeps ``head`` and ``tail`` whole (#529 item 5).
+
+    ``head`` is the case's identity (its id and hand), ``tail`` its numbers (the
+    Nz and the mass/CG case): a cut there dropped the hand and left a weight cut
+    mid-number. ``body`` -- the condition's name, which the ``$`` case map holds
+    in full -- is shortened to fit, at a word where one is near, and the line is
+    cut by column only if the head and tail alone do not fit.
+    """
+    prefix = "  TITLE = "
+    head, body, tail = deck_ascii(head), deck_ascii(body), deck_ascii(tail)
+    room = CASE_CONTROL_WIDTH - len(prefix) - len(head) - len(tail) - 2
+    if len(body) > room:
+        if room < 3:
+            body = ""
+        else:
+            cut = body[:room - 2]
+            space = cut.rfind(" ")
+            if space > 0 and space >= len(cut) - 8:    # a word end near the cut
+                cut = cut[:space]
+            body = cut.rstrip(" ,-") + ".."
+    text = " ".join(part for part in (head, body, tail) if part)
+    return case_text("TITLE", text)
+
+
+def subcase_title(case: BalancedCaseResult) -> str:
+    """The ``TITLE`` of a balanced case's ``SUBCASE``: id and hand, condition,
+    Nz and mass/CG case (#529 item 5) -- one owner for every deck that writes
+    a balanced case."""
+    from ..case_ids import handed_case_id
+
+    ref = case.case_ref
+    head = ref.case_id if ref else ""
+    if head and case.hand:
+        head = handed_case_id(head, case.hand)
+    return case_title(head, case.label, f"(Nz={case.nz:g}, {case.cg})")  # note 65 exempt: solver channel
 
 
 def comment(text: str) -> List[str]:
@@ -166,7 +246,7 @@ def comment(text: str) -> List[str]:
     lines reached ~100 columns unnoticed. Guarded by
     ``test_deck_comments_fit_the_free_field_card_width``.
     """
-    return [f"$ {ln}" for ln in textwrap.wrap(text, width=70)]
+    return dollar_lines(text)
 
 
 def feasibility_notes(notes: Sequence[str]) -> List[str]:
@@ -176,14 +256,16 @@ def feasibility_notes(notes: Sequence[str]) -> List[str]:
 
     The one writer for every deck with a case header. The flags were calculated
     and reached no delivered deck: the header copied two named notes and no other.
+    The gyroscopic case's same-airplane-state note rides with them (#529 item 6):
+    it names the case that carries the same load set.
     """
     from ..feasibility import FLAG_PREFIX
+    from ..modules.balance.engine_cases import SAME_STATE_PREFIX
 
     lines: List[str] = []
     for note in notes:
-        if note.startswith(FLAG_PREFIX):
-            lines += [f"$ {ln}" for ln in textwrap.wrap(
-                f"NOTE: {note}", width=70, subsequent_indent="    ")]
+        if note.startswith((FLAG_PREFIX, SAME_STATE_PREFIX)):
+            lines += dollar_lines(f"NOTE: {note}", subsequent_indent="    ")
     return lines
 
 

@@ -14,6 +14,7 @@ here, so they read the current schema and nothing older (#310).
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import warnings
@@ -1561,6 +1562,45 @@ def configuration_to_dict(inp: LayoutInput) -> Dict[str, Any]:
 # --------------------------------------------------------------------------- #
 # Project <-> JSON
 # --------------------------------------------------------------------------- #
+#: Keys whose non-finite value has a standing rule of its own (see below).
+_NON_FINITE_EXEMPT = frozenset({"safety_factor"})
+
+
+def non_finite_paths(value: Any, where: str = "") -> List[str]:
+    """One sentence per non-finite number in a parsed project dict (#529 item 30).
+
+    Python's JSON reader accepts ``NaN``, ``Infinity`` and ``-Infinity``, which
+    JSON itself does not, so a file can carry a number no field can hold: a NaN
+    in ``flight_loads.xtc`` became an unnamed solver non-convergence three
+    modules on. Each sentence starts with the value's JSON path (P1 rule 9).
+
+    A persisted ``safety_factor`` is exempt: its own standing rule (M4-14,
+    design note 90 Q3) reads any value that is not a positive finite number as
+    the default, and the producing module's next run restores the load type's.
+    """
+    out: List[str] = []
+    if isinstance(value, float) and not math.isfinite(value):
+        token = "NaN" if math.isnan(value) else ("Infinity" if value > 0 else "-Infinity")
+        out.append(f"{where or '(top level)'}: {token} is not a value")
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            if key in _NON_FINITE_EXEMPT:
+                continue
+            out += non_finite_paths(item, f"{where}.{key}" if where else str(key))
+    elif isinstance(value, (list, tuple)):
+        for i, item in enumerate(value):
+            out += non_finite_paths(item, f"{where}[{i}]")
+    return out
+
+
+def refuse_non_finite(d: Dict[str, Any]) -> Dict[str, Any]:
+    """``d`` unchanged, or ``ValueError`` naming every non-finite number in it."""
+    bad = non_finite_paths(d)
+    if bad:
+        raise ValueError("; ".join(bad) + ". Enter a number in the project file.")
+    return d
+
+
 def project_from_dict(d: Dict[str, Any]) -> Project:
     """Build a :class:`Project` from a **current-schema** dict.
 
@@ -1577,8 +1617,13 @@ def project_from_dict(d: Dict[str, Any]) -> Project:
     hops (#93): it carries no ``schema_version``, so the gate refuses it, which
     is the same discrimination the key-sniffing ``is_project_dict`` did and one
     the reader no longer has to make.
+
+    A non-finite number anywhere in ``d`` (``NaN``, ``Infinity``, which Python's
+    JSON reader accepts) is refused first, by its JSON path
+    (:func:`refuse_non_finite`, #529 item 30): every load -- file, upload, the
+    JSON editor -- reaches this function.
     """
-    d = migrate(d)
+    d = migrate(refuse_non_finite(d))
     dropped = dropped_keys(d)
     if dropped:
         # Tolerant, not silent (design note 82 D-82.8): the key is still dropped.

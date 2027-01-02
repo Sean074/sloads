@@ -85,11 +85,21 @@ def test_the_loading_column_is_the_index_s_cg_and_is_never_invented(example):
 
     Which makes the file and the index the same statement about the same case:
     the column is the index's ``CG`` cell for that id, blank included.
+
+    One stated exception (#529 item 7): an engine-mount row is the mount's own
+    load, which names no loading, while the index row of the same id states the
+    mass state the deck **assembles** that case at -- filled from the assembled
+    case, never from the engine row. So a blank engine ``Loading`` meets an
+    index ``CG`` only where the index row has an assembled subcase.
     """
     applied, index = _bundle(example)
     for channel, rows in applied.items():
         for row in rows:
-            assert row["Loading"] == index[index_case_id(row["Case ID"])]["CG"], (
+            entry = index[index_case_id(row["Case ID"])]
+            if (channel == "sbeam/engine_applied" and not row["Loading"]
+                    and entry["LOAD/SUBCASE (assembled)"]):
+                continue
+            assert row["Loading"] == entry["CG"], (
                 example, channel, row["Case ID"])
 
 

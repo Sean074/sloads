@@ -40,7 +40,6 @@ from ..models import (
 )
 from ..registry import register
 from ..safety_factors import stamps_factors
-from ..units import format_value
 from ..wing_panel import panel_shape
 from .airloads import aero_at_point, air_load_distribution
 from .rolling import steady_roll_aero
@@ -51,6 +50,7 @@ from .wing_inertia import (
     _with_mass_state,
     build_wing_inertia,
     case_mass_state,
+    factor_label,
     resolve_wing_cases,
     state_units,
     wing_case_ref,
@@ -328,7 +328,7 @@ def run(project: Project) -> ModuleResult:
                       symbol="Mzz"),
         ]
         conditions.append(ConditionResult(
-            title=f"Net wing loads: {r.case} (Nz={format_value(r.nz, 'g')}, Nx={format_value(r.nx, 'g')})",
+            title=f"Net wing loads: {r.case} ({factor_label(r.nz, r.nx)})",
             far_reference="23.301",
             values=values,
             case_ref=r.case_ref,

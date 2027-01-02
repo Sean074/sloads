@@ -102,3 +102,43 @@ def input_statements(project: Project) -> List[InputStatement]:
 def statement_lines(project: Project) -> List[str]:
     """The sentences alone, for a deck header or a file's notes."""
     return [statement.sentence for statement in input_statements(project)]
+
+
+def wing_case_filter_statement(project: Project) -> Optional[str]:
+    """The wing conditions ``wing_mass.cases`` leaves out of the wing files
+    (#529 item 17), or ``None`` where it leaves none out.
+
+    An entered ``wing_mass.cases`` is a filter on SELECT's wing conditions
+    (design note 63 D-63.7): the wing distributions -- the wing applied-load
+    file, the wing load-case files and Appendix B -- run the entered names
+    only, while the case index and the deck carry every condition the
+    selection picked. On ``ga6_normal`` the filter runs W-01, W-05 and W-06 of
+    thirteen, and a condition it leaves out can govern: W-03 PMAA's root
+    bending, 505,187 lb-in, is 11.0 % above W-01's 455,140 (measured
+    2027-01-01 by entering every slot and reading ``net_loads``). Nothing is refused (the #538 ruling: the
+    meaning stays and the delivery states it); the sentence names what is
+    left out, by case id, so a reader looking for it in these files is told.
+    """
+    from .modules.wing_inertia import resolve_wing_cases, wing_case_sources
+
+    wm = project.wing_mass
+    if wm is None or not wm.cases:
+        return None
+    sources = wing_case_sources(project)
+    run = {c.name for c in resolve_wing_cases(project, wm, sources)}
+    left_out = [c for c in sources.wing_conditions
+                if c.case is not None and c.label not in run]
+    if not left_out:
+        return None
+    entered = ", ".join(e.name for e in wm.cases)
+    named = ", ".join(
+        f"{c.case_ref.case_id} {c.label}" if c.case_ref else c.label
+        for c in left_out)
+    kept = len(sources.wing_conditions) - len(left_out)
+    return (
+        f"wing_mass.cases enters {entered}: the wing distributions (the wing "
+        "applied-load file, the wing load-case files and Appendix B) hold "
+        f"{kept} of the {len(sources.wing_conditions)} wing conditions the "
+        f"selection picked. Not held: {named}. The case index lists them. A "
+        "condition left out here can be the governing one for the wing; add "
+        "its name to wing_mass.cases to deliver its distribution.")

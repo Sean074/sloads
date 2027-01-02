@@ -93,7 +93,6 @@ outline-derived attachment) is stated in the deck header.
 
 from __future__ import annotations
 
-import textwrap
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Mapping, NamedTuple, Optional, Sequence, Tuple
 
@@ -121,6 +120,12 @@ from ..modules.balance import (
 )
 from ..modules.balance.constants import CHECKED_INERTIA_NOTE, symmetric_htail_closure
 from ..modules.balance.engine_out_cases import YAW_INERTIA_NOTE
+from ..modules.balance.queries import (
+    identical_load_set_statements,
+    nz_statement,
+    over_residual_sentence,
+)
+from ..modules.balance.skipped import not_balanced_conditions
 from ..modules.select import default_envelope
 from ..modules.tail_span import ATTACH_STRIP_PAIR, build_tail_span, htail_attachment
 from ..modules.wing_geometry import require_integrable_planform
@@ -154,12 +159,14 @@ from .deck_format import (
     basis_sentence,
     case_text,
     comment,
+    dollar_lines,
     feasibility_notes,
     fmt,
     fmt3,
     orientation_vector,
     solver_units,
     stamped,
+    subcase_title,
 )
 
 Vec3 = Tuple[float, float, float]
@@ -1296,7 +1303,8 @@ def _closure_sentence(case: BalancedCaseResult) -> str:
     distribution ARE its inertia loads, applied at every mass, so no residual
     remains. A flight case applies its inertia at the case load factor and the
     field spreads the strip-integration residual over the masses; the deck
-    states that fraction beside the ceiling the balance gates it at.
+    states that fraction beside the acceptance past which the deck is refused
+    (:func:`~sloads.modules.balance.queries.over_residual_acceptance`, #529).
     """
     from ..modules.balance.constants import FORCE_RESIDUAL_ACCEPTANCE
     from ..modules.balance.queries import is_ground, residual_gate_applies
@@ -1310,7 +1318,8 @@ def _closure_sentence(case: BalancedCaseResult) -> str:
         return (f"Closure field = the pre-closure residual, "
                 f"{100.0 * case.force_residual_fraction:.2f} % of n*W, spread "  # note 65 exempt: solver channel
                 "over the masses as a rigid-body relief field on the members "
-                f"that carry them (ceiling {100.0 * FORCE_RESIDUAL_ACCEPTANCE:.1f} %).")
+                f"that carry them (acceptance {100.0 * FORCE_RESIDUAL_ACCEPTANCE:.1f} %; "
+                "a case past it is refused, not written).")
     if is_symmetric_htail(case):
         return ("Closure field = the difference between the applied tail load and the "
                 "trim one, spread over the masses on the members that carry them: "
@@ -1353,8 +1362,20 @@ def _case_header(case: BalancedCaseResult, sid: int, u: DeliverableUnits,
         f"{basis_sentence(case.safety_factor, part25=part25, ultimate=is_ultimate(case), edited=edited)} "
         "Identical resultant to the "
         "assembled set by the transfer rule (note 25 LM-1). "
-        + _closure_sentence(case) + _applied_tail_sentence(case, u, trim)
+        + _closure_sentence(case) + _nz_sentence(case)
+        + _applied_tail_sentence(case, u, trim)
     ) + feasibility_notes(case.notes)
+
+
+def _nz_sentence(case: BalancedCaseResult) -> str:
+    """The stated Nz beside the one the inertia set carries, where they differ
+    (#529 items 2-3); the wording is the balance's
+    (:func:`~sloads.modules.balance.queries.nz_statement`)."""
+    text = nz_statement(case)
+    if text == f"Nz {case.nz:g}":  # note 65 exempt: solver channel
+        return ""
+    return (f" Load factor: {text} -- the TITLE's Nz is the case's stated one; "
+            "the inertia set with its closure field carries the second.")
 
 
 @scoped
@@ -1398,6 +1419,11 @@ def lra_model_bdf(project: Project, *,
         raise ValueError(
             "no balanced case could be assembled -- the LRA model carries the "
             "assembled cases' load sets and has nothing to express")
+    # A gated case past the force-residual acceptance is refused by name, not
+    # written beside it (#529 item 1): the one sentence is the balance's.
+    over = over_residual_sentence(cases)
+    if over:
+        raise LraRefusal(over)
     u = solver_units(system)
     sids, cases = in_subcase_order(cases)
 
@@ -1429,12 +1455,19 @@ def lra_model_bdf(project: Project, *,
         entry = (f"SUBCASE {sid} = "
                  f"{case.case_ref.case_id if case.case_ref else '(no id)'}"
                  f" -- {case.label}{('-' + case.hand) if case.hand else ''}"
-                 f" -- {case.cg} -- Nz {case.nz:g}"  # note 65 exempt: solver channel
+                 f" -- {case.cg} -- {nz_statement(case)}"
                  f"{' -- run ' + run_key if run_key else ''}")
-        head += [f"$ {ln}" for ln in textwrap.wrap(entry, width=70,
-                                                   subsequent_indent="    ")]
+        head += dollar_lines(entry, subsequent_indent="    ")
+    same = identical_load_set_statements(cases)
+    if same:
+        head += ["$", "$ ---------------------------------------- IDENTICAL LOAD SETS"]
+        for line in same:
+            head += dollar_lines(line, initial_indent="- ", subsequent_indent="    ")
     if select_set:
-        head += skipped_block(skipped, system)
+        # The delivered conditions that are not SELECT's and have no subcase of
+        # their own join the record, from the owner the case index reads (#529).
+        head += skipped_block([*skipped, *not_balanced_conditions(project, cases)],
+                              system)
     else:
         head += ["$", "$ The cases of this deck are stated by its caller and are not",
                  "$ SELECT's critical conditions: it carries no record of those."]
@@ -1445,15 +1478,13 @@ def lra_model_bdf(project: Project, *,
     if not_entered:
         head += ["$", "$ ------------------------------ INPUT NOT ENTERED"]
         for line in not_entered:
-            head += [f"$ {ln}" for ln in textwrap.wrap(line, width=70, initial_indent="- ",
-                                                     subsequent_indent="    ")]
+            head += dollar_lines(line, initial_indent="- ", subsequent_indent="    ")
     head.append("$")
     for sid, case in zip(sids, cases):
         head += [
             f"SUBCASE {sid}",
             case_text("LABEL", case.case_ref.case_id if case.case_ref else case.label),
-            case_text("TITLE",
-                      f"{case.label} on the LRA model (Nz={case.nz:g}, {case.cg})"),  # note 65 exempt: solver channel
+            subcase_title(case),
             "  SPC = 1",
             f"  LOAD = {sid}",
             "  DISPLACEMENT = ALL",
@@ -1517,8 +1548,9 @@ def lra_model_bdf(project: Project, *,
         *comment(
             "Determinate, free-free proof: one node, six DOF, on the forward "
             "fuselage chain node nearest the front post (touched by no rigid "
-            "element) -- the recovered reaction IS the case residual stated "
-            "in the balanced-cases table, ~0."),
+            "element) -- the recovered reaction is what remains after each "
+            "case's closure field, ~0; the pre-closure residual that field "
+            "spreads is stated in the comment above each load set."),
         f"SPC1, {SPC_SID}, 123456, {model.support_gid}",
         "$ ------------------------------------------------------------ LOADS",
     ]

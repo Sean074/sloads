@@ -16,7 +16,7 @@ from ...mass_distribution import CaseLoading
 from ...models import BalancedCaseResult, BalancedLoad, CriticalCondition, Project
 from ...power import family_label, is_power_on
 from ...rigid_body import SelfInertia
-from .applied import HUB_THRUST_SOURCE, body_masses, wing_masses
+from .applied import ENGINE_GYRO_SOURCE, HUB_THRUST_SOURCE, body_masses, wing_masses
 from .closure import PointSelfInertia
 from .constants import BALANCED_FUSELAGE_CONDITIONS, BALANCED_WING_CONDITIONS, HANDEDNESS_TOL
 
@@ -269,6 +269,139 @@ def residual_gate_exemptions(cases: Sequence[BalancedCaseResult]) -> List[str]:
         if n:
             out.append(f"{n} {phrase}")
     return out
+
+
+def inertia_nz(case: BalancedCaseResult) -> float:
+    """The load factor the case's inertia set **with its closure field** carries:
+    ``-(sum Fz of the inertia and closure loads) / W`` (#529 items 2-3).
+
+    A flight case applies its inertia at :attr:`~BalancedCaseResult.nz` and the
+    closure field adds ``delta_n``, so the net is ``nz + delta_n``: 2.2 % below the
+    stated Nz on the ATR's W-01, and on a symmetric h-tail condition the pitch
+    acceleration its tail load produces (ATR HT-03 1.00284 stated, 0.618 net). A
+    ground case has no inertia set of its own: its closure field *is* the inertia,
+    so the net is ``delta_n`` alone.
+    """
+    return case.delta_n if is_ground(case) else case.nz + case.delta_n
+
+
+def nz_statement(case: BalancedCaseResult) -> str:
+    """``"Nz 2.60862 stated, 2.55048 in the inertia set"`` -- the case's stated Nz
+    and the one its inertia set carries, where they differ (#529 items 2-3). The
+    one wording for the deck's case map and case header.
+
+    On an h-tail condition the stated Nz is the V-n point's, before the pitch
+    acceleration the tail load produces, and the sentence says so.
+    """
+    net = inertia_nz(case)
+    stated = f"Nz {case.nz:g}"  # note 65 exempt: solver channel
+    if math.isclose(net, case.nz, rel_tol=1e-6, abs_tol=1e-9):
+        return stated
+    if is_htail_condition(case):
+        return f"{stated} before the pitch acceleration, {net:g} net"  # note 65 exempt: solver channel
+    return f"{stated} stated, {net:g} in the inertia set"  # note 65 exempt: solver channel
+
+
+def _load_key(case: BalancedCaseResult) -> Tuple[Tuple[float, ...], ...]:
+    return tuple(sorted((ld.x, ld.y, ld.z, ld.fx, ld.fy, ld.fz, ld.mx, ld.my, ld.mz)
+                        for ld in case.loads))
+
+
+def identical_load_sets(
+    cases: Sequence[BalancedCaseResult],
+) -> List[List[BalancedCaseResult]]:
+    """The groups of two or more cases whose load sets are **identical** -- every
+    load at the same point with the same six components, bit for bit (#529 item 6).
+
+    A gyroscopic case loads every engine at one airplane yaw and pitch rate
+    (design note 66 D-66.4a), so when the engines spin the same way the case
+    built for each mount, and under each FAR reference that states the rates, is
+    one airplane state. Each is delivered under the id of the mount it sizes;
+    this is the owner that says which are one load set, in the deck and the
+    case index alike. In case order.
+    """
+    groups: dict = {}
+    for case in cases:
+        groups.setdefault(_load_key(case), []).append(case)
+    return [g for g in groups.values() if len(g) > 1]
+
+
+def handed_id(case: BalancedCaseResult) -> str:
+    """``"W-05R"`` -- the case's id with its hand, the name a deck subcase has."""
+    from ...case_ids import handed_case_id
+
+    cid = case.case_ref.case_id if case.case_ref else case.label
+    return handed_case_id(cid, case.hand) if case.hand else cid
+
+
+def identical_load_set_statement(group: Sequence[BalancedCaseResult]) -> str:
+    """The one sentence for a group of :func:`identical_load_sets` (#529 item 6)."""
+    from ...case_ids import balanced_subcase_id
+
+    named = ", ".join(f"{handed_id(c)} (SUBCASE {balanced_subcase_id(handed_id(c))})"
+                      for c in group)
+    why = ("the same airplane state (every engine's gyroscopic couples at one yaw "
+           "and pitch rate, design note 66 D-66.4a), delivered under the id of "
+           "each mount and FAR reference it sizes"
+           if all(any(ld.source == ENGINE_GYRO_SOURCE for ld in c.loads) for c in group)
+           else "each delivered under its own id")
+    return (f"IDENTICAL LOAD SET: {named} carry one load set, card for card -- "
+            f"{why}. Solving one of them solves all.")
+
+
+def identical_load_set_statements(cases: Sequence[BalancedCaseResult]) -> List[str]:
+    """One :func:`identical_load_set_statement` per group, for a file header."""
+    return [identical_load_set_statement(g) for g in identical_load_sets(cases)]
+
+
+def over_residual_acceptance(
+    cases: Sequence[BalancedCaseResult],
+) -> List[BalancedCaseResult]:
+    """The gated cases whose force residual exceeds
+    :data:`~.constants.FORCE_RESIDUAL_ACCEPTANCE` (#529 item 1).
+
+    THE owner of the delivery refusal. A gated case (:func:`residual_gate_applies`)
+    whose pre-closure ``Fz`` is past the acceptance is not "a small correction to a
+    balance that nearly held": the weight the case is balanced at and the mass the
+    inertia set is built from disagree, and the closure field would spread that
+    disagreement over the masses as if it were a trim error. No deliverable carries
+    such a case; :func:`refuse_over_residual` says which, by name.
+    """
+    from .constants import FORCE_RESIDUAL_ACCEPTANCE
+
+    return [c for c in cases if residual_gate_applies(c)
+            and abs(c.force_residual_fraction) > FORCE_RESIDUAL_ACCEPTANCE]
+
+
+def over_residual_sentence(cases: Sequence[BalancedCaseResult]) -> str:
+    """The refusal's sentence for the cases :func:`over_residual_acceptance` finds,
+    or ``""`` when there are none. One sentence, so the LRA deck and the issue
+    package refuse in the same words."""
+    from .constants import FORCE_RESIDUAL_ACCEPTANCE
+
+    over = over_residual_acceptance(cases)
+    if not over:
+        return ""
+    named = "; ".join(
+        f"{c.case_ref.case_id if c.case_ref else '(no id)'} {c.label}"
+        f"{('-' + c.hand) if c.hand else ''} at mass/CG case {c.cg!r}: "
+        f"force residual {100.0 * c.force_residual_fraction:.2f} % of n*W"  # note 65 exempt: an error message
+        for c in over)
+    return (f"{len(over)} balanced case(s) do not balance within the "  # note 65 exempt: an error message
+            f"{100.0 * FORCE_RESIDUAL_ACCEPTANCE:.1f} % force-residual acceptance "
+            f"(FORCE_RESIDUAL_ACCEPTANCE): {named}. The weight each is balanced at "
+            "disagrees with the mass its inertia set is built from; check that "
+            "mass/CG case's weight against the weight items. No load is delivered "
+            "from it")
+
+
+def refuse_over_residual(cases: Sequence[BalancedCaseResult]) -> None:
+    """Refuse a delivery that would carry a case past the force-residual
+    acceptance (#529 item 1): the LRA deck and the issue package call this, as
+    they call ``refuse_never_zero`` (design note 93 D-93.3)."""
+    sentence = over_residual_sentence(cases)
+    if sentence:
+        raise ValueError(sentence)
 
 
 #: What the integer in :attr:`BalancedCaseResult.vn_case` actually names, by

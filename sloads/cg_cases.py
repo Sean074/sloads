@@ -48,6 +48,7 @@ __all__ = [
     "CgSeedPlan",
     "cases_for",
     "database_total",
+    "design_weight_name",
     "flight_cases",
     "ground_cases",
     "landing_role_cases",
@@ -166,6 +167,21 @@ def landing_role_cases(project: Project) -> List[CgCase]:
                 f"found {len(hit)} ({[c.name for c in hit]})")
         out.append(hit[0])
     return out
+
+
+def design_weight_name(name: str, loading_weight_lb: float, weight_lb: float) -> str:
+    """``"aft max landing at 36,817 lb"`` -- a roled loading's name when a ground
+    case runs it at another design weight (23.473(a): 23.485/23.493 at the
+    maximum take-off weight), else ``name`` (#529 item 9).
+
+    The one spelling: the assembled ground case is named with it, and the
+    landing module's case id carries it, so the case index, ``gear_loads.csv``
+    and the deck all name the weight the case runs at. An identifier: the
+    weight is written in lb in every unit system.
+    """
+    if abs(weight_lb - loading_weight_lb) <= 1e-6:
+        return name
+    return f"{name} at {weight_lb:,.0f} lb"  # note 65 exempt: an identifier
 
 
 # --------------------------------------------------------------------------- #

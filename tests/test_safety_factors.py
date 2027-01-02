@@ -466,7 +466,7 @@ def test_every_printed_sf_column_is_a_view_of_the_table():
 def test_the_companion_csv_states_the_derived_value_beside_the_override():
     """An override is self-evident in the file, not only in the prose beside it."""
     text = rt.safety_factors_csv(_overridden())
-    assert "Derived SF" in text.splitlines()[0]
+    assert "Derived SF" in _table_lines(text)[0]
     row = next(ln for ln in text.splitlines() if ln.startswith("LEVEL 3-WHEEL,"))
     assert "1.25" in row and "1.5" in row and RowStatus.OVERRIDE in row
 
@@ -475,7 +475,14 @@ def test_the_companion_csv_has_one_row_per_load_type():
     from sloads import load_types
 
     text = rt.safety_factors_csv(io.load_project(_GA))
-    assert len(text.strip().splitlines()) == len(load_types.LOAD_TYPES) + 1
+    assert len(_table_lines(text)) == len(load_types.LOAD_TYPES) + 1
+    # #529 item 22: the file says what its Component column is.
+    assert text.startswith("# COMPONENT: this file's Component is the load type's family")
+
+
+def _table_lines(text):
+    """The CSV's header row and data rows, its ``#`` notes left out."""
+    return [ln for ln in text.strip().splitlines() if not ln.startswith("#")]
 
 
 # --------------------------------------------------------------------------- #

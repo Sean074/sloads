@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import sloads.modules  # noqa: F401
 from sloads import io
+from sloads.export.deck_format import deck_ascii
 from sloads.export.lra_model import lra_model_bdf
 from sloads.feasibility import FLAG_PREFIX
 from sloads.models.report import default_spec
@@ -91,7 +92,8 @@ def test_every_flag_of_a_deck_case_is_under_that_case_s_header(name):
             continue                              # a case the deck names beside another
         header = _header(deck, case.case_ref.case_id)
         for flag in flags:
-            assert f"NOTE: {' '.join(flag.split())}" in header, (case.label, flag)
+            # The deck spells the flag in ASCII (#529 item 5: ``+/-`` for ``±``).
+            assert f"NOTE: {' '.join(deck_ascii(flag).split())}" in header, (case.label, flag)
             seen += 1
     assert seen, f"{name} delivers flagged cases; none was found in its deck"
 

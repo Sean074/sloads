@@ -462,6 +462,46 @@ def _stated_speed(case: WingLoadCase, vp: Optional[VnPoint],
     return fallback
 
 
+def rolling_speed_statements(project: Project,
+                             sources: Optional[WingCaseSources] = None) -> List[str]:
+    """Where a wing case's rows state a speed its V-n point does not (#529 item 11).
+
+    An accelerated-roll case (23.349(a)(2)) is computed at condition A's air
+    point (:func:`~sloads.modules.rolling.complete_rolling_case`, design note 52
+    D-52.2), so its wing rows state that speed; its V-n point -- the one the
+    balanced case, the selection and the V-n file state -- is a roll point at a
+    nearby speed. Both are stated, one sentence per case, by this owner: the
+    case index and the wing files read it. Empty when the two agree to the
+    printed 0.1 kt.
+    """
+    from .rolling import ACCEL_ROLL_SLOTS
+
+    wm = project.wing_mass
+    if wm is None:
+        return []
+    src = _sources(project, sources)
+    cases = resolve_wing_cases(project, wm, src)
+    out: List[str] = []
+    for i, case in enumerate(cases):
+        if family_label(case.name) not in ACCEL_ROLL_SLOTS or case.case is None:
+            continue
+        vp = src.vn.get(case.case)
+        ref = wing_case_ref(project, i, case, src, cases)
+        if vp is None or ref.speed_kt is None:
+            continue
+        stated = format_value(ref.speed_kt, "kt(EAS)")
+        point = format_value(vp.v_eas_kt, "kt(EAS)")
+        if stated == point:
+            continue
+        out.append(
+            f"{ref.case_id} {case.name}: its wing rows state {stated} kt, condition "
+            "A's air point -- the speed its air load is computed at (23.349(a)(2), "
+            f"design note 52 D-52.2) -- beside its V-n point, case {vp.case}, at "
+            f"{point} kt, which the balanced case, the selection and the V-n file "
+            "state.")
+    return out
+
+
 def wing_case_ref(project: Project, index: int, case: WingLoadCase,
                   sources: Optional[WingCaseSources] = None,
                   cases: Optional[Sequence[WingLoadCase]] = None) -> CaseRef:
@@ -588,6 +628,19 @@ MODULE_NAME = "wing_inertia"
 
 
 @stamps_factors
+def factor_label(nz: float, nx: float) -> str:
+    """A wing case's factors as its title states them (#529 item 19).
+
+    ``nz`` is WINGINER's inertia-sign factor (``-NZ``, inertia opposes the air
+    load), so the airplane load factor -- the ``Nz`` the selection and the V-n
+    file print -- is its negation. Both are stated, each named, so a reader
+    comparing ``Nz=-2.61`` here with ``2.609`` in ``select.csv`` is not left to
+    find the sign in the report. ``nx`` is the inertia drag factor ``-DX/W``.
+    """
+    return (f"Nz={format_value(-nz + 0.0, 'g')}, inertia factor "
+            f"{format_value(nz, 'g')}, Nx={format_value(nx, 'g')}")
+
+
 def build_wing_inertia(project: Project,
                        cases: Optional[Sequence[WingLoadCase]] = None, *,
                        sources: Optional[WingCaseSources] = None,
@@ -640,7 +693,7 @@ def run(project: Project) -> ModuleResult:
     for r in results:
         root = r.stations[0]
         conditions.append(ConditionResult(
-            title=f"Wing inertia loads: {r.case} (Nz={format_value(r.nz, 'g')}, Nx={format_value(r.nx, 'g')})",
+            title=f"Wing inertia loads: {r.case} ({factor_label(r.nz, r.nx)})",
             far_reference="23.301(b)",
             values=[
                 LoadValue("Root shear Sz", root.sz, "lb", key="root_shear_sz"),

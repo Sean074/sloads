@@ -29,7 +29,7 @@ Pure: no I/O, no Streamlit.
 
 from __future__ import annotations
 
-from typing import Callable, Dict, List, NamedTuple, Optional, Sequence
+from typing import Callable, Dict, List, Mapping, NamedTuple, Optional, Sequence
 
 from ..applicability import engine_failure_not_applicable
 from ..models import Project
@@ -121,7 +121,12 @@ def _not_turboprop(project: Project) -> Optional[str]:
 FAR23_SUBPART_C: Sequence[Regulation] = (
     Regulation("23.301", "Loads — limit/ultimate and the 1.5 factor",
                ("23.301",), "select / net_loads"),
-    Regulation("23.321", "Flight loads — general", ("23.321",), "flight_envelope"),
+    # 23.321 states the general requirements of flight loads; the loads are those
+    # of the envelope and its factors (23.333, 23.337, 23.341), and the balanced
+    # V-n conditions that cite it by name are not among the report's sections, so
+    # it is credited through its carriers (#529 item 24, the #469 pattern).
+    Regulation("23.321", "Flight loads — general", ("23.321",), "flight_envelope",
+               through=("23.333", "23.337", "23.341")),
     Regulation("23.331", "Symmetrical flight conditions", ("23.331",), "select"),
     Regulation("23.333", "Flight envelope (manoeuvring and gust)",
                ("23.333",), "flight_envelope"),
@@ -222,29 +227,51 @@ class CoverageRow(NamedTuple):
         return self.status == NOT_ANALYSED
 
 
-def _counts_by_prefix(far_references: Sequence[str]) -> Dict[str, int]:
-    """How many produced conditions cite each regulation prefix."""
-    out: Dict[str, int] = {}
-    for ref in far_references:
+def _counts_by_prefix(far_references: Sequence[str],
+                      case_ids: Optional[Sequence[Optional[str]]] = None,
+                      ) -> Dict[str, int]:
+    """How many produced cases cite each regulation prefix.
+
+    With ``case_ids`` (parallel to ``far_references``) a regulation counts the
+    distinct case ids citing it, not the result blocks: a module emits a case
+    once per view (the 23.367 fin cases appear as both a load block and a
+    history block), and the column is headed "Cases" (#529 item 24). A reference
+    with no case id counts once on its own.
+    """
+    seen: Dict[str, set] = {}
+    for i, ref in enumerate(far_references):
         if not ref:
             continue
+        cid = case_ids[i] if case_ids is not None and i < len(case_ids) else None
+        key: object = cid if cid else ("#", i)
         tokens = [t.strip() for t in str(ref).split("/") if t.strip()]
         for reg in FAR23_SUBPART_C:
             if any(t.startswith(pfx) for t in tokens for pfx in reg.prefixes):
-                out[reg.far] = out.get(reg.far, 0) + 1
-    return out
+                seen.setdefault(reg.far, set()).add(key)
+    return {far: len(keys) for far, keys in seen.items()}
 
 
-def coverage_matrix(project: Project, far_references: Sequence[str]) -> List[CoverageRow]:
+def coverage_matrix(project: Project, far_references: Sequence[str], *,
+                    case_ids: Optional[Sequence[Optional[str]]] = None,
+                    refused: Optional[Mapping[str, str]] = None,
+                    ) -> List[CoverageRow]:
     """Classify every regulation in the static table against one run.
 
     ``far_references`` is every ``far_reference`` the run produced (duplicates
-    included -- the count is reported). A regulation is *covered* when any of them
-    starts with one of its prefixes, or when it is a general paragraph and a row
-    it is credited ``through`` is covered; otherwise the row's ``na_when``
-    predicate decides between *not applicable* (with a reason) and *not analysed*.
+    included); ``case_ids``, parallel to it, makes the count one of distinct
+    cases. A regulation is *covered* when any of them starts with one of its
+    prefixes, or when it is a general paragraph and a row it is credited
+    ``through`` is covered.
+
+    ``refused`` maps a module (step) name to its refusal of inputs that are
+    present (``SectionResults.refused``). An uncovered row whose module refused
+    is *not analysed* with that message, which outranks ``na_when``: the run
+    did not decide the airplane has no such condition, it refused to compute it
+    (#529 item 25). Otherwise the row's ``na_when`` predicate decides between
+    *not applicable* (with a reason) and *not analysed*.
     """
-    counts = _counts_by_prefix(far_references)
+    counts = _counts_by_prefix(far_references, case_ids)
+    refused = refused or {}
     by_far = {reg.far: reg for reg in FAR23_SUBPART_C}
 
     def carriers_covered(reg: Regulation) -> List[str]:
@@ -266,6 +293,13 @@ def coverage_matrix(project: Project, far_references: Sequence[str]) -> List[Cov
                     reg.far, reg.title, reg.module, COVERED, 0,
                     "a general paragraph, covered through " + ", ".join(hits)))
                 continue
+        refusals = [(m, refused[m]) for m in _module_names(reg) if m in refused]
+        if refusals:
+            rows.append(CoverageRow(
+                reg.far, reg.title, reg.module, NOT_ANALYSED, 0,
+                "; ".join(f"the {m} module refused this run's inputs: "
+                          f"{msg.rstrip('.')}" for m, msg in refusals)))
+            continue
         if not reg.in_suite:
             rows.append(CoverageRow(
                 reg.far, reg.title, reg.module, OUT_OF_SCOPE, 0,
@@ -288,6 +322,11 @@ def coverage_matrix(project: Project, far_references: Sequence[str]) -> List[Cov
                 "condition citing it — check its inputs are present",
             ))
     return rows
+
+
+def _module_names(reg: Regulation) -> List[str]:
+    """The module names a row's ``module`` cell lists (``"engine / one_engine_out"``)."""
+    return [m.strip() for m in reg.module.split("/") if m.strip()]
 
 
 def coverage_summary(rows: Sequence[CoverageRow]) -> Dict[str, int]:

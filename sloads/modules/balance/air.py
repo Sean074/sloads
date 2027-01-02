@@ -507,7 +507,7 @@ def build_balanced_cases(
         if cond.component == "wing":
             for slot in also_slots(cond.note):
                 own_id = f"{cond.case_ref.case_id} " if cond.case_ref else ""
-                record.append(_skip(replace(cond, label=slot), "same-point",
+                record.append(_skip(replace(cond, label=slot, case_ref=None), "same-point",
                                     stated=unit_text(f" = {own_id}{cond.label}")))
         unb = 0.0
         lateral: Sequence[BalancedLoad] = ()
