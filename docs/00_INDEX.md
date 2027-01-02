@@ -259,6 +259,7 @@ Structure per design note 34 ([`25_notes/34_oracle_user_guide_note.md`](25_notes
 | [`F_typical_questions.md`](60_guide/F_typical_questions.md) | Appendix F — Typical questions |
 | [`GUI_USER_GUIDE.md`](60_guide/GUI_USER_GUIDE.md) | GUI User Guide |
 | [`LIMITATIONS.md`](60_guide/LIMITATIONS.md) | Known Limitations and Open Items |
+| [`SCORECARD.md`](60_guide/SCORECARD.md) | Scorecard |
 
 ---
 

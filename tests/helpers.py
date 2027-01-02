@@ -24,6 +24,7 @@ Test input builders live next door in :mod:`fixtures`; no test module imports
 another test module.
 """
 
+import os
 from typing import Dict
 
 
@@ -210,3 +211,35 @@ def isa_1976(altitude_ft: float):
         t = t0 - lapse * h11
         sigma = (t / t0) ** (g0 / (r * lapse) - 1.0) * _m.exp(-g0 * (h - h11) / (r * t))
     return _m.sqrt(1.4 * r * t) / (1852.0 / 3600.0), sigma
+
+
+#: The register of approved corrections, ``docs/20_theory/02_approved_corrections.md``.
+CORRECTIONS_REGISTER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                    "docs", "20_theory", "02_approved_corrections.md")
+
+#: The register marks a correction that is approved but whose implementing step has
+#: not landed with ``ships with ...`` in its heading suffix (the register's policy
+#: paragraph). Such an entry is a promise, not a deviation the delivered numbers carry.
+PENDING_MARKER = "ships with"
+
+
+def register_entries(text, state):
+    """``### `` headings under one ``## `` section of the register's ``text``, as
+    ``(title, pending)`` pairs -- the title with its ``*(approved ...)*`` suffix
+    stripped, and whether the suffix carries :data:`PENDING_MARKER`.
+
+    ``state`` is the section heading to read ("Register", "Considered and
+    declined"). Parsing stops at the next ``## `` so that a *withdrawn* or
+    *declined* entry can never be mistaken for an approved one -- which is the
+    whole reason the register keeps them in separate sections. The approval date
+    is register metadata, not part of the entry's identity, so it is dropped.
+    """
+    out, inside = [], False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            inside = line[3:].strip() == state
+            continue
+        if inside and line.startswith("### "):
+            head, _, suffix = line[4:].strip().partition(" *(")
+            out.append((head.strip(), PENDING_MARKER in suffix))
+    return out

@@ -84,6 +84,8 @@ Both ship with the tool: load them from the sidebar's **New from example**.
   LIMIT-load statement.
 - [Known limitations and open items](LIMITATIONS.md) — what sloads does not yet
   calculate; read it before relying on a load.
+- [Scorecard](SCORECARD.md) — what runs for each example, from its project file
+  to its solved deck, and how far each check is independent of sloads.
 - [Appendix C — Troubleshooting](C_troubleshooting.md) — what the tool's
   messages mean.
 - [Appendix D — Where next](D_where_next.md) — the rest of the application.

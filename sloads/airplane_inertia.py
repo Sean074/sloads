@@ -13,6 +13,9 @@ engine-out march (23.367) take the inertia from:
   masses, so it takes the rod estimate and says so (Q4);
 * ``rod_estimate``: the original programs' own inertias -- SELECT.BAS's slender rods,
   or an entered ``izz_slugft2``; ONENGOUT's from the weight data base's items.
+
+The distributed basis departs from the manual, which estimates both inertias from
+weight and length: ``docs/20_theory/02_approved_corrections.md`` §airplane-inertia.
 """
 
 from __future__ import annotations

@@ -4040,7 +4040,8 @@ def _pull_up_table(project: Project,
     CG name (OR-110), not recomputed. The 50 per cent tail MAC station is the
     entered one (OR-112): the manual prints zero in these two blocks while its
     own tail-loads echo states the real station, and its own arithmetic closes
-    only with the real one.
+    only with the real one (``docs/20_theory/02_approved_corrections.md``
+    §FS50-htail).
     """
     conditions = _conditions(results.get(_SELECT_MODULE), system)
     if not conditions:

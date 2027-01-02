@@ -17,7 +17,7 @@ Each analysis module's entry, with the name it is registered and run under. Its 
 | `modules.flight_envelope.run` (flight_envelope) | Flight envelope (V-n diagram) + balancing tail loads, from FLTLOADS.BAS | FLTLOADS.BAS; 23.333; Ch 8; FLTLOADS.BAS subroutine 3900; Ch 7; 23.341; and 2 more | — | 5 |
 | `modules.select.run` (select) | Critical-load selection (SELECT.BAS, Reference 1 Ch 9) | SELECT.BAS; Ch 9; SELECT.BAS subroutine 3000; 23.333(b); 23.333(c); 23.349(a); and 10 more | — | 9 |
 | `modules.balloads.run` (balloads) | Balanced-tail-load verification utility (BALLOADS.BAS, Reference 1 Ch 8-9) | BALLOADS.BAS; Ch 8; Ch 9 | — | 1 |
-| `modules.landing.run` (landing) | Landing / ground loads, from LGFACTOR.BAS and LANDLOAD.BAS (Reference 1 Ch 20) | LGFACTOR.BAS; LANDLOAD.BAS; Ch 20; 23.473(d); 23.473(g); 23.473; and 4 more | — | 16 |
+| `modules.landing.run` (landing) | Landing / ground loads, from LGFACTOR.BAS and LANDLOAD.BAS (Reference 1 Ch 20) | LGFACTOR.BAS; LANDLOAD.BAS; Ch 20; 23.473(d); 23.473(g); 23.473; and 5 more | — | 16 |
 | `modules.tail_span.run` (tail_span) | Spanwise empennage load distribution -- the tail's structural deliverable | Ch 10; 23.427(a) | — | 3 |
 | `modules.wing_inertia.run` (wing_inertia) | Wing inertia loads along the 25% chord, from WINGINER.BAS | WINGINER.BAS; 23.301(b); WINGINER.BAS lines 690-880; Appendix C p455-458; Ch 13 | — | 3 |
 | `modules.balance.run` (balance) | Balanced free-free airplane cases -- wing tip to wing tip, nose to tail | 23.349; 23.427(a) | — | 3 |

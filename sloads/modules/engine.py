@@ -556,7 +556,8 @@ def condition_361_a1(inp: EngineInput) -> ConditionResult:
     regardless of certification basis. McMaster's manual encodes the pre-23-45
     *unfactored* form (Appendix A prints 554.39 ft-lb for the IO-520-BB); this
     suite applies the correction (737.34 ft-lb) -- an approved, documented
-    deviation from the oracle (see CLAUDE.md "Approved corrections to the source").
+    deviation from the oracle (``docs/20_theory/02_approved_corrections.md``
+    §23.361(a)(1)).
     For a turbopropeller the result (1.25 x mean takeoff torque) is identical to
     25.361(a)(1)(i).
     """
@@ -649,7 +650,7 @@ def condition_361_a3(inp: EngineInput) -> ConditionResult:
     certification basis. McMaster's manual / ``ENGLOADS.BAS`` (``TTP=1.6*ENGTORQ``)
     encode the pre-23-45 form (1.6 x mean only), so this is an approved, documented
     deviation from the oracle -- the same correction already applied to
-    ``condition_361_a1`` (see CLAUDE.md "Approved corrections to the source").
+    ``condition_361_a1`` (``docs/20_theory/02_approved_corrections.md`` §23.361(a)(3)).
     """
     ppwt = combined_weight(inp)
     cg = combined_cg(inp)

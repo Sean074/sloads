@@ -52,6 +52,7 @@ _GENERATED = {os.path.join("docs", "60_guide", "DATA_DICTIONARY.md"),
               os.path.join("docs", "20_theory", "METHODS.md")}
 _METHODS_SCRIPT = os.path.join(_ROOT, "scripts", "methods.py")
 _LIMITATIONS_SCRIPT = os.path.join(_ROOT, "scripts", "limitations.py")
+_SCORECARD_SCRIPT = os.path.join(_ROOT, "scripts", "scorecard.py")
 
 #: (name, pattern) — each is a claim about the code's *current* state that a
 #: constant, CI, or a generated file owns instead. Word-form numbers ("two
@@ -280,6 +281,29 @@ def test_the_method_map_is_the_generator_output():
         assert mod.render(found) == fh.read(), "run scripts/methods.py --write"
     assert sorted(m["module"] for m in found if m["module"]) == sorted(registry.available())
     assert mod.problems(found) == []
+
+
+# --- SCORECARD = the examples, run (design note 91, G-91.5) -----------------
+
+
+def test_the_scorecard_is_the_generator_output():
+    """`docs/60_guide/SCORECARD.md` is written by `scripts/scorecard.py --write`: each
+    example run from its project file to its deck, with what the balanced cases, the
+    sbeam solve test, the validation matrix and the gate manifest state of it. It has a
+    row for every example."""
+    spec = importlib.util.spec_from_file_location("scorecard_script", _SCORECARD_SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod    # its dataclasses look their module up by name
+    spec.loader.exec_module(mod)
+    found = mod.collect()
+    with open(mod.PAGE, encoding="utf-8") as fh:
+        page = fh.read()
+    assert mod.render(found, mod.evidence()) == page, "run scripts/scorecard.py --write"
+    examples = sorted(f[:-len(".project.json")] for f in os.listdir(os.path.join(_ROOT, "examples"))
+                      if f.endswith(".project.json"))
+    assert [e.name for e in found] == examples and len(examples) == 5
+    for name in examples:
+        assert page.count(f"| `{name}` |") == 2, name
 
 
 # --- INDEX = the generator's output (#359) ---------------------------------

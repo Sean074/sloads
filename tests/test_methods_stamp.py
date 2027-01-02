@@ -26,6 +26,7 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import sloads.modules  # noqa: F401
+from helpers import CORRECTIONS_REGISTER, register_entries  # noqa: E402
 from sloads import io
 from sloads.report import applied as ap
 from sloads.report import tables as rt
@@ -125,47 +126,14 @@ def test_statement_states_ultimate_and_the_default_factor():
     assert "1.5" in text and "23.303" in text
 
 
-#: The register of record. The guard below reads it rather than trusting the
-#: tuple, so this path is part of the contract.
-_REGISTER = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-    "docs", "20_theory", "02_approved_corrections.md",
-)
-
-
-#: The register marks a correction that is approved but whose implementing
-#: step has not landed with ``ships with ...`` in its heading suffix (policy
-#: paragraph of the register). Such an entry is a promise, not a deviation the
-#: delivered numbers carry, so the statement must NOT declare it yet -- the
-#: implementing step drops the marker and declares it in the same change.
-_PENDING_MARKER = "ships with"
-
-
+#: The register of record (``helpers.CORRECTIONS_REGISTER``). The guard below reads
+#: it rather than trusting the tuple, so its path is part of the contract.
 def _register_headings(state):
-    """``### `` headings under one ``## `` section of the register, as
-    ``(title, pending)`` pairs -- the title with its suffix stripped, and whether
-    the suffix carries the ``ships with`` marker.
-
-    ``state`` is the section heading to read ("Register", "Considered and
-    declined"). Parsing stops at the next ``## `` so that a *withdrawn* or
-    *declined* entry can never be mistaken for an approved one -- which is the
-    whole reason the register keeps them in separate sections.
-    """
-    out, inside = [], False
-    with open(_REGISTER, encoding="utf-8") as fh:
-        for line in fh:
-            if line.startswith("## "):
-                inside = line[3:].strip() == state
-                continue
-            if inside and line.startswith("### "):
-                title = line[4:].strip()
-                # Drop the trailing "*(approved 2026-08-17, issue #26)*" suffix:
-                # the approval date is register metadata, not part of the entry's
-                # identity, and pinning it here would make every re-approval a
-                # code edit.
-                head, _, suffix = title.partition(" *(")
-                out.append((head.strip(), _PENDING_MARKER in suffix))
-    return out
+    """``(title, pending)`` of every ``### `` entry under one ``## `` section of the
+    register (:func:`helpers.register_entries`, which the corrections guard
+    ``test_approved_corrections.py`` reads the register with too)."""
+    with open(CORRECTIONS_REGISTER, encoding="utf-8") as fh:
+        return register_entries(fh.read(), state)
 
 
 def test_statement_lists_every_approved_correction():
@@ -179,7 +147,7 @@ def test_statement_lists_every_approved_correction():
     tuple for up to three weeks (2026-09-04 review R-3, issue #174). The register
     is the authority ``CLAUDE.md`` names, so the register is what the guard reads.
     """
-    declared = [heading for heading, _, _ in APPROVED_CORRECTIONS]
+    declared = [heading for heading, _, _, _ in APPROVED_CORRECTIONS]
     entries = _register_headings("Register")
     approved = [h for h, pending in entries if not pending]
     pending = [h for h, is_pending in entries if is_pending]
@@ -210,7 +178,7 @@ def test_statement_lists_every_approved_correction():
 
     # ...and every declared entry actually reaches the deliverable.
     text = methods_statement(_project(_GA))
-    for _, label, body in APPROVED_CORRECTIONS:
+    for _, _, label, body in APPROVED_CORRECTIONS:
         assert f"  {label}: " in text, label
         assert body in text, label
 
@@ -224,7 +192,7 @@ def test_the_statement_declares_no_correction_the_register_declined():
     deviation the owner refused — worse than an undeclared one, because it is a
     false claim rather than a silent omission.
     """
-    declared = {heading for heading, _, _ in APPROVED_CORRECTIONS}
+    declared = {heading for heading, _, _, _ in APPROVED_CORRECTIONS}
     for state in ("Withdrawn from scope", "Considered and declined"):
         for heading in _register_headings(state):
             assert heading not in declared, (heading, state)

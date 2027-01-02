@@ -11,7 +11,8 @@ reverse). ``tests/test_constants.py`` grep-guards both directions.
 **Value policy: exact by default.** Where a ``.BAS`` program truncated a value
 (3.1416, 57.3, 32.2, 295, 1.15*88/60) the exact value is used; a truncated value
 survives only as a named ``*_SUITE`` twin beside its exact owner, with the printed
-oracle that requires it cited (register: ``docs/20_theory/02_approved_corrections.md``).
+oracle that requires it cited (register: ``docs/20_theory/02_approved_corrections.md``
+§BAS-constants).
 The manual's figures are tolerance oracles (+-0.1 %), which every such move was
 measured against before it was made.
 """

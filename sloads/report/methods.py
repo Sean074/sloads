@@ -81,12 +81,18 @@ STANDING_DISCLAIMER = (
 #: deliverable, which is the whole point of declaring it. Kept in the register's
 #: own order, which is chronological by approval.
 #:
-#: ``(register_heading, label, text)``. The first field is the register entry's
+#: ``(register_heading, key, label, text)``. The first field is the register entry's
 #: ``###`` heading, verbatim and up to the ``*(approved ...)*`` suffix; it never
 #: prints. It exists so ``tests/test_methods_stamp.py`` can check this tuple
 #: against the register **itself** rather than against the statement rendered
 #: from it -- the guard was previously circular and could not see four missing
 #: entries (2026-09-04 review R-3, issue #174).
+#:
+#: ``key`` is what the code cites the correction by, where it departs from the
+#: source: a comment or docstring naming the register and then the key,
+#: ``02_approved_corrections.md`` ``§<key>`` (design note 91, D-91.9). It never
+#: prints. ``tests/test_approved_corrections.py`` holds the register and the code
+#: to each other through it, both ways: every entry cited, every citation an entry.
 #:
 #: ``label`` opens the printed line. It is the **FAR reference where a single
 #: regulation governs the deviation, and the source program otherwise** (owner
@@ -97,18 +103,22 @@ STANDING_DISCLAIMER = (
 APPROVED_CORRECTIONS = (
     ("23.361(a)(1) takeoff-torque factor",
      "23.361(a)(1)",
+     "23.361(a)(1)",
      "Takeoff-torque factor: the mean-torque factor is applied to the "
      "takeoff case too, per AC 23-19A / Amdt 23-45; the manual prints "
      "the pre-amendment unfactored value."),
     ("23.361(a)(3) turboprop-malfunction mean-torque factor",
      "23.361(a)(3)",
+     "23.361(a)(3)",
      "Turboprop-malfunction case uses the mean-torque factor rather "
      "than the manual's unfactored torque."),
     ("23.427(a) unsymmetrical-tail candidate set",
      "23.427(a)",
+     "23.427(a)",
      "Unsymmetrical-tail search restores the full SELECT.BAS candidate "
      "set, including the two conditions the printed listing omits."),
     ("Truncated `.BAS` constants go exact; the surviving `*_SUITE` twin",
+     "BAS-constants",
      "CONSTANTS",
      "Shared constants the source truncated -- 57.3 deg/rad, 32.2 for g, "
      "the V^2/295 dynamic-pressure divisor, 1.15*88/60 for kt->ft/s and "
@@ -118,6 +128,7 @@ APPROVED_CORRECTIONS = (
      "the suite kt->ft/s factor is kept for VSF alone, because the "
      "ENGLOADS gyro-thrust oracle prints its truncated form."),
     ("LANDLOAD's `BETA` carries the wrong sign on attitudes 2 and 3",
+     "LANDLOAD-BETA",
      "LANDLOAD",
      "The landing-gear resultant angle BETA is (GAMMA - ground angle) on "
      "every attitude, per the manual's own construction figures; the "
@@ -126,6 +137,7 @@ APPROVED_CORRECTIONS = (
      "braked-roll cases (23.479(a), 23.493)."),
     ("LANDLOAD's airplane-datum lift term and moment transform carry the same "
      "wrong sign",
+     "LANDLOAD-datum",
      "LANDLOAD",
      "The airplane-datum wing-lift term and the roll/yaw moment transform "
      "are rotated through the case's own measured ground angle rather "
@@ -133,6 +145,7 @@ APPROVED_CORRECTIONS = (
      "drag component aft and rotated moments opposite to the forces they "
      "act with (23.479-23.483)."),
     ("WINGGEOM's strip sum goes closed-form",
+     "WINGGEOM",
      "WINGGEOM",
      "Surface area, MAC and the two first moments are integrated in "
      "closed form from the entered leading- and trailing-edge polylines, "
@@ -142,6 +155,7 @@ APPROVED_CORRECTIONS = (
      "because the entered planform is the input and the printed derived "
      "values carry WINGGEOM's own discretisation error."),
     ("`FS 50 PERCENT HORIZ TAIL` prints the real station, not zero",
+     "FS50-htail",
      "SELECT",
      "The fuselage-loads summary states the entered fuselage station of "
      "the 50 per cent horizontal-tail MAC; the source prints zero there "
@@ -149,6 +163,7 @@ APPROVED_CORRECTIONS = (
      "pitching moment printed beside it closes only against. Nothing "
      "computed is affected: the printed cell is read by no calculation."),
     ("23.349(a)(2) other-side percentage — 75 % flat, not the manual's 70→75 %",
+     "23.349(a)(2)",
      "23.349(a)(2)",
      "Accelerated roll: the other wing carries 75 per cent of the semispan "
      "airload at every weight, per 23.349(a)(2) as amended by Amdt 23-48; "
@@ -159,6 +174,7 @@ APPROVED_CORRECTIONS = (
      "side's air load, condition A's, is unchanged."),
     ("LGFACTOR's energy ratio is the gear factor, not the airplane load factor",
      "23.473(e)",
+     "23.473(e)",
      "Landing load factor: LGFACTOR's drop-test energy ratio is the peak "
      "gear force over the weight -- the ground reaction factor NLG -- and "
      "the airplane inertia factor is NLG + L, per 23.473(e) and LANDLOAD's "
@@ -167,6 +183,7 @@ APPROVED_CORRECTIONS = (
      "printed N is locked as NLG, and the gear reactions rise wherever the "
      "energy value governs."),
     ("Subroutine 10000: two fits of one figure, one per surface",
+     "SUB10000",
      "23.367 / 23.423",
      "Large-deflection control effectiveness: the source lists two fits "
      "of the same published chart. The one-engine-out rudder uses "
@@ -175,6 +192,7 @@ APPROVED_CORRECTIONS = (
      "which gives the larger load. The static rudder conditions take no "
      "large-deflection reduction."),
     ("The airplane's inertia comes from its distributed masses",
+     "airplane-inertia",
      "23.423(b) / 23.443(c) / 23.367",
      "Airplane inertia: on the distributed inertia basis the checked-"
      "manoeuvre, side-gust and engine-out loads use the pitch and yaw "
@@ -184,6 +202,7 @@ APPROVED_CORRECTIONS = (
      "basis this project is on."),
     ("The wing panel mass acts where the wing item is entered",
      "WINGINER",
+     "WINGINER",
      "Wing panel mass: the panel's strips keep the manual's spanwise shape "
      "and are centred on the entered wing item's own station and waterline, "
      "as the balanced deck has them; the manual puts them on the 50% chord "
@@ -191,11 +210,13 @@ APPROVED_CORRECTIONS = (
      "difference; shear and bending do not."),
     ("The side gust's lateral mass ratio follows 23.443(c)",
      "23.443(c)",
+     "23.443(c)",
      "Side gust: the lateral mass ratio is the regulation's, 2W/(rho c g a S) "
      "multiplied by (K/l)^2; the original program divides by it, which holds "
      "the gust alleviation factor at its 0.88 limit and gives a fin load 3 to "
      "5% higher."),
     ("The body's load on the wing takes off everything the wing carries",
+     "body-on-wing",
      "SELECT fuselage",
      "Fuselage load on the wing: the wing lift less, at the case's load "
      "factor, everything the wing carries in that payload case (structure, "
@@ -203,6 +224,7 @@ APPROVED_CORRECTIONS = (
      "wing reaction; the manual takes off the wing's own weight only. The "
      "maximum down load on the wing is searched on it."),
     ("The checked pull-up's unbalanced moment is nose-up positive",
+     "checked-pitch-sign",
      "SELECT h-tail",
      "Unbalanced pitching moment about the CG of the 23.423(b) checked "
      "manoeuvres: stated nose-up positive, as the unchecked ones are; the "
@@ -757,7 +779,7 @@ def methods_statement(
 
     # 5. Approved corrections ------------------------------------------------ #
     L.append("APPROVED CORRECTIONS (deliberate, documented deviations from the source manual):")
-    L.extend(f"  {label}: {text}" for _, label, text in APPROVED_CORRECTIONS)
+    L.extend(f"  {label}: {text}" for _, _, label, text in APPROVED_CORRECTIONS)
     L.append("")
 
     # 6. Known limitations --------------------------------------------------- #
