@@ -161,6 +161,7 @@ line is the single owner of that question; a row here never repeats it (#187).
 | [`91_documentation_pattern_note.md`](25_notes/91_documentation_pattern_note.md) | Documentation on the ssize and sprelim pattern (design note 91; #414) |
 | [`92_run_case_register_note.md`](25_notes/92_run_case_register_note.md) | The run-case register: a run id for every case, a release id for the selected ones, and the assessment tool (design note 92; #531) |
 | [`93_zero_ruling_note.md`](25_notes/93_zero_ruling_note.md) | What a zero means in each input field: one column of the field registry (design note 93; #537) |
+| [`94_html_report_note.md`](25_notes/94_html_report_note.md) | Design note 94: the technical report rendered as HTML, a reading copy (#545, tier L) |
 
 ## 30_future — Future development
 
