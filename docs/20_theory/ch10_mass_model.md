@@ -9,7 +9,7 @@ loading behind each CG case, fuel in its tanks, the longitudinal mass distributi
 the fuselage beam (chapter 6), the two design weights and consumable fuel
 (14 CFR 23.473(b), (c)), the airplane inertia the empennage and engine-out cases use, and
 the configuration summary read off the same inputs. The exported `CONM2` mass model and
-the masses on the LRA beam's grids are checked here; the deck itself is chapter 11.
+the masses on the LRA beam's grids are checked here; the deck itself is chapter 12.
 
 The rules of record for the two design weights are the hub's *The two design weights and
 consumable fuel* ([`00_theory_sources.md`](00_theory_sources.md)).

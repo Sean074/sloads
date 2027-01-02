@@ -329,8 +329,10 @@ def gust_at_vf(project: Project) -> Optional[float]:
     :func:`~sloads.constants.gust_ude_fps` internals ("F" reference, Ude 25 fps), the same
     flaps-down configuration(s) x FLIGHT CG cases, under the same
     flaps-at-sea-level-only rule (FLTLOADS.BAS line 3000) -- so the derived NG
-    is **bit-for-bit** the factor of the envelope's own GUST VF case (gate
-    G-OV-2). Deliberately not a re-spelling via ``vn_diagram`` (whose
+    is exactly the **target** factor the envelope's own GUST VF case balances
+    to (gate G-OV-2). The balanced case lands within the balance's ±0.005 NZ
+    stop of it, not on it: 2.3041 against 2.3007 on ga6_normal (CG4,
+    Chapter 3's worked example). Deliberately not a re-spelling via ``vn_diagram`` (whose
     ``GustInputs`` has no "F" branch): a second chain would be the drift this
     note cures. ``None`` -- and the consumer's blank field then stays 0, the
     pre-note behaviour -- when there is no flaps-down coefficient set, no

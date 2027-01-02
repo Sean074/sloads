@@ -128,7 +128,7 @@ APPROVED_CORRECTIONS = (
      "the suite kt->ft/s factor is kept for VSF alone, because the "
      "ENGLOADS gyro-thrust oracle prints its truncated form."),
     ("LANDLOAD's `BETA` carries the wrong sign on attitudes 2 and 3",
-     "LANDLOAD-BETA",
+     "LANDLOAD-beta-sign",
      "LANDLOAD",
      "The landing-gear resultant angle BETA is (GAMMA - ground angle) on "
      "every attitude, per the manual's own construction figures; the "
@@ -145,7 +145,7 @@ APPROVED_CORRECTIONS = (
      "drag component aft and rotated moments opposite to the forces they "
      "act with (23.479-23.483)."),
     ("WINGGEOM's strip sum goes closed-form",
-     "WINGGEOM",
+     "WINGGEOM-strip-sum",
      "WINGGEOM",
      "Surface area, MAC and the two first moments are integrated in "
      "closed form from the entered leading- and trailing-edge polylines, "
@@ -155,7 +155,7 @@ APPROVED_CORRECTIONS = (
      "because the entered planform is the input and the printed derived "
      "values carry WINGGEOM's own discretisation error."),
     ("`FS 50 PERCENT HORIZ TAIL` prints the real station, not zero",
-     "FS50-htail",
+     "SELECT-fs50-htail",
      "SELECT",
      "The fuselage-loads summary states the entered fuselage station of "
      "the 50 per cent horizontal-tail MAC; the source prints zero there "
@@ -183,7 +183,7 @@ APPROVED_CORRECTIONS = (
      "printed N is locked as NLG, and the gear reactions rise wherever the "
      "energy value governs."),
     ("Subroutine 10000: two fits of one figure, one per surface",
-     "SUB10000",
+     "SELECT-sub10000",
      "23.367 / 23.423",
      "Large-deflection control effectiveness: the source lists two fits "
      "of the same published chart. The one-engine-out rudder uses "
@@ -192,7 +192,7 @@ APPROVED_CORRECTIONS = (
      "which gives the larger load. The static rudder conditions take no "
      "large-deflection reduction."),
     ("The airplane's inertia comes from its distributed masses",
-     "airplane-inertia",
+     "inertia-distributed",
      "23.423(b) / 23.443(c) / 23.367",
      "Airplane inertia: on the distributed inertia basis the checked-"
      "manoeuvre, side-gust and engine-out loads use the pitch and yaw "
@@ -201,7 +201,7 @@ APPROVED_CORRECTIONS = (
      "weight and length as slender rods. The INERTIA BASIS line says which "
      "basis this project is on."),
     ("The wing panel mass acts where the wing item is entered",
-     "WINGINER",
+     "WINGINER-panel-mass",
      "WINGINER",
      "Wing panel mass: the panel's strips keep the manual's spanwise shape "
      "and are centred on the entered wing item's own station and waterline, "
@@ -216,7 +216,7 @@ APPROVED_CORRECTIONS = (
      "the gust alleviation factor at its 0.88 limit and gives a fin load 3 to "
      "5% higher."),
     ("The body's load on the wing takes off everything the wing carries",
-     "body-on-wing",
+     "SELECT-body-on-wing",
      "SELECT fuselage",
      "Fuselage load on the wing: the wing lift less, at the case's load "
      "factor, everything the wing carries in that payload case (structure, "
@@ -224,7 +224,7 @@ APPROVED_CORRECTIONS = (
      "wing reaction; the manual takes off the wing's own weight only. The "
      "maximum down load on the wing is searched on it."),
     ("The checked pull-up's unbalanced moment is nose-up positive",
-     "checked-pitch-sign",
+     "SELECT-pitch-sign",
      "SELECT h-tail",
      "Unbalanced pitching moment about the CG of the 23.423(b) checked "
      "manoeuvres: stated nose-up positive, as the unchecked ones are; the "

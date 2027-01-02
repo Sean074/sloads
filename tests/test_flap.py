@@ -187,7 +187,7 @@ def test_the_shipped_project_reproduces_page_201():
 
 
 def test_the_entered_flap_gust_factor_is_the_page_s_and_a_blank_takes_the_largest():
-    """**#530 row 5, recorded (owner away, safe default: no code or number changed).**
+    """**#530 row 5, ruled by the owner 2027-01-01: a blank field takes the largest.**
 
     FLAPLOAD does not compute NG: it asks for it, "ENTER MAX GUST LOAD FACTOR WITH
     FLAPS EXTENDED" (Appendix C p. 452, line 60), and p. 201 prints 1.9. FLTLOADS'
@@ -202,10 +202,10 @@ def test_the_entered_flap_gust_factor_is_the_page_s_and_a_blank_takes_the_larges
     plus the page's half digit. With ``gust_load_factor`` blank, ``resolved_ng``
     takes the largest target factor, 2.3007 (CG4; its balanced point is the 2.304),
     as the prompt's "MAX" reads, and the critical load is 643.6 lb against the
-    page's 629 (the combined gust case 837.0 against 819). **Possible defect, for
-    the owner:** either the page's entry (CG1) or the blank derivation (the largest)
-    is the one to follow; this test records today's behaviour and asserts neither
-    right."""
+    page's 629 (the combined gust case 837.0 against 819). **Ruled:** the blank
+    derivation is right, as the listing's prompt asks; the page's 1.9 was its
+    user's entry. Both are asserted: the entered 1.9 gives p. 201, and a blank gives
+    the largest. No correction entry: sloads follows the listing."""
     import copy
 
     from sloads.constants import NZ_BALANCE_TOL
@@ -223,14 +223,14 @@ def test_the_entered_flap_gust_factor_is_the_page_s_and_a_blank_takes_the_larges
     assert max(gust_vf, key=gust_vf.get) == "CG4"
     assert math.isclose(gust_at_vf(p), 2.30, abs_tol=0.005)   # the target factor, printed 2.30
     assert abs(gust_vf["CG4"] - gust_at_vf(p)) <= NZ_BALANCE_TOL
-    # A blank field takes the largest and delivers 643.6 lb, not the page's 629.
+    # Ruled: a blank field takes the largest and delivers 643.6 lb (the page's 629 is CG1's).
     blank = copy.deepcopy(p)
     blank.flap_loads.gust_load_factor = 0.0
     ng, derived = resolved_ng(blank)
     assert derived and ng == gust_at_vf(p)
     r = _compute(blank)
-    assert math.isclose(r.critical_lf_lb, 643.6, abs_tol=0.05)   # today's value, recorded
-    assert math.isclose(r.combined_gust_lb, 837.0, abs_tol=0.05)  # today's value, recorded
+    assert math.isclose(r.critical_lf_lb, 643.6, abs_tol=0.05)   # the ruled value
+    assert math.isclose(r.combined_gust_lb, 837.0, abs_tol=0.05)  # the ruled value
 
 
 def test_flap_delivers_the_slipstream_as_its_own_case():

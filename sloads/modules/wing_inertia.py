@@ -106,7 +106,7 @@ class _InertiaUnits:
     c25x: List[float] = field(default_factory=list)
     #: The panel mass line (see ``tyy_v``): WINGINER's 50 % chord, moved by the
     #: mass state's ``mass_offset`` onto the entered panel rows' own CG (#508;
-    #: ``docs/20_theory/02_approved_corrections.md`` §WINGINER).
+    #: ``docs/20_theory/02_approved_corrections.md`` §WINGINER-panel-mass).
     c50x: List[float] = field(default_factory=list)
     #: The panel mass line's height above the strip stations ``z`` (in): zero on
     #: WINGINER's own line, the entered rows' waterline offset otherwise.

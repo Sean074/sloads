@@ -1231,7 +1231,7 @@ def select_htail_maneuver(project: Project,
         to its unchecked ones for the same direction of load. sloads negates
         both; the checked pull-up of Appendix A p. 198 block 5, printed
         -43170.23, is delivered +43170.23
-        (``docs/20_theory/02_approved_corrections.md`` §checked-pitch-sign).
+        (``docs/20_theory/02_approved_corrections.md`` §SELECT-pitch-sign).
         """
         return -increment_lb * (ti.xt50 - _cg_case(cg_map, p).xcg)
 
@@ -1852,7 +1852,7 @@ def wing_carried_weights(project: Project) -> Dict[str, Tuple[float, str]]:
     wing. The manual takes off the wing's own weight alone (Reference 1 Ch 9
     p. 198, ``LZW - NZ*WW``), which leaves the wing's fuel and engines on the
     body: an approved correction (``docs/20_theory/02_approved_corrections.md``
-    §body-on-wing).
+    §SELECT-body-on-wing).
 
     A loading the items cannot produce has no rows to ask: the wing's EMPTY rows
     are taken (:func:`derived_wing_weight`), basis :data:`CARRIED_EMPTY_ONLY`,

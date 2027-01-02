@@ -25,7 +25,8 @@ this file):
 | [`ch08_ground_loads.md`](ch08_ground_loads.md) | LGFACTOR and LANDLOAD, the ground family rules and their three approved corrections |
 | [`ch09_balanced_airplane.md`](ch09_balanced_airplane.md) | The balancing method, worked examples, and the assembled-case closure record |
 | [`ch10_mass_model.md`](ch10_mass_model.md) | The mass SSOT, entered loadings, CONM2, surface-inertia closures |
-| [`ch11_export_sbeam.md`](ch11_export_sbeam.md) | The export boundary, deck contract, card-text equilibrium and the solver round-trip |
+| [`ch11_control_surfaces.md`](ch11_control_surfaces.md) | Aileron, flap and tab loads (AILERON, FLAPLOAD, TABLOADS) |
+| [`ch12_export_sbeam.md`](ch12_export_sbeam.md) | The export boundary, deck contract, card-text equilibrium and the solver round-trip |
 
 [`02_approved_corrections.md`](02_approved_corrections.md) remains the
 register of record for oracle deviations.
@@ -504,5 +505,5 @@ The step-by-step closure records were moved into the theory-manual chapters
 | The rolling case's roll closure (B7) | [`ch04_wing_loads.md`](ch04_wing_loads.md) §Validation |
 | The spanwise empennage closures (T1–T5), the control-surface path and hinge moment (T6), the T-tail transfer (T7) | [`ch05_empennage_loads.md`](ch05_empennage_loads.md) |
 | The vertical tail's two inertia axes; the mass-distribution gate (B1); the entered loading (D-25); the CONM2 external check (C1–C5) | [`ch10_mass_model.md`](ch10_mass_model.md) |
-| The export-boundary closure and the solver round-trip | [`ch11_export_sbeam.md`](ch11_export_sbeam.md) |
+| The export-boundary closure and the solver round-trip | [`ch12_export_sbeam.md`](ch12_export_sbeam.md) |
 | The fuselage beam's equilibrium closure | [`ch06_body_loads.md`](ch06_body_loads.md) |

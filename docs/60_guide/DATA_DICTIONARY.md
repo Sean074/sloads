@@ -630,7 +630,7 @@ Inputs for ONENGOUT (FAR 23.367, Reference 1 Ch 11; ONENGOUT.BAS).
 | `thrust_decay_time_s` | `float` | s | input | `0.0` | a value | TIME2DECAY (thrust -> 0) |
 | `windmill_drag_time_s` | `float` | s | input | `0.0` | a value | TIME2DRAG (windmill drag -> max) |
 | `rudder_travel_time_s` | `float` | s | input | `0.0` | a value | INCTIMERUD (time to full rudder) |
-| `time_step_s` | `float` | s | input | `0.05` | refused | DT (Euler step; program suggests 0.05) |
+| `time_step_s` | `float` | s | input | `0.05` | refused | DT (the march's time step; program suggests 0.05) |
 | `failed_engine_index` | `int` | an index into Project.engines | input | `0` | a value | the single-case view's engine; all fail in delivery |
 | `use_takeoff_power` | `bool` |  | input | `False` |  | MAXHP = take-off HP (else max-continuous) |
 | `altitude_ft` | `Optional[float]` | ft | input | `None` | not entered | VC/VD; default: Project.speeds.shoulder_altitude_ft |

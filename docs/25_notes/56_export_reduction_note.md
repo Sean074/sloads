@@ -977,7 +977,7 @@ half of these were not the edit the checklist predicted.
    added the channel at B8a-2 when the deck did ship. `imperial_baseline.py`
    states it at the channel rather than leaving it to be discovered.
 
-4. **`docs/20_theory/ch11_export_sbeam.md` — swept under rule 4, not listed in
+4. **`docs/20_theory/ch12_export_sbeam.md` (then `ch11_`) — swept under rule 4, not listed in
    §7.** The export chapter described four deck families, the test-only wrapper
    and a per-component cut model as current fact. Its two validation tables are
    the *record* of gates written against artifacts that no longer exist, and

@@ -90,6 +90,18 @@ The static surrogate (VB, the 66 fps line, U_ref/F_g) stays sloads' (#410).
 
 ---
 
+### Acrobatic rolling conditions (23.349(a)(1)) *(parked 2027-01-01, owner ruling)*
+An acrobatic project (category `A`) is refused by name with
+`UnsupportedCategoryError` (`sloads/constants.py`; design note 52 D-52.7,
+D-52.13) rather than given the normal category's rule: 23.349(a)(1) asks for
+60 % on the other side in place of 75 %, and condition F, neither of which is
+built. Note 52 §8 planned them with an acrobatic fixture, which has no source yet.
+No delivered load is affected: the project is not analysed.
+**Activation:** an acrobatic design to analyse, with a sourced acrobatic fixture;
+design note 52 is amended first.
+
+---
+
 ### Engine-out yaw-damping angle on true airspeed *(parked 2027-01-01, #529 item 28)*
 `one_engine_out.simulate` forms the fin's yaw-damping angle as
 `atan(vdamp / V)` with the yaw-rate lateral speed `vdamp` a true speed and `V`

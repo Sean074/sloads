@@ -110,7 +110,7 @@ AR     = (2·Ytip)² / (2A)             symmetric surface, span 2·Ytip
 ```
 
 The sums are evaluated **in closed form**, not strip by strip
-([`02_approved_corrections.md`](02_approved_corrections.md) §WINGGEOM). Both edges are
+([`02_approved_corrections.md`](02_approved_corrections.md) §WINGGEOM-strip-sum). Both edges are
 piecewise linear, so the chord is linear between their breakpoints and each sum has an exact
 value there: the strip sum's limit, without its discretisation error. The manual's strip
 count is an input it never prints, so its figures carry each run's own discretisation. A
@@ -794,7 +794,7 @@ Gate: `tests/test_airloads.py::test_the_span_load_matches_vspaero_on_the_atr_win
 - 14 CFR 23.301(b), 23.333, 23.337, 23.341, 23.345(a), 23.349 (as amended by Amdt 23-48,
   61 FR 5144, 1996-02-09: the 75 % other side), 23.455; CAM 3.222 (the aileron deflection
   schedule).
-- [`02_approved_corrections.md`](02_approved_corrections.md): §WINGGEOM (closed-form
+- [`02_approved_corrections.md`](02_approved_corrections.md): §WINGGEOM-strip-sum (closed-form
   integration), §23.349(a)(2) (the amended 75 %), §"The wing panel mass acts where the wing
   item is entered" (#508).
 - Design notes: [52](../25_notes/52_wing_roll_cases_note.md) (the rolling conditions:

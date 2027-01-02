@@ -6,13 +6,16 @@ Two programs cover the FAR Part 23 Subpart C ground-load conditions:
 drop-test work-energy balance. The limit descent velocity is the FAR 23.473(d)
 formula ``V = 4.4*(W/S)^0.25`` clamped to ``7 <= V <= 10`` fps; the flat-tyre
 deflection is ``(OD - hub)/6`` inches and the strut stroke ``SSTRUT``. With tyre
-and strut energy efficiencies (0.3 tyre; 0.5 spring / 0.75 oleo) the airplane
-load factor is the absorbed-energy ratio::
+and strut energy efficiencies (0.3 tyre; 0.5 spring / 0.75 oleo) the
+absorbed-energy ratio is the landing-gear (ground reaction) factor::
 
-    N = [W*V^2/(2g) + W*(1-L)*(SSTRUT + d_tire)/12]
-        / [W*(eta_tire*d_tire + eta_strut*SSTRUT)/12]
+    NLG = [W*V^2/(2g) + W*(1-L)*(SSTRUT + d_tire)/12]
+          / [W*(eta_tire*d_tire + eta_strut*SSTRUT)/12]
 
-and the landing-gear factor is ``NLG = N - L``.
+and the airplane inertia factor is ``N = NLG + L`` (23.473(e), Ref 1 p125;
+design note 72, #401). LGFACTOR.BAS labels the ratio N and prints ``N - L`` as
+the gear factor, the wing lift subtracted twice: approved correction
+``02_approved_corrections.md`` §23.473(e).
 
 The *governing* pair the reaction solve runs at is owned by
 ``governing_load_factors`` (note 37): ``N`` is the entered
@@ -318,7 +321,7 @@ def landing_geometry(inp: LandingInput, gear: LandingGearGeometry, nlg: float,
     # negates it at neither, so its lever arms *and* its PHIM/PHIN are both
     # wrong. Corrected here, at the origin, rather than at the use sites --
     # design note 38 GF-1/GF-2', AGREED 2026-08-29; approved-deviation register
-    # entry in docs/20_theory/02_approved_corrections.md §LANDLOAD-BETA.
+    # entry in docs/20_theory/02_approved_corrections.md §LANDLOAD-beta-sign.
     #
     # The manual's own braked-roll figure (p235) prints the corrected arms:
     # AP 77.052 / BP 17.760 / DP 94.811, against its p230 table's 69.886 /

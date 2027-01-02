@@ -1954,12 +1954,12 @@ class OneEngineOutInput:
     ``[thrust_decay_time_s, windmill_drag_time_s]`` then holds (Glauert max),
     until a pilot feather (``EngineInput.feather_travel_time_s``, design note 74).
     The 23.367(a)(2) case decays over ``mech_failure_decay_time_s`` instead.
-    ``time_step_s`` is the Euler step (the program suggests 0.05 s).
+    ``time_step_s`` is the march's time step DT (the program suggests 0.05 s).
     """
     thrust_decay_time_s: float = 0.0           # TIME2DECAY (thrust -> 0)
     windmill_drag_time_s: float = 0.0          # TIME2DRAG (windmill drag -> max)
     rudder_travel_time_s: float = 0.0          # INCTIMERUD (time to full rudder)
-    time_step_s: float = 0.05                  # DT (Euler step; program suggests 0.05)
+    time_step_s: float = 0.05                  # DT (the march's time step; program suggests 0.05)
     failed_engine_index: int = 0               # the single-case view's engine; all fail in delivery
     use_takeoff_power: bool = False            # MAXHP = take-off HP (else max-continuous)
     altitude_ft: Optional[float] = None        # VC/VD; default: Project.speeds.shoulder_altitude_ft

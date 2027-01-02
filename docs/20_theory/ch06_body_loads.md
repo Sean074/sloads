@@ -173,7 +173,7 @@ Appendix A's six-place single, `ga6_normal`, condition F-01, MAX DOWN LOAD ON WI
 picks V-n case 146 (GUST +C, CG2, 12,000 ft) at `NZ = 4.2456` with a tail load of
 −220.6 lb. The spars are at the assumed 20 % and 60 % of the root chord, stations 65.2 in
 and 105.6 in, and the wing post at 89.76 in (the deck states all three as assumed,
-chapter 11).
+chapter 12).
 
 The forward body ends at the front spar with a shear of −4,716.9 lb and a bending of
 −187,017 lb-in; the aft body ends at the rear spar with −3,318.3 lb and −146,487 lb-in.
@@ -227,7 +227,7 @@ at the rear spar, the loads applied within the box and the wing reaction sum to 
 and zero moment about the wing station, and a positive load factor bends both bodies down.
 The same free body is re-checked downstream from the deliverable itself: the LRA deck's
 front-spar, rear-spar and post elements recover the two cantilever sums and the wing
-reaction from the solver (chapter 11).
+reaction from the solver (chapter 12).
 
 A closure gate of this shape could not catch a *missing mass*: the beam closes on a light
 table just as well as on the right one. That is why the mass-partition identities of

@@ -15,7 +15,7 @@ engine-out march (23.367) take the inertia from:
   or an entered ``izz_slugft2``; ONENGOUT's from the weight data base's items.
 
 The distributed basis departs from the manual, which estimates both inertias from
-weight and length: ``docs/20_theory/02_approved_corrections.md`` §airplane-inertia.
+weight and length: ``docs/20_theory/02_approved_corrections.md`` §inertia-distributed.
 """
 
 from __future__ import annotations

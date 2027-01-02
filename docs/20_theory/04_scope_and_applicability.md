@@ -17,9 +17,11 @@ Why its numbers can be trusted is the
   McMaster's FAR 23 LOADS suite: flight, control-surface, engine and ground
   conditions, delivered as **limit** loads with the safety factor stated per
   case ([`CONVENTIONS.md`](../10_standard/CONVENTIONS.md)).
-- **Categories** Normal, Utility and Acrobatic, plus sloads' own **concept**
+- **Categories** Normal and Utility, plus sloads' own **concept**
   category, which takes the chosen load factors verbatim and extends the method
   to larger airplanes (owner: `CATEGORIES` in `sloads/models/inputs.py`).
+  An **Acrobatic** project is refused: its rolling conditions (23.349(a)(1)) are
+  not built (parked; [limitations](../60_guide/LIMITATIONS.md)).
 - **Gear:** tricycle only (`sloads/modules/landing.py`,
   FAA User's Guide Table 2.1).
 - **Engines:** a single nose engine, two wing engines, or four wing engines —

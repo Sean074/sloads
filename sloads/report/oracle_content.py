@@ -1003,7 +1003,9 @@ class OracleDocument:
 #: One fixed text on either basis: the report is built on the oracle reduction,
 #: which the basis is not part of, and G-OR-6 forbids it reading the basis
 #: (design note 80 Q9). So it names the method's part and points at the basis
-#: row, and never says the basis is Part 23 (#529 F2).
+#: row, and never says the basis is Part 23 (#529 F2); it points too at the
+#: exported deck's header, whose CERTIFICATION BASIS line states the project's
+#: basis and the Part 25 rules applied, in one fixed sentence (#542).
 _INTRODUCTION = [
     "This report presents the FAR Part 23 Subpart C structural design loads "
     "computed for the airplane identified on the title page. It is generated "
@@ -1019,7 +1021,9 @@ _INTRODUCTION = [
     "DOT/FAA/AR-96/46 (Reference 2, Table 2.2). The loads are those of the "
     "14 CFR Part 23 Subpart C method on either certification basis; the "
     "control table's basis row states where a Part 25 project's own rows are "
-    "delivered.",
+    "delivered. The header of the exported sbeam deck states the project's "
+    "certification basis and the Part 25 rules applied (its CERTIFICATION "
+    "BASIS line).",
 
     "All delivered loads in this report are LIMIT. Every load case states the "
     "safety factor 14 CFR 23.303 prescribes for it and the basis of that "

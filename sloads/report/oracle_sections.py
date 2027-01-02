@@ -4041,7 +4041,7 @@ def _pull_up_table(project: Project,
     entered one (OR-112): the manual prints zero in these two blocks while its
     own tail-loads echo states the real station, and its own arithmetic closes
     only with the real one (``docs/20_theory/02_approved_corrections.md``
-    §FS50-htail).
+    §SELECT-fs50-htail).
     """
     conditions = _conditions(results.get(_SELECT_MODULE), system)
     if not conditions:
@@ -8632,7 +8632,7 @@ def _oei_timing_table(cases: Sequence["VtailCase"]) -> Optional[Table]:
         ["Maximum rudder deflection", format_value(c.defl_rud_max, "deg"), "deg",
          "The rudder throw the recovery is flown with."],
         ["Integration step", format_value(c.dt, "s"), "s",
-         "Euler step of the march."],
+         "Time step of the march."],
         ["Simulation bound", format_value(60.0, "s"), "s",
          "A case that has not recovered by here is reported uncontrollable."],
     ]

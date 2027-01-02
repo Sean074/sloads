@@ -92,11 +92,11 @@ consistent. Three further checks act on the assembled result:
   [Chapter 9](ch09_balanced_airplane.md).
 - **Card-text equilibrium.** The exported sbeam deck is summed *from its own
   card text* and closed against `nz × W` — without the safety factor, because
-  every delivered load is LIMIT. See [Chapter 11](ch11_export_sbeam.md).
+  every delivered load is LIMIT. See [Chapter 12](ch12_export_sbeam.md).
 - **Solver round-trip.** The exported decks are solved by the real sbeam solver
   and the recovered internal loads are compared with sloads' own, so the deck is
   verified as the solver reads it, not as sloads wrote it
-  ([Chapter 11](ch11_export_sbeam.md)).
+  ([Chapter 12](ch12_export_sbeam.md)).
 
 The LIMIT contract itself is gated: the suite scans for any place a safety
 factor is multiplied into a delivered number, and checks that every artifact
