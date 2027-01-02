@@ -42,7 +42,7 @@ The functions `sloads/methods.py` names, in the order of the analysis.
 |---|---|---|---|---|
 | `constants.standard_atmosphere` | Speed of sound (knots) and density ratio sigma at an altitude | Ch 6 | [Atmosphere and the cruise and dive Mach numbers](ch03_airspeeds_envelope.md) | 7 |
 | `constants.dynamic_pressure_psf` | `q = 1/2 rho_0 V^2` (lb/ft^2) of an equivalent airspeed in knots | FLTLOADS.BAS line 3915; Appendix C p. 428 | [Stall speeds VS and VSF](ch03_airspeeds_envelope.md) | 11 |
-| `constants.gust_alleviation_factor` | `Kg = 0.88*mu / (5.3 + mu)` of the airplane (or tail) mass ratio, 23.341(c) | 23.341(c) | [Gust load factors](ch03_airspeeds_envelope.md) | 1 |
+| `constants.gust_alleviation_factor` | `Kg = 0.88*mu / (5.3 + mu)` of the airplane (or tail) mass ratio, 23.341(c) | 23.341(c) | [Gust load factors](ch03_airspeeds_envelope.md) | 2 |
 | `constants.gust_ude_fps` | Derived gust velocity Ude (fps): 50 at VC, 25 at VD and VF, tapering linearly above 20,000 ft to half at 50,000 ft (14 CFR 23.333(c); FLTLOADS subroutine 4864) | 23.333(c); 23.443(c) | [Gust load factors](ch03_airspeeds_envelope.md) | 1 |
 | `modules.structural_speeds.maneuver_load_factors` | Limit positive and negative maneuver load factors (FAR 23.337) | 23.337 | [Limit maneuver load factors (FAR 23.337)](ch03_airspeeds_envelope.md) | 1 |
 | `modules.structural_speeds.design_speed_values` | Compute the scalar STRSPEED design speeds + maneuver load factors | Ch 6 pp. 37-39; STRSPEED.BAS lines 64-496; Appendix C pp. 390-392; 23.335; 23.337; 25.335(b) | [The design speeds (FAR 23.335, 23.345(b))](ch03_airspeeds_envelope.md) | 34 |

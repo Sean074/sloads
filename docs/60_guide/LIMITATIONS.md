@@ -66,9 +66,9 @@ What sloads is built for, and the limits that are choices and not open items, ar
 
 ### The gust is quasi-static; the tuned discrete and continuous gusts of 25.341 are not calculated
 
-[#432](https://github.com/Sean074/sloads/issues/432). The gust load factor is Pratt's formula. The size of what the dynamic analysis would add has not been ranked against the method's own uncertainty.
+Parked, with no issue: *Dynamic gust response (25.341(a)* in the parked list of the repository. The gust load factor is Pratt's formula. On atr42_300 at VC the rigid airplane under the tuned gust is 7 to 17 % below it, so the rigid part is conservative. The flexible response is not calculated; on large transports it is conservative for the fuselage and not for the engine mounts and wingtips (owner statement), so those loads may be delivered low. The dynamic gust is out of scope for sloads and is sbeam's analysis.
 
-*Closed when:* The omission is ranked with a number, then scheduled or parked with it.
+*Closed when:* Not in sloads. A Part 25 gust-critical component is analysed in sbeam.
 
 ### The ground cases have no fuselage station distribution
 

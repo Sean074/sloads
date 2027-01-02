@@ -73,6 +73,23 @@ net lift. Reopen only for local flap-edge structure: against a lifting line the
 strip beside the edge is loaded about a fifth high on the Appendix A single, and
 more on the slender ATR wing.
 
+### Dynamic gust response (25.341(a) tuned gust, 25.341(b) continuous turbulence) — out of scope, sbeam's *(parked 2027-01-01, owner ruling, #432)*
+sloads delivers the gust as Pratt's quasi-static load factor (23.341; 25.341
+before Amdt 25-86). The Part 25 tuned discrete gust and continuous turbulence
+need the dynamic response of the flexible airplane, and that analysis is **out of
+scope for sloads**: it belongs to sbeam, which carries the stiffness and mass
+model (SOL 146 and its gust card; sbeam #18). Ranked by #432 under rule 6: on
+`atr42_300` at VC the rigid airplane under the tuned gust is **7 to 17 % below**
+the Pratt load (`scripts/gust_tuned_vs_pratt.py`), so the rigid part is
+conservative. The flexible response is per component; the owner's assessment
+from large-transport practice (the 767 among them) is that the static gust is
+conservative for the fuselage and **unconservative for the engine mounts and
+wingtips**. Regulation text: `reference/14CFR_25_341_gust_and_turbulence.md`.
+The static surrogate (VB, the 66 fps line, U_ref/F_g) stays sloads' (#410).
+**Activation:** none in sloads; a Part 25 gust-critical component is run in sbeam.
+
+---
+
 ### Engine-out yaw-damping angle on true airspeed *(parked 2027-01-01, #529 item 28)*
 `one_engine_out.simulate` forms the fin's yaw-damping angle as
 `atan(vdamp / V)` with the yaw-rate lateral speed `vdamp` a true speed and `V`
