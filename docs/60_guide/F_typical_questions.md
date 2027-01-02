@@ -2,7 +2,7 @@
 
 The questions a first user asks, each answered by a pointer to the section that
 owns the answer. A page's own error messages are decoded in
-[Appendix C](C_troubleshooting.md); this page is for the questions behind them.
+[Appendix C](C_when_sloads_stops.md); this page is for the questions behind them.
 
 ## About the numbers
 

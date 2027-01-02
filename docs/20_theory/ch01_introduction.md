@@ -42,12 +42,12 @@ data flows one way:
    geometry and category to VS/VA/VC/VD/VF and the flight-envelope corner
    points and gust lines: the **case inventory**.
 2. **Case selection** — the wing and fuselage paths prune that inventory to
-   the critical conditions before analysis (SELECT, chapter 4 §"Cases
-   analyzed"); the empennage and ground families instead derive their cases
+   the critical conditions before analysis (SELECT, chapter 4, *Selecting the critical wing
+   conditions*; chapter 6 for the fuselage); the empennage and ground families instead derive their cases
    from their own FAR conditions and envelope the results *after* analysis
    (chapters 5 and 8).
 3. **Component loads** — spanwise and chordwise distributions per component
-   (chapters 4–7), each condition carrying its FAR reference and case
+   (chapters 4–7, and chapter 12 for the control surfaces), each condition carrying its FAR reference and case
    identity.
 4. **The balanced airplane** (chapter 9) — the applied set assembled on the
    mass model (chapter 10) and closed in six degrees of freedom by one
@@ -80,32 +80,33 @@ unit set in band (`CONVENTIONS.md` §2).
 
 ## 1.4 How each chapter is organized
 
-The load chapters (3–11) follow one template:
+Each method chapter (3–11) has the same six sections, in this order (design note 91,
+D-91.10):
 
-- **Scope & regulatory basis** — what the chapter covers and the FAR sections
-  that prescribe it.
-- **Cases analyzed** — where this component's conditions come from: the
-  envelope inventory via SELECT, or the family's own FAR conditions. Every
-  case is traceable to one of the two.
-- **Method & equations** — the analysis, with symbols, citing Reference 1
-  chapter and page.
-- **Assumptions & limitations** — stated, not implied: what the method cannot
-  see, which direction an omission errs, and the recorded decisions behind
-  each.
-- **Worked example** — Appendix A's airplane where the manual prints one.
-- **How it is validated** — the oracle (±0.1 %, page-cited) where a printed
-  figure exists; otherwise the stated closure gate, in plain language, with
-  the step/decision identifiers demoted to citations.
-- **Sources** — the pages, regulations and design notes of record.
+- **Scope** — what the chapter covers, the FAR sections that prescribe it, and where
+  its cases come from: the envelope inventory via SELECT, or the family's own FAR
+  conditions.
+- **Method** — the analysis, with symbols, citing Reference 1 chapter and page. Each
+  part that explains a method opens with a `Code:` line naming the function that
+  computes it, as the [method map](METHODS.md) spells it.
+- **Assumptions and limitations** — stated, not implied: what the method cannot see and
+  which direction an omission errs. A case sloads does not deliver is in the
+  [limitations register](../60_guide/LIMITATIONS.md).
+- **Worked example** — Appendix A's airplane where the manual prints one, or a shipped
+  example. Its numbers stand in a `check` block that a test runs against the code, so
+  they cannot fall behind it. A chapter with no worked example says why under the
+  heading.
+- **Validation** — the oracle (±0.1 %, page-cited) where a printed figure exists;
+  otherwise the stated closure gate, in plain language.
+- **Sources** — the pages, regulations and design notes, with the decision identifiers.
 
 The [method map](METHODS.md) is the table to start from: one row for each
 method, with the function that computes it, the sources its description cites,
 the section here that explains it and the tests that check it. It is written
 from the code, so it cannot fall behind it.
 
-Chapters not yet written in full carry the template with their assumptions,
-limitations and validation pointers populated first — those are the sections
-an engineer needs before trusting a number.
+How a chapter came to say what it says is not in it: that history is in
+`docs/90_record`.
 
 ## 1.5 The front-end (and the one calc package under it)
 

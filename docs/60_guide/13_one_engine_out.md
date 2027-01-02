@@ -14,7 +14,7 @@ centreline.
 
 On a single-engine airplane this page **withholds its form** and says why —
 with one centreline engine the yawing couple is identically zero and there
-is no condition to analyse ([Appendix C](C_troubleshooting.md)).
+is no condition to analyse ([Appendix C](C_when_sloads_stops.md)).
 
 ## Before this page
 

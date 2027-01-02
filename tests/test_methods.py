@@ -70,11 +70,14 @@ def test_a_test_is_counted_when_it_or_its_helper_names_the_method(found):
 
 def test_a_code_line_that_names_no_method_is_a_fault(mm, found, tmp_path, monkeypatch):
     (tmp_path / "ch99_x.md").write_text(
-        "# Chapter 99\n\n## Method\n\nCode: `modules.airloads.schrenk_distribution`, `nowhere.nothing`\n",
+        "# Chapter 99\n\n## Method\n\nCode: `modules.airloads.schrenk_distribution`, `nowhere.nothing`\n"
+        "\n### A step\n\nCode: `sloads.modules.landing.drop_energy_ratio`\n",
         encoding="utf-8")
     monkeypatch.setattr(mm, "THEORY", str(tmp_path))
     assert mm._sections()["modules.airloads.schrenk_distribution"] == [
         ("ch99_x.md", "Chapter 99", "Method")]
+    # The name with ``sloads.`` before it is the same name.
+    assert mm._sections()["modules.landing.drop_energy_ratio"] == [("ch99_x.md", "Chapter 99", "A step")]
     assert mm.problems(list(found.values())) == [
         "ch99_x.md, section 'Method': Code names `nowhere.nothing`, which is not a method"]
 
@@ -82,7 +85,8 @@ def test_a_code_line_that_names_no_method_is_a_fault(mm, found, tmp_path, monkey
 def test_the_rows_to_complete_are_listed(mm, found):
     page = mm.render(list(found.values()))
     assert "## Rows to complete" in page
-    assert f"**No section of the manual names it:** {len(found)} of {len(found)}." in page
+    unnamed = sum(1 for m in found.values() if not m["sections"])
+    assert f"**No section of the manual names it:** {unnamed} of {len(found)}." in page
 
 
 if __name__ == "__main__":

@@ -66,7 +66,7 @@ for a quantity (the checked-maneuver elevator increment, the side-gust q),
 the page prints the **stated reason** rather than a number: "cannot supply"
 is a statement here, never a blank. A project saved before these states were
 recorded says *re-run SELECT* — see
-[Appendix C](C_troubleshooting.md).
+[Appendix C](C_when_sloads_stops.md).
 
 ## Results on this page
 

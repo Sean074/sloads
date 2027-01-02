@@ -1,214 +1,294 @@
 # Chapter 11 — Export and the sbeam Bridge
 
-*(Chapter stub — template, assumptions and the validation record populated;
-the deck-format walk-through follows in a later step.)*
-
 ## Scope
 
-The delivery boundary: `FORCE`/`MOMENT`/`CONM2` bulk data for the sbeam
-solver, the coordinate mapping, the consistent-unit solver channel, and the two
-gates that hold the deliverable itself — equilibrium re-derived from the emitted
-card text, and an independent solve of the deck as it ships.
+The delivery boundary: `FORCE`/`MOMENT`/`CONM2` bulk data for the sbeam solver, the
+coordinate mapping, the consistent-unit solver channel, and the two gates that hold the
+deliverable itself: equilibrium re-derived from the emitted card text, and an independent
+solve of the deck as it ships.
 
-**What ships, since design note 56.** One solver deck, the **LRA beam model** of
-the whole free-free airplane, plus the **CONM2 mass model**, which is a mass
-statement rather than a solve. The five per-component decks are deleted (D-56.2)
-and the elementless assembled deck no longer leaves the tool (D-56.8); it
-survives inside the package as the un-aggregated load set at each load's own
-position, which is what the beam model's re-aggregated set is checked against.
-Much of the validation record below was written against the retired artifacts
-and is kept as the record — each part says what it now applies to.
+**What ships.** One solver deck, the **LRA beam model** of the whole free-free airplane,
+plus the **CONM2 mass model**, which is a mass statement rather than a solve (chapter 10).
+The assembled balanced load set, each load at its own position, stays inside the package:
+it is what the beam model's re-aggregated set is checked against.
 
-## The contract in one place
+## Method
 
-- **The frame is the identity** — sloads axes are already NASTRAN basic
-  CID 0, and `export/coordinates.py` is the only place anything is multiplied
-  on the way out (chapter 2 §2.1).
-- **Solver decks use the consistent-unit channel** (N·mm, MPa in SI;
-  all-1.0 Imperial except mass), resolved once per bundle; every file states
-  its unit set in band (chapter 2 §2.6).
-- **Every load is LIMIT and every deck states, per subcase, the factor it
-  did not apply** (chapter 2 §2.7). Closure is exact rather than scaled, and
-  the assembled reference set's resultant is asserted against `nz × W`
-  *without* the factor — the one check the scale-invariant gates structurally
-  could not provide. It is asserted on the internal assembled deck (G-OR-72),
-  which is where that load set is written at full precision; the shipped beam
-  deck inherits the basis, because its cards are the same set re-aggregated.
-- **Subcase identity derives from the case id**, never from position in an
-  export (chapter 2 §2.8).
-- **Beam torsion vs rigid-body moment:** the wing deck's `MOMENT` cards carry
-  each strip's *free* torsion at its own node, so the sweep/dihedral transfer
-  is the solver's to generate — the resolution of design note 46 recorded in
-  the export-boundary section below.
+Code: `export.lra_model.build_lra_model`
 
-## Assumptions & limitations
+`build_lra_model` builds the skeleton of the deck: geometry and topology, no loads and no
+units. Node lines run on the load reference axes (the assumed elastic axis at each
+surface's entered `ref_axis_pct`, about which torsion is taken), joined by `CBAR` chains;
+one rigid wing post stands at the wing station; rigid elements tie the attachments, the
+gear and the engines. Named nodes carry a `$ SLOADS-NODE <family> <side>` tag, the identity
+contract an imported model is mapped by. The sections are placeholder `PBAR`/`MAT1` pairs,
+one per section family and identical: only the **determinate** paths give honest internal
+loads (the wing outboard of each side-of-body node, the fin, the two body cantilever sums
+at the spar grids, the wing reaction through the post, and the rigid gear and engine
+links). The box between the spars is a load path and reports nothing (chapter 6). sloads
+takes no section input; a sizing tool overwrites the four section pairs with its own. Each
+missing datum is refused with the datum named, because "enter it" is the fix, never a
+default; a joint the geometry places by rule is written as `ASSUMED` in the deck
+(`sloads/export/lra_model.py`).
 
-- **No cut model ships any more** (note 56 D-56.2). Each per-component deck
-  used to be one: it carried its cut reactions as applied loads, stated its
-  moment closure about its own reference, and its case set was disjoint from the
-  other decks' by construction, so no cross-deck sum was meaningful (finding 1
-  below). The surviving deck is the whole airplane, so it has one reference and
-  no cut reaction to double-apply.
-- **The beam mesh is a discretisation, and it costs something** (D-56.4/D-56.9).
-  The beam's nodes are decided from geometry, not from the load stations, so the
-  distributed set is re-aggregated onto them by the LM-1 transfer. That moves no
-  resultant — a gate — but it does move the *internal* load at a cut. How much,
-  per surface and per channel, is published rather than assumed: oracle report
-  Appendix G, and `00_theory_sources.md` §"The lumping rule".
-- **The solver has no inertia relief in SOL 101**, so the free-free decks
-  carry a statically determinate support; "reactions ≈ 0" is the free-free
-  proof, computed from geometry sbeam derives itself (finding 2 in the
-  round-trip section).
-- **`GRAV` makes no rotational inertia load** (sbeam has no `RFORCE`). The
-  rotational field is checked on sbeam's mass matrix instead, grid by grid
-  (chapter 10 §The distributed mass).
+The balanced cases' load sets (chapter 9) are then transferred onto the nodes by the
+lumping rule, which moves no resultant, and written as one SOL 101 deck
+(`lra_model.lra_model_bdf`). A statically determinate support, one node with six DOF on
+the forward fuselage chain and touched by no rigid element, carries whatever each case
+fails to balance: the free-free proof.
 
-## How it is validated — the record (moved from the theory hub)
+### The contract in one place
 
-### The export-boundary closure gate (step 1, 2026-08-08)
+- **The frame is the identity.** sloads axes are already NASTRAN basic CID 0, and
+  `export/coordinates.py` is the only place anything is multiplied on the way out
+  (chapter 2 §2.1).
+- **Solver decks use the consistent-unit channel** (N·mm, MPa in SI; all-1.0 Imperial
+  except mass), resolved once per bundle; every file states its unit set in band
+  (chapter 2 §2.6).
+- **Every load is LIMIT and every deck states, per subcase, the factor it did not apply**
+  (chapter 2 §2.7). Closure is exact rather than scaled, and the assembled reference set's
+  resultant is asserted against `nz × W` *without* the factor, the one check the
+  scale-invariant gates structurally cannot provide. It is asserted on the internal
+  assembled set, where that load set is held at full precision; the shipped beam deck
+  inherits the basis, because its cards are the same set re-aggregated.
+- **Subcase identity derives from the case id**, never from position in an export
+  (chapter 2 §2.8).
+- **Beam torsion is not rigid-body moment.** The wing's `MOMENT` cards carry each strip's
+  *free* torsion at its own node, so the sweep and dihedral transfer of the outboard shear
+  is the solver's to generate (`CONVENTIONS.md` §1).
 
-The identities above are evaluated on in-memory results. Because concept mode has
-no printed oracle, the **deliverable itself** needs a stated closure gate too
-(`CLAUDE.md` required practice 2) — the deck a solver actually reads, not the
-objects it was rendered from. `sloads/export/equilibrium.py` re-derives Σ`FORCE`
-and Σ`MOMENT` **from the emitted card text**, about the per-component reference
-of `CONVENTIONS.md` §1, and `tests/test_export_equilibrium.py` sweeps every
-shipped example × {Imperial, SI}.
+## Assumptions and limitations
 
-The table below is the gate **as written against the five per-component decks**,
-kept because it records what each component's resultant *is* and why. Those
-decks retired at note 56 D-56.2; the identities did not, because they were never
-properties of the files. They are now asserted on the applied load set the one
-surviving deck is built from — the same numbers, one artifact instead of five —
-and the assembled reference set keeps the moment closure it always had, about
-the airplane rather than about five separate cuts.
+- **No cut model ships.** The deck is the whole airplane, so it has one reference and no
+  cut reaction to double-apply. The invariant `Σ FORCE = n·W` holds for the whole airplane
+  only: a component cut closes to its own cut loads (the body to zero, the wing root to its
+  root shear, which is not `n·W/2`), and the antisymmetric cases cannot be doubled.
+- **The beam mesh is a discretisation, and it costs something.** The beam's nodes are
+  decided from geometry, not from the load stations, so the distributed set is
+  re-aggregated onto them by the lumping transfer. That moves no resultant (a gate), but it
+  does move the *internal* load at a cut. How much, per surface and per channel, is
+  published rather than assumed: oracle report Appendix G, and `00_theory_sources.md`
+  *The lumping rule*.
+- **The solver has no inertia relief in SOL 101**, so the free-free deck carries a
+  statically determinate support; "reactions ≈ 0" is the free-free proof, computed from
+  geometry sbeam derives itself (Validation).
+- **`GRAV` makes no rotational inertia load** (sbeam has no `RFORCE`). The rotational field
+  is checked on sbeam's mass matrix instead, grid by grid (chapter 10, Validation).
+- **The placeholder sections make the indeterminate paths meaningless.** The h-tail span
+  between its two attachments (conventional layout) depends on the placeholder stiffness.
 
-| Deck | Force closure | Moment closure | Basis |
+## Worked example
+
+The LRA deck of Appendix A's six-place single, written by
+
+    .venv/bin/python cli.py --export-sbeam <prefix> --export-target lra examples/ga6_normal.project.json
+
+to `<prefix>.lra_model.bdf`, with the case index, `data/case_index.csv`, from the same
+project's issue package. The excerpts below are from that deck, trimmed with `...`.
+
+**The header** states the basis once for every case, before `SOL 101`:
+
+```text
+$ BASIS: All loads reported here are LIMIT -- the safety factor is stated but NOT applied,
+$ anywhere in sloads, including the exported sbeam deck. APPLY IT IN THE SIZING ANALYSIS.
+$ Every case states its factor in an 'SF' column or an 'SF=' marker; the default is 1.5
+$ per 14 CFR 23.303, ...
+```
+
+**The case map** names every subcase by its case id, condition and loading, with the V-n
+run it came from:
+
+```text
+$ ------------------------------------------------- CASE MAP
+$ SUBCASE 5101 = W-01 -- PHAA -- CG2 -- Nz 3.8016 stated, 3.79068 in the
+$     inertia set -- run STALL +N, CG2, 0 ft, CRUISE
+...
+$ SUBCASE 5615 = LG-15 -- braked roll (nose down) -- fwd light -- Nz
+...
+$ SUBCASE 8303 = VT-03L -- YAW 15 NEUTRAL-L -- CG1 -- ...
+```
+
+Below it, CONDITIONS NOT ASSEMBLED lists every SELECT condition the deck does not carry,
+and why: a fuselage condition that is the same flight condition as a wing case (F-01 is
+W-03's point), the reflected side-load twins, the supplementary nose-wheel family, the
+engine side load and the control-surface loads, each delivered elsewhere.
+
+**The subcase structure.** The case control holds one `SUBCASE` per case, in ascending id
+order:
+
+```text
+SUBCASE 5101
+  LABEL = W-01
+  TITLE = W-01 PHAA (Nz=3.8016, CG2)
+  SPC = 1
+  LOAD = 5101
+  DISPLACEMENT = ALL
+  SPCFORCE = ALL
+  FORCE = ALL
+```
+
+The `SUBCASE` integer and the `LOAD` set id are one number derived from the case id
+(`case_ids.balanced_subcase_id`): a symmetric case in the 5000 block (`W-01` → 5101), a
+starboard case in 7000 and a port case in 8000 (`VT-03L` → 8303). The `LABEL` *is* the case
+id. The `TITLE`'s `Nz` is the case's stated load factor; the inertia set, with its closure
+field, carries the second figure the case map prints.
+
+**The join to the case index.** A stress engineer joins a subcase to its definition by the
+`LABEL`, the key `ID` of `case_index.csv`:
+
+```text
+ID,LOAD/SUBCASE (component),LOAD/SUBCASE (assembled),Component,Condition,Load type,V-n case,Run,Config,CG,Speed (kt),Altitude (ft),FAR,SF
+W-01,101,5101,wing,PHAA,PHAA,22,STALL +N,CRUISE,CG2,117.5,0.0,23.333(b)(1),1.500
+LG-15,615,5615,landing_gear,braked roll (nose down) (case 15),BRAKED ROLL NOSE DOWN,,,,fwd light,,,23.493,1.500
+VT-03L,,8303,vtail,YAW 15 NEUTRAL,YAW 15 NEUTRAL,14,BAL A,CRUISE,CG1,121.3,0.0,23.441(a)(3),1.500
+```
+
+The deck's `SUBCASE` is the `LOAD/SUBCASE (assembled)` column; the component column is the
+id the same case has in the component files, and is blank for a handed twin, which exists
+only in the assembled model (`CONVENTIONS.md` §4). `V-n case` is the row of
+`vn_conditions.csv` the flight case was taken from; a ground case has none. `SF` is the
+factor the case states and nothing has applied.
+
+**Where the safety factor is stated.** The `$` comment above each load set states it for
+that set, beside what the set's closure field is:
+
+```text
+$ LRA model case W-01 -- PHAA, SID 5101: the balanced case's load set
+$ transferred onto the beam nodes. Loads are LIMIT. The 14 CFR 23.303
+$ safety factor SF=1.5 is NOT applied here -- apply it in the sizing
+$ analysis. Identical resultant to the assembled set by the transfer
+$ rule (note 25 LM-1). Closure field = the pre-closure residual, 0.29 %
+$ of n*W, spread over the masses as a rigid-body relief field on the
+$ members that carry them (acceptance 2.5 %; a case past it is refused,
+$ not written). ...
+FORCE, 5101, 20002, 0, 1.0, -6.189482E+01, 0.000000E+00, 3.646061E+02
+MOMENT, 5101, 20002, 0, 1.0, 1.023296E+03, 4.490191E+03, 1.737127E+02
+...
+```
+
+Every `FORCE` and `MOMENT` card carries the scale `1.0`: the vector on the card is the
+limit load. A ground case's comment states instead that its closure field is the inertia
+set and no residual remains. The constraint is one `SPC1` with six DOF at grid 22012, the
+determinate support.
+
+**How the stress engineer applies 1.5.** The contract is that the sizing step applies the
+factor, reading it per case (`CONVENTIONS.md` §3: the deck "states, per subcase, the
+factor it did not apply … and the recipient applies it"). In sbeam the card for that is
+`LOAD`, a linear combination of `FORCE`/`MOMENT` sets whose applied load is
+`S × Σ(Sᵢ × Loadᵢ)`, and the case-control `LOAD` may select it
+(sbeam `docs/10_standard/02_card_reference.md`, *LOAD — Load Superposition* and the
+case-control table). For W-01, a new set under a set id no other card uses:
+
+```text
+LOAD, <sid>, 1.5, 1.0, 5101
+```
+
+and `LOAD = <sid>` in `SUBCASE 5101`. The factor is the case's own `SF`, from the comment
+or the case index, not a constant: the load-type table may state another, and an
+already-ultimate case (14 CFR 23.367(a)(2), none on this single-engine airplane) states its
+own factor and takes nothing further. Only loads are factored: the `Nz` in the titles and
+the geometry, masses and inertias stay as written (`CONVENTIONS.md` §3, *Loads only*).
+
+```check
+from sloads import case_ids
+from sloads.export.lra_model import lra_model_bdf, build_lra_model
+from sloads.modules.balance import build_balanced_cases
+ga6 = example("ga6_normal")
+cases = {(c.case_ref.case_id, c.hand): c for c in build_balanced_cases(ga6)}
+w01 = cases[("W-01", "")]
+len(cases)  ->  67
+case_ids.balanced_subcase_id("W-01")  ->  5101
+case_ids.balanced_subcase_id("LG-15")  ->  5615
+case_ids.balanced_subcase_id("VT-03L")  ->  8303
+case_ids.subcase_id("W-01")  ->  101
+w01.vn_case  ->  22
+w01.nz  ->  3.8016
+w01.nz + w01.delta_n  ->  3.79068
+100 * w01.force_residual_fraction  ->  0.29
+w01.safety_factor  ->  1.5
+max(c.safety_factor for c in cases.values())  ->  1.5
+min(c.safety_factor for c in cases.values())  ->  1.5
+deck = lra_model_bdf(ga6)
+deck.count("\nSUBCASE ")  ->  67
+float(next(l for l in deck.splitlines() if l.startswith("FORCE, 5101, 20002,")).split(",")[-1])  ->  364.6061
+build_lra_model(ga6).support_gid  ->  22012
+```
+
+## Validation
+
+**The export-boundary closure gate** reads the deliverable itself, the deck a solver reads
+rather than the objects it was rendered from (P1 rule 2: concept mode has no printed
+oracle). `sloads/export/equilibrium.py` re-derives Σ`FORCE` and Σ`MOMENT` **from the
+emitted card text**, and `tests/test_export_equilibrium.py` sweeps every shipped example in
+both unit systems. The identities are properties of the applied load set, whatever file
+carries it:
+
+| Set | Force closure | Moment closure | Basis |
 |---|---|---|---|
-| Wing | Σ`FORCE`.Fz/Fx = SF × root `Sz`/`Sx` | the **full rigid-body** `m` about the root station = SF × root `Mxx`/`Myy`/`−Mzz`, at every station and not only the root | Ch 14 (net loads); WINGINER quadrature |
-| Body | Σ`FORCE`.Fz = 0 | Σ`FORCE` moment about the aft-most `GRID` = 0 | **Ch 15 p103** — the fuselage beam is assembled free-free (inertia + tail air load + wing carry-through), so its equilibrium statement is `Σ = 0` |
-| Tail | Σ`FORCE` = SF × (`LT25`+`LT50`) on the surface's normal axis (h-tail `Fz`, fin `Fy`) | chordwise first moment = the profile's own (deck ↔ CSV cannot disagree), about `My` / `Mz` respectively | Ch 10 |
-| Control | Σ`FORCE`.Fz = SF × critical load | — (no geometry; chord-fraction profile) | AILERON/FLAPLOAD/TABLOADS |
+| Wing | Σ`FORCE`.Fz/Fx = root `Sz`/`Sx` | the full rigid-body `m` about the root station = root `Mxx`/`Myy`/`−Mzz`, at every station | Ch 14 (net loads); WINGINER quadrature |
+| Body | Σ`FORCE`.Fz = 0 | Σ`FORCE` moment about the aft-most `GRID` = 0 | Ch 15 p103: the fuselage beam is free-free |
+| Tail | Σ`FORCE` = `LT25`+`LT50` on the surface's normal axis (h-tail `Fz`, fin `Fy`) | chordwise first moment = the profile's own | Ch 10 |
+| Control | Σ`FORCE`.Fz = critical load | — (chord-fraction profile) | AILERON, FLAPLOAD, TABLOADS |
 
-Two findings recorded because they are the kind that get re-proposed:
+The wing's six-component resultant reproduces `Sx`/`Sz`/`Mxx`/`Myy`/`−Mzz` at every
+station of every case to machine precision
+(`tests/test_applied.py::test_the_applied_set_reproduces_the_whole_vmt_at_every_station`;
+from the deck's own text,
+`tests/test_export_equilibrium.py::test_wing_deck_reproduces_the_station_table_at_every_node`).
 
-1. **The invariant is not `Σ FORCE = n·W`.** That form (as originally worded) is
-   unrealizable per-component: the body deck already closes to *zero*, the decks'
-   case ids are disjoint by construction so no case pairs a wing, body and tail
-   block, and the wing deck is a root-clamped half-span whose root shear is not
-   `n·W/2` (fuselage-carried lift plus inertia relief; and doubling is wrong for
-   the antisymmetric cases outright). The assembled-airframe `n·W` closure was
-   left as a separate item at the time; it landed as G-OR-72, and with the
-   per-component decks gone it is the only form of the invariant left.
-2. **A beam torsion is not a rigid-body moment** — see `CONVENTIONS.md` §1 —
-   **but the wing deck's torsion now is one** (design note 46 OR-67/OR-68,
-   2026-09-03). While the `MOMENT` cards were increments of the cumulative
-   `Myy` they already contained the sweep/dihedral transfer of the outboard
-   shear, so only the bare card sum could be asserted; measured against the
-   published table under the rigid-body accumulation a solver performs, the
-   exported torsion was wrong by 151/190/120 % on `ga6_normal`
-   (PHAA/TORS/ACRL) and 34/21 % on `baron_58`, while shear and both bending
-   columns closed exactly — which is why differencing survived the closure
-   sweep for as long as it did. The cards now carry each strip's **free**
-   torsion at its own node, so the transfer is the solver's to generate and
-   the claim is `m.y`. Closure gate: the six-component resultant of the applied
-   set reproduces `Sx`/`Sz`/`Mxx`/`Myy`/`−Mzz` at every station of every case
-   of both example airplanes to ~2.5e-15 relative
-   (`tests/test_applied.py::test_the_applied_set_reproduces_the_whole_vmt_at_every_station`;
-   from the deck's own text,
-   `tests/test_export_equilibrium.py::test_wing_deck_reproduces_the_station_table_at_every_node`).
+Tolerances have one owner (`equilibrium.REL_TOL`, `ZERO_REL_TOL`): `1e-4` relative against
+a non-zero target, and against a **zero** target `1e-6 × Σ|term| + 1e-3` in deck units,
+summed rather than maxed, because the error bounded is accumulated `%.6E` card truncation
+(about 5e-7 per card). A moment term is summed **before** the cross product cancels, and
+against the absolute coordinate the card format rounds rather than the arm: a swept,
+dihedralled wing's torsion is a small difference of two large products.
 
-Tolerances have one owner (`equilibrium.REL_TOL` / `ZERO_REL_TOL`): `1e-4`
-relative against a non-zero target, and against a **zero** target
-`1e-6 × Σ|term| + 1e-3` in deck units — summed, not maxed, because the error
-being bounded is accumulated `%.6E` card truncation (~5e-7 per card). A moment
-term is summed **before** the cross product cancels, and against the *absolute*
-coordinate the card format rounds rather than the arm: a swept, dihedralled
-wing's torsion is a small difference of two large products, and budgeting it by
-the cancelled result called a 44 N·mm text-rounding residue a physics failure
-(note 46).
+**The solver round trip** hands the deck to another program. Where no printed oracle
+exists, an independent consumer reproducing the numbers is the strongest substitute, and
+it is the only form that covers whether the deliverable is solvable at all. sbeam parses
+and solves the deck exactly as it ships (`parse_bdf`, `run_sol101`), and
+`tests/test_sbeam_roundtrip.py` asserts on the shipped examples, in both unit systems, that
+the deck solves and **all six** reaction components at the determinate support are zero,
+and that the named-node internal loads are the cut-side sums. "Reactions ≈ 0" is the
+free-free proof: the support carries exactly the residual the applied set fails to
+balance, computed from the lever arms *sbeam* derives from the deck's `GRID` cards, so a
+geometry error no card sum can see shows here. Comparisons are never made on a root-node
+moment, because a clamped node offset from station 0 does not react station 0's moment.
+The two gates share `equilibrium.closes`, so they cannot disagree about what "equal" means.
 
-### The solver round-trip as a closure gate (step 2, 2026-08-08)
+**The gate is shown to bite.** Mutation tests assert it *fails* on two subcases' `LOAD` ids
+swapped, one `GRID` displaced (which leaves every force sum closing exactly, so only the
+solve catches it), a flipped fin load, and a dropped mass increment.
 
-The gate above reads the deck's own card text; this one hands the deck to
-**another program**. Where no printed oracle exists, an independent *consumer*
-reproducing the numbers is the strongest substitute available (`CLAUDE.md`
-required practice 2), and it is the only form that covers whether the deliverable
-is solvable at all. `sloads/export/roundtrip.py` parses and solves each deck
-through sbeam's own `parse_bdf` / `run_sol101`, and
-`tests/test_sbeam_roundtrip.py` sweeps the shipped deck over four fixtures ×
-{Imperial, SI}. Design note:
-`docs/25_notes/17_sbeam_roundtrip_ci_harness_plan.md`.
+**The basis statement is gated.** Every deck and its companion document states the factor
+it did not apply (G-OR-73, `tests/test_deck_basis.py`); no path in `sloads/` multiplies a
+load by a factor (G-OR-71, `tests/test_limit_channel.py`); the assembled set's resultant is
+`nz × W` (G-OR-72). The case header's wording is `tests/test_lra_model.py` and
+`tests/test_deck_text.py`; the package's files and the deck name the same cases
+(`tests/test_package_matches_deck.py`, `tests/test_case_lookup.py`).
 
-**The harness collapsed at note 56 D-56.8/§8.** Two thirds of `roundtrip.py` was
-`wrap_as_stick_model`, which invented `CBAR`s, a `MAT1`/`PBAR` section, a
-determinate support and a case control so that an *elementless* deck could be
-solved at all. Its own guard refused a deck that already carried elements — a
-wrapped copy is not the shipped artifact, and it said so. With the per-component
-decks deleted and the assembled one unshipped there is no elementless deck left
-to wrap: the beam model writes its own elements and supports and goes to the
-solver exactly as it ships. The four solver assertions the wrapper carried moved
-onto that deck rather than retiring. The table below is likewise the record of
-the wrapped-deck era; the "Assembled full-span" row is the one whose subject
-survives, now read on the beam model.
-
-| Deck | What the solver must reproduce | Independent of the cards? |
-|---|---|---|
-| Wing (stick, as exported) | reaction = −Σ applied (force and moment, about the deck's own clamped node); reaction `T3` and element-1 end-B `SHEAR-1`/`BENDING-2`/`BENDING-1` = SF × root `Sz`/`Mxx`/`−Mzz` | **Yes** for the last two — the target is the NETLOADS quadrature (`r.stations[0]`), while the cards come from `wing_nodal_loads` |
-| Body (test-only wrapper, determinate support) | the deck **solves**; Σ reactions = 0; and every element's `SHEAR-1`/`BENDING-2 B` = −SF × cumulative `Sz` / +SF × cumulative `Myy`, station by station | **Yes** — sbeam reassembles the whole Ch 15 p103 cumulative table from the `FORCE` cards and `GRID` coordinates alone |
-| Tail (test-only wrapper, clamped at the LE station) | the deck solves; reaction `T3` = −SF × (`LT25`+`LT50`); reaction moment about the LE station = the chordwise first moment | Partly — the total is Ch 10's, the moment is the deck's own profile |
-| Assembled full-span (as exported) | the deck solves and **all six** reaction components are zero at its determinate support | **Yes** — the target is the constant 0 |
-
-Three points of substance, none of them re-derivable from the card-sum gate:
-
-1. **Never a root-node moment comparison** (decision S-6). The wing stick model's
-   clamped node sits half a strip inboard of station 0 and, on a swept wing,
-   offset in `x`, so its reaction moment is *not* station-0 `Mxx`/`Myy` — on
-   `ga6_normal` PHAA, −1.847E5 against a −91,410 lb-in root torsion. Element 1 is
-   the exception the identities rest on: `_root_node` copies station 0's `x` and
-   `z`, so that element lies exactly along `y` and its local frame is a fixed
-   permutation of the airplane axes.
-2. **"Reactions ≈ 0" is the free-free proof, not a modelling convenience.** SOL
-   101 has no inertia relief (sbeam's `SUPORT` is SOL 144 only), so the free-free
-   decks carry a **statically determinate** support, which by construction
-   carries exactly the residual the applied set fails to balance — computed from
-   the lever arms *sbeam* derives from the deck's `GRID` cards, not the ones
-   sloads used. A deck that closes on paper but reacts non-zero here has a
-   geometry error no card sum can see; the third negative test below demonstrates
-   exactly that.
-3. **The gate is shown to bite.** Three mutation tests assert it *fails*: a wing
-   `FORCE` card scaled by 1.01, two `SUBCASE`s' `LOAD` ids swapped, and one body
-   `GRID` displaced by 1 % — the last of which leaves every force sum in the deck
-   closing exactly, so only the solve can catch it.
-
-Tolerances are the export-boundary gate's own (`equilibrium.closes`), deliberately:
-the two gates must never disagree about what "equal" means.
-
-**Recorded solver finding (2026-08-08).** sbeam's `recover_reactions` subtracts
-the *unreduced* applied vector at the constrained DOFs, so a load that a rigid
-element transfers onto a constrained node is never subtracted and reappears as
-reaction. Found here: `concept_regional_jet`'s fuselage carries the tail air load
-at exactly a mass lump's station, and the support at that node reported 1738.13 lb
-against an applied set closing to 0.007 lb — to the pound, the tied node's own
-load. The harness supported elsewhere, via `roundtrip._supportable`, which cost
-nothing since determinacy needs two distinct positions and not two particular
-ones; that rule now lives in `lra_model`'s support picker, which is its sole
-owner since D-56.8 retired the wrapper. This is a finding *about sbeam*, filed for that repository, not a sloads
-defect.
-
-These hold to machine precision on the concept fixture (wing/tail rel ≈ 1e-16, body
-terminal shear ≈ 1e-12 lb). The wing-`Nz·W` and tail-moment identities deliberately
-re-use the FLTLOADS equilibrium formulas — their purpose is to prove the **concept
-branch stays balanced** (no silent NaN / unbalanced result), not to re-derive the
-aero. The FAR23 identity (concept reduces exactly to FAR23 on GA inputs) is a
-separate guard, Step P1-3.
+Standing: [`SCORECARD.md`](../60_guide/SCORECARD.md) and
+[`VALIDATION.md`](VALIDATION.md). The retired per-component decks, the wrapped-deck
+harness and the findings recorded along the way are in the
+[record](../90_record/68_ch11_export_sbeam_record.md).
 
 ## Sources
 
-- `CONVENTIONS.md` §1–§4 — the frame, units, LIMIT and case-identity
-  contracts the export honours.
-- Design note 46 (`docs/40_history/`, wing free-torsion cards) and
-  `docs/25_notes/17_sbeam_roundtrip_ci_harness_plan.md` — the round-trip
-  harness design.
-- [`00_theory_sources.md`](00_theory_sources.md) — the concept-closure
-  identity table this boundary is the last row of.
+- `CONVENTIONS.md` §1 to §4: the frame, units, LIMIT and case-identity contracts the export
+  honours.
+- Reference 1 ([MCMASTER-1996]) Ch 10, Ch 14, Ch 15 p103 (the closure identities' bases).
+- sbeam `docs/10_standard/02_card_reference.md`: `FORCE`, `MOMENT`, `LOAD`, `SUBCASE`,
+  `LABEL` (the recipient's cards).
+- Design notes: [56](../25_notes/56_export_reduction_note.md) (one solver deck: D-56.2 the
+  per-component decks deleted, D-56.4 and D-56.9 the mesh, D-56.8 the assembled deck kept
+  inside); [24](../25_notes/24_lra_beam_model_review_note.md) (the LRA beam, R-1, R-7c,
+  R-7d); the missing-datum refusals and the named-node tags are decisions BM-3, LM-4 and
+  BM-5 and the transfer is lumping rule LM-1, as `lra_model` and the deck cite them;
+  [46](../25_notes/46_applied_wing_load_set_note.md) (the wing's free-torsion cards,
+  OR-67, OR-68); [49](../25_notes/49_stated_never_applied_note.md) (stated, never applied:
+  OR-116, OR-117); [17](../25_notes/17_sbeam_roundtrip_ci_harness_plan.md) (the round-trip
+  harness; decision S-6, no root-node moment comparison);
+  [64](../25_notes/64_wing_body_joint_note.md) (the box and the wing post);
+  [81](../25_notes/81_standard_nastran_deck_note.md) (subcases in ascending order).
+- [`00_theory_sources.md`](00_theory_sources.md): the concept-closure identity table this
+  boundary is the last row of, and *The lumping rule*.

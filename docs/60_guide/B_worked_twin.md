@@ -74,6 +74,16 @@ teaches.
     un-rounded, because no certificated design factor is published to
     round to.
 
+## Checkpoints
+
+What your screen should show at each step, with SI selected, is the
+**[checkpoint table](_generated/worked_baron_58.md)**: one or two figures for each
+page of the pass, read from a run of the shipped `baron_58` and regenerated with
+it, so the table cannot fall behind the program. If a figure on your screen
+differs, the page it belongs to, or one before it, holds a value the example does
+not. The table closes with the check that stands in for a printed oracle: every
+balanced case assembled and every deck subcase in equilibrium.
+
 ## Closing the loop: the channel itself
 
 Finish the pass with the demonstration the whole example was built for:
