@@ -106,13 +106,16 @@
   where: []
 
 - key: dynamic-gust
-  issue: 432
+  parked: Dynamic gust response (25.341(a)
   kind: Regulation coverage
   title: The gust is quasi-static; the tuned discrete and continuous gusts of 25.341 are not calculated
   effect: >-
-    The gust load factor is Pratt's formula. The size of what the dynamic analysis would add has not
-    been ranked against the method's own uncertainty.
-  closes: The omission is ranked with a number, then scheduled or parked with it.
+    The gust load factor is Pratt's formula. On atr42_300 at VC the rigid airplane under the tuned gust
+    is 7 to 17 % below it, so the rigid part is conservative. The flexible response is not calculated;
+    on large transports it is conservative for the fuselage and not for the engine mounts and wingtips
+    (owner statement), so those loads may be delivered low. The dynamic gust is out of scope for
+    sloads and is sbeam's analysis.
+  closes: Not in sloads. A Part 25 gust-critical component is analysed in sbeam.
   where: []
 
 - key: ground-fuselage-distribution
