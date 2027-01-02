@@ -45,7 +45,7 @@ _EF_40 = (1.010976, -2.866663e-3, -1.110476e-3, 2.266667e-5)
 #: and are kept for the elevator because the printed Appendix A unchecked
 #: manoeuvre loads were computed with them and they give the larger load at
 #: the area ratios above 0.40 where the chart is extrapolated (owner's
-#: decision, 2026-12-06; ``docs/20_theory/02_approved_corrections.md``).
+#: decision, 2026-12-06; ``docs/20_theory/02_approved_corrections.md`` §SUB10000).
 EF_CURVES: dict[str, dict[float, tuple[float, float, float, float]]] = {
     "rudder": {    # ONENGOUT.BAS lines 10040-10070
         0.15: (1.002429, -9.214286e-4, -2.84286e-4, 0.0),

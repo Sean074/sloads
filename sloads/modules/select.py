@@ -1231,7 +1231,7 @@ def select_htail_maneuver(project: Project,
         to its unchecked ones for the same direction of load. sloads negates
         both; the checked pull-up of Appendix A p. 198 block 5, printed
         -43170.23, is delivered +43170.23
-        (``docs/20_theory/02_approved_corrections.md``).
+        (``docs/20_theory/02_approved_corrections.md`` §checked-pitch-sign).
         """
         return -increment_lb * (ti.xt50 - _cg_case(cg_map, p).xcg)
 
@@ -1415,7 +1415,8 @@ def select_htail_gust(project: Project,
 
 # Approved oracle deviation (M1-4, approved 2026-07-20): restore the full SELECT.BAS
 # 23.427 candidate set, i.e. include the unchecked maneuvers. See the module note
-# below and docs/20_theory/00_theory_sources.md.
+# below and docs/20_theory/00_theory_sources.md; registered in
+# ``docs/20_theory/02_approved_corrections.md`` §23.427(a).
 _UNSYMMETRICAL_DEVIATION_NOTE = (
     "Approved oracle deviation (M1-4): the 23.427(a) unsymmetrical search includes "
     "the unchecked-maneuver conditions, per SELECT.BAS lines 6070-6175 (Ref 1 "
@@ -1607,7 +1608,7 @@ def lateral_mass_ratio(weight_lb: float, rho: float, chord_ft: float, slope: flo
     8910, remark "REGULATIONS INCORRECT SINCE 1978"), which **divides** by
     ``(K/l)^2`` and is what Appendix A p. 199 prints 604 lb with. It is kept to
     reproduce that figure and delivers nothing: the regulation's form is an approved
-    correction (#510, ``docs/20_theory/02_approved_corrections.md``).
+    correction (#510, ``docs/20_theory/02_approved_corrections.md`` §23.443(c)).
     """
     base = 2.0 * weight_lb / (rho * chord_ft * G * slope * area_sqft)
     return base / k_over_l ** 2 if as_programmed else base * k_over_l ** 2
@@ -1841,7 +1842,8 @@ def wing_carried_weights(project: Project) -> Dict[str, Tuple[float, str]]:
     is the weight that comes off the wing lift to leave the body's load on the
     wing. The manual takes off the wing's own weight alone (Reference 1 Ch 9
     p. 198, ``LZW - NZ*WW``), which leaves the wing's fuel and engines on the
-    body: an approved correction (``docs/20_theory/02_approved_corrections.md``).
+    body: an approved correction (``docs/20_theory/02_approved_corrections.md``
+    §body-on-wing).
 
     A loading the items cannot produce has no rows to ask: the wing's EMPTY rows
     are taken (:func:`derived_wing_weight`), basis :data:`CARRIED_EMPTY_ONLY`,

@@ -21,7 +21,7 @@ strip's mid-station ``YE``, and sums:
           = (Ytip - Yroot)^2 / A       single-side surfaces (span = Ytip - Yroot)
 
 **These sums are evaluated in closed form, not strip by strip** (owner,
-2026-08-30; ``02_approved_corrections.md``). Both edges are piecewise linear, so
+2026-08-30; ``02_approved_corrections.md`` §WINGGEOM). Both edges are piecewise linear, so
 the chord is linear between their breakpoints and every sum above has an exact
 value there -- the strip sum's limit, with none of its discretisation error.
 ``elements`` therefore does not enter this calculation at all: it stays the

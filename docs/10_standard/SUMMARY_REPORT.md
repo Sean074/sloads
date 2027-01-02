@@ -325,7 +325,8 @@ rather than as a fault.
   `tests/test_methods_stamp.py::test_statement_lists_every_approved_correction`
   reads the register itself to hold the two in step, so an approved correction
   cannot reach an analyst undeclared and a withdrawn or declined one cannot reach
-  them declared. Each entry's **reference is the governing FAR paragraph where a
+  them declared; `tests/test_approved_corrections.py` holds each entry's key to the
+  code that cites it. Each entry's **reference is the governing FAR paragraph where a
   single paragraph governs, and the source program otherwise** — three entries
   deviate from the manual's own arithmetic rather than from a regulation, and two
   span several paragraphs, so a FAR-shaped reference on those would state a scope

@@ -47,7 +47,7 @@ including the unbalanced moments and the ground-line inertia factors (M4-17e).
 Reference: LGFACTOR.BAS (Appendix C p483), LANDLOAD.BAS (Appendix C p468); Ref 1
 Ch 20 p126-130; oracles Appendix A "Landing Load Factor" p236 (V 9.0048; the
 printed N 3.0951 is the energy ratio, which is the gear factor NLG -- approved
-deviation #401, design note 72, ``02_approved_corrections.md``) and "Landing Loads
+deviation #401, design note 72, ``02_approved_corrections.md`` §23.473(e)) and "Landing Loads
 with Respect to Ground Line" p230 (K 0.324 / GAMMA 17.978 / the AP-BP-DP-CP
 lever-arm table).
 """
@@ -105,7 +105,7 @@ class LoadFactorResult(NamedTuple):
     weight, the ground reaction factor of 14 CFR 23.473(e) -- and ``N = NLG + L``
     (design note 72, D-72.1). ``LGFACTOR.BAS`` prints the ratio as N and ``N - L``
     as NLG, which subtracts the wing lift twice; the approved deviation is in
-    ``docs/20_theory/02_approved_corrections.md`` (#401).
+    ``docs/20_theory/02_approved_corrections.md`` §23.473(e) (#401).
     """
     sink_rate_fps: float
     airplane_load_factor: float    # N = NLG + L (23.473(e), Ref 1 p125)
@@ -312,7 +312,7 @@ def landing_geometry(inp: LandingInput, gear: LandingGearGeometry, nlg: float,
     # negates it at neither, so its lever arms *and* its PHIM/PHIN are both
     # wrong. Corrected here, at the origin, rather than at the use sites --
     # design note 38 GF-1/GF-2', AGREED 2026-08-29; approved-deviation register
-    # entry in docs/20_theory/02_approved_corrections.md.
+    # entry in docs/20_theory/02_approved_corrections.md §LANDLOAD-BETA.
     #
     # The manual's own braked-roll figure (p235) prints the corrected arms:
     # AP 77.052 / BP 17.760 / DP 94.811, against its p230 table's 69.886 /
@@ -713,7 +713,7 @@ def landing_reactions(inp: LandingInput, gear: LandingGearGeometry,
         # class (design note 38 §1.6). Rotating the vector cannot carry that
         # error: it is the corrected value by construction. The p232 cells this
         # deviates from are registered in
-        # ``docs/20_theory/02_approved_corrections.md``.
+        # ``docs/20_theory/02_approved_corrections.md`` §LANDLOAD-datum.
         lift_v, lift_d = to_airplane_datum(lf, 0.0, rho[m])
         nv[m] += lift_v
         nd[m] += lift_d

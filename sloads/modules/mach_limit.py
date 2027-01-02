@@ -18,7 +18,7 @@ until 2026-08-26. They are flutter-substantiation content under 14 CFR 23.629, n
 a design load, and the symbol reads to a Part 25 audience as §25.253's VFC/MFC,
 which is a different quantity with a different definition. Removed from the tool by
 owner directive: a deliberate replication-scope reduction, registered in
-``docs/20_theory/02_approved_corrections.md`` -- the printed 0.4836 is not wrong,
+``docs/20_theory/02_approved_corrections.md`` under *Withdrawn from scope* -- the printed 0.4836 is not wrong,
 it is out of scope. MNE and the V(MC)/V(MNE)/V(MD) lines are unaffected and stay
 oracle-locked.
 

@@ -239,6 +239,21 @@ What sloads adds:
   a function `sloads/methods.py` names. Run it after changing a method's
   description, a test that names one, or a `Code:` line; the guard in
   `tests/test_doc_currency.py` fails while either generated page is stale.
+- **The scorecard (design note 91, D-91.8).** `scripts/scorecard.py --write` writes
+  `60_guide/SCORECARD.md`: each example run from its project file to its LRA deck,
+  its delivered cases and worst gated residual, and each check named as an
+  independent source, a physics closure or consistency only. It reads the sbeam
+  solve from `tests/test_sbeam_roundtrip.py` and the oracle counts from
+  `20_theory/VALIDATION.md` rather than repeating them, so it is rewritten after a
+  change to an example, a delivered case or a residual, and after the matrix is
+  measured at the cut; `tests/test_doc_currency.py` fails while it is stale.
+- **Citing an approved correction (design note 91, D-91.9).** Where the code
+  departs from the source, a comment or docstring names the register and the
+  entry's key: ``02_approved_corrections.md`` `§<key>`. The key is the second field
+  of `report/methods.APPROVED_CORRECTIONS`, added with the entry when it lands.
+  `tests/test_approved_corrections.py` fails on an entry cited nowhere, a key no
+  entry has, a citation of a `ships with` entry, and a mention of the register that
+  names no entry (an entry *withdrawn* or *declined* is cited by its section).
 
 ## 6. The three shared counters — rebase before you regenerate (MD-7)
 
